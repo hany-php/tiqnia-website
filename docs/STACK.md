@@ -10,9 +10,9 @@
 
 Inspection of the development workstation (`2026-11-19`) showed:
 - Host PHP is `8.2.29` and global `composer.phar` is missing (`C:\ProgramData\ComposerSetup\bin\composer.phar`).
-- Host `Docker` (`29.7.2`) and `Node` (`v24.22.1`) are installed and working.
+- Host `Node` (`v24.22.1`) and `Docker CLI` (`29.7.2`) exist; `Docker Engine 29.1.5` + `Docker Compose v5.0.1` run natively inside **WSL `Ubuntu-24.04`**, while Windows Docker Desktop service is stopped.
 
-Because `spatie/laravel-translatable` (`6.15.0`), `spatie/laravel-sitemap` (`8.2.0`), and `pestphp/pest` (`5.3.7`) require **`php:^8.4`**, all PHP, Composer, Artisan, Pint, Larastan, and Pest commands **must execute inside the Docker `app` container** (`docker compose exec app ...`).
+Because `spatie/laravel-translatable` (`6.15.0`), `spatie/laravel-sitemap` (`8.2.0`), and `pestphp/pest` (`5.3.7`) require **`php:^8.4`**, all PHP, Composer, Artisan, Pint, Larastan, and Pest commands **must execute inside the Docker `app` container**. In local development, `compose.yml` uses a named `tiqnia_vendor` volume for `/app/vendor` to avoid Windows NTFS symlink issues, and `./scripts/check.ps1` automatically detects whether native Windows Docker or WSL `Ubuntu-24.04` Docker is active.
 
 ---
 
@@ -33,6 +33,7 @@ Because `spatie/laravel-translatable` (`6.15.0`), `spatie/laravel-sitemap` (`8.2
 | Package | Exact Version | Purpose | Compatibility Notes |
 |---|---|---|---|
 | `laravel/framework` | `13.43.0` | Core web framework, routing, validation, mail, policies | Requires `php:^8.3` |
+| `laravel/tinker` | `3.2.0` | Artisan interactive REPL (`php artisan tinker`) | Installed in Phase 0 skeleton |
 | `filament/filament` | `5.11.4` | Admin panel (`/admin`), Form Builder, Tables, 2FA, Arabic RTL UI | Bundles `livewire/livewire` (`4.4.8`) |
 | `livewire/livewire` | `4.4.8` | Reactive server-driven admin components (Filament dependency) | Required by Filament `5.11.4` |
 | `spatie/laravel-settings` | `3.10.2` | Strongly-typed persisted settings (General, Theme, Notification, SEO) | Supports Laravel `13` |
@@ -56,6 +57,9 @@ Because `spatie/laravel-translatable` (`6.15.0`), `spatie/laravel-sitemap` (`8.2
 | `pestphp/pest` | `5.3.7` | Unit and Feature test runner | Requires `php:^8.4` |
 | `pestphp/pest-plugin-laravel` | `5.0.1` | Laravel HTTP, mail, validation, and policy assertions | Matches Laravel `13` + Pest `5` |
 | `pestphp/pest-plugin-livewire` | `5.0.0` | Filament/Livewire component tests | Matches Livewire `4` + Pest `5` |
+| `fakerphp/faker` | `1.24.1` | Deterministic test & seeder data generation | Installed in Phase 0 skeleton |
+| `mockery/mockery` | `1.6.15` | Test doubles & mocking | Installed in Phase 0 skeleton |
+| `nunomaduro/collision` | `8.9.6` | Clean Artisan/Pest CLI exception formatting | Installed in Phase 0 skeleton |
 
 ---
 

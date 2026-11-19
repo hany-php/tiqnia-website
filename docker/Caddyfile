@@ -1,0 +1,22 @@
+{
+	auto_https off
+	frankenphp
+	order php_server before file_server
+}
+
+:8080 {
+	root * /app/public
+	encode zstd br gzip
+
+	handle_path /storage/* {
+		root * /data/storage/app/public
+		route {
+			@blockedPhp path *.php *.phtml *.phar
+			respond @blockedPhp 403
+			file_server
+		}
+	}
+
+	php_server
+	file_server
+}

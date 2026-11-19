@@ -12,7 +12,10 @@ desktop.ini
 node_modules/
 vendor/
 public/build/
+/public/css/filament
+/public/fonts/filament
 public/hot
+/public/js/filament
 public/storage
 dist/
 build/
@@ -48,6 +51,7 @@ database/*.sqlite-*
 .env.*
 !.env.example
 .phpunit.result.cache
+docker-data/
 
 # Testing & Playwright artifacts
 playwright-report/
