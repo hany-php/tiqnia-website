@@ -1,0 +1,128 @@
+# AGENTS.md — Tiqnia Website & CMS
+
+Instructions for any AI coding agent and human developer working in this repository. Read fully before changing anything.
+
+## 1. What We Are Building
+**Tiqnia (`تقنية`)** is a bilingual (**Arabic default RTL + English LTR**) corporate website and **Filament 5** CMS for Tiqnia Technology Solutions (Tahta, Sohag, Egypt). It replaces the legacy 5-page static HTML site with a fast, conversion-focused web application (WhatsApp, phone, contact form with DB inbox + editable email notification) where the owner controls site settings, theme colors/fonts, 12-section pages, services, portfolio projects, FAQs, testimonials, and SEO without code edits, deployed via Docker Compose on a shared VPS with host-persistent storage.
+
+- Owner requirements (Arabic): [`docs/PRD.md`](docs/PRD.md)
+- Phased build plan & test gates (Arabic): [`docs/ROADMAP.md`](docs/ROADMAP.md)
+- Documentation index (Arabic): [`docs/README.md`](docs/README.md)
+
+## 2. Read Before You Code
+| When you are… | Read |
+|---|---|
+| Starting any session or task | This file (`AGENTS.md`), then the active phase in `docs/ROADMAP.md`, then `docs/OPEN-QUESTIONS.md` |
+| Touching architecture, routing, i18n, or module layout | `docs/ARCHITECTURE.md`, `docs/adr/` |
+| Adding, pinning, or upgrading any dependency | `docs/STACK.md` |
+| Creating/modifying tables, migrations, settings, or policies | `docs/DATA-MODEL.md` |
+| Building UI, Blade components, Tailwind CSS, or theme tokens | `docs/DESIGN-SYSTEM.md`, `design/brand/README.md` |
+| Writing PHP/Blade/JS code | `docs/CODING-STANDARDS.md` |
+| Writing or running tests or checking quality gates | `docs/TESTING.md` |
+| Handling inputs, auth, uploads, theme tokens, secrets, or PII | `docs/SECURITY.md` |
+| Changing public URLs, metadata, schema, or sitemaps | `docs/SEO.md` |
+| Working on Docker, VPS, Traefik/NPM, backups, or deploy scripts | `docs/DEPLOYMENT.md`, `docs/DEPLOY-RUNBOOK.md` |
+
+If any doc and the code disagree, stop and resolve the mismatch before proceeding.
+
+## 3. Stack (Pinned — Change Only via ADR)
+PHP `8.4` (`dunglas/frankenphp:1.13.5-php8.4-alpine`) · Laravel `13.43.0` · Filament `5.11.4` · Livewire `4.4.8` · SQLite (WAL mode) · Node `24.22.3` · Vite `8.3.8` · Tailwind CSS `4.3.5` · Alpine.js `3.17.5` · Pint `1.32.3` · Larastan `3.15.0` · Pest `5.3.7` · Playwright `1.65.1`.
+
+Exact pinned versions, compatibility constraints, and verification dates: [`docs/STACK.md`](docs/STACK.md).
+
+## 4. Repository Layout
+> **Current state (pre-Phase 0):** The legacy static site (`index.html`, `about.html`, `services.html`, `portfolio.html`, `contact.html`, `css/`, `js/`, `images/`) currently lives at the repository root. Phase 0 moves it to `legacy/` as an untouched reference snapshot before scaffolding Laravel.
+
+Target layout (effective Phase 0 onward):
+```text
+app/
+├── Filament/              # Admin resources, Settings pages, Page Builder blocks
+├── Http/                  # Thin controllers, FormRequests, public middleware
+├── Mail/                  # Mailable classes for lead notifications
+├── Models/                # Eloquent models (Spatie Translatable + Media Library)
+├── Policies/              # Default-deny authorization policies
+├── Services/              # Business logic (ThemeCssGenerator, InquiryHandler, etc.)
+└── Settings/              # Spatie Settings classes (General, Theme, Notification, SEO)
+config/                    # Laravel & package configs (env() allowed ONLY here)
+database/                  # Migrations, seeders, factories (never commit *.sqlite)
+design/                    # Brand source assets & approved mockups (never serve directly)
+docs/                      # Project specification, architecture, ADRs, roadmap
+legacy/                    # Archived original static HTML/CSS/JS/images (read-only)
+resources/
+├── css/                   # Tailwind v4 tokens & base styles
+├── js/                    # Alpine setup & minimal frontend behaviors
+└── views/                 # Blade layouts, components, 12 section blocks, pages
+scripts/                   # Local check gate, backup, and VPS deploy scripts
+tests/                     # Pest (Unit/Feature) and Playwright (e2e/) suites
+```
+
+**Dependency direction rules:**
+- Blade views and Livewire/Filament components call Services or read prepared ViewModels; never put raw queries or business rules in Blade templates.
+- Controllers handle HTTP binding, validation (`FormRequest`), and responses only; domain logic lives in `app/Services/`.
+- `env()` is strictly forbidden outside `config/*.php`. Always read via `config(...)` or Settings classes.
+- Never serve files directly from `design/` or `legacy/` in production routes.
+
+## 5. Commands (Available After Phase 0)
+> **Local environment note:** The owner's Windows host currently has PHP 8.2 and no working global Composer binary, whereas Laravel 13 + Spatie Translatable 6 + Pest 5 require PHP 8.4. **Always run PHP, Composer, Artisan, Pint, Larastan, and Pest inside the Docker `app` container** (`docker compose exec app ...`). Node `24.22.3` runs either in the container or on the host.
+
+```bash
+# Dev environment (FrankenPHP app on :8080 + Mailpit SMTP/UI on :8025 + Vite dev)
+docker compose up -d
+docker compose exec app php artisan migrate --seed
+
+# Frontend assets
+npm install
+npm run dev
+npm run build
+
+# Quality checks (inside app container)
+docker compose exec app ./vendor/bin/pint --test
+docker compose exec app ./vendor/bin/phpstan analyse
+docker compose exec app ./vendor/bin/pest
+
+# E2E & Accessibility (against running Docker app)
+npx playwright test
+
+# Unified local quality gate (runs all checks above + composer/npm audit)
+./scripts/check.sh        # or powershell ./scripts/check.ps1 on Windows
+```
+
+## 6. How to Work
+1. Work **one ROADMAP phase at a time**. Never start Phase N+1 until Phase N's test gate passes and the owner approves.
+2. Plan first before editing anything that touches more than 2 files or introduces a schema/route change.
+3. Build in small vertical slices (migration + model + policy + UI/admin + tests together).
+4. Write tests as part of every task, never as an afterthought.
+5. Update affected docs and check off completed items in `docs/ROADMAP.md` in the same commit/PR.
+6. **Ask the owner before:** adding/removing any dependency, changing the stack or data model, deleting data/files, changing public URLs, running destructive commands, or touching the production VPS.
+
+## 7. Definition of Done
+- [ ] Unified local quality gate passes (`pint --test`, `phpstan`, `pest`, `npm run build`, `playwright`)
+- [ ] New domain/UI/security behavior has tests; bug fixes start with a failing regression test
+- [ ] UI verified in both Arabic (`ar` RTL) and English (`en` LTR) at mobile (`375px`) and desktop (`1440px`)
+- [ ] Access control (`Policy`) defined and tested for every new model/resource
+- [ ] Zero hard-coded secrets, raw arbitrary hex colors bypassing tokens, or untranslated UI strings
+- [ ] `docs/ROADMAP.md` and affected technical docs updated
+
+## 8. Non-Negotiable Rules
+- **Security:** Validate all inputs server-side (`FormRequest` / Filament schemas); default-deny authorization; strictly validate dynamic theme colors/fonts against an allowlist before rendering CSS custom properties; allowlist `https://www.google.com/maps/embed` for map iframes; protect public forms with honeypot, minimum-fill timer, rate limiting, and optional Turnstile. See `docs/SECURITY.md`.
+- **Code quality:** `declare(strict_types=1);` in every PHP file under `app/` and `tests/`; Larastan level 6+ clean; Pint `laravel` preset clean; keep classes and methods small and single-purpose.
+- **UI & RTL:** Use Tailwind CSS logical properties (`ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`, `text-start`, `border-s-`) — NEVER physical `ml-`, `mr-`, `pl-`, `pr-`, `left-`, `right-` for directional spacing/alignment. Use CSS custom properties (`--color-primary`, etc.) instead of hardcoded hex codes in templates. All public copy must go through translation keys or localized DB fields.
+- **Language policy:**
+  - Code, commits, PRs, code comments, and technical docs (`AGENTS.md`, `CLAUDE.md`, `README.md`, `docs/STACK.md`, `ARCHITECTURE.md`, `DATA-MODEL.md`, `DESIGN-SYSTEM.md`, `CODING-STANDARDS.md`, `TESTING.md`, `SECURITY.md`, `SEO.md`, `DEPLOYMENT.md`, `DEPLOY-RUNBOOK.md`, `docs/adr/*`): **English**.
+  - Owner-facing docs (`docs/README.md`, `docs/PRD.md`, `docs/ROADMAP.md`, `docs/OPEN-QUESTIONS.md`): **Arabic**.
+  - Public UI: **Arabic (`ar`) + English (`en`)**.
+
+## 9. Git Workflow (No GitHub Actions)
+- Branch naming: `phase-<n>/<short-topic>` (e.g., `phase-0/laravel-docker-setup`).
+- Commits: Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `test:`, `refactor:`).
+- Never push directly to `main` once Phase 0 branch protection is active; use branches + `.github/pull_request_template.md` and paste local `./scripts/check.sh` results.
+- Pre-push hook runs the local quality gate automatically.
+
+## 10. Never Do
+- **NEVER create `.github/workflows/` (GitHub Actions) or push images to GitHub Packages (GHCR)** — explicitly prohibited by owner constraint due to GitHub Actions/Packages account issues (see [`docs/adr/0006-local-quality-gates-no-github-actions.md`](docs/adr/0006-local-quality-gates-no-github-actions.md)).
+- **NEVER commit `.env`, personal emails, real customer PII, API keys, or VPS credentials.**
+- **NEVER bind host ports `80` or `443` in Docker Compose** — the shared VPS already runs Traefik or Nginx Proxy Manager on 80/443.
+- **NEVER run `docker system prune`, `docker volume rm`, or modify files outside `/opt/tiqnia`** on the production VPS.
+- **NEVER disable lint rules, PHPStan checks, or failing tests** to force a pass.
+- **NEVER change public URLs without adding HTTP 301 redirects** in `docs/SEO.md` and routes.
+- **NEVER run `migrate:fresh`, `db:wipe`, or destructive DB commands** on production.

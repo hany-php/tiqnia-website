@@ -1,0 +1,182 @@
+# Data Model & Access Matrix (`DATA-MODEL`)
+
+## 1. Conventions
+
+- **Localized attributes:** Fields marked `(translatable)` use `spatie/laravel-translatable` JSON columns (`{"ar": "...", "en": "..."}`). Arabic (`ar`) is always required; English (`en`) falls back gracefully to `ar` only if blank during migration, and is required for published production content.
+- **Slugs:** ASCII lowercase URL-safe identifiers (`^[a-z0-9-]+$`), shared cleanly across locales (`services/cameras` and `en/services/cameras`) so language switching maps 1:1 between equivalent pages.
+- **Visibility & Ordering:** Content collections include `is_published` (boolean) and `sort_order` (integer ascending).
+- **Media:** All uploaded images go through `spatie/laravel-medialibrary` with automatic `webp` conversions (`thumb`, `card`, `hero`).
+- **Timestamps & Timezone:** Stored in UTC in SQLite; rendered in `Africa/Cairo`.
+
+---
+
+## 2. Settings (Spatie `settings` table)
+
+### `GeneralSettings` (`group = 'general'`)
+| Field | Type | Notes |
+|---|---|---|
+| `company_name` | translatable string | Default: `تقنية` / `Tiqnia` |
+| `tagline` | translatable string | Hero/footer brand summary |
+| `phone` | string | Default: `01055465603` |
+| `whatsapp_number` | string | E.164 format without `+` for `wa.me/`, e.g. `201055465603` |
+| `whatsapp_default_message` | translatable string | Pre-filled inquiry greeting |
+| `address` | translatable string | `سوهاج - طهطا - خلف مستشفى دار الشفاء والمطافي` / English equivalent |
+| `working_hours` | translatable string | `10:00 ص - 10:00 م (ما عدا الجمعة)` / English equivalent |
+| `map_embed_url` | nullable string | Validated strictly to start with `https://www.google.com/maps/embed` |
+| `social_links` | JSON array | Items `{platform, url, is_active}`; platforms with empty URL never render |
+| `logo_path` / `favicon_path` | nullable string | Managed via Filament file upload; falls back to `design/brand/logo.png` |
+| `show_whatsapp_fab` | boolean | Toggle floating WhatsApp button |
+| `show_mobile_action_bar` | boolean | Toggle sticky mobile Call + WhatsApp bar |
+
+### `ThemeSettings` (`group = 'theme'`)
+| Field | Type | Validation / Notes |
+|---|---|---|
+| `primary_color` | hex string | Default `#3D4199` (Regex `^#[0-9A-Fa-f]{6}$`) |
+| `secondary_color` | hex string | Default `#1C84C3` (Regex `^#[0-9A-Fa-f]{6}$`) |
+| `accent_color` | hex string | Default `#E8458F` (Regex `^#[0-9A-Fa-f]{6}$`) |
+| `surface_color` | hex string | Default `#F8FAFC` |
+| `text_color` | hex string | Default `#0F172A` |
+| `font_family` | enum | Allowlisted: `ibm_plex_sans_arabic` (default), `cairo` |
+| `enable_dark_mode_toggle` | boolean | Default `false` (owner optional toggle) |
+| `border_radius_style` | enum | `rounded` (default `1rem`), `sharp` (`0.375rem`), `pill` (`1.5rem`) |
+
+### `NotificationSettings` (`group = 'notifications'`)
+| Field | Type | Notes |
+|---|---|---|
+| `recipient_email` | email string | Editable in Filament; initial seeder reads `config('tiqnia.notification_email')` (from `.env`, never hardcoded personal email) |
+| `cc_emails` | JSON array of emails | Optional extra recipients |
+| `auto_reply_enabled` | boolean | Send confirmation email if visitor supplied an email |
+| `auto_reply_subject` | translatable string | Confirmation email subject |
+| `auto_reply_body` | translatable text | Confirmation email message |
+
+---
+
+## 3. Core Tables
+
+### `users`
+Standard Laravel/Filament user table + `is_active` boolean and Filament 2FA secret columns (`app_authentication_secret`, `app_authentication_recovery_codes`).
+
+### `pages` (Section-Based Page Builder)
+| Column | Type | Notes |
+|---|---|---|
+| `id` | primary key | |
+| `slug` | string unique | `home` maps to `/` and `/en`; `about`, `privacy`, or custom pages map to `/{slug}` |
+| `title` | translatable string | Page display title |
+| `sections` | JSON (Filament `Builder`) | Ordered array of block objects `{type, is_visible, variant, background, data}` |
+| `seo_title` | translatable nullable string | Overrides default `<title>` |
+| `seo_description` | translatable nullable text | Meta description |
+| `is_system` | boolean | Protects core pages (`home`, `about`, `privacy`) from accidental deletion |
+| `is_published` | boolean | Drafts return `404` to public visitors |
+| `published_at` | nullable timestamp | |
+
+#### Supported Page Builder Block Types (12 Blocks)
+Each block shares common controls: `is_visible` (boolean), `background` (`default` | `muted` | `brand_gradient` | `dark`), and `anchor_id` (optional ASCII slug).
+
+| # | Block Key | Fields (Translatable where textual) |
+|---|---|---|
+| 1 | `hero` | `badge`, `heading`, `highlight_text`, `subheading`, `primary_cta_label`, `primary_cta_url`, `secondary_cta_label`, `secondary_cta_url`, `image`, `layout` (`centered` \| `split`) |
+| 2 | `about_split` | `eyebrow`, `heading`, `body` (rich text), `highlights[]`, `image`, `image_position` (`start` \| `end`) |
+| 3 | `services_grid` | `heading`, `subheading`, `display_mode` (`all` \| `selected_ids`), `service_ids[]`, `show_cta` |
+| 4 | `features_grid` | `heading`, `subheading`, `columns` (`2`\|`3`\|`4`), `items[]` (`icon`, `title`, `description`) |
+| 5 | `process_steps` | `heading`, `subheading`, `steps[]` (`step_number`, `title`, `description`) |
+| 6 | `stats_band` | `heading`, `stats[]` (`value`, `label`, `suffix`), `partner_logos[]` (media) |
+| 7 | `featured_portfolio` | `heading`, `subheading`, `limit` (default `6`), `category_id` (nullable), `show_sample_notice` |
+| 8 | `testimonials` | `heading`, `subheading`, `limit`, `only_featured` (auto-hides section if 0 published items exist) |
+| 9 | `faq_accordion` | `heading`, `subheading`, `category_filter` (nullable), `limit` |
+| 10 | `cta_banner` | `heading`, `body`, `cta_label`, `cta_url`, `show_phone_button`, `show_whatsapp_button` |
+| 11 | `media_gallery` | `heading`, `subheading`, `layout` (`grid` \| `carousel`), `images[]` (captions) |
+| 12 | `map_contact` | `heading`, `subheading`, `show_map`, `show_hours`, `show_contact_form` |
+
+### `navigation_items`
+| Column | Type | Notes |
+|---|---|---|
+| `id` | primary key | |
+| `location` | enum | `header` \| `footer_quick` \| `footer_services` |
+| `label` | translatable string | Link text |
+| `url` | string | Internal path (`/services`) or full `https://` URL |
+| `open_in_new_tab` | boolean | Default `false` |
+| `is_cta` | boolean | Highlights item as primary header button |
+| `is_visible` | boolean | Toggle visibility |
+| `sort_order` | integer | Display order |
+
+### `services`
+| Column | Type | Notes |
+|---|---|---|
+| `id` | primary key | |
+| `slug` | string unique | `devices`, `cameras`, `fire-alarm`, `software`, `social-media` |
+| `title` | translatable string | |
+| `short_description` | translatable text | Card summary |
+| `full_description` | translatable rich text | Service page intro |
+| `icon` | string | Allowlisted Heroicon/Lucide SVG identifier |
+| `features` | JSON array | `[{title: {ar, en}, items: [{ar, en}]}]` |
+| `benefits` | JSON array | `[{ar, en}]` |
+| `process_steps` | JSON array | `[{title: {ar, en}, detail: {ar, en}}]` |
+| `cta_label` | translatable string | Redirects to `/contact?service={slug}` |
+| `seo_title` / `seo_description` | translatable nullable | |
+| `is_published` | boolean | |
+| `sort_order` | integer | |
+
+### `project_categories`
+`id`, `slug` (unique), `name` (translatable), `sort_order`, `is_active`.
+
+### `projects`
+| Column | Type | Notes |
+|---|---|---|
+| `id` | primary key | |
+| `project_category_id` | foreign key -> `project_categories` | Cascade/restrict on delete |
+| `service_id` | nullable foreign key -> `services` | |
+| `slug` | string unique | |
+| `title` | translatable string | |
+| `summary` | translatable text | Card text |
+| `challenge` | translatable nullable text | Case study problem |
+| `solution` | translatable nullable text | Case study solution |
+| `results` | translatable nullable text | Verified outcome |
+| `location` | translatable nullable string | e.g., `طهطا - سوهاج` |
+| `completed_year` | nullable smallInteger | e.g., `2024` |
+| `is_sample` | boolean | Default `true` for migrated sample projects; shows transparent sample badge on frontend |
+| `is_featured` | boolean | Eligible for Home featured block |
+| `is_published` | boolean | |
+| `sort_order` | integer | |
+
+### `testimonials`
+`id`, `author_name` (translatable), `author_role` (translatable nullable), `quote` (translatable text), `rating` (tinyInteger 1–5), `is_featured` (boolean), `is_published` (boolean), `sort_order`.
+
+### `faqs`
+`id`, `service_id` (nullable FK), `question` (translatable), `answer` (translatable text), `is_published` (boolean), `sort_order`.
+
+### `inquiries` (Customer Leads Inbox)
+| Column | Type | Notes |
+|---|---|---|
+| `id` | primary key | |
+| `name` | string(120) | Visitor full name |
+| `phone` | string(30) | Required validated phone |
+| `email` | nullable string(150) | Optional visitor email |
+| `service_slug` | nullable string(80) | Selected service or `consultation` / `other` |
+| `message` | text | Inquiry details |
+| `locale` | string(5) | `ar` or `en` |
+| `status` | enum | `new` \| `contacted` \| `completed` \| `archived` |
+| `admin_notes` | nullable text | Internal follow-up notes |
+| `email_sent_at` | nullable timestamp | Set when notification mail dispatches cleanly |
+| `consent_accepted_at` | timestamp | Records privacy notice acceptance |
+| `created_at` / `updated_at` | timestamps | Retention: auto-prune/review at 24 months |
+
+### Inquiry Status Transitions
+`new` -> `contacted` -> `completed` -> `archived` (or `new` -> `archived` for spam/invalid leads).
+
+---
+
+## 4. Access Matrix (Every Row Must Have Automated Policy/Feature Tests)
+
+| Resource | Public Visitor (Unauthenticated) | Authenticated Admin (`User` in `/admin`) |
+|---|---|---|
+| `Page` | **Read only** where `is_published = true` (`404` otherwise) | **CRUD** (cannot delete `is_system = true`) |
+| `Service` | **Read only** where `is_published = true` | **CRUD** |
+| `ProjectCategory` | **Read only** where `is_active = true` | **CRUD** |
+| `Project` | **Read only** where `is_published = true` | **CRUD** |
+| `Testimonial` | **Read only** where `is_published = true` | **CRUD** |
+| `Faq` | **Read only** where `is_published = true` | **CRUD** |
+| `NavigationItem` | **Read only** where `is_visible = true` | **CRUD** |
+| `Inquiry` | **Create only** via rate-limited public POST `/contact` (cannot read/update/delete) | **Read / Update status & notes / Delete** (never exposed via public API) |
+| `Settings` (General/Theme/Notification) | **Indirect Read** of public fields & CSS tokens only; `recipient_email` and SMTP credentials **never** exposed to public HTML/JSON | **Read & Update** |
+| `User` | **No access** (`401`/`302` to login) | **CRUD** (cannot delete self) |
+| `Media` | **Read only** public collection URLs | **Create / Delete** via Filament resources |

@@ -1,0 +1,106 @@
+# VPS Deployment Runbook (`DEPLOY-RUNBOOK`)
+
+Operational instructions for deploying and updating **Tiqnia** safely on the shared Hostinger VPS (`72.61.96.141`).
+
+---
+
+## 1. Hard Safety Rules (Shared VPS)
+
+1. **ONLY touch `/opt/tiqnia/`** and the `tiqnia-*` container/project. Never inspect, edit, restart, or stop sibling containers or reverse-proxy globals without explicit owner approval.
+2. **NEVER run** `docker system prune -a`, `docker volume prune`, `docker network prune`, or `rm -rf` outside `/opt/tiqnia/backups/` rotation.
+3. **NEVER bind host ports `80` or `443`.**
+4. **NEVER print `.env` contents, `APP_KEY`, SMTP passwords, or private keys** to terminal logs or chat summaries.
+
+---
+
+## 2. Host Directory & Read-Only GitHub Access Setup (One-Time)
+
+1. Create host layout:
+   ```bash
+   sudo mkdir -p /opt/tiqnia/{app,data/database,data/storage/app/public,data/logs,backups}
+   ```
+2. Add a **read-only SSH Deploy Key** on the VPS (`ssh-keygen -t ed25519 -f ~/.ssh/tiqnia_deploy_key`) and register its `.pub` key in GitHub (`hany-php/tiqnia-website` -> Settings -> Deploy keys -> Allow write access **unchecked**).
+3. Clone into `/opt/tiqnia/app` and copy `.env.example` to `/opt/tiqnia/.env` (`chmod 600`), filling real production credentials.
+
+---
+
+## 3. Reverse Proxy Configuration Templates
+
+### Option A: If VPS uses **Traefik**
+Add labels to `compose.prod.yml` (attaching to `${DOCKER_PROXY_NETWORK}` and assuming Traefik terminates TLS with `websecure` entrypoint & `letsencrypt` certresolver — verify exact resolver/entrypoint names during Phase 6 read-only check):
+
+```yaml
+labels:
+  - "traefik.enable=true"
+  - "traefik.http.routers.tiqnia.rule=Host(`tiqniacom.com`) || Host(`www.tiqniacom.com`)"
+  - "traefik.http.routers.tiqnia.entrypoints=websecure"
+  - "traefik.http.routers.tiqnia.tls.certresolver=letsencrypt"
+  - "traefik.http.services.tiqnia.loadbalancer.server.port=8080"
+```
+
+### Option B: If VPS uses **Nginx Proxy Manager (NPM)**
+1. Attach `tiqnia-app` to NPM's external Docker network (`${DOCKER_PROXY_NETWORK}`).
+2. In NPM UI -> Proxy Hosts -> Add Host:
+   - Domain Names: `tiqniacom.com`, `www.tiqniacom.com`
+   - Scheme: `http` (critical — container listens plain HTTP on `8080`, NOT HTTPS!)
+   - Forward Hostname / IP: `tiqnia-app`
+   - Forward Port: `8080`
+   - SSL tab: Request Let's Encrypt certificate + Force SSL (if Cloudflare is **off**, or Cloudflare is `Full (Strict)`).
+
+### Fixing the Existing `Too many redirects` Loop
+- If Cloudflare proxy (orange cloud) is active in front of Traefik/NPM with **SSL mode = Flexible**, Cloudflare sends HTTP to VPS while VPS/Traefik redirects HTTP->HTTPS infinitely. Fix: switch Cloudflare SSL mode to **Full (Strict)** (or temporarily **DNS Only / Gray Cloud** while testing Let's Encrypt), and keep FrankenPHP Caddy listening **HTTP only on `:8080`** with `auto_https off`.
+
+---
+
+## 4. Standard Deploy Procedure (`/opt/tiqnia/app/scripts/deploy.sh`)
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd /opt/tiqnia/app
+
+echo "[1/7] Backing up SQLite and media before deploy..."
+./scripts/backup.sh
+
+echo "[2/7] Pulling latest tested main..."
+git fetch origin main
+git checkout main
+git pull --ff-only origin main
+
+echo "[3/7] Building Docker image locally..."
+docker compose -f compose.prod.yml build --pull
+
+echo "[4/7] Restarting application container..."
+docker compose -f compose.prod.yml up -d --remove-orphans
+
+echo "[5/7] Running database migrations & storage link..."
+docker compose -f compose.prod.yml exec -T app php artisan migrate --force
+docker compose -f compose.prod.yml exec -T app php artisan storage:link || true
+
+echo "[6/7] Optimizing framework caches..."
+docker compose -f compose.prod.yml exec -T app php artisan optimize
+
+echo "[7/7] Running post-deploy smoke checks..."
+sleep 2
+curl -fsS http://127.0.0.1:8080/up >/dev/null || docker compose -f compose.prod.yml exec -T app curl -fsS http://127.0.0.1:8080/up
+curl -fsS -I https://tiqniacom.com | grep -E "200|301|302"
+echo "Deploy completed cleanly."
+```
+
+---
+
+## 5. Rollback Procedure
+If any smoke test fails after deploy:
+1. Check container logs: `docker compose -f compose.prod.yml logs --tail=80 app`.
+2. Check out previous good git commit: `git checkout <previous-sha>`.
+3. Restore pre-deploy SQLite backup if a migration altered schema:
+   `cp /opt/tiqnia/backups/db-LATEST.sqlite /opt/tiqnia/data/database/database.sqlite` (with `app` stopped briefly).
+4. Rebuild and start: `docker compose -f compose.prod.yml up -d --build`.
+
+---
+
+## 6. Direct Host Recovery (If Docker Fails Completely)
+Because `/opt/tiqnia/.env`, `/opt/tiqnia/app/`, and `/opt/tiqnia/data/` live directly on the host filesystem:
+- All uploaded images, database records, and source code remain 100% readable and editable directly on the VPS via SSH or SFTP even if Docker Engine stops or needs reinstallation.
+- Reinstalling Docker and running `docker compose -f compose.prod.yml up -d` restores full operation immediately without data loss.
