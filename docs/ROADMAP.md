@@ -30,7 +30,7 @@
 
 **المهام**
 - [ ] تفعيل حماية فرع `main` على GitHub (اختياري أو عبر خطاف `pre-push` محلي)
-- [ ] نقل ملفات الموقع الثابت القديمة (`*.html`, `css/`, `js/`, `images/`) إلى مجلد `legacy/` كمرجع للقراءة فقط
+- [x] نقل ملفات الموقع الثابت القديمة (`*.html`, `css/`, `js/`, `images/`) إلى مجلد `legacy/` كمرجع للقراءة فقط
 - [ ] تأسيس مشروع Laravel `13.43.0` + Filament `5.11.4` + Tailwind CSS `4.3.5` بالإصدارات المثبتة في `docs/STACK.md`
 - [ ] إعداد `Dockerfile` (مبني على `dunglas/frankenphp:1.13.5-php8.4-alpine`) و`compose.yml` مع Mailpit للاختبار ومجلد `/data` الدائم
 - [ ] إعداد أدوات الجودة الصارمة: Laravel Pint، Larastan (مستوى 6+)، Pest `5.3.7`، وPlaywright `1.65.1`

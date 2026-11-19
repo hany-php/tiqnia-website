@@ -1,6 +1,6 @@
 # Tiqnia Brand Assets
 
-Source assets extracted from the original static site (`images/`) and used as the visual baseline for `docs/DESIGN-SYSTEM.md`.
+Source assets extracted from the original static site (`legacy/images/`) and used as the visual baseline for `docs/DESIGN-SYSTEM.md`.
 
 ## Files
 - `logo.png` — Primary Tiqnia mark (`220x220` PNG).

@@ -31,7 +31,7 @@ PHP `8.4` (`dunglas/frankenphp:1.13.5-php8.4-alpine`) · Laravel `13.43.0` · Fi
 Exact pinned versions, compatibility constraints, and verification dates: [`docs/STACK.md`](docs/STACK.md).
 
 ## 4. Repository Layout
-> **Current state (pre-Phase 0):** The legacy static site (`index.html`, `about.html`, `services.html`, `portfolio.html`, `contact.html`, `css/`, `js/`, `images/`) currently lives at the repository root. Phase 0 moves it to `legacy/` as an untouched reference snapshot before scaffolding Laravel.
+> **Current state:** The original 5-page static HTML site is archived inside `legacy/` (read-only reference). The repository root is clean and ready for Phase 0 Laravel + Filament scaffolding.
 
 Target layout (effective Phase 0 onward):
 ```text
