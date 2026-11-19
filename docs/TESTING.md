@@ -54,7 +54,7 @@ npx playwright test
 
 ## 4. Test Environment Isolation
 
-- **Database:** Pest uses a disposable SQLite test database (`DB_DATABASE=:memory:` or `database/testing.sqlite` wiped via `RefreshDatabase`) — **never** touches development or production SQLite files.
+- **Database:** Pest uses a disposable SQLite test database (`DB_DATABASE=:memory:` wiped via `RefreshDatabase`) — **never** touches development or production SQLite files. [`phpunit.xml`](../phpunit.xml) MUST declare both `<server name="..." value="..."/>` and `<env name="..." value="..." force="true"/>` entries so Docker `env_file` container variables in `$_SERVER` and `$_ENV` never leak into Pest's `RefreshDatabase`.
 - **Mail:** Unit/Feature tests use `Mail::fake()`; Phase 4 integration & Playwright E2E verify actual SMTP delivery into local **Mailpit** (`http://localhost:8025/api/v1/messages`), keeping test data free of real customer PII.
 - **Deterministic Seeders:** `TestingSeeder` populates predictable Arabic/English services, sample projects (`is_sample = true`), FAQs, and dummy `example.com` emails.
 - **Frozen Time:** Time-sensitive tests (honeypot minimum time, retention queries) use `Carbon::setTestNow(...)`.
