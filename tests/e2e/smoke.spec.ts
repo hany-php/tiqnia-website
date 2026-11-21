@@ -68,6 +68,7 @@ test.describe('Phase 1 & 2 Bilingual Page Builder, Shell & A11y Tests', () => {
     await expect(html).toHaveAttribute('dir', 'rtl');
     await expect(page.locator('h1')).toBeVisible();
     await expect(page.locator('header nav')).toHaveCount(1);
+    await expect(page.locator('header nav > ul > li > a')).toHaveCount(5);
     await expect(page.locator('footer')).toBeVisible();
     await expect(page.locator('[data-block-type="hero"]')).toBeVisible();
     await expect(page.locator('[data-block-type="services_grid"]')).toBeVisible();

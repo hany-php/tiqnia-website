@@ -147,13 +147,41 @@ class NavigationItemSeeder extends Seeder
         ];
 
         foreach ($items as $item) {
-            NavigationItem::query()->updateOrCreate(
-                [
-                    'location' => $item['location']->value,
-                    'sort_order' => $item['sort_order'],
-                ],
-                $item,
-            );
+            $location = $item['location']->value;
+            $candidateUrls = array_values(array_unique(array_filter([
+                $item['url'],
+                $item['url'] === '/contact' ? '/#contact' : null,
+            ])));
+
+            $matches = NavigationItem::query()
+                ->where('location', $location)
+                ->orderBy('id')
+                ->get()
+                ->filter(function (NavigationItem $existing) use ($candidateUrls, $item): bool {
+                    if (in_array($existing->url, $candidateUrls, true)) {
+                        return true;
+                    }
+
+                    return $existing->getTranslation('label', 'ar') === $item['label']['ar']
+                        || $existing->getTranslation('label', 'en') === $item['label']['en'];
+                })
+                ->values();
+
+            /** @var NavigationItem|null $primary */
+            $primary = $matches->first();
+
+            if ($primary !== null) {
+                $primary->update($item);
+
+                if ($matches->count() > 1) {
+                    $duplicateIds = $matches->slice(1)->pluck('id')->all();
+                    NavigationItem::query()->whereIn('id', $duplicateIds)->delete();
+                }
+
+                continue;
+            }
+
+            NavigationItem::query()->create($item);
         }
     }
 }
