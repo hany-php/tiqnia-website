@@ -1,0 +1,106 @@
+@props(['shell'])
+
+<footer @class([
+    'border-t border-[var(--color-border)] bg-[var(--color-surface-card)] pt-12',
+    'pb-24 md:pb-8' => $shell->showMobileActionBar,
+    'pb-8' => ! $shell->showMobileActionBar,
+])>
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 pb-10 border-b border-[var(--color-border)]">
+            <div class="space-y-4">
+                <a href="{{ $shell->isRtl ? '/' : '/en' }}" class="inline-flex items-center gap-3">
+                    <img
+                        src="{{ $shell->logoUrl }}"
+                        alt="{{ $shell->companyName }}"
+                        width="40"
+                        height="40"
+                        class="h-10 w-10 object-contain rounded-lg"
+                    >
+                    <span class="font-bold text-xl text-[var(--color-primary)]">{{ $shell->companyName }}</span>
+                </a>
+                <p class="text-sm text-[var(--color-text-muted)] leading-relaxed">
+                    {{ $shell->tagline }}
+                </p>
+
+                @if (count($shell->socialLinks) > 0)
+                    <div class="pt-2" data-testid="footer-social-links">
+                        <p class="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-2">
+                            {{ __('ui.follow_us') }}
+                        </p>
+                        <ul class="flex flex-wrap gap-2">
+                            @foreach ($shell->socialLinks as $social)
+                                <li>
+                                    <a
+                                        href="{{ $social['url'] }}"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        class="inline-flex items-center justify-center min-h-[44px] px-3 rounded-lg border border-[var(--color-border)] text-sm font-medium text-[var(--color-secondary-dark)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] transition-colors"
+                                    >
+                                        {{ $social['label'] }}
+                                    </a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+            </div>
+
+            <div>
+                <h2 class="text-base font-bold text-[var(--color-text)] mb-4">{{ __('ui.quick_links') }}</h2>
+                <ul class="space-y-1.5">
+                    @foreach ($shell->footerQuickLinks as $item)
+                        <li>
+                            <a
+                                href="{{ $item['href'] }}"
+                                @if ($item['openInNewTab']) target="_blank" rel="noopener noreferrer" @endif
+                                class="inline-flex items-center min-h-[44px] text-sm text-[var(--color-text-muted)] hover:text-[var(--color-primary)] transition-colors"
+                            >
+                                {{ $item['label'] }}
+                            </a>
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+
+            <div>
+                <h2 class="text-base font-bold text-[var(--color-text)] mb-4">{{ __('ui.services_links') }}</h2>
+                <ul class="space-y-1.5">
+                    @foreach ($shell->footerServiceLinks as $item)
+                        <li>
+                            <a
+                                href="{{ $item['href'] }}"
+                                @if ($item['openInNewTab']) target="_blank" rel="noopener noreferrer" @endif
+                                class="inline-flex items-center min-h-[44px] text-sm text-[var(--color-text-muted)] hover:text-[var(--color-primary)] transition-colors"
+                            >
+                                {{ $item['label'] }}
+                            </a>
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+
+            <div class="space-y-3">
+                <h2 class="text-base font-bold text-[var(--color-text)] mb-4">{{ __('ui.contact_info') }}</h2>
+                <p class="text-sm text-[var(--color-text-muted)] leading-relaxed">{{ $shell->address }}</p>
+                <p class="text-sm text-[var(--color-text-muted)]">
+                    <span class="font-medium text-[var(--color-text)]">{{ __('ui.working_hours_label') }}:</span>
+                    {{ $shell->workingHours }}
+                </p>
+                <div>
+                    <a
+                        href="{{ $shell->phoneHref }}"
+                        dir="ltr"
+                        class="inline-flex items-center min-h-[44px] text-sm font-semibold text-[var(--color-secondary-dark)] hover:text-[var(--color-primary)] transition-colors"
+                    >
+                        {{ $shell->phone }}
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-sm text-[var(--color-text-muted)]">
+            <p>&copy; {{ date('Y') }} {{ $shell->companyName }} — {{ __('ui.rights') }}</p>
+            <p dir="ltr">{{ $shell->domain }}</p>
+        </div>
+    </div>
+</footer>

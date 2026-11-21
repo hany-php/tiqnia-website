@@ -26,16 +26,17 @@ Instructions for any AI coding agent and human developer working in this reposit
 If any doc and the code disagree, stop and resolve the mismatch before proceeding.
 
 ## 3. Stack (Pinned — Change Only via ADR)
-PHP `8.4` (`dunglas/frankenphp:1.13.5-php8.4-alpine`) · Laravel `13.43.0` · Filament `5.11.4` · Livewire `4.4.8` · SQLite (WAL mode) · Node `24.22.3` · Vite `8.3.8` · Tailwind CSS `4.3.5` · Alpine.js `3.17.5` · Pint `1.32.3` · Larastan `3.15.0` · Pest `5.3.7` · Playwright `1.65.1`.
+PHP `8.6.0` (`dunglas/frankenphp:1.14.0-php8.6-alpine`) · Laravel `13.43.0` · Filament `5.11.4` · Livewire `4.4.9` · SQLite (WAL mode) · Node `24.22.3` · Vite `8.3.8` · Tailwind CSS `4.3.5` · Alpine.js `3.17.5` · Pint `1.32.3` · Larastan `3.15.0` · Pest `5.3.7` · Playwright `1.65.1`.
 
-Exact pinned versions, compatibility constraints, and verification dates: [`docs/STACK.md`](docs/STACK.md).
+Exact pinned versions, compatibility constraints, and verification dates: [`docs/STACK.md`](docs/STACK.md) and [`docs/adr/0007-php-runtime-security-upgrade-nov-2026.md`](docs/adr/0007-php-runtime-security-upgrade-nov-2026.md).
 
 ## 4. Repository Layout
 > **Current state:** The original 5-page static HTML site is archived inside `legacy/` (read-only reference). The repository root is clean and ready for Phase 0 Laravel + Filament scaffolding.
 
-Target layout (Phase 0 foundation scaffolded; CMS modules roll out in Phases 1–4):
+Target layout (Phase 0–1 foundation & settings/navigation modules live; CMS modules roll out in Phases 2–4):
 ```text
 app/
+├── Enums/                 # Backed enums (ThemeFont, BorderRadiusStyle, NavigationLocation)
 ├── Filament/              # Admin resources, Settings pages, Page Builder blocks
 ├── Http/                  # Thin controllers, FormRequests, public middleware
 ├── Mail/                  # Mailable classes for lead notifications
@@ -68,7 +69,7 @@ tests/                     # Pest (Unit/Feature) and Playwright (e2e/) suites
 - Never serve files directly from `design/` or `legacy/` in production routes.
 
 ## 5. Commands
-> **Local environment note:** The owner's Windows host has PHP 8.2 and no global Composer binary, whereas Laravel 13 + Spatie Translatable 6 + Pest 5 require PHP 8.4. **Always run PHP, Composer, Artisan, Pint, Larastan, and Pest inside the Docker `app` container** (`docker compose exec app ...`). On this workstation, Docker runs natively inside WSL `Ubuntu-24.04`; `./scripts/check.ps1` auto-detects native Windows Docker vs WSL Docker automatically. Node `24.22.1+` (`24.22.3` target) runs on the host or inside Docker.
+> **Local environment note:** The owner's Windows host has PHP 8.2 and no global Composer binary, whereas Laravel 13 + Spatie Translatable 6 + Pest 5 require PHP 8.4+ (we run PHP `8.6.0` per `ADR-0007`). **Always run PHP, Composer, Artisan, Pint, Larastan, and Pest inside the Docker `app` container** (`docker compose exec app ...`). On this workstation, Docker runs natively inside WSL `Ubuntu-24.04`; `./scripts/check.ps1` auto-detects native Windows Docker vs WSL Docker automatically. Node `24.22.1+` (`24.22.3` target) runs on the host or inside Docker.
 
 ```bash
 # Dev environment (FrankenPHP app on :8080 + Mailpit SMTP/UI on :8025 + Vite dev)

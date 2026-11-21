@@ -1,0 +1,150 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Database\Seeders;
+
+use App\Enums\NavigationLocation;
+use App\Models\NavigationItem;
+use Illuminate\Database\Seeder;
+
+class NavigationItemSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $items = [
+            // Primary header navigation
+            [
+                'location' => NavigationLocation::Header,
+                'label' => ['ar' => 'الرئيسية', 'en' => 'Home'],
+                'url' => '/',
+                'open_in_new_tab' => false,
+                'is_cta' => false,
+                'is_visible' => true,
+                'sort_order' => 10,
+            ],
+            [
+                'location' => NavigationLocation::Header,
+                'label' => ['ar' => 'من نحن', 'en' => 'About'],
+                'url' => '/#about',
+                'open_in_new_tab' => false,
+                'is_cta' => false,
+                'is_visible' => true,
+                'sort_order' => 20,
+            ],
+            [
+                'location' => NavigationLocation::Header,
+                'label' => ['ar' => 'خدماتنا', 'en' => 'Services'],
+                'url' => '/#services',
+                'open_in_new_tab' => false,
+                'is_cta' => false,
+                'is_visible' => true,
+                'sort_order' => 30,
+            ],
+            [
+                'location' => NavigationLocation::Header,
+                'label' => ['ar' => 'أعمالنا', 'en' => 'Portfolio'],
+                'url' => '/#portfolio',
+                'open_in_new_tab' => false,
+                'is_cta' => false,
+                'is_visible' => true,
+                'sort_order' => 40,
+            ],
+            [
+                'location' => NavigationLocation::Header,
+                'label' => ['ar' => 'تواصل معنا', 'en' => 'Contact Us'],
+                'url' => '/#contact',
+                'open_in_new_tab' => false,
+                'is_cta' => true,
+                'is_visible' => true,
+                'sort_order' => 50,
+            ],
+
+            // Footer: Quick Links
+            [
+                'location' => NavigationLocation::FooterQuick,
+                'label' => ['ar' => 'الرئيسية', 'en' => 'Home'],
+                'url' => '/',
+                'open_in_new_tab' => false,
+                'is_cta' => false,
+                'is_visible' => true,
+                'sort_order' => 10,
+            ],
+            [
+                'location' => NavigationLocation::FooterQuick,
+                'label' => ['ar' => 'عن تقنية', 'en' => 'About Tiqnia'],
+                'url' => '/#about',
+                'open_in_new_tab' => false,
+                'is_cta' => false,
+                'is_visible' => true,
+                'sort_order' => 20,
+            ],
+            [
+                'location' => NavigationLocation::FooterQuick,
+                'label' => ['ar' => 'نماذج الأعمال', 'en' => 'Portfolio'],
+                'url' => '/#portfolio',
+                'open_in_new_tab' => false,
+                'is_cta' => false,
+                'is_visible' => true,
+                'sort_order' => 30,
+            ],
+            [
+                'location' => NavigationLocation::FooterQuick,
+                'label' => ['ar' => 'اطلب عرض سعر', 'en' => 'Request a Quote'],
+                'url' => '/#contact',
+                'open_in_new_tab' => false,
+                'is_cta' => false,
+                'is_visible' => true,
+                'sort_order' => 40,
+            ],
+
+            // Footer: Core Services
+            [
+                'location' => NavigationLocation::FooterServices,
+                'label' => ['ar' => 'التجهيزات والكمبيوتر', 'en' => 'Devices & IT Supply'],
+                'url' => '/#services',
+                'open_in_new_tab' => false,
+                'is_cta' => false,
+                'is_visible' => true,
+                'sort_order' => 10,
+            ],
+            [
+                'location' => NavigationLocation::FooterServices,
+                'label' => ['ar' => 'كاميرات المراقبة', 'en' => 'CCTV Surveillance'],
+                'url' => '/#services',
+                'open_in_new_tab' => false,
+                'is_cta' => false,
+                'is_visible' => true,
+                'sort_order' => 20,
+            ],
+            [
+                'location' => NavigationLocation::FooterServices,
+                'label' => ['ar' => 'أنظمة الإنذار والحماية', 'en' => 'Fire & Safety Systems'],
+                'url' => '/#services',
+                'open_in_new_tab' => false,
+                'is_cta' => false,
+                'is_visible' => true,
+                'sort_order' => 30,
+            ],
+            [
+                'location' => NavigationLocation::FooterServices,
+                'label' => ['ar' => 'الحلول البرمجية والمواقع', 'en' => 'Software & Web Systems'],
+                'url' => '/#services',
+                'open_in_new_tab' => false,
+                'is_cta' => false,
+                'is_visible' => true,
+                'sort_order' => 40,
+            ],
+        ];
+
+        foreach ($items as $item) {
+            NavigationItem::query()->updateOrCreate(
+                [
+                    'location' => $item['location']->value,
+                    'sort_order' => $item['sort_order'],
+                ],
+                $item,
+            );
+        }
+    }
+}

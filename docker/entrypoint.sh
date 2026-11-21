@@ -21,6 +21,7 @@ if [ -d /app ]; then
         /app/storage/logs \
         /app/bootstrap/cache
     chmod -R ug+rwX /app/storage /app/bootstrap/cache /data 2>/dev/null || true
+    [ -L /app/public/storage ] || php artisan storage:link --no-interaction >/dev/null 2>&1 || true
 fi
 
 exec frankenphp run --config /etc/caddy/Caddyfile

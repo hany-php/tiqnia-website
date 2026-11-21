@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM dunglas/frankenphp:1.13.5-php8.4-alpine AS base
+FROM dunglas/frankenphp:1.14.0-php8.6-alpine AS base
 
 RUN apk add --no-cache \
     bash \
@@ -13,10 +13,8 @@ RUN apk add --no-cache \
     exif \
     gd \
     intl \
-    opcache \
+    mbstring \
     pcntl \
-    pdo_sqlite \
-    sqlite3 \
     zip
 
 COPY --from=composer:2.11.2 /usr/bin/composer /usr/bin/composer

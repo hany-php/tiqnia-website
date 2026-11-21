@@ -1,6 +1,6 @@
 # Technology Stack & Pinned Versions (`STACK`)
 
-- **Verified on:** `2026-11-19`
+- **Verified on:** `2026-11-21`
 - **Sources checked:** Packagist (`repo.packagist.org/p2/*.json`), npm registry (`registry.npmjs.org`), Node.js release feed (`nodejs.org/dist/index.json`), Docker Hub (`hub.docker.com/v2/repositories`).
 - **Rule:** Pin exact versions in `composer.json` / `package.json` / `Dockerfile` (no loose `^` or `latest` tags on major builds), commit `composer.lock` and `package-lock.json`, and record any stack change as an ADR.
 
@@ -12,7 +12,7 @@ Inspection of the development workstation (`2026-11-19`) showed:
 - Host PHP is `8.2.29` and global `composer.phar` is missing (`C:\ProgramData\ComposerSetup\bin\composer.phar`).
 - Host `Node` (`v24.22.1`) and `Docker CLI` (`29.7.2`) exist; `Docker Engine 29.1.5` + `Docker Compose v5.0.1` run natively inside **WSL `Ubuntu-24.04`**, while Windows Docker Desktop service is stopped.
 
-Because `spatie/laravel-translatable` (`6.15.0`), `spatie/laravel-sitemap` (`8.2.0`), and `pestphp/pest` (`5.3.7`) require **`php:^8.4`**, all PHP, Composer, Artisan, Pint, Larastan, and Pest commands **must execute inside the Docker `app` container**. In local development, `compose.yml` uses a named `tiqnia_vendor` volume for `/app/vendor` to avoid Windows NTFS symlink issues, and `./scripts/check.ps1` automatically detects whether native Windows Docker or WSL `Ubuntu-24.04` Docker is active.
+Because `spatie/laravel-translatable` (`6.15.0`), `spatie/laravel-sitemap` (`8.2.0`), and `pestphp/pest` (`5.3.7`) require **`php:^8.4`** — and we run the newest active PHP security release (**PHP `8.6.0`**, see [`ADR-0007`](adr/0007-php-runtime-security-upgrade-nov-2026.md)) — all PHP, Composer, Artisan, Pint, Larastan, and Pest commands **must execute inside the Docker `app` container**. In local development, `compose.yml` uses a named `tiqnia_vendor` volume for `/app/vendor` to avoid Windows NTFS symlink issues, and `./scripts/check.ps1` automatically detects whether native Windows Docker or WSL `Ubuntu-24.04` Docker is active.
 
 ---
 
@@ -20,10 +20,10 @@ Because `spatie/laravel-translatable` (`6.15.0`), `spatie/laravel-sitemap` (`8.2
 
 | Component | Exact Image / Version | Why & Where Used | Compatibility Notes |
 |---|---|---|---|
-| App Runtime (PHP + HTTP) | `dunglas/frankenphp:1.13.5-php8.4-alpine` | Single-container PHP `8.4` + Caddy web server serving HTTP on internal port `8080` | Requires PHP `8.4` for Spatie Translatable 6, Sitemap 8, and Pest 5 |
+| App Runtime (PHP + HTTP) | `dunglas/frankenphp:1.14.0-php8.6-alpine` | Single-container PHP `8.6.0` (built `19 Nov 2026`) + Caddy web server serving HTTP on internal port `8080` | Upgraded via [`ADR-0007`](adr/0007-php-runtime-security-upgrade-nov-2026.md); `mbstring` explicitly installed via `install-php-extensions` |
 | Composer (Docker build stage) | `composer:2.11.2` | Multi-stage dependency installation in `Dockerfile` | Official Composer 2 LTS-compatible release |
 | Node.js (assets & E2E) | `node:24.22.3-alpine` (`.nvmrc`: `24.22.3`) | Vite asset build stage and Playwright/Axe runner | Matches Node v24 Krypton LTS (`24.22.3`) |
-| Database | SQLite `3.x` (bundled in PHP 8.4 container, `WAL` mode) | Single-file relational database stored on host bind mount (`/data/database/database.sqlite`) | Backup via `sqlite3 .backup` command, never plain `cp` under writes; see [`ADR-0002`](adr/0002-sqlite-database-with-host-bind-mount.md) |
+| Database | SQLite `3.x` (bundled in PHP 8.6 container, `WAL` mode) | Single-file relational database stored on host bind mount (`/data/database/database.sqlite`) | Backup via `sqlite3 .backup` command, never plain `cp` under writes; see [`ADR-0002`](adr/0002-sqlite-database-with-host-bind-mount.md) |
 | Local Test Mailer | `axllent/mailpit:v1.34.0` | Local SMTP catch-all (`:1025`) + web inbox (`:8025`) in `compose.yml` | Used during local dev and Phase 4 integration tests |
 
 ---
@@ -34,15 +34,15 @@ Because `spatie/laravel-translatable` (`6.15.0`), `spatie/laravel-sitemap` (`8.2
 |---|---|---|---|
 | `laravel/framework` | `13.43.0` | Core web framework, routing, validation, mail, policies | Requires `php:^8.3` |
 | `laravel/tinker` | `3.2.0` | Artisan interactive REPL (`php artisan tinker`) | Installed in Phase 0 skeleton |
-| `filament/filament` | `5.11.4` | Admin panel (`/admin`), Form Builder, Tables, 2FA, Arabic RTL UI | Bundles `livewire/livewire` (`4.4.8`) |
-| `livewire/livewire` | `4.4.8` | Reactive server-driven admin components (Filament dependency) | Required by Filament `5.11.4` |
-| `spatie/laravel-settings` | `3.10.2` | Strongly-typed persisted settings (General, Theme, Notification, SEO) | Supports Laravel `13` |
-| `filament/spatie-laravel-settings-plugin` | `5.11.4` | Filament settings pages UI | Matches `filament/filament` `5.11.4` |
+| `filament/filament` | `5.11.4` | Admin panel (`/admin`), Form Builder, Tables, 2FA, Arabic RTL UI | Paired with `livewire/livewire` (`4.4.9`) |
+| `livewire/livewire` | `4.4.9` | Reactive server-driven admin components (Filament dependency) | Required by Filament `5.11.4` |
+| `spatie/laravel-settings` | `3.10.2` | Strongly-typed persisted settings (General, Theme, Notification, SEO) | Installed & verified in Phase 1 |
+| `filament/spatie-laravel-settings-plugin` | `5.11.4` | Filament settings pages UI | Installed & verified in Phase 1 |
 | `spatie/laravel-medialibrary` | `11.23.13` | Media uploads, responsive images, automatic `WebP` conversions | Requires `ext-exif`, `ext-fileinfo`, supports Laravel `13` |
 | `filament/spatie-laravel-media-library-plugin` | `5.11.4` | Filament media picker / upload fields | Matches `filament/filament` `5.11.4` |
-| `spatie/laravel-translatable` | `6.15.0` | JSON-column bilingual (`ar`/`en`) model attributes | Requires `php:^8.4` and Laravel `^12.0\|^13.0` |
-| `lara-zeus/spatie-translatable` | `2.1.2` | Filament 5 locale switcher integration for `spatie/laravel-translatable` | **Critical:** Official `filament/spatie-laravel-translatable-plugin` (`3.3.57`) is still Filament 3 only; use `lara-zeus/spatie-translatable` for Filament 5 |
-| `mcamara/laravel-localization` | `2.4.2` | Clean URL localization (`/` for `ar`, `/en/...` for `en`), `hreflang` helper | Supports Laravel `^13.0` |
+| `spatie/laravel-translatable` | `6.15.0` | JSON-column bilingual (`ar`/`en`) model attributes | Installed & verified in Phase 1 |
+| `lara-zeus/spatie-translatable` | `2.1.3` | Filament 5 locale switcher integration for `spatie/laravel-translatable` | Installed & verified in Phase 1 (`^2.1.3`) |
+| `mcamara/laravel-localization` | `2.4.2` | Canonical bilingual config & route localization (`/` for `ar`, `/en/...` for `en`) | Installed & verified in Phase 1 |
 | `spatie/laravel-sitemap` | `8.2.0` | Dynamic bilingual `sitemap.xml` generation | Requires `php:^8.4`, Laravel `^12.0\|^13.0` |
 | `spatie/laravel-honeypot` | `4.7.3` | Invisible honeypot + minimum submit duration anti-spam | Supports Laravel `^13.0` |
 

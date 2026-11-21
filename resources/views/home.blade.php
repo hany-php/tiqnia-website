@@ -1,75 +1,103 @@
-<!DOCTYPE html>
-<html lang="{{ $locale }}" dir="{{ $isRtl ? 'rtl' : 'ltr' }}">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ __('ui.site_name') }} — {{ __('ui.tagline') }}</title>
-    <meta name="description" content="{{ __('ui.subheadline') }}">
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-</head>
-<body class="min-h-screen bg-[var(--color-surface)] text-[var(--color-text)] font-sans antialiased flex flex-col">
-    <header class="border-b border-[var(--color-border)] bg-[var(--color-surface-card)]">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 flex items-center justify-between">
-            <a href="{{ $isRtl ? route('public.home.ar') : route('public.home.en') }}" class="flex items-center gap-3 font-bold text-xl text-[var(--color-primary)]">
-                <span>{{ __('ui.site_name') }}</span>
-            </a>
+@extends('layouts.app')
 
-            <nav aria-label="{{ $isRtl ? 'التنقل الرئيسي' : 'Primary navigation' }}" class="flex items-center gap-3">
+@section('content')
+    <section class="w-full py-14 md:py-24">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <span class="inline-flex items-center px-4 py-1.5 rounded-full text-sm font-medium bg-[var(--color-accent-tint)] text-[var(--color-accent-text)] border border-[var(--color-accent-border)] mb-6">
+                {{ __('ui.phase_badge') }}
+            </span>
+
+            <h1 class="text-3xl sm:text-4xl lg:text-5xl font-bold text-[var(--color-text)] leading-tight mb-6">
+                {{ $shell->tagline }}
+            </h1>
+
+            <p class="text-lg sm:text-xl text-[var(--color-text-muted)] leading-relaxed max-w-2xl mx-auto mb-10">
+                {{ __('ui.subheadline') }}
+            </p>
+
+            <div class="flex flex-wrap items-center justify-center gap-4">
                 <a
-                    href="{{ $switchUrl }}"
-                    data-testid="lang-switch"
-                    class="inline-flex items-center justify-center min-h-[44px] px-4 rounded-xl border border-[var(--color-border)] text-sm font-medium text-[var(--color-text)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] transition-colors"
+                    href="{{ $shell->whatsappHref }}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex items-center justify-center min-h-[48px] px-6 py-3 rounded-[var(--radius-card)] bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-white font-semibold transition-colors"
                 >
-                    {{ __('ui.switch_language') }}
+                    {{ __('ui.whatsapp_cta') }}
+                </a>
+                <a
+                    href="{{ $shell->phoneHref }}"
+                    class="inline-flex items-center justify-center min-h-[48px] px-6 py-3 rounded-[var(--radius-card)] border border-[var(--color-secondary-dark)] text-[var(--color-secondary-dark)] hover:bg-[var(--color-surface-card)] font-semibold transition-colors"
+                >
+                    {{ __('ui.call_now') }}
                 </a>
                 <a
                     href="{{ url('/admin') }}"
-                    class="inline-flex items-center justify-center min-h-[44px] px-5 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-white text-sm font-semibold transition-colors"
+                    class="inline-flex items-center justify-center min-h-[48px] px-6 py-3 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] text-[var(--color-text)] hover:border-[var(--color-primary)] font-semibold transition-colors"
                 >
                     {{ __('ui.admin_cta') }}
                 </a>
-            </nav>
+            </div>
         </div>
-    </header>
+    </section>
 
-    <main class="flex-1 flex items-center">
-        <section class="w-full py-16 md:py-24">
-            <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-                <span class="inline-flex items-center px-4 py-1.5 rounded-full text-sm font-medium bg-[var(--color-accent-tint)] text-[var(--color-accent-text)] border border-[var(--color-accent-border)] mb-6">
-                    {{ __('ui.phase_badge') }}
-                </span>
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 space-y-6">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <section id="about" class="p-6 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] shadow-xs">
+                <h2 class="text-xl font-bold text-[var(--color-primary)] mb-3">{{ __('ui.about_heading') }}</h2>
+                <p class="text-sm text-[var(--color-text-muted)] leading-relaxed">{{ __('ui.about_body') }}</p>
+            </section>
 
-                <h1 class="text-3xl sm:text-4xl lg:text-5xl font-bold text-[var(--color-text)] leading-tight mb-6">
-                    {{ __('ui.headline') }}
-                </h1>
+            <section id="services" class="p-6 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] shadow-xs">
+                <h2 class="text-xl font-bold text-[var(--color-primary)] mb-3">{{ __('ui.services_heading') }}</h2>
+                <p class="text-sm text-[var(--color-text-muted)] leading-relaxed">{{ __('ui.services_body') }}</p>
+            </section>
 
-                <p class="text-lg sm:text-xl text-[var(--color-text-muted)] leading-relaxed max-w-2xl mx-auto mb-10">
-                    {{ __('ui.subheadline') }}
-                </p>
+            <section id="portfolio" class="p-6 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] shadow-xs">
+                <h2 class="text-xl font-bold text-[var(--color-primary)] mb-3">{{ __('ui.portfolio_heading') }}</h2>
+                <p class="text-sm text-[var(--color-text-muted)] leading-relaxed">{{ __('ui.portfolio_body') }}</p>
+            </section>
+        </div>
 
-                <div class="flex flex-wrap items-center justify-center gap-4">
+        <section id="contact" class="p-6 sm:p-8 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] shadow-xs">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
+                <div class="space-y-2 max-w-2xl">
+                    <h2 class="text-2xl font-bold text-[var(--color-primary)]">{{ __('ui.contact_heading') }}</h2>
+                    <p class="text-sm text-[var(--color-text-muted)] leading-relaxed">{{ __('ui.contact_body') }}</p>
+                    <p class="text-sm text-[var(--color-text)] font-medium">{{ $shell->address }}</p>
+                    <p class="text-sm text-[var(--color-text-muted)]">{{ $shell->workingHours }}</p>
+                </div>
+
+                <div class="flex flex-wrap gap-3 shrink-0">
                     <a
-                        href="{{ url('/admin') }}"
-                        class="inline-flex items-center justify-center min-h-[48px] px-6 py-3 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-white font-semibold transition-colors"
+                        href="{{ $shell->phoneHref }}"
+                        dir="ltr"
+                        class="inline-flex items-center justify-center min-h-[44px] px-5 rounded-[var(--radius-card)] bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-white text-sm font-semibold transition-colors"
                     >
-                        {{ __('ui.admin_cta') }}
+                        {{ $shell->phone }}
                     </a>
                     <a
-                        href="{{ url('/up') }}"
-                        class="inline-flex items-center justify-center min-h-[48px] px-6 py-3 rounded-xl border border-[var(--color-secondary-dark)] text-[var(--color-secondary-dark)] hover:bg-slate-100 font-semibold transition-colors"
+                        href="{{ $shell->whatsappHref }}"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="inline-flex items-center justify-center min-h-[44px] px-5 rounded-[var(--radius-card)] bg-[var(--color-whatsapp)] hover:bg-[var(--color-whatsapp-hover)] text-white text-sm font-semibold transition-colors"
                     >
-                        {{ __('ui.health_label') }}
+                        {{ __('ui.whatsapp_cta') }}
                     </a>
                 </div>
             </div>
-        </section>
-    </main>
 
-    <footer class="border-t border-[var(--color-border)] bg-[var(--color-surface-card)] py-6">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-sm text-[var(--color-text-muted)]">
-            <p>&copy; {{ date('Y') }} {{ __('ui.site_name') }} — {{ __('ui.rights') }}</p>
-            <p dir="ltr">{{ $domain }}</p>
-        </div>
-    </footer>
-</body>
-</html>
+            @if ($shell->mapEmbedUrl !== null)
+                <div class="mt-6">
+                    <h3 class="sr-only">{{ __('ui.map_heading') }}</h3>
+                    <iframe
+                        src="{{ $shell->mapEmbedUrl }}"
+                        title="{{ __('ui.map_heading') }}"
+                        loading="lazy"
+                        referrerpolicy="no-referrer-when-downgrade"
+                        class="w-full h-64 rounded-[var(--radius-card)] border border-[var(--color-border)]"
+                    ></iframe>
+                </div>
+            @endif
+        </section>
+    </div>
+@endsection
