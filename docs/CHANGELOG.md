@@ -4,11 +4,42 @@
 
 ---
 
-## المرحلة 1 — الإعدادات العامة، الثيم الديناميكي، والهيكل ثنائي اللغة (قيد التنفيذ · 2026-11-21)
+## المرحلة 2 — منشئ الصفحات (12 قسماً) والصفحات الأساسية (قيد التنفيذ · 2026-11-21)
 
-### خطة التنفيذ الجارية
-- ترقية بيئة التشغيل إلى أحدث إصدار أمني مستقر من PHP (`8.6.0` مع تقييم التوافق أو الرجوع الحتمي إلى `8.5.13`) وإضافة ADR خاص بذلك.
-- تفعيل الحزم المطلوبة لـ Spatie Settings وSpatie Translatable وLara Zeus وMcamara Laravel Localization وتجهيز لوحة الإدارة وواجهة الموقع ثنائية اللغة.
+### التهيئة والتوثيق
+- **تحديث** [`README.md`](../README.md) بشرح وافٍ ثنائي اللغة (العربية أولاً ثم الإنجليزية) عن المشروع وبنيته وطريقة تشغيله الكاملة عبر Docker Compose والأوامر اليومية، مع تثبيت قاعدة تحديثه مع كل تغيير في [`AGENTS.md`](../AGENTS.md).
+- **اعتماد** المرحلة 1 في [`docs/ROADMAP.md`](ROADMAP.md) ودمجها في `main` والانتقال إلى فرع `phase-2/page-builder`.
+
+---
+
+## المرحلة 1 — الإعدادات العامة، الثيم الديناميكي، والهيكل ثنائي اللغة (معتمدة من المالك ومُدمجة في `main` · 2026-11-21)
+
+### الترقية الأمنية لبيئة PHP (2026-11-21)
+- **إضافة** [`docs/adr/0007-php-runtime-security-upgrade-nov-2026.md`](adr/0007-php-runtime-security-upgrade-nov-2026.md) لتوثيق الترقية إلى أحدث إصدار أمني مستقر بتاريخ `2026-11-21`.
+- **تعديل** [`Dockerfile`](../Dockerfile) إلى الصورة `dunglas/frankenphp:1.14.0-php8.6-alpine` (**PHP `8.6.0`** المبني في `19 Nov 2026`) مع إضافة الامتداد `mbstring` وإزالة التكرار من `install-php-extensions`.
+- **تعديل** [`composer.json`](../composer.json) و`composer.lock`: رفع قيد PHP إلى `^8.5`، وتحديث `livewire/livewire` إلى `4.4.9`، وتثبيت حزم المرحلة 1: `spatie/laravel-settings` (`3.10.2`)، `filament/spatie-laravel-settings-plugin` (`5.11.4`)، `spatie/laravel-translatable` (`6.15.0`)، `lara-zeus/spatie-translatable` (`2.1.3`)، و`mcamara/laravel-localization` (`2.4.2`).
+
+### التوطين ثنائي اللغة والإعدادات والثيم الديناميكي
+- **إضافة** [`config/laravellocalization.php`](../config/laravellocalization.php)، [`app/Http/Middleware/SetPublicLocale.php`](../app/Http/Middleware/SetPublicLocale.php)، وتحديث [`bootstrap/app.php`](../bootstrap/app.php) و[`routes/web.php`](../routes/web.php) لتشغيل `/` بالعربية (`RTL` افتراضي مخفي البادئة) و`/en` بالإنجليزية (`LTR`) مع تحويل `/ar` إلى `/` (`302`).
+- **تحديث** [`app/Providers/Filament/AdminPanelProvider.php`](../app/Providers/Filament/AdminPanelProvider.php) بتفعيل `LaraZeus\SpatieTranslatable\SpatieTranslatablePlugin` للغتين `ar` و`en`.
+- **إضافة** [`config/settings.php`](../config/settings.php)، ترحيل [`database/migrations/2026_11_21_000001_create_settings_table.php`](../database/migrations/2026_11_21_000001_create_settings_table.php)، نماذج [`app/Settings/GeneralSettings.php`](../app/Settings/GeneralSettings.php) و[`app/Settings/ThemeSettings.php`](../app/Settings/ThemeSettings.php)، وترحيلات القيم الافتراضية [`2026_11_21_000101_create_general_settings.php`](../database/settings/2026_11_21_000101_create_general_settings.php) و[`2026_11_21_000102_create_theme_settings.php`](../database/settings/2026_11_21_000102_create_theme_settings.php).
+- **تحديث** [`config/filesystems.php`](../config/filesystems.php) و[`docker/entrypoint.sh`](../docker/entrypoint.sh) لربط `public/storage` بالمسار الدائم `TIQNIA_PUBLIC_STORAGE_PATH` (`/data/storage/app/public`).
+- **إضافة** القيم الثابتة [`app/Enums/ThemeFont.php`](../app/Enums/ThemeFont.php)، [`app/Enums/BorderRadiusStyle.php`](../app/Enums/BorderRadiusStyle.php)، [`app/Enums/NavigationLocation.php`](../app/Enums/NavigationLocation.php).
+- **إضافة** خدمات الأمان وتوليد الهوية: [`app/Services/ThemeCssGenerator.php`](../app/Services/ThemeCssGenerator.php) (تحقق صارم من Hex وحساب تباين WCAG)، [`app/Services/MapUrlSanitizer.php`](../app/Services/MapUrlSanitizer.php) (حصر خرائط جوجل في `https://www.google.com/maps/embed`)، و[`app/Services/SafeUrlValidator.php`](../app/Services/SafeUrlValidator.php).
+- **إضافة** صفحات إعدادات Filament 5: [`app/Filament/Pages/ManageGeneralSettings.php`](../app/Filament/Pages/ManageGeneralSettings.php) و[`app/Filament/Pages/ManageThemeSettings.php`](../app/Filament/Pages/ManageThemeSettings.php) مع التحقق الخادمي وتفريغ الكاش عند الحفظ.
+
+### القوائم، الواجهة المتجاوبة، والاختبارات
+- **إضافة** نظام القوائم الموحد: ترحيل [`2026_11_21_000002_create_navigation_items_table.php`](../database/migrations/2026_11_21_000002_create_navigation_items_table.php)، نموذج [`app/Models/NavigationItem.php`](../app/Models/NavigationItem.php)، سياسة المنع الافتراضي [`app/Policies/NavigationItemPolicy.php`](../app/Policies/NavigationItemPolicy.php)، مورد [`app/Filament/Resources/NavigationItemResource.php`](../app/Filament/Resources/NavigationItemResource.php) وصفحاته (`ListNavigationItems` / `CreateNavigationItem` / `EditNavigationItem`)، والـ Seeder [`database/seeders/NavigationItemSeeder.php`](../database/seeders/NavigationItemSeeder.php) المرتبط في [`DatabaseSeeder.php`](../database/seeders/DatabaseSeeder.php).
+- **إضافة** أصول الشعار [`public/images/brand/logo.png`](../public/images/brand/logo.png) و[`public/images/brand/favicon.png`](../public/images/brand/favicon.png)، ونموذج العرض [`app/Support/SiteShellViewModel.php`](../app/Support/SiteShellViewModel.php)، وخدمة [`app/Services/SiteShellData.php`](../app/Services/SiteShellData.php)، مع تحديث [`HomeController.php`](../app/Http/Controllers/HomeController.php).
+- **إضافة وتحديث** هيكل الواجهة والخطوط والأسلوب: [`resources/views/layouts/app.blade.php`](../resources/views/layouts/app.blade.php)، [`navbar.blade.php`](../resources/views/components/layout/navbar.blade.php) (قائمة موبايل أصلية بـ `popover="auto"` و`aria-current="page"` ومبدل المظهر الاختياري ثنائي الحالة)، [`footer.blade.php`](../resources/views/components/layout/footer.blade.php)، [`floating-actions.blade.php`](../resources/views/components/layout/floating-actions.blade.php) (زر واتساب العائم للديسكتوب + شريط الاتصال وواتساب للموبايل)، [`home.blade.php`](../resources/views/home.blade.php)، [`resources/css/app.css`](../resources/css/app.css) (`IBM Plex Sans Arabic` + `Cairo Variable` + قواعد `color-scheme` والخصائص المنطقية فقط)، [`resources/js/app.js`](../resources/js/app.js)، و[`lang/ar/ui.php`](../lang/ar/ui.php) / [`lang/en/ui.php`](../lang/en/ui.php).
+- **إضافة وتحديث** اختبارات المرحلة 1 وتوثيقها: [`tests/Unit/MapUrlSanitizerTest.php`](../tests/Unit/MapUrlSanitizerTest.php)، [`tests/Unit/ThemeCssGeneratorTest.php`](../tests/Unit/ThemeCssGeneratorTest.php)، [`tests/Feature/SettingsAndThemeTest.php`](../tests/Feature/SettingsAndThemeTest.php)، [`tests/Feature/SmokeTest.php`](../tests/Feature/SmokeTest.php)، [`tests/e2e/smoke.spec.ts`](../tests/e2e/smoke.spec.ts)، [`docs/STACK.md`](STACK.md)، [`docs/ROADMAP.md`](ROADMAP.md)، و[`AGENTS.md`](../AGENTS.md).
+
+### ترقية معايير Google وأيقونات Material Symbols (مهارة `google-web-standards` · 2026-11-21)
+- **إنشاء مهارة عامة على مستوى النظام:** إضافة المهارة الشاملة `google-web-standards` في مسار التخصيص العام (`~/.gemini/config/skills/google-web-standards/SKILL.md` مع المراجع الثلاثة `html-css-standards.md` و`js-ts-shell-doc-standards.md` و`material-symbols-icons.md`) استناداً إلى `google/styleguide` و`google/material-design-icons` لتعمل عبر جميع المشاريع.
+- **إضافة** مكوّن الأيقونات الموحّد [`resources/views/components/ui/material-icon.blade.php`](../resources/views/components/ui/material-icon.blade.php) بمسارات Google Material Symbols Outlined الأصلية (`viewBox="0 -960 960 960"`) مع عكس الاتجاه تلقائياً في العربية (`rtl:-scale-x-100`) للأيقونات الاتجاهية وإخفائها عن قارئات الشاشة (`aria-hidden="true"`).
+- **تحديث** مكونات الواجهة ([`navbar.blade.php`](../resources/views/components/layout/navbar.blade.php)، [`footer.blade.php`](../resources/views/components/layout/footer.blade.php)، [`floating-actions.blade.php`](../resources/views/components/layout/floating-actions.blade.php)، [`home.blade.php`](../resources/views/home.blade.php)) لاستخدام `<x-ui.material-icon>` مع إبقاء شعار WhatsApp مستقلاً وفق سياسة استبعاد الشعارات التجارية في Material Symbols.
+- **تحديث** [`resources/css/app.css`](../resources/css/app.css) (إزالة محدد المعرّف `#site-mobile-menu` واستبداله بالصنف `.tiqnia-mobile-menu[popover]`، ترتيب الخصائص أبجدياً مع الحفاظ على أولويات التراجع، وتوحيد التنسيق والمسافات)، و[`resources/js/app.js`](../resources/js/app.js) (توثيق JSDoc وصرامة `===` و`const`)، و[`scripts/check.sh`](../scripts/check.sh) (تحسين شروط Bash `[[ ... ]]` ومخرجات STDERR).
+- **تحديث** اختبارات [`tests/Feature/SmokeTest.php`](../tests/Feature/SmokeTest.php) ووثائق [`docs/DESIGN-SYSTEM.md`](DESIGN-SYSTEM.md) و[`docs/CODING-STANDARDS.md`](CODING-STANDARDS.md) و[`AGENTS.md`](../AGENTS.md).
 
 ---
 

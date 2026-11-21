@@ -75,8 +75,8 @@ Visual source of truth: [`../design/brand/README.md`](../design/brand/README.md)
 ## 6. Iconography & RTL Logical CSS Rules
 
 - **Mandatory Logical CSS:** Use Tailwind v4 logical utilities (`ms-*`, `me-*`, `ps-*`, `pe-*`, `start-*`, `end-*`, `text-start`, `text-end`, `border-s-*`, `rounded-s-*`). **Never** use `ml-*`, `mr-*`, `pl-*`, `pr-*`, `left-*`, `right-*`, `text-left`, `text-right` for directional UI.
-- **Icon mirroring:** Directional icons (arrows, chevrons, "next/back" indicators) use `rtl:rotate-180` or `rtl:-scale-x-100`. Brand logos, checkmarks, phone handsets, and clocks do **not** mirror.
-- **Consistent icon set:** Use crisp inline Blade UI / Heroicons (`stroke-width="1.75"`) — never mix random colored emojis (`🔴`, `1️⃣`) inside production UI cards as the legacy site did.
+- **Icon mirroring:** Directional icons (`arrow_forward`, `open_in_new`, chevrons, "next/back" indicators) use `rtl:-scale-x-100` (applied automatically by `<x-ui.material-icon>`). Brand logos, checkmarks, phone handsets (`call`), and clocks (`schedule`) do **not** mirror.
+- **Consistent icon set (Google Material Symbols Outlined):** Public UI uses official `24px` Material Symbols SVGs (`viewBox="0 -960 960 960"`) from `google/material-design-icons` via the allowlisted [`<x-ui.material-icon>`](../resources/views/components/ui/material-icon.blade.php) Blade component (with `aria-hidden="true"` and `focusable="false"`). Filament admin continues using Filament Heroicons, and third-party brand logos (e.g., WhatsApp) remain dedicated brand SVGs per Google's Material Symbols exclusion policy. Never mix random colored emojis (`🔴`, `1️⃣`) inside production UI cards.
 
 ---
 

@@ -1,0 +1,132 @@
+@props(['shell'])
+
+<header class="sticky top-0 z-40 border-b border-[var(--color-border)] bg-[var(--color-surface-card)]/95 backdrop-blur">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-[4.5rem] flex items-center justify-between gap-4">
+        <a
+            href="{{ $shell->isRtl ? '/' : '/en' }}"
+            class="flex items-center gap-3 shrink-0 min-h-[44px] py-1"
+            data-testid="brand-link"
+        >
+            <img
+                src="{{ $shell->logoUrl }}"
+                alt="{{ $shell->companyName }}"
+                width="40"
+                height="40"
+                class="h-10 w-10 object-contain rounded-lg"
+            >
+            <span class="font-bold text-xl text-[var(--color-primary)]">{{ $shell->companyName }}</span>
+        </a>
+
+        <nav aria-label="{{ __('ui.primary_navigation') }}" class="flex items-center gap-2 sm:gap-3">
+            <ul class="hidden md:flex items-center gap-1 lg:gap-2">
+                @foreach ($shell->headerLinks as $item)
+                    <li>
+                        <a
+                            href="{{ $item['href'] }}"
+                            @if ($item['openInNewTab']) target="_blank" rel="noopener noreferrer" @endif
+                            @if ($item['isCurrent']) aria-current="page" @endif
+                            @class([
+                                'inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 text-sm font-medium rounded-lg transition-colors whitespace-nowrap',
+                                'bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-white font-semibold' => $item['isCta'],
+                                'tiqnia-nav-link text-[var(--color-text)] hover:text-[var(--color-primary)]' => ! $item['isCta'],
+                            ])
+                        >
+                            <span>{{ $item['label'] }}</span>
+                            @if ($item['openInNewTab'])
+                                <x-ui.material-icon name="open_in_new" class="w-4 h-4 shrink-0" />
+                            @endif
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+
+            @if ($shell->enableDarkModeToggle)
+                <button
+                    type="button"
+                    data-theme-toggle
+                    data-testid="theme-toggle"
+                    data-label-to-light="{{ __('ui.toggle_theme_to_light') }}"
+                    data-label-to-dark="{{ __('ui.toggle_theme_to_dark') }}"
+                    aria-label="{{ __('ui.toggle_theme') }}"
+                    class="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg border border-[var(--color-border)] text-[var(--color-text)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] transition-colors"
+                >
+                    <span data-theme-icon="to-dark" class="items-center justify-center" aria-hidden="true">
+                        <x-ui.material-icon name="dark_mode" class="w-5 h-5 shrink-0" />
+                    </span>
+                    <span data-theme-icon="to-light" class="items-center justify-center" aria-hidden="true">
+                        <x-ui.material-icon name="light_mode" class="w-5 h-5 shrink-0" />
+                    </span>
+                </button>
+            @endif
+
+            <a
+                href="{{ $shell->switchLocaleUrl }}"
+                data-testid="lang-switch"
+                hreflang="{{ $shell->isRtl ? 'en' : 'ar' }}"
+                lang="{{ $shell->isRtl ? 'en' : 'ar' }}"
+                aria-label="{{ __('ui.language_switcher_label') }}"
+                class="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 rounded-lg border border-[var(--color-border)] text-sm font-medium text-[var(--color-text)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] transition-colors whitespace-nowrap"
+            >
+                <x-ui.material-icon name="translate" class="w-4 h-4 shrink-0 text-[var(--color-secondary-dark)]" />
+                <span>{{ __('ui.switch_language') }}</span>
+            </a>
+
+            <button
+                type="button"
+                class="md:hidden tiqnia-menu-trigger inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg border border-[var(--color-border)] text-[var(--color-text)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] transition-colors"
+                popovertarget="site-mobile-menu"
+                popovertargetaction="toggle"
+                aria-controls="site-mobile-menu"
+                aria-expanded="false"
+                aria-label="{{ __('ui.menu_toggle') }}"
+                data-testid="mobile-menu-toggle"
+            >
+                <x-ui.material-icon name="menu" class="w-6 h-6 shrink-0" />
+            </button>
+
+            <div
+                id="site-mobile-menu"
+                popover="auto"
+                class="tiqnia-mobile-menu md:hidden"
+                data-testid="mobile-menu-popover"
+            >
+                <div class="flex items-center justify-between gap-3 pb-3 mb-3 border-b border-[var(--color-border)]">
+                    <span class="font-bold text-base text-[var(--color-primary)]">{{ $shell->companyName }}</span>
+                    <button
+                        type="button"
+                        popovertarget="site-mobile-menu"
+                        popovertargetaction="hide"
+                        aria-label="{{ __('ui.menu_close') }}"
+                        class="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg border border-[var(--color-border)] text-[var(--color-text)] hover:border-[var(--color-primary)]"
+                    >
+                        <x-ui.material-icon name="close" class="w-5 h-5 shrink-0" />
+                    </button>
+                </div>
+
+                <ul class="flex flex-col gap-1.5">
+                    @foreach ($shell->headerLinks as $item)
+                        <li>
+                            <a
+                                href="{{ $item['href'] }}"
+                                @if ($item['openInNewTab']) target="_blank" rel="noopener noreferrer" @endif
+                                @if ($item['isCurrent']) aria-current="page" @endif
+                                @class([
+                                    'flex items-center justify-between gap-2 min-h-[44px] px-3.5 rounded-lg text-base font-medium transition-colors',
+                                    'bg-[var(--color-primary)] text-white font-semibold' => $item['isCta'],
+                                    'tiqnia-nav-link text-[var(--color-text)] hover:bg-[var(--color-surface)]' => ! $item['isCta'],
+                                ])
+                            >
+                                <span>{{ $item['label'] }}</span>
+                                @if ($item['openInNewTab'])
+                                    <x-ui.material-icon name="open_in_new" class="w-4 h-4 shrink-0" />
+                                @else
+                                    <x-ui.material-icon name="arrow_forward" class="w-4 h-4 shrink-0 opacity-70" />
+                                @endif
+                            </a>
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+        </nav>
+    </div>
+</header>

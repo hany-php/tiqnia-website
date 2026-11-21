@@ -4,27 +4,25 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Services\SiteShellData;
 use App\Support\TiqniaConfig;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
 
 final class HomeController extends Controller
 {
-    public function index(string $locale = 'ar'): View
+    public function index(Request $request, SiteShellData $siteShellData): View
     {
-        $resolvedLocale = in_array($locale, TiqniaConfig::locales(), true)
-            ? $locale
+        $detected = App::currentLocale();
+        $locale = in_array($detected, TiqniaConfig::locales(), true)
+            ? $detected
             : TiqniaConfig::defaultLocale();
 
-        App::setLocale($resolvedLocale);
-
-        $isRtl = $resolvedLocale === 'ar';
+        $shell = $siteShellData->build($locale, $request->getPathInfo());
 
         return view('home', [
-            'locale' => $resolvedLocale,
-            'isRtl' => $isRtl,
-            'switchUrl' => $isRtl ? route('public.home.en') : route('public.home.ar'),
-            'domain' => TiqniaConfig::domain(),
+            'shell' => $shell,
         ]);
     }
 }
