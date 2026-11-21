@@ -114,3 +114,16 @@ it('renders allowlisted Google Material Symbols SVGs safely with RTL mirroring o
         ->not->toContain('rtl:-scale-x-100')
         ->and($unknown)->toBe('');
 });
+
+it('trusts private docker reverse proxy forwarded headers without breaking local http', function (): void {
+    $response = $this->withServerVariables([
+        'REMOTE_ADDR' => '172.18.0.4',
+        'HTTP_X_FORWARDED_PROTO' => 'https',
+        'HTTP_X_FORWARDED_HOST' => 'tiqniacom.com',
+        'HTTP_X_FORWARDED_PORT' => '443',
+    ])->get('/up');
+
+    $response->assertOk();
+    expect(request()->isSecure())->toBeTrue()
+        ->and(request()->getSchemeAndHttpHost())->toBe('https://tiqniacom.com');
+});
