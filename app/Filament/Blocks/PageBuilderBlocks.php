@@ -68,7 +68,7 @@ final class PageBuilderBlocks
     /**
      * @return array<string, string>
      */
-    private static function iconOptions(): array
+    public static function iconOptions(): array
     {
         return [
             'computer' => 'Computer / IT',

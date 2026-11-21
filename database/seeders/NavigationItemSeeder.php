@@ -35,7 +35,7 @@ class NavigationItemSeeder extends Seeder
             [
                 'location' => NavigationLocation::Header,
                 'label' => ['ar' => 'خدماتنا', 'en' => 'Services'],
-                'url' => '/#services',
+                'url' => '/services',
                 'open_in_new_tab' => false,
                 'is_cta' => false,
                 'is_visible' => true,
@@ -44,7 +44,7 @@ class NavigationItemSeeder extends Seeder
             [
                 'location' => NavigationLocation::Header,
                 'label' => ['ar' => 'أعمالنا', 'en' => 'Portfolio'],
-                'url' => '/#portfolio',
+                'url' => '/portfolio',
                 'open_in_new_tab' => false,
                 'is_cta' => false,
                 'is_visible' => true,
@@ -82,7 +82,7 @@ class NavigationItemSeeder extends Seeder
             [
                 'location' => NavigationLocation::FooterQuick,
                 'label' => ['ar' => 'نماذج الأعمال', 'en' => 'Portfolio'],
-                'url' => '/#portfolio',
+                'url' => '/portfolio',
                 'open_in_new_tab' => false,
                 'is_cta' => false,
                 'is_visible' => true,
@@ -102,7 +102,7 @@ class NavigationItemSeeder extends Seeder
             [
                 'location' => NavigationLocation::FooterServices,
                 'label' => ['ar' => 'التجهيزات والكمبيوتر', 'en' => 'Devices & IT Supply'],
-                'url' => '/#services',
+                'url' => '/services/devices',
                 'open_in_new_tab' => false,
                 'is_cta' => false,
                 'is_visible' => true,
@@ -111,7 +111,7 @@ class NavigationItemSeeder extends Seeder
             [
                 'location' => NavigationLocation::FooterServices,
                 'label' => ['ar' => 'كاميرات المراقبة', 'en' => 'CCTV Surveillance'],
-                'url' => '/#services',
+                'url' => '/services/cameras',
                 'open_in_new_tab' => false,
                 'is_cta' => false,
                 'is_visible' => true,
@@ -120,7 +120,7 @@ class NavigationItemSeeder extends Seeder
             [
                 'location' => NavigationLocation::FooterServices,
                 'label' => ['ar' => 'أنظمة الإنذار والحماية', 'en' => 'Fire & Safety Systems'],
-                'url' => '/#services',
+                'url' => '/services/fire-alarm',
                 'open_in_new_tab' => false,
                 'is_cta' => false,
                 'is_visible' => true,
@@ -129,11 +129,20 @@ class NavigationItemSeeder extends Seeder
             [
                 'location' => NavigationLocation::FooterServices,
                 'label' => ['ar' => 'الحلول البرمجية والمواقع', 'en' => 'Software & Web Systems'],
-                'url' => '/#services',
+                'url' => '/services/software',
                 'open_in_new_tab' => false,
                 'is_cta' => false,
                 'is_visible' => true,
                 'sort_order' => 40,
+            ],
+            [
+                'location' => NavigationLocation::FooterServices,
+                'label' => ['ar' => 'التسويق الرقمي', 'en' => 'Digital Marketing'],
+                'url' => '/services/social-media',
+                'open_in_new_tab' => false,
+                'is_cta' => false,
+                'is_visible' => true,
+                'sort_order' => 50,
             ],
         ];
 

@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources;
 
+use App\Enums\AdminNavigationGroup;
 use App\Filament\Blocks\PageBuilderBlocks;
 use App\Filament\Resources\PageResource\Pages\CreatePage;
 use App\Filament\Resources\PageResource\Pages\EditPage;
 use App\Filament\Resources\PageResource\Pages\ListPages;
+use App\Filament\Support\SortableColumns;
 use App\Models\Page;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -45,7 +47,7 @@ class PageResource extends Resource
 
     public static function getNavigationGroup(): string|UnitEnum|null
     {
-        return __('ui.admin_nav_group_content');
+        return AdminNavigationGroup::Content;
     }
 
     public static function getNavigationLabel(): string
@@ -92,6 +94,7 @@ class PageResource extends Resource
                                         DateTimePicker::make('published_at')
                                             ->label(__('ui.admin_published_at'))
                                             ->nullable(),
+                                        SortableColumns::formInput(),
                                     ]),
                                 Section::make(__('ui.admin_page_sections'))
                                     ->schema([
@@ -125,7 +128,8 @@ class PageResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->defaultSort('id')
+            ->defaultSort('sort_order')
+            ->reorderable('sort_order')
             ->columns([
                 TextColumn::make('title')
                     ->label(__('ui.admin_page_title'))
@@ -139,6 +143,7 @@ class PageResource extends Resource
                 IconColumn::make('is_system')
                     ->label(__('ui.admin_is_system'))
                     ->boolean(),
+                SortableColumns::tableColumn(),
                 TextColumn::make('updated_at')
                     ->label(__('ui.admin_updated_at'))
                     ->dateTime('Y-m-d H:i')

@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources;
 
+use App\Enums\AdminNavigationGroup;
 use App\Enums\NavigationLocation;
 use App\Filament\Resources\NavigationItemResource\Pages\CreateNavigationItem;
 use App\Filament\Resources\NavigationItemResource\Pages\EditNavigationItem;
 use App\Filament\Resources\NavigationItemResource\Pages\ListNavigationItems;
+use App\Filament\Support\SortableColumns;
 use App\Models\NavigationItem;
 use App\Services\SafeUrlValidator;
 use BackedEnum;
@@ -43,7 +45,7 @@ class NavigationItemResource extends Resource
 
     public static function getNavigationGroup(): string|UnitEnum|null
     {
-        return __('ui.admin_nav_group_settings');
+        return AdminNavigationGroup::Settings;
     }
 
     public static function getNavigationLabel(): string
@@ -88,13 +90,7 @@ class NavigationItemResource extends Resource
                                     }
                                 };
                             }),
-                        TextInput::make('sort_order')
-                            ->label(__('ui.admin_sort_order'))
-                            ->numeric()
-                            ->integer()
-                            ->minValue(0)
-                            ->default(0)
-                            ->required(),
+                        SortableColumns::formInput(),
                         Toggle::make('is_visible')
                             ->label(__('ui.admin_is_visible'))
                             ->default(true),
@@ -129,9 +125,7 @@ class NavigationItemResource extends Resource
                 IconColumn::make('is_cta')
                     ->label(__('ui.admin_is_cta'))
                     ->boolean(),
-                TextColumn::make('sort_order')
-                    ->label(__('ui.admin_sort_order'))
-                    ->sortable(),
+                SortableColumns::tableColumn(),
             ])
             ->filters([
                 SelectFilter::make('location')

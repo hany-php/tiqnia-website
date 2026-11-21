@@ -4,10 +4,28 @@
 
 ---
 
-## المرحلة 3 — الخدمات، معرض الأعمال، وتحسين لوحة التحكم (قيد التنفيذ · 2026-11-21)
+## المرحلة 3 — الخدمات، معرض الأعمال، وتحسين لوحة التحكم (جاهزة لمراجعة المالك 🧪 · 2026-11-21)
 
 ### التخطيط والاعتماد
 - **اعتماد** المرحلة 2 في [`docs/ROADMAP.md`](ROADMAP.md) و[`README.md`](../README.md)، ودمجها في `main` والانتقال إلى فرع `phase-3/services-portfolio-media`.
+
+### الحزم والوسائط (`WebP` + `GD`)
+- **تثبيت** حزم المرحلة 3 وتحديث [`composer.json`](../composer.json)، `composer.lock`، و[`docs/STACK.md`](STACK.md): `spatie/laravel-medialibrary` (`11.23.13`) و`filament/spatie-laravel-media-library-plugin` (`5.11.4`) مع إعدادهما في [`config/media-library.php`](../config/media-library.php) للتحويل التلقائي المتزامن إلى `WebP` (`thumb`, `card`, `hero`).
+
+### قاعدة البيانات والنماذج وسياسات الأمان
+- **إضافة** الترحيلات [`2026_11_21_000004_create_media_table.php`](../database/migrations/2026_11_21_000004_create_media_table.php)، [`2026_11_21_000005_add_sort_order_to_pages_table.php`](../database/migrations/2026_11_21_000005_add_sort_order_to_pages_table.php)، [`2026_11_21_000006_create_services_table.php`](../database/migrations/2026_11_21_000006_create_services_table.php)، [`2026_11_21_000007_create_project_categories_table.php`](../database/migrations/2026_11_21_000007_create_project_categories_table.php)، [`2026_11_21_000008_create_projects_table.php`](../database/migrations/2026_11_21_000008_create_projects_table.php)، [`2026_11_21_000009_create_testimonials_table.php`](../database/migrations/2026_11_21_000009_create_testimonials_table.php)، و[`2026_11_21_000010_create_faqs_table.php`](../database/migrations/2026_11_21_000010_create_faqs_table.php).
+- **إضافة وتحديث** النماذج [`Service.php`](../app/Models/Service.php)، [`ProjectCategory.php`](../app/Models/ProjectCategory.php)، [`Project.php`](../app/Models/Project.php)، [`Testimonial.php`](../app/Models/Testimonial.php)، [`Faq.php`](../app/Models/Faq.php)، [`Page.php`](../app/Models/Page.php)، و[`NavigationItem.php`](../app/Models/NavigationItem.php) (`scopeOrdered`, `scopePublished`, تحويلات `WebP`).
+- **إضافة** سمة الحماية المشتركة [`app/Policies/Concerns/AuthorizesAdminCrud.php`](../app/Policies/Concerns/AuthorizesAdminCrud.php) وسياسات المنع الافتراضي [`ServicePolicy`](../app/Policies/ServicePolicy.php)، [`ProjectCategoryPolicy`](../app/Policies/ProjectCategoryPolicy.php)، [`ProjectPolicy`](../app/Policies/ProjectPolicy.php)، [`TestimonialPolicy`](../app/Policies/TestimonialPolicy.php)، و[`FaqPolicy`](../app/Policies/FaqPolicy.php).
+
+### تحسين لوحة التحكم والترتيب المزدوج
+- **تحديث** [`app/Providers/Filament/AdminPanelProvider.php`](../app/Providers/Filament/AdminPanelProvider.php) وإضافة [`app/Enums/AdminNavigationGroup.php`](../app/Enums/AdminNavigationGroup.php)، الشعار المخصص [`resources/views/filament/brand-logo.blade.php`](../resources/views/filament/brand-logo.blade.php)، وودجت الإحصائيات المباشرة [`app/Filament/Widgets/TiqniaOverviewWidget.php`](../app/Filament/Widgets/TiqniaOverviewWidget.php) مع طي القائمة الجانبية وألوان الهوية الكاملة.
+- **إضافة** [`app/Filament/Support/SortableColumns.php`](../app/Filament/Support/SortableColumns.php) لتمكين الترتيب المزدوج (**السحب والإفلات** `reorderable('sort_order')` + **الترقيم اليدوي المباشر** `TextInputColumn` محمي بالصلاحيات) في [`PageResource`](../app/Filament/Resources/PageResource.php)، [`NavigationItemResource`](../app/Filament/Resources/NavigationItemResource.php)، والموارد الخمسة الجديدة: [`ServiceResource`](../app/Filament/Resources/ServiceResource.php)، [`ProjectCategoryResource`](../app/Filament/Resources/ProjectCategoryResource.php)، [`ProjectResource`](../app/Filament/Resources/ProjectResource.php)، [`TestimonialResource`](../app/Filament/Resources/TestimonialResource.php)، و[`FaqResource`](../app/Filament/Resources/FaqResource.php).
+
+### الواجهة العامة ونقل المحتوى
+- **إضافة** [`database/seeders/CatalogSeeder.php`](../database/seeders/CatalogSeeder.php) (5 خدمات، 5 تصنيفات، 10 مشاريع من `legacy/` بشارة استرشادية وتحويل صورها تلقائياً إلى `WebP`، و6 أسئلة شائعة)، وتحديث [`NavigationItemSeeder.php`](../database/seeders/NavigationItemSeeder.php) و[`DatabaseSeeder.php`](../database/seeders/DatabaseSeeder.php).
+- **تحديث** [`app/Services/PageViewDataResolver.php`](../app/Services/PageViewDataResolver.php) لقراءة الخدمات والمشاريع والشهادات والأسئلة الحية من قاعدة البيانات، وتحديث [`services_grid.blade.php`](../resources/views/blocks/services_grid.blade.php)، [`featured_portfolio.blade.php`](../resources/views/blocks/featured_portfolio.blade.php)، و[`resources/css/app.css`](../resources/css/app.css) بنمط البطاقات المتمددة `.tiqnia-card`.
+- **إضافة** [`app/Http/Controllers/Controller.php`](../app/Http/Controllers/Controller.php)، [`ServiceController.php`](../app/Http/Controllers/ServiceController.php)، [`PortfolioController.php`](../app/Http/Controllers/PortfolioController.php)، مسارات [`routes/web.php`](../routes/web.php) (`/services`, `/services/{slug}`, `/portfolio`, `/portfolio/{slug}`, `/contact`)، وقوالب العرض `resources/views/services/{index,show}.blade.php` و`resources/views/portfolio/{index,show}.blade.php` والترجمات [`lang/ar/ui.php`](../lang/ar/ui.php) و[`lang/en/ui.php`](../lang/en/ui.php).
+- **إضافة وتحديث** اختبارات المرحلة 3: [`tests/Feature/ServicesAndPortfolioTest.php`](../tests/Feature/ServicesAndPortfolioTest.php)، [`tests/Feature/SmokeTest.php`](../tests/Feature/SmokeTest.php)، و[`tests/e2e/smoke.spec.ts`](../tests/e2e/smoke.spec.ts).
 
 ---
 

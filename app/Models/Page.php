@@ -20,6 +20,7 @@ use Spatie\Translatable\HasTranslations;
     'is_system',
     'is_published',
     'published_at',
+    'sort_order',
 ])]
 class Page extends Model
 {
@@ -61,7 +62,17 @@ class Page extends Model
             'is_system' => 'boolean',
             'is_published' => 'boolean',
             'published_at' => 'datetime',
+            'sort_order' => 'integer',
         ];
+    }
+
+    /**
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeOrdered(Builder $query): Builder
+    {
+        return $query->orderBy('sort_order')->orderBy('id');
     }
 
     /**

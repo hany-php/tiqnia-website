@@ -49,7 +49,7 @@ it('seeds initial admin user and navigation items idempotently', function (): vo
     $this->seed(DatabaseSeeder::class);
 
     expect(User::query()->where('email', TiqniaConfig::adminEmail())->count())->toBe(1)
-        ->and(NavigationItem::query()->count())->toBe(13);
+        ->and(NavigationItem::query()->count())->toBe(14);
 });
 
 it('runs tests against isolated in-memory SQLite instead of dev database', function (): void {

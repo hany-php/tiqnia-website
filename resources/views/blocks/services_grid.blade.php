@@ -36,7 +36,7 @@
         @if (count($data['items']) > 0)
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 @foreach ($data['items'] as $item)
-                    <article class="flex flex-col justify-between p-6 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] text-[var(--color-text)] shadow-xs hover:border-[var(--color-primary)] transition-colors">
+                    <article class="tiqnia-card flex flex-col justify-between p-6 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] text-[var(--color-text)] shadow-xs hover:border-[var(--color-primary)] transition-colors">
                         <div>
                             <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-[var(--color-accent-tint)] text-[var(--color-primary)] mb-4">
                                 <x-ui.material-icon :name="$item['icon']" class="w-6 h-6" />
@@ -57,7 +57,7 @@
                             <div class="pt-5 mt-5 border-t border-[var(--color-border)]">
                                 <a
                                     href="{{ $item['url'] }}"
-                                    class="inline-flex items-center gap-1.5 min-h-[44px] text-sm font-semibold text-[var(--color-secondary-dark)] hover:text-[var(--color-primary)] transition-colors"
+                                    class="tiqnia-card-link inline-flex items-center gap-1.5 min-h-[44px] text-sm font-semibold text-[var(--color-secondary-dark)] hover:text-[var(--color-primary)] transition-colors"
                                 >
                                     <span>{{ __('ui.learn_more') }}</span>
                                     <x-ui.material-icon name="arrow_forward" class="w-4 h-4 shrink-0" />
@@ -67,6 +67,18 @@
                     </article>
                 @endforeach
             </div>
+
+            @if (! empty($data['all_services_url']))
+                <div class="mt-10 text-center">
+                    <a
+                        href="{{ $data['all_services_url'] }}"
+                        class="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] text-sm font-semibold text-[var(--color-text)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] transition-colors"
+                    >
+                        <span>{{ __('ui.all_services_link') }}</span>
+                        <x-ui.material-icon name="arrow_forward" class="w-4 h-4 shrink-0" />
+                    </a>
+                </div>
+            @endif
         @endif
     </div>
 </section>

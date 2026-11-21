@@ -30,6 +30,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             NavigationItemSeeder::class,
             PageSeeder::class,
+            CatalogSeeder::class,
         ]);
     }
 }

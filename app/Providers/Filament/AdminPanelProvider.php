@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Providers\Filament;
 
+use App\Enums\AdminNavigationGroup;
+use App\Filament\Widgets\TiqniaOverviewWidget;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -12,8 +14,9 @@ use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\Support\Enums\Width;
 use Filament\Widgets\AccountWidget;
-use Filament\Widgets\FilamentInfoWidget;
+use Illuminate\Contracts\View\View;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -32,8 +35,18 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->login()
             ->brandName('تقنية | Tiqnia')
+            ->brandLogo(static fn (): View => view('filament.brand-logo'))
+            ->brandLogoHeight('2.25rem')
+            ->sidebarCollapsibleOnDesktop()
+            ->maxContentWidth(Width::Full)
+            ->navigationGroups(AdminNavigationGroup::class)
             ->colors([
                 'primary' => Color::hex('#3D4199'),
+                'info' => Color::hex('#0EA5E9'),
+                'success' => Color::hex('#16A34A'),
+                'warning' => Color::hex('#F59E0B'),
+                'danger' => Color::hex('#DC2626'),
+                'gray' => Color::Slate,
             ])
             ->plugin(
                 SpatieTranslatablePlugin::make()
@@ -47,7 +60,7 @@ class AdminPanelProvider extends PanelProvider
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->widgets([
                 AccountWidget::class,
-                FilamentInfoWidget::class,
+                TiqniaOverviewWidget::class,
             ])
             ->middleware([
                 EncryptCookies::class,

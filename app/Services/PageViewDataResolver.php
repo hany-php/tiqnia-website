@@ -6,7 +6,11 @@ namespace App\Services;
 
 use App\Enums\BlockBackground;
 use App\Enums\PageBlockType;
+use App\Models\Faq;
 use App\Models\Page;
+use App\Models\Project;
+use App\Models\Service;
+use App\Models\Testimonial;
 use App\Support\PageViewModel;
 use App\Support\TiqniaConfig;
 use Illuminate\Support\Facades\Storage;
@@ -206,9 +210,10 @@ final class PageViewDataResolver
             PageBlockType::ServicesGrid => [
                 'heading' => $this->str($data['heading'] ?? null),
                 'subheading' => $this->str($data['subheading'] ?? null),
-                'display_mode' => $this->allowlistedOption($data['display_mode'] ?? null, ['all', 'selected_ids'], 'all'),
+                'display_mode' => $displayMode = $this->allowlistedOption($data['display_mode'] ?? null, ['all', 'selected_ids'], 'all'),
                 'show_cta' => (bool) ($data['show_cta'] ?? true),
-                'items' => $this->extractCardItems($data['items'] ?? [], $locale),
+                'items' => $this->resolveServicesItems($data, $displayMode, $locale),
+                'all_services_url' => $locale === 'en' ? '/en/services' : '/services',
             ],
             PageBlockType::FeaturesGrid => [
                 'heading' => $this->str($data['heading'] ?? null),
@@ -231,20 +236,21 @@ final class PageViewDataResolver
             PageBlockType::FeaturedPortfolio => [
                 'heading' => $this->str($data['heading'] ?? null),
                 'subheading' => $this->str($data['subheading'] ?? null),
-                'limit' => max(1, min(12, (int) ($data['limit'] ?? 6))),
+                'limit' => $limit = max(1, min(12, (int) ($data['limit'] ?? 6))),
                 'show_sample_notice' => (bool) ($data['show_sample_notice'] ?? true),
-                'items' => $this->extractPortfolioItems($data['items'] ?? [], (int) ($data['limit'] ?? 6)),
+                'items' => $this->resolvePortfolioItems($data, $limit, $locale),
+                'all_portfolio_url' => $locale === 'en' ? '/en/portfolio' : '/portfolio',
             ],
             PageBlockType::Testimonials => [
                 'heading' => $this->str($data['heading'] ?? null),
                 'subheading' => $this->str($data['subheading'] ?? null),
-                'only_featured' => (bool) ($data['only_featured'] ?? false),
-                'items' => $this->extractTestimonials($data['items'] ?? [], (int) ($data['limit'] ?? 6)),
+                'only_featured' => $onlyFeatured = (bool) ($data['only_featured'] ?? false),
+                'items' => $this->resolveTestimonials($data, (int) ($data['limit'] ?? 6), $onlyFeatured, $locale),
             ],
             PageBlockType::FaqAccordion => [
                 'heading' => $this->str($data['heading'] ?? null),
                 'subheading' => $this->str($data['subheading'] ?? null),
-                'items' => $this->extractFaqs($data['items'] ?? [], (int) ($data['limit'] ?? 10)),
+                'items' => $this->resolveFaqs($data, (int) ($data['limit'] ?? 10), $locale),
             ],
             PageBlockType::CtaBanner => [
                 'heading' => $this->str($data['heading'] ?? null),
@@ -466,7 +472,121 @@ final class PageViewDataResolver
     }
 
     /**
-     * @return list<array{title: string, category: string, summary: string, image: ?string, is_sample: bool}>
+     * @param  array<string, mixed>  $data
+     * @return list<array{icon: string, title: string, description: string, url: ?string}>
+     */
+    private function resolveServicesItems(array $data, string $displayMode, string $locale): array
+    {
+        if ($displayMode === 'all') {
+            $services = Service::query()
+                ->published()
+                ->ordered()
+                ->get();
+
+            if ($services->isNotEmpty()) {
+                return $services->map(static fn (Service $service): array => [
+                    'icon' => $service->icon !== '' ? $service->icon : 'devices',
+                    'title' => (string) $service->getTranslation('title', $locale, true),
+                    'description' => (string) $service->getTranslation('short_description', $locale, true),
+                    'url' => $service->publicUrl($locale),
+                ])->values()->all();
+            }
+        }
+
+        return $this->extractCardItems($data['items'] ?? [], $locale);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return list<array{title: string, category: string, summary: string, image: ?string, url: ?string, is_sample: bool}>
+     */
+    private function resolvePortfolioItems(array $data, int $limit, string $locale): array
+    {
+        if (array_key_exists('items', $data) && $data['items'] === []) {
+            return [];
+        }
+
+        $projects = Project::query()
+            ->published()
+            ->with(['category', 'media'])
+            ->orderByDesc('is_featured')
+            ->ordered()
+            ->limit($limit)
+            ->get();
+
+        if ($projects->isNotEmpty()) {
+            return $projects->map(static fn (Project $project): array => [
+                'title' => (string) $project->getTranslation('title', $locale, true),
+                'category' => (string) ($project->category?->getTranslation('name', $locale, true) ?? ''),
+                'summary' => (string) $project->getTranslation('summary', $locale, true),
+                'image' => $project->coverUrl('card'),
+                'url' => $project->publicUrl($locale),
+                'is_sample' => $project->is_sample,
+            ])->values()->all();
+        }
+
+        return $this->extractPortfolioItems($data['items'] ?? [], $limit);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return list<array{quote: string, author: string, role: string}>
+     */
+    private function resolveTestimonials(array $data, int $limit, bool $onlyFeatured, string $locale): array
+    {
+        if (array_key_exists('items', $data) && $data['items'] === []) {
+            return [];
+        }
+
+        $max = max(1, min(12, $limit > 0 ? $limit : 6));
+        $query = Testimonial::query()->published()->ordered();
+
+        if ($onlyFeatured) {
+            $query->featured();
+        }
+
+        $records = $query->limit($max)->get();
+
+        if ($records->isNotEmpty()) {
+            return $records->map(static fn (Testimonial $item): array => [
+                'quote' => (string) $item->getTranslation('quote', $locale, true),
+                'author' => (string) $item->getTranslation('author_name', $locale, true),
+                'role' => (string) $item->getTranslation('author_role', $locale, true),
+            ])->values()->all();
+        }
+
+        return $this->extractTestimonials($data['items'] ?? [], $max);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return list<array{question: string, answer: string}>
+     */
+    private function resolveFaqs(array $data, int $limit, string $locale): array
+    {
+        if (array_key_exists('items', $data) && $data['items'] === []) {
+            return [];
+        }
+
+        $max = max(1, min(30, $limit > 0 ? $limit : 10));
+        $records = Faq::query()
+            ->published()
+            ->ordered()
+            ->limit($max)
+            ->get();
+
+        if ($records->isNotEmpty()) {
+            return $records->map(static fn (Faq $faq): array => [
+                'question' => (string) $faq->getTranslation('question', $locale, true),
+                'answer' => (string) $faq->getTranslation('answer', $locale, true),
+            ])->values()->all();
+        }
+
+        return $this->extractFaqs($data['items'] ?? [], $max);
+    }
+
+    /**
+     * @return list<array{title: string, category: string, summary: string, image: ?string, url: ?string, is_sample: bool}>
      */
     private function extractPortfolioItems(mixed $rawItems, int $limit): array
     {
@@ -493,6 +613,7 @@ final class PageViewDataResolver
                 'category' => $this->str($entry['category'] ?? null),
                 'summary' => $this->str($entry['summary'] ?? null),
                 'image' => $this->imageUrl($entry['image'] ?? null),
+                'url' => null,
                 'is_sample' => (bool) ($entry['is_sample'] ?? true),
             ];
 

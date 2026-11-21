@@ -317,3 +317,29 @@ section[id] {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Interactive Cards (Stretched Link Pattern) */
+.tiqnia-card {
+  position: relative;
+}
+
+.tiqnia-card-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.tiqnia-card-secondary {
+  position: relative;
+  z-index: 1;
+}
+
+.tiqnia-card:has(.tiqnia-card-link:focus-visible) {
+  outline: 3px solid var(--color-secondary-dark);
+  outline-offset: 2px;
+}
+
+.tiqnia-card-link:focus-visible {
+  outline: none;
+}
