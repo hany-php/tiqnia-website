@@ -4,11 +4,29 @@
 
 ---
 
-## المرحلة 2 — منشئ الصفحات (12 قسماً) والصفحات الأساسية (قيد التنفيذ · 2026-11-21)
+## المرحلة 3 — الخدمات، معرض الأعمال، وتحسين لوحة التحكم (قيد التنفيذ · 2026-11-21)
+
+### التخطيط والاعتماد
+- **اعتماد** المرحلة 2 في [`docs/ROADMAP.md`](ROADMAP.md) و[`README.md`](../README.md)، ودمجها في `main` والانتقال إلى فرع `phase-3/services-portfolio-media`.
+
+---
+
+## المرحلة 2 — منشئ الصفحات (12 قسماً) والصفحات الأساسية (معتمدة من المالك ومُدمجة في `main` · 2026-11-21)
 
 ### التهيئة والتوثيق
 - **تحديث** [`README.md`](../README.md) بشرح وافٍ ثنائي اللغة (العربية أولاً ثم الإنجليزية) عن المشروع وبنيته وطريقة تشغيله الكاملة عبر Docker Compose والأوامر اليومية، مع تثبيت قاعدة تحديثه مع كل تغيير في [`AGENTS.md`](../AGENTS.md).
 - **اعتماد** المرحلة 1 في [`docs/ROADMAP.md`](ROADMAP.md) ودمجها في `main` والانتقال إلى فرع `phase-2/page-builder`.
+
+### منشئ الصفحات ذو الـ 12 قسماً والصفحات الأساسية
+- **إضافة** قيم التعداد [`app/Enums/PageBlockType.php`](../app/Enums/PageBlockType.php) (12 نوع قسم معتمد) و[`app/Enums/BlockBackground.php`](../app/Enums/BlockBackground.php) (`default`، `muted`، `brand_gradient`، `dark`).
+- **إضافة** ترحيل [`database/migrations/2026_11_21_000003_create_pages_table.php`](../database/migrations/2026_11_21_000003_create_pages_table.php)، نموذج [`app/Models/Page.php`](../app/Models/Page.php) (حماية الصفحات الأساسية `is_system` من الحذف وتفريغ كاش الغلاف تلقائياً)، وسياسة المنع الافتراضي [`app/Policies/PagePolicy.php`](../app/Policies/PagePolicy.php).
+- **إضافة** طبقة تجهيز العرض الآمن [`app/Support/PageViewModel.php`](../app/Support/PageViewModel.php) و[`app/Services/PageViewDataResolver.php`](../app/Services/PageViewDataResolver.php) (تطبيع البيانات المترجمة، تعقيم الروابط والمعرفات، تلافي نقص الحقول الاختيارية، وإخفاء قسم الشهادات تلقائياً عند فراغه).
+- **إضافة** منشئ الأقسام [`app/Filament/Blocks/PageBuilderBlocks.php`](../app/Filament/Blocks/PageBuilderBlocks.php) ومورد الإدارة [`app/Filament/Resources/PageResource.php`](../app/Filament/Resources/PageResource.php) وصفحاته (`ListPages`، `CreatePage`، `EditPage`) مع دعم تبديل اللغات (`LocaleSwitcher`) وزر **المعاينة** (`?preview=1`).
+- **إضافة** [`app/Http/Controllers/PageController.php`](../app/Http/Controllers/PageController.php)، وتحديث [`app/Http/Controllers/HomeController.php`](../app/Http/Controllers/HomeController.php) و[`routes/web.php`](../routes/web.php) (مسار `/{slug}` و`/en/{slug}`، وتحويل `301` من `/home` إلى `/` و`/en/home` إلى `/en`، وإرجاع `404` للزوار على المسودات).
+- **إضافة** قوالب الأقسام الـ 12 في `resources/views/blocks/` (`hero`, `about_split`, `services_grid`, `features_grid`, `process_steps`, `stats_band`, `featured_portfolio`, `testimonials`, `faq_accordion`, `cta_banner`, `media_gallery`, `map_contact`) وعرض الصفحة [`resources/views/page.blade.php`](../resources/views/page.blade.php).
+- **تحديث** [`resources/views/components/ui/material-icon.blade.php`](../resources/views/components/ui/material-icon.blade.php) بأيقونات Material Symbols الإضافية (`chevron_left`, `chevron_right`, `check_circle`, `verified`, `support_agent`, `handshake`, `bolt`, `shield`, `devices`, `campaign`)، و[`resources/css/app.css`](../resources/css/app.css) و[`resources/js/app.js`](../resources/js/app.js) لدعم أكورديون `<details>` والكاروسيل متجاوب التمرير، و[`lang/ar/ui.php`](../lang/ar/ui.php) / [`lang/en/ui.php`](../lang/en/ui.php).
+- **إضافة وتحديث** [`database/seeders/PageSeeder.php`](../database/seeders/PageSeeder.php) (الصفحة الرئيسية `/` وصفحة «من نحن» `/about` باللغتين)، [`NavigationItemSeeder.php`](../database/seeders/NavigationItemSeeder.php) (توجيه روابط «من نحن» إلى `/about`)، و[`DatabaseSeeder.php`](../database/seeders/DatabaseSeeder.php).
+- **إضافة وتحديث** اختبارات المرحلة 2: [`tests/Feature/PageBuilderTest.php`](../tests/Feature/PageBuilderTest.php) و[`tests/e2e/smoke.spec.ts`](../tests/e2e/smoke.spec.ts)، وتحديث [`docs/ROADMAP.md`](ROADMAP.md) و[`README.md`](../README.md).
 
 ---
 

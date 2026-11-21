@@ -97,12 +97,128 @@ function initMobileMenuPopover() {
   });
 }
 
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', () => {
-    initThemeToggle();
-    initMobileMenuPopover();
+/**
+ * Wires native scroll-snap carousels with previous/next buttons, marker dots,
+ * and polite settled-scroll live announcements.
+ */
+function initCarousels() {
+  document.querySelectorAll('[data-tiqnia-carousel]').forEach((carousel) => {
+    const track = carousel.querySelector('.tiqnia-carousel-track');
+    const slides = Array.from(carousel.querySelectorAll('.tiqnia-carousel-slide'));
+    const prevButton = carousel.querySelector('[data-carousel-prev]');
+    const nextButton = carousel.querySelector('[data-carousel-next]');
+    const markers = Array.from(carousel.querySelectorAll('[data-carousel-marker]'));
+    const statusRegion = carousel.querySelector('[data-carousel-status]');
+
+    if (!track || slides.length === 0) {
+      return;
+    }
+
+    let settledIndex = 0;
+    let rafId = 0;
+
+    const findNearestIndex = () => {
+      const trackCenter = track.getBoundingClientRect().left + track.clientWidth / 2;
+      let bestIndex = 0;
+      let bestDistance = Number.POSITIVE_INFINITY;
+
+      slides.forEach((slide, idx) => {
+        const rect = slide.getBoundingClientRect();
+        const slideCenter = rect.left + rect.width / 2;
+        const distance = Math.abs(slideCenter - trackCenter);
+
+        if (distance < bestDistance) {
+          bestDistance = distance;
+          bestIndex = idx;
+        }
+      });
+
+      return bestIndex;
+    };
+
+    const syncMarkers = (activeIndex) => {
+      markers.forEach((marker, idx) => {
+        marker.setAttribute('aria-current', idx === activeIndex ? 'true' : 'false');
+      });
+    };
+
+    const scrollToIndex = (targetIndex) => {
+      const count = slides.length;
+      const wrapped = ((targetIndex % count) + count) % count;
+      const targetSlide = slides[wrapped];
+
+      if (!targetSlide) {
+        return;
+      }
+
+      syncMarkers(wrapped);
+      const trackRect = track.getBoundingClientRect();
+      const slideRect = targetSlide.getBoundingClientRect();
+      const offset = (slideRect.left + slideRect.width / 2) - (trackRect.left + trackRect.width / 2);
+
+      track.scrollBy({ left: offset });
+    };
+
+    const onScrollSettled = () => {
+      const current = findNearestIndex();
+      syncMarkers(current);
+
+      if (current !== settledIndex && statusRegion) {
+        settledIndex = current;
+        const label = slides[current]?.getAttribute('data-slide-label') || '';
+        statusRegion.textContent = label;
+      }
+    };
+
+    track.addEventListener('scroll', () => {
+      if (rafId) {
+        return;
+      }
+
+      rafId = window.requestAnimationFrame(() => {
+        rafId = 0;
+        syncMarkers(findNearestIndex());
+      });
+    }, { passive: true });
+
+    if ('onscrollend' in window) {
+      track.addEventListener('scrollend', onScrollSettled);
+    } else {
+      let timerId = 0;
+      track.addEventListener('scroll', () => {
+        window.clearTimeout(timerId);
+        timerId = window.setTimeout(onScrollSettled, 140);
+      }, { passive: true });
+    }
+
+    if (prevButton) {
+      prevButton.addEventListener('click', () => {
+        scrollToIndex(findNearestIndex() - 1);
+      });
+    }
+
+    if (nextButton) {
+      nextButton.addEventListener('click', () => {
+        scrollToIndex(findNearestIndex() + 1);
+      });
+    }
+
+    markers.forEach((marker, idx) => {
+      marker.addEventListener('click', () => {
+        scrollToIndex(idx);
+      });
+    });
   });
-} else {
+}
+
+function bootTiqniaUi() {
   initThemeToggle();
   initMobileMenuPopover();
+  initCarousels();
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', bootTiqniaUi);
+} else {
+  bootTiqniaUi();
 }

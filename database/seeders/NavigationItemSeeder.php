@@ -26,7 +26,7 @@ class NavigationItemSeeder extends Seeder
             [
                 'location' => NavigationLocation::Header,
                 'label' => ['ar' => 'من نحن', 'en' => 'About'],
-                'url' => '/#about',
+                'url' => '/about',
                 'open_in_new_tab' => false,
                 'is_cta' => false,
                 'is_visible' => true,
@@ -73,7 +73,7 @@ class NavigationItemSeeder extends Seeder
             [
                 'location' => NavigationLocation::FooterQuick,
                 'label' => ['ar' => 'عن تقنية', 'en' => 'About Tiqnia'],
-                'url' => '/#about',
+                'url' => '/about',
                 'open_in_new_tab' => false,
                 'is_cta' => false,
                 'is_visible' => true,
