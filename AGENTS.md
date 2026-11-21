@@ -98,7 +98,7 @@ npx playwright test
 2. Plan first before editing anything that touches more than 2 files or introduces a schema/route change.
 3. Build in small vertical slices (migration + model + policy + UI/admin + tests together).
 4. Write tests as part of every task, never as an afterthought.
-5. **Mandatory Documentation Rule (Owner Requirement):** Whenever any feature, file, configuration, dependency, or behavior is **added, modified, or deleted**, you MUST immediately record the change in [`docs/CHANGELOG.md`](docs/CHANGELOG.md) AND update all affected technical/owner docs (`docs/ROADMAP.md`, `docs/STACK.md`, `docs/ARCHITECTURE.md`, `docs/DATA-MODEL.md`, `AGENTS.md`, etc.) in the **same commit/PR**. Never end a task without updating documentation.
+5. **Mandatory Documentation Rule (Owner Requirement):** Whenever any feature, file, configuration, dependency, or behavior is **added, modified, or deleted**, you MUST immediately record the change in [`docs/CHANGELOG.md`](docs/CHANGELOG.md), keep [`README.md`](README.md) (both Arabic & English sections) up to date, AND update all affected technical/owner docs (`docs/ROADMAP.md`, `docs/STACK.md`, `docs/ARCHITECTURE.md`, `docs/DATA-MODEL.md`, `AGENTS.md`, etc.) in the **same commit/PR**. Never end a task without updating documentation.
 6. **Ask the owner before:** adding/removing any dependency, changing the stack or data model, deleting data/files, changing public URLs, running destructive commands, or touching the production VPS.
 
 ## 7. Definition of Done

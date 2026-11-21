@@ -1,42 +1,209 @@
-# Tiqnia Website & CMS (`تقنية`)
+# موقع تقنية ونظام إدارة المحتوى | Tiqnia Website & CMS (`تقنية`)
 
-Official website and content management platform for **Tiqnia (`تقنية`)** — Integrated Technology Solutions (Hardware Sales & Maintenance, CCTV Security Systems, Fire Alarm Systems, Custom Software & Web Development, and Digital Marketing) in Tahta, Sohag, Egypt.
+> **ملاحظة التوثيق المستمر:** يتم تحديث هذا الملف (`README.md`) وسجل التغييرات ([`docs/CHANGELOG.md`](docs/CHANGELOG.md)) تلقائياً مع كل ميزة أو تعديل أو مرحلة جديدة في المشروع.
 
-## Key Capabilities (Target Architecture)
-- **Bilingual Public Site (`ar` RTL default + `en` LTR):** Server-rendered Blade + Tailwind CSS v4 + Alpine.js, optimized for Core Web Vitals, local SEO (`LocalBusiness` JSON-LD, bilingual sitemaps, 301 redirects), and instant WhatsApp/phone/form conversions.
-- **Full Admin Control (`Filament 5`):** Manage site identity & contacts, live theme colors & typography, 12-block Section Page Builder (create pages, reorder/toggle sections), header/footer menus, services, portfolio projects & categories, testimonials, FAQs, lead inquiries inbox, and editable notification email addresses.
-- **Host-Persistent Docker Deployment:** Runs on `dunglas/frankenphp` (PHP 8.4 + Caddy) with SQLite WAL, bind-mounted into a fixed host directory (`/opt/tiqnia/`) behind the shared VPS's existing Traefik or Nginx Proxy Manager, with zero GitHub Actions dependency.
+- [القسم العربي — الشرح الوافي ودليل التشغيل عبر Docker](#القسم-العربي--موقع-تقنية-ونظام-إدارة-المحتوى)
+- [English Section — Project Overview & Docker Guide](#english-section--tiqnia-website--cms)
 
-## Repository Structure
-```text
-.
-├── AGENTS.md                 # Rules & workflow for AI coding agents and developers
-├── CLAUDE.md                 # Session checklist & owner communication guide
-├── README.md                 # Project overview & quick start (this file)
-├── .env.example              # Safe environment variable template (no real secrets)
-├── .editorconfig  .nvmrc     # Shared formatting & pinned Node.js version (24.22.3)
-├── .github/                  # PR template (no GitHub Actions; see ADR-0006)
-├── design/brand/             # Brand logo, favicon, extracted palette & font notes
-├── docs/                     # Arabic owner docs (PRD, ROADMAP) & English technical specs + ADRs
-└── legacy/                   # Read-only archive of the original 5-page static HTML site
-```
+---
 
-## Quick Start (Available After Phase 0)
-1. Copy `.env.example` to `.env` and fill in `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and `ADMIN_NOTIFICATION_EMAIL`.
-2. Start local Docker services (FrankenPHP app on `:8080` + Mailpit SMTP tester on `:8025`):
+## القسم العربي — موقع تقنية ونظام إدارة المحتوى
+
+### 1. نبذة عن المشروع
+**موقع تقنية (`Tiqnia`)** هو منصة ويب متكاملة ثنائية اللغة (**العربية RTL افتراضياً على `/`، والإنجليزية LTR على `/en`**) مع لوحة تحكم حديثة مبنية على **Filament 5** لشركة **تقنية للحلول التقنية المتكاملة** (طهطا — سوهاج، مصر).
+
+يستبدل المشروع الموقع القديم المكوّن من 5 صفحات HTML ثابتة (المؤرشف للقراءة فقط داخل [`legacy/`](legacy/README.md)) بتطبيق سريع يركز على التحويل والتواصل المباشر (واتساب، اتصال هاتفي، ونموذج تواصل متصل بصندوق رسائل وإشعارات بريدية)، مع تحكم كامل لصاحب المشروع من لوحة الإدارة دون تعديل الكود:
+- **الهوية والألوان والخطوط:** تغيير اسم الشركة، الشعار، الأيقونة، ألوان الهوية (مع تحقق أمني صارم وتباين متوافق مع WCAG)، والخطوط المستضافة محلياً (`IBM Plex Sans Arabic` و`Cairo Variable`)، مع خيار تفعيل الوضع الليلي.
+- **منشئ الصفحات (12 قسماً):** بناء وترتيب وإخفاء/إظهار أقسام الصفحات عبر 12 قالباً جاهزاً (المرحلة 2).
+- **الخدمات ومعرض الأعمال:** تغطي مسارات الشركة الخمسة (التجهيزات والكمبيوتر، كاميرات المراقبة، إنذار الحريق، الحلول البرمجية، وإدارة وسائل التواصل الاجتماعي) مع صور WebP تلقائية (المرحلة 3).
+- **التواصل والـ SEO:** صندوق طلبات مع حماية ضد السبام وبريد إشعارات قابل للتعديل، وخرائط موقع ثنائية اللغة وبيانات `LocalBusiness` (المرحلة 4).
+
+### 2. البنية التقنية والإصدارات المثبتة
+- **بيئة التشغيل:** `PHP 8.6.0` داخل صورة `dunglas/frankenphp:1.14.0-php8.6-alpine` (خادم Caddy + FrankenPHP على المنفذ الداخلي `8080`).
+- **الإطار الأساسي ولوحة التحكم:** `Laravel 13.43.0` + `Filament 5.11.4` + `Livewire 4.4.9`.
+- **قاعدة البيانات:** `SQLite` في وضع `WAL` محفوظة على قرص المضيف الدائم (`/data/database/database.sqlite` محلياً تحت `./docker-data/`).
+- **الواجهة الأمامية والأيقونات:** `Tailwind CSS 4.3.5` (مع الخصائص المنطقية فقط لدعم RTL/LTR)، `Vite 8.3.8`، `Alpine.js 3.17.5`، خطوط `IBM Plex Sans Arabic` و`Cairo` مستضافة محلياً، وأيقونات **Google Material Symbols Outlined** عبر مكوّن [`<x-ui.material-icon>`](resources/views/components/ui/material-icon.blade.php).
+- **التوطين والإعدادات:** `spatie/laravel-settings` (`3.10.2`)، `spatie/laravel-translatable` (`6.15.0`)، `lara-zeus/spatie-translatable` (`2.1.3`)، و`mcamara/laravel-localization` (`2.4.2`).
+- **الجودة والاختبارات:** `Laravel Pint` (`1.32.3`)، `Larastan` مستوى 6 (`3.15.0`)، `Pest` (`5.3.7`)، و`Playwright` (`1.65.1`) + `@axe-core/playwright` (`4.14.0`).
+
+### 3. حالة المراحل الحالية
+- **المرحلة 0 (الأساس وبيئة Docker وبوابة الجودة):** مكتملة ومعتمدة ✅
+- **المرحلة 1 (الإعدادات العامة، الثيم الديناميكي، القوائم، والهيكل ثنائي اللغة + ترقية PHP 8.6.0 ومعايير Google):** مكتملة ومعتمدة ✅
+- **المرحلة 2 (منشئ الصفحات ذو الـ 12 قسماً والصفحات الأساسية):** قيد التنفيذ 🟡
+- **المرحلة 3 و4 (الخدمات ومعرض الأعمال + نموذج التواصل والـ SEO والإنتاج):** مجدولة ⬜
+
+---
+
+### 4. دليل التشغيل الكامل باستخدام Docker (التطوير المحلي)
+
+#### المتطلبات المسبقة
+- **Docker** و**Docker Compose** (على Windows: يُنصح بتشغيل Docker داخل **WSL `Ubuntu-24.04`** إن لم يكن Docker Desktop مفعّلاً؛ وتكتشف سكربتات المشروع ذلك تلقائياً).
+- **Node.js `24.22.3`** (أو `24.22.1+`) مع `npm` لبناء أصول الواجهة وتشغيل اختبارات Playwright.
+
+#### خطوات التشغيل لأول مرة
+1. **نسخ ملف البيئة وتعبئة بيانات الإدارة:**
    ```bash
-   docker compose up -d
+   cp .env.example .env
+   ```
+   افتح ملف `.env` وحدّد القيم الآمنة لبيئتك (لا ترفع ملف `.env` إلى Git أبداً):
+   - `ADMIN_EMAIL` (البريد الإلكتروني للدخول إلى `/admin`)
+   - `ADMIN_PASSWORD` (كلمة مرور قوية للمدير)
+   - `ADMIN_NOTIFICATION_EMAIL` (البريد الذي يستلم إشعارات نموذج التواصل)
+
+2. **بناء وتشغيل حاويات Docker (`app` + `mailpit`):**
+   ```bash
+   docker compose up -d --build
+   ```
+   > **ملاحظة لمستخدمي Windows + WSL:** إذا كان محرك Docker يعمل داخل WSL `Ubuntu-24.04`، نفّذ أوامر Docker من داخل طرفية `wsl -d Ubuntu-24.04` أو استخدم `./scripts/check.ps1` الذي يتعامل مع ذلك تلقائياً.
+
+3. **توليد مفتاح التطبيق وتجهيز الحزم وقاعدة البيانات:**
+   ```bash
+   docker compose exec app composer install --no-interaction
    docker compose exec app php artisan key:generate
+   docker compose exec app php artisan storage:link
    docker compose exec app php artisan migrate --seed
    ```
-3. Run the unified local quality gate before any commit/push:
+
+4. **تثبيت وبناء أصول الواجهة الأمامية (Tailwind + Vite + الخطوط):**
    ```bash
-   ./scripts/check.sh
+   npm install
+   npm run build
+   ```
+   *(أو `npm run dev` أثناء التطوير المباشر).*
+
+5. **روابط الوصول المحلية:**
+   - الموقع بالعربية (الافتراضي RTL): `http://127.0.0.1:8080/`
+   - الموقع بالإنجليزية (LTR): `http://127.0.0.1:8080/en`
+   - لوحة التحكم Filament: `http://127.0.0.1:8080/admin`
+   - فحص الجاهزية الصحية: `http://127.0.0.1:8080/up`
+   - صندوق البريد التجريبي (Mailpit UI): `http://127.0.0.1:8025` (SMTP على المنفذ `1025`)
+
+#### الأوامر اليومية وفحص الجودة
+- **تشغيل بوابة الجودة الكاملة (Lint + Larastan + Pest + Vite + Playwright/Axe + Audit):**
+  - على Windows (PowerShell):
+    ```powershell
+    ./scripts/check.ps1
+    ```
+  - على Linux / macOS / WSL:
+    ```bash
+    ./scripts/check.sh
+    ```
+- **إعادة بناء الحاوية بعد تعديل `Dockerfile`:**
+  ```bash
+  docker compose down && docker compose up -d --build
+  ```
+- **أخذ نسخة احتياطية آمنة من قاعدة بيانات SQLite:**
+  ```bash
+  docker compose exec app sqlite3 /data/database/database.sqlite ".backup '/data/database/backup.sqlite'"
+  ```
+  *(تُحفظ البيانات والملفات المرفوعة محلياً داخل `./docker-data/` فلا تُحذف عند إيقاف الحاوية بـ `docker compose down`).*
+
+#### نظرة عامة على النشر في الإنتاج (`compose.prod.yml`)
+- يستهدف الخادم الافتراضي المشترك (VPS) عبر [`compose.prod.yml`](compose.prod.yml) وربط الشبكة الخارجية `${DOCKER_PROXY_NETWORK:-proxy}` (Traefik أو Nginx Proxy Manager) **دون ربط المنفذين `80` أو `443`**.
+- تُحفظ البيانات الدائمة على المضيف داخل `${TIQNIA_DATA_DIR:-/opt/tiqnia/data}:/data` مع حد ذاكرة `512m` للتفاصيل راجع [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) و[`docs/DEPLOY-RUNBOOK.md`](docs/DEPLOY-RUNBOOK.md).
+
+---
+
+## English Section — Tiqnia Website & CMS
+
+### 1. Project Overview
+**Tiqnia (`تقنية`)** is a bilingual corporate website (**Arabic RTL default at `/`, English LTR at `/en`**) and **Filament 5** CMS for Tiqnia Integrated Technology Solutions (Tahta, Sohag, Egypt).
+
+It replaces the archived 5-page static HTML site (kept read-only under [`legacy/`](legacy/README.md)) with a fast, conversion-focused web application (WhatsApp, click-to-call, and contact form with database inbox + configurable notifications) managed entirely from `/admin`:
+- **Dynamic Brand & Theme Controls:** Manage company identity, contact info, Google Maps embed URL (strictly allowlisted), social links, palette hex colors (WCAG contrast-checked via `ThemeCssGenerator`), self-hosted fonts (`IBM Plex Sans Arabic` / `Cairo Variable`), and an optional visitor dark-mode toggle.
+- **12-Section Page Builder (Phase 2):** Build, reorder, toggle visibility, and preview bilingual pages from 12 reusable content blocks.
+- **Services, Portfolio & Media (Phase 3):** Dedicated pages for Tiqnia's 5 core tracks (Hardware & IT, CCTV, Fire Alarms, Software Development, Digital Marketing), filterable portfolio with sample badges, and automated `WebP` conversions.
+- **Leads, Anti-Spam & Local SEO (Phase 4):** Contact form with honeypot, timing check, rate limiting, optional Turnstile, bilingual `sitemap.xml`, `LocalBusiness` JSON-LD, and HTTP `301` redirects from legacy URLs.
+
+### 2. Pinned Stack & Current Status
+- **Runtime:** `PHP 8.6.0` (`dunglas/frankenphp:1.14.0-php8.6-alpine`, internal HTTP port `8080`).
+- **Framework & Admin:** `Laravel 13.43.0`, `Filament 5.11.4`, `Livewire 4.4.9`.
+- **Database:** `SQLite` (WAL mode) persisted on host bind mount (`/data/database/database.sqlite` -> `./docker-data/`).
+- **Frontend & Icons:** `Tailwind CSS 4.3.5` (logical properties only), `Vite 8.3.8`, `Alpine.js 3.17.5`, self-hosted `@fontsource/ibm-plex-sans-arabic` & `@fontsource-variable/cairo`, and **Google Material Symbols Outlined** via [`<x-ui.material-icon>`](resources/views/components/ui/material-icon.blade.php).
+- **Packages:** `spatie/laravel-settings` (`3.10.2`), `spatie/laravel-translatable` (`6.15.0`), `lara-zeus/spatie-translatable` (`2.1.3`), `mcamara/laravel-localization` (`2.4.2`).
+- **Quality & Testing:** `Laravel Pint` (`1.32.3`), `Larastan` level 6 (`3.15.0`), `Pest` (`5.3.7`), `Playwright` (`1.65.1`) + `@axe-core/playwright` (`4.14.0`).
+- **Progress:** Phase 0 ✅ · Phase 1 ✅ · Phase 2 🟡 (in progress) · Phases 3–4 ⬜.
+
+### 3. Docker Setup & Running Locally
+
+#### Prerequisites
+- **Docker** & **Docker Compose** (on Windows, WSL `Ubuntu-24.04` Docker Engine is supported natively alongside Docker Desktop).
+- **Node.js `24.22.3`** (`24.22.1+`) and `npm`.
+
+#### First-Time Setup
+1. **Create `.env` from template:**
+   ```bash
+   cp .env.example .env
+   ```
+   Set `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and `ADMIN_NOTIFICATION_EMAIL` in `.env` (never commit `.env`).
+
+2. **Build and start the Docker containers (`app` + `mailpit`):**
+   ```bash
+   docker compose up -d --build
    ```
 
-> **Note:** The original 5-page static site (`index.html`, `about.html`, `services.html`, `portfolio.html`, `contact.html`) is cleanly archived under [`legacy/`](legacy/README.md). Application scaffolding begins in **Phase 0**.
+3. **Install PHP dependencies, generate app key, link storage, and migrate/seed:**
+   ```bash
+   docker compose exec app composer install --no-interaction
+   docker compose exec app php artisan key:generate
+   docker compose exec app php artisan storage:link
+   docker compose exec app php artisan migrate --seed
+   ```
 
-## Documentation
-- **For AI agents & developers:** Read [`AGENTS.md`](AGENTS.md) and [`CLAUDE.md`](CLAUDE.md) first.
-- **For the project owner (Arabic):** Start at [`docs/README.md`](docs/README.md), [`docs/PRD.md`](docs/PRD.md), and [`docs/ROADMAP.md`](docs/ROADMAP.md).
-- **Technical reference:** [`docs/STACK.md`](docs/STACK.md) · [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/DATA-MODEL.md`](docs/DATA-MODEL.md) · [`docs/DESIGN-SYSTEM.md`](docs/DESIGN-SYSTEM.md) · [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
+4. **Install and build frontend assets:**
+   ```bash
+   npm install
+   npm run build
+   ```
+
+5. **Local URLs:**
+   - Arabic public site (default RTL): `http://127.0.0.1:8080/`
+   - English public site (LTR): `http://127.0.0.1:8080/en`
+   - Filament Admin Panel: `http://127.0.0.1:8080/admin`
+   - Health endpoint: `http://127.0.0.1:8080/up`
+   - Mailpit inbox UI: `http://127.0.0.1:8025` (SMTP on `:1025`)
+
+#### Quality Gate & Useful Commands
+```powershell
+# Windows (runs Pint, Larastan level 6, Pest, Vite build, Playwright+Axe, Composer/npm audit)
+./scripts/check.ps1
+```
+```bash
+# Linux / macOS / WSL
+./scripts/check.sh
+
+# Rebuild container after Dockerfile updates
+docker compose down && docker compose up -d --build
+
+# Safe SQLite online backup
+docker compose exec app sqlite3 /data/database/database.sqlite ".backup '/data/database/backup.sqlite'"
+```
+
+#### Production Deployment Overview
+[`compose.prod.yml`](compose.prod.yml) connects to the shared VPS reverse proxy network (`${DOCKER_PROXY_NETWORK:-proxy}`, Traefik/NPM) without binding host ports `80` or `443`, persists data under `${TIQNIA_DATA_DIR:-/opt/tiqnia/data}:/data`, and enforces a `512m` memory cap. See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) and [`docs/DEPLOY-RUNBOOK.md`](docs/DEPLOY-RUNBOOK.md).
+
+---
+
+## Repository Structure & Documentation
+```text
+.
+├── AGENTS.md                 # Non-negotiable engineering & workflow rules
+├── CLAUDE.md                 # Session checklist & owner communication rules
+├── README.md                 # Comprehensive Arabic + English overview & Docker guide
+├── Dockerfile                # Multi-stage FrankenPHP (PHP 8.6.0) + Node 24 build
+├── compose.yml               # Local dev stack (app :8080 + mailpit :8025/:1025)
+├── compose.prod.yml          # Shared VPS production stack (external proxy network)
+├── app/                      # Enums, Filament, Http, Models, Policies, Services, Settings, Support
+├── config/                   # Laravel, localization, settings & Tiqnia configs
+├── database/                 # Migrations, settings migrations, seeders, factories
+├── design/brand/             # Brand source logo, favicon & palette notes
+├── docs/                     # Arabic owner docs (PRD, ROADMAP) & English specs + ADRs + CHANGELOG
+├── lang/                     # Bilingual UI translations (ar/ and en/)
+├── legacy/                   # Read-only archive of the original static HTML site
+├── resources/                # Tailwind v4 CSS, JS, Blade layouts, components & pages
+├── scripts/                  # Local quality gate (check.ps1 / check.sh)
+└── tests/                    # Pest (Unit/Feature) & Playwright + Axe (e2e/) suites
+```
+
+- **AI agents & developers:** [`AGENTS.md`](AGENTS.md) · [`CLAUDE.md`](CLAUDE.md) · [`docs/STACK.md`](docs/STACK.md) · [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/DATA-MODEL.md`](docs/DATA-MODEL.md) · [`docs/DESIGN-SYSTEM.md`](docs/DESIGN-SYSTEM.md) · [`docs/CODING-STANDARDS.md`](docs/CODING-STANDARDS.md)
+- **Project owner (Arabic):** [`docs/README.md`](docs/README.md) · [`docs/PRD.md`](docs/PRD.md) · [`docs/ROADMAP.md`](docs/ROADMAP.md) · [`docs/CHANGELOG.md`](docs/CHANGELOG.md)
