@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Pages;
 
+use App\Enums\AdminNavigationGroup;
 use App\Enums\BorderRadiusStyle;
 use App\Enums\ThemeFont;
 use App\Services\SiteShellData;
@@ -34,7 +35,7 @@ class ManageThemeSettings extends SettingsPage
 
     public static function getNavigationGroup(): string|UnitEnum|null
     {
-        return __('ui.admin_nav_group_settings');
+        return AdminNavigationGroup::Settings;
     }
 
     public static function getNavigationLabel(): string

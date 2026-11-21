@@ -65,6 +65,17 @@ class NavigationItem extends Model
      * @param  Builder<self>  $query
      * @return Builder<self>
      */
+    public function scopeOrdered(Builder $query): Builder
+    {
+        return $query
+            ->orderBy('sort_order')
+            ->orderBy('id');
+    }
+
+    /**
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
     public function scopeForLocation(Builder $query, NavigationLocation $location): Builder
     {
         return $query

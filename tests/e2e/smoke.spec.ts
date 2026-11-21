@@ -155,3 +155,77 @@ test.describe('Phase 1 & 2 Bilingual Page Builder, Shell & A11y Tests', () => {
     await expect(page.locator('form')).toBeVisible();
   });
 });
+
+test.describe('Phase 3 Services, Portfolio, Media Weight & Link Integrity', () => {
+  test('Services catalog, detail page, Portfolio filtering, images, weight (< 1MB) and a11y pass in current locale', async ({ page }) => {
+    const errors = await attachErrorListeners(page);
+    const isDesktop = (page.viewportSize()?.width ?? 1440) >= 768;
+
+    // 1. Check /services
+    const servicesRes = await page.goto('/services');
+    expect(servicesRes?.status()).toBe(200);
+    await expect(page.locator('h1')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+    await assertAxeClean(page);
+
+    // 2. Navigate to a service detail page (/services/cameras)
+    const serviceDetailRes = await page.goto('/services/cameras');
+    expect(serviceDetailRes?.status()).toBe(200);
+    await expect(page.locator('h1')).toBeVisible();
+    await expect(page.locator('.tiqnia-accordion-item').first()).toBeVisible();
+    await assertAxeClean(page);
+
+    // 3. Portfolio catalog + WebP image naturalWidth check + transfer weight < 1 MB
+    const portfolioRes = await page.goto('/portfolio');
+    expect(portfolioRes?.status()).toBe(200);
+    await expect(page.locator('[data-testid="sample-project-badge"]').first()).toBeVisible();
+
+    const mediaReport = await page.evaluate(async () => {
+      const imgs = Array.from(document.querySelectorAll('img'));
+      for (const img of imgs) {
+        if (!img.complete) {
+          img.scrollIntoView();
+          await new Promise<void>((resolve) => {
+            img.addEventListener('load', () => resolve(), { once: true });
+            img.addEventListener('error', () => resolve(), { once: true });
+            setTimeout(resolve, 3000);
+          });
+        }
+      }
+      const brokenImages = imgs
+        .filter((img) => img.naturalWidth === 0)
+        .map((img) => img.getAttribute('src'));
+
+      const resources = performance.getEntriesByType('resource') as PerformanceResourceTiming[];
+      const totalBytes = resources.reduce((sum, entry) => sum + (entry.transferSize || entry.encodedBodySize || 0), 0);
+
+      return { imgCount: imgs.length, brokenImages, totalBytes };
+    });
+
+    expect(mediaReport.imgCount).toBeGreaterThanOrEqual(10);
+    expect(mediaReport.brokenImages).toEqual([]);
+    expect(mediaReport.totalBytes).toBeLessThan(1024 * 1024);
+
+    // 4. Filter by category (?category=security-cameras) and verify card count decreases cleanly
+    await page.goto('/portfolio?category=security-cameras');
+    await expect(page.locator('article')).toHaveCount(3);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+    await assertAxeClean(page);
+
+    // 5. Open a project detail page (/portfolio/retail-cctv-network) and English routes on desktop
+    const projectRes = await page.goto('/portfolio/retail-cctv-network');
+    expect(projectRes?.status()).toBe(200);
+    await expect(page.locator('[data-testid="sample-project-badge"]')).toBeVisible();
+    await assertAxeClean(page);
+
+    if (isDesktop) {
+      const enPortfolio = await page.goto('/en/portfolio?category=software-web');
+      expect(enPortfolio?.status()).toBe(200);
+      await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+      await expect(page.locator('article')).toHaveCount(3);
+      await assertAxeClean(page);
+    }
+
+    expect(errors).toEqual([]);
+  });
+});

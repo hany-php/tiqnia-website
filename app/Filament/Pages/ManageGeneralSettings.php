@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Pages;
 
+use App\Enums\AdminNavigationGroup;
 use App\Services\MapUrlSanitizer;
 use App\Services\SafeUrlValidator;
 use App\Services\SiteShellData;
@@ -38,7 +39,7 @@ class ManageGeneralSettings extends SettingsPage
 
     public static function getNavigationGroup(): string|UnitEnum|null
     {
-        return __('ui.admin_nav_group_settings');
+        return AdminNavigationGroup::Settings;
     }
 
     public static function getNavigationLabel(): string
