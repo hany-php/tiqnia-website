@@ -1,0 +1,28 @@
+services:
+  app:
+    build:
+      context: .
+      target: prod
+    container_name: tiqnia-app
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: "1.0"
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - ${TIQNIA_DATA_DIR:-/opt/tiqnia/data}:/data
+    env_file:
+      - ../.env
+    networks:
+      - proxy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/up"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+networks:
+  proxy:
+    external: true
+    name: ${DOCKER_PROXY_NETWORK:-proxy}

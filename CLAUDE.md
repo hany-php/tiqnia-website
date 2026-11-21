@@ -27,3 +27,4 @@ Everything in `AGENTS.md` applies without exception. Additional operating instru
 - If the same error or test failure occurs twice, stop and re-evaluate or ask the owner rather than guessing a third workaround.
 - **Visual & RTL Verification:** Verify every UI change in Playwright or browser screenshots at both `375x812` (mobile) and `1440x900` (desktop) in both `ar` (`dir="rtl"`) and `en` (`dir="ltr"`). Check contrast, no horizontal overflow (`scrollWidth <= innerWidth`), and correct directional alignment.
 - **ADR Discipline:** Whenever an architectural decision or tradeoff is made or revised, add a new numbered file under `docs/adr/` using `docs/adr/0000-template.md`.
+- **Mandatory Change Log:** Before finishing any edit, addition, or deletion, update [`docs/CHANGELOG.md`](docs/CHANGELOG.md) and every affected doc (`docs/ROADMAP.md`, `docs/STACK.md`, `AGENTS.md`, etc.) in the same commit.

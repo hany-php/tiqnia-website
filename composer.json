@@ -1,0 +1,71 @@
+{
+    "$schema": "https://getcomposer.org/schema.json",
+    "name": "tiqnia/website",
+    "type": "project",
+    "description": "Tiqnia bilingual corporate website and Filament CMS admin panel.",
+    "keywords": [
+        "laravel",
+        "filament",
+        "tiqnia",
+        "cms"
+    ],
+    "license": "proprietary",
+    "require": {
+        "php": "^8.4",
+        "filament/filament": "5.11.4",
+        "laravel/framework": "13.43.0",
+        "laravel/tinker": "3.2.0",
+        "livewire/livewire": "4.4.8"
+    },
+    "require-dev": {
+        "fakerphp/faker": "1.24.1",
+        "larastan/larastan": "3.15.0",
+        "laravel/pint": "1.32.3",
+        "mockery/mockery": "1.6.15",
+        "nunomaduro/collision": "8.9.6",
+        "pestphp/pest": "5.3.7",
+        "pestphp/pest-plugin-laravel": "5.0.1",
+        "pestphp/pest-plugin-livewire": "5.0.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "app/",
+            "Database\\Factories\\": "database/factories/",
+            "Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "post-autoload-dump": [
+            "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
+            "@php artisan package:discover --ansi",
+            "@php artisan filament:upgrade"
+        ],
+        "post-update-cmd": [
+            "@php artisan vendor:publish --tag=laravel-assets --ansi --force"
+        ],
+        "pre-package-uninstall": [
+            "Illuminate\\Foundation\\ComposerScripts::prePackageUninstall"
+        ]
+    },
+    "extra": {
+        "laravel": {
+            "dont-discover": []
+        }
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "preferred-install": "dist",
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true,
+            "php-http/discovery": true
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

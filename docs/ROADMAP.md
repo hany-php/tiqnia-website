@@ -6,8 +6,8 @@
 
 | المرحلة | الاسم | الحالة |
 |---|---|---|
-| 0 | الأساس: تأسيس Laravel + Filament + Docker + بوابة الجودة المحلية | ⬜ |
-| 1 | الإعدادات العامة، الثيم الديناميكي، والهيكل ثنائي اللغة | ⬜ |
+| 0 | الأساس: تأسيس Laravel + Filament + Docker + بوابة الجودة المحلية | ✅ |
+| 1 | الإعدادات العامة، الثيم الديناميكي، والهيكل ثنائي اللغة | 🟡 |
 | 2 | منشئ الصفحات (12 قسماً) والصفحات الأساسية الجديدة | ⬜ |
 | 3 | الخدمات، معرض الأعمال، ونقل المحتوى الحالي | ⬜ |
 | 4 | نموذج التواصل، صندوق الطلبات، البريد، والحماية من السبام | ⬜ |
@@ -29,19 +29,19 @@
 **اقرأ قبل البدء:** `AGENTS.md`, `docs/STACK.md`, `docs/ARCHITECTURE.md`, `docs/CODING-STANDARDS.md`, `docs/TESTING.md`
 
 **المهام**
-- [ ] تفعيل حماية فرع `main` على GitHub (اختياري أو عبر خطاف `pre-push` محلي)
+- [x] تفعيل حماية فرع `main` على GitHub (اختياري؛ تم تفعيل خطاف `.githooks/pre-push` محلياً)
 - [x] نقل ملفات الموقع الثابت القديمة (`*.html`, `css/`, `js/`, `images/`) إلى مجلد `legacy/` كمرجع للقراءة فقط
-- [ ] تأسيس مشروع Laravel `13.43.0` + Filament `5.11.4` + Tailwind CSS `4.3.5` بالإصدارات المثبتة في `docs/STACK.md`
-- [ ] إعداد `Dockerfile` (مبني على `dunglas/frankenphp:1.13.5-php8.4-alpine`) و`compose.yml` مع Mailpit للاختبار ومجلد `/data` الدائم
-- [ ] إعداد أدوات الجودة الصارمة: Laravel Pint، Larastan (مستوى 6+)، Pest `5.3.7`، وPlaywright `1.65.1`
-- [ ] كتابة سكربت بوابة الجودة الموحدة `scripts/check.sh` وربطه بـ `.git/hooks/pre-push`
-- [ ] التحقق من ملف `.env.example` وإعداد وحدة قراءة الإعدادات بدون استدعاء `env()` خارج `config/`
+- [x] تأسيس مشروع Laravel `13.43.0` + Filament `5.11.4` + Tailwind CSS `4.3.5` بالإصدارات المثبتة في `docs/STACK.md`
+- [x] إعداد `Dockerfile` (مبني على `dunglas/frankenphp:1.13.5-php8.4-alpine`) و`compose.yml` مع Mailpit للاختبار ومجلد `/data` الدائم
+- [x] إعداد أدوات الجودة الصارمة: Laravel Pint، Larastan (مستوى 6+)، Pest `5.3.7`، وPlaywright `1.65.1`
+- [x] كتابة سكربت بوابة الجودة الموحدة `scripts/check.sh` و`scripts/check.ps1` وربطه بـ `.githooks/pre-push`
+- [x] التحقق من ملف `.env.example` وإعداد وحدة قراءة الإعدادات بدون استدعاء `env()` خارج `config/`
 
 **بوابة الاختبار (Test Gate)**
-- [ ] تشغيل `docker compose up -d` من نسخة نظيفة يفتح الموقع على `:8080` وMailpit على `:8025`
-- [ ] `./scripts/check.sh` ينجح بالكامل (Pint + Larastan + Pest + Vite Build + Playwright)
-- [ ] اختبار E2E مبدئي ينجح في العربية (`dir="rtl"`) والإنجليزية (`dir="ltr"`)
-- [ ] اختبار تلقائي يثبت فشل الفحص عند إدخال خطأ تنسيق أو نوع متعمد (تجربة سريعة ثم التراجع)
+- [x] تشغيل `docker compose up -d` من نسخة نظيفة يفتح الموقع على `:8080` وMailpit على `:8025`
+- [x] `./scripts/check.ps1` ينجح بالكامل (Pint + Larastan + Pest + Vite Build + Playwright + Audits)
+- [x] اختبار E2E مبدئي ينجح في العربية (`dir="rtl"`) والإنجليزية (`dir="ltr"`)
+- [x] اختبار تلقائي يثبت فشل الفحص عند إدخال خطأ تنسيق أو نوع متعمد (تم التحقق: `PHPSTAN_EXIT=1` و`PEST_EXIT=2` ثم التراجع الفوري)
 
 ---
 

@@ -33,7 +33,7 @@ Exact pinned versions, compatibility constraints, and verification dates: [`docs
 ## 4. Repository Layout
 > **Current state:** The original 5-page static HTML site is archived inside `legacy/` (read-only reference). The repository root is clean and ready for Phase 0 Laravel + Filament scaffolding.
 
-Target layout (effective Phase 0 onward):
+Target layout (Phase 0 foundation scaffolded; CMS modules roll out in Phases 1–4):
 ```text
 app/
 ├── Filament/              # Admin resources, Settings pages, Page Builder blocks
@@ -41,29 +41,34 @@ app/
 ├── Mail/                  # Mailable classes for lead notifications
 ├── Models/                # Eloquent models (Spatie Translatable + Media Library)
 ├── Policies/              # Default-deny authorization policies
+├── Providers/             # AppServiceProvider & Filament AdminPanelProvider
 ├── Services/              # Business logic (ThemeCssGenerator, InquiryHandler, etc.)
-└── Settings/              # Spatie Settings classes (General, Theme, Notification, SEO)
+├── Settings/              # Spatie Settings classes (General, Theme, Notification, SEO)
+└── Support/               # Typed config helpers (TiqniaConfig, no direct env() calls)
 config/                    # Laravel & package configs (env() allowed ONLY here)
 database/                  # Migrations, seeders, factories (never commit *.sqlite)
 design/                    # Brand source assets & approved mockups (never serve directly)
-docs/                      # Project specification, architecture, ADRs, roadmap
+docker/                    # FrankenPHP Caddyfile & container entrypoint script
+docs/                      # Project specification, architecture, ADRs, roadmap, CHANGELOG.md
+lang/                      # Localized UI strings (ar/ and en/)
 legacy/                    # Archived original static HTML/CSS/JS/images (read-only)
 resources/
-├── css/                   # Tailwind v4 tokens & base styles
+├── css/                   # Tailwind v4 tokens & self-hosted Arabic fonts
 ├── js/                    # Alpine setup & minimal frontend behaviors
 └── views/                 # Blade layouts, components, 12 section blocks, pages
-scripts/                   # Local check gate, backup, and VPS deploy scripts
+scripts/                   # Local check gate (check.sh / check.ps1), backup & deploy scripts
 tests/                     # Pest (Unit/Feature) and Playwright (e2e/) suites
+.githooks/                 # Local pre-push hook running the quality gate
 ```
 
 **Dependency direction rules:**
 - Blade views and Livewire/Filament components call Services or read prepared ViewModels; never put raw queries or business rules in Blade templates.
 - Controllers handle HTTP binding, validation (`FormRequest`), and responses only; domain logic lives in `app/Services/`.
-- `env()` is strictly forbidden outside `config/*.php`. Always read via `config(...)` or Settings classes.
+- `env()` is strictly forbidden outside `config/*.php`. Always read via `config(...)`, `TiqniaConfig`, or Settings classes.
 - Never serve files directly from `design/` or `legacy/` in production routes.
 
-## 5. Commands (Available After Phase 0)
-> **Local environment note:** The owner's Windows host currently has PHP 8.2 and no working global Composer binary, whereas Laravel 13 + Spatie Translatable 6 + Pest 5 require PHP 8.4. **Always run PHP, Composer, Artisan, Pint, Larastan, and Pest inside the Docker `app` container** (`docker compose exec app ...`). Node `24.22.3` runs either in the container or on the host.
+## 5. Commands
+> **Local environment note:** The owner's Windows host has PHP 8.2 and no global Composer binary, whereas Laravel 13 + Spatie Translatable 6 + Pest 5 require PHP 8.4. **Always run PHP, Composer, Artisan, Pint, Larastan, and Pest inside the Docker `app` container** (`docker compose exec app ...`). On this workstation, Docker runs natively inside WSL `Ubuntu-24.04`; `./scripts/check.ps1` auto-detects native Windows Docker vs WSL Docker automatically. Node `24.22.1+` (`24.22.3` target) runs on the host or inside Docker.
 
 ```bash
 # Dev environment (FrankenPHP app on :8080 + Mailpit SMTP/UI on :8025 + Vite dev)
@@ -92,7 +97,7 @@ npx playwright test
 2. Plan first before editing anything that touches more than 2 files or introduces a schema/route change.
 3. Build in small vertical slices (migration + model + policy + UI/admin + tests together).
 4. Write tests as part of every task, never as an afterthought.
-5. Update affected docs and check off completed items in `docs/ROADMAP.md` in the same commit/PR.
+5. **Mandatory Documentation Rule (Owner Requirement):** Whenever any feature, file, configuration, dependency, or behavior is **added, modified, or deleted**, you MUST immediately record the change in [`docs/CHANGELOG.md`](docs/CHANGELOG.md) AND update all affected technical/owner docs (`docs/ROADMAP.md`, `docs/STACK.md`, `docs/ARCHITECTURE.md`, `docs/DATA-MODEL.md`, `AGENTS.md`, etc.) in the **same commit/PR**. Never end a task without updating documentation.
 6. **Ask the owner before:** adding/removing any dependency, changing the stack or data model, deleting data/files, changing public URLs, running destructive commands, or touching the production VPS.
 
 ## 7. Definition of Done
@@ -101,9 +106,10 @@ npx playwright test
 - [ ] UI verified in both Arabic (`ar` RTL) and English (`en` LTR) at mobile (`375px`) and desktop (`1440px`)
 - [ ] Access control (`Policy`) defined and tested for every new model/resource
 - [ ] Zero hard-coded secrets, raw arbitrary hex colors bypassing tokens, or untranslated UI strings
-- [ ] `docs/ROADMAP.md` and affected technical docs updated
+- [ ] [`docs/CHANGELOG.md`](docs/CHANGELOG.md), [`docs/ROADMAP.md`](docs/ROADMAP.md), and all affected docs updated in the same commit
 
 ## 8. Non-Negotiable Rules
+- **Documentation Integrity:** Every completed addition, edit, or deletion MUST be logged in `docs/CHANGELOG.md` and reflected in the corresponding documentation files before finishing any task.
 - **Security:** Validate all inputs server-side (`FormRequest` / Filament schemas); default-deny authorization; strictly validate dynamic theme colors/fonts against an allowlist before rendering CSS custom properties; allowlist `https://www.google.com/maps/embed` for map iframes; protect public forms with honeypot, minimum-fill timer, rate limiting, and optional Turnstile. See `docs/SECURITY.md`.
 - **Code quality:** `declare(strict_types=1);` in every PHP file under `app/` and `tests/`; Larastan level 6+ clean; Pint `laravel` preset clean; keep classes and methods small and single-purpose.
 - **UI & RTL:** Use Tailwind CSS logical properties (`ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`, `text-start`, `border-s-`) — NEVER physical `ml-`, `mr-`, `pl-`, `pr-`, `left-`, `right-` for directional spacing/alignment. Use CSS custom properties (`--color-primary`, etc.) instead of hardcoded hex codes in templates. All public copy must go through translation keys or localized DB fields.
