@@ -182,9 +182,7 @@ class ProjectResource extends Resource
 
     public static function table(Table $table): Table
     {
-        return $table
-            ->defaultSort('sort_order')
-            ->reorderable('sort_order')
+        return SortableColumns::configureTable($table)
             ->columns([
                 SpatieMediaLibraryImageColumn::make('cover')
                     ->label(__('ui.admin_block_image'))

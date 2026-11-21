@@ -99,9 +99,7 @@ class FaqResource extends Resource
 
     public static function table(Table $table): Table
     {
-        return $table
-            ->defaultSort('sort_order')
-            ->reorderable('sort_order')
+        return SortableColumns::configureTable($table)
             ->columns([
                 TextColumn::make('question')
                     ->label(__('ui.admin_faq_question'))

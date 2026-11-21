@@ -173,7 +173,13 @@ it('renders enhanced Filament admin dashboard and supports drag-and-drop plus ma
     $admin = User::query()->firstOrFail();
     Filament::setCurrentPanel('admin');
 
-    $this->actingAs($admin)->get('/admin')->assertOk();
+    $this->actingAs($admin)->get('/admin')
+        ->assertOk()
+        ->assertSee('tiqnia-topbar-theme-switcher', false)
+        ->assertSee('tiqnia-admin-brand', false);
+
+    expect(Filament::getPanel('admin')->hasDarkMode())->toBeTrue()
+        ->and(Filament::getPanel('admin')->getDefaultThemeMode()->value)->toBe('light');
 
     Livewire::actingAs($admin)
         ->test(TiqniaOverviewWidget::class)
@@ -185,10 +191,13 @@ it('renders enhanced Filament admin dashboard and supports drag-and-drop plus ma
     $firstPage = $pages->first();
     $secondPage = $pages->last();
 
-    // Drag-and-drop reorder on Pages
+    // Toggle reordering mode and drag-and-drop reorder on Pages
     Livewire::actingAs($admin)
         ->test(ListPages::class)
         ->assertOk()
+        ->assertSee(__('ui.admin_reorder_start'))
+        ->call('toggleTableReordering')
+        ->assertSee(__('ui.admin_reorder_done'))
         ->call('reorderTable', [(string) $secondPage->getKey(), (string) $firstPage->getKey()]);
 
     expect($secondPage->fresh()?->sort_order)->toBe(1)

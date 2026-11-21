@@ -1,12 +1,19 @@
-<span class="inline-flex items-center gap-2.5">
-    <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-600 text-white shadow-sm ring-1 ring-primary-700/20">
-        <svg class="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 12l8-4.5M12 12v9M12 12L4 7.5" />
-        </svg>
+<span class="tiqnia-admin-brand" style="display:inline-flex;align-items:center;gap:0.625rem;max-height:2.5rem;">
+    <span
+        class="tiqnia-admin-brand-badge"
+        style="display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;flex-shrink:0;border-radius:10px;background:#ffffff;padding:4px;"
+    >
+        <img
+            src="{{ asset('images/brand/logo.png') }}"
+            alt=""
+            width="26"
+            height="26"
+            class="tiqnia-admin-brand-img"
+            style="width:26px;height:26px;object-fit:contain;display:block;"
+        >
     </span>
-    <span class="flex flex-col leading-tight">
-        <span class="text-sm font-bold tracking-tight text-gray-950 dark:text-white">تقنية | Tiqnia</span>
-        <span class="text-[11px] font-medium text-gray-500 dark:text-gray-400">CMS Workspace</span>
+    <span class="tiqnia-admin-brand-text" style="display:flex;flex-direction:column;line-height:1.2;">
+        <span class="tiqnia-admin-brand-title" style="font-size:0.875rem;font-weight:700;">تقنية | Tiqnia</span>
+        <span class="tiqnia-admin-brand-subtitle" style="font-size:0.6875rem;opacity:0.75;">{{ __('ui.admin_brand_subtitle') }}</span>
     </span>
 </span>

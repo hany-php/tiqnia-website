@@ -210,6 +210,9 @@ return [
     'admin_stat_faqs_desc' => ':testimonials شهادة عميل منشورة',
 
     'admin_sort_order_helper' => 'اسحب الصف وأفلته لإعادة الترتيب، أو أدخل رقم الترتيب مباشرة.',
+    'admin_brand_subtitle' => 'إدارة المحتوى والخدمات',
+    'admin_reorder_start' => 'ترتيب بالسحب والإفلات',
+    'admin_reorder_done' => 'حفظ وإنهاء الترتيب',
     'admin_tab_service_details' => 'تفاصيل الخدمة والمزايا',
     'admin_tab_project_details' => 'تفاصيل المشروع ودراسة الحالة',
     'admin_tab_project_media' => 'الصورة الرئيسية ومعرض الصور',

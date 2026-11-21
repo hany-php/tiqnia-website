@@ -1,0 +1,185 @@
+@import '@fontsource/ibm-plex-sans-arabic/400.css';
+@import '@fontsource/ibm-plex-sans-arabic/500.css';
+@import '@fontsource/ibm-plex-sans-arabic/600.css';
+@import '@fontsource/ibm-plex-sans-arabic/700.css';
+
+/* Tiqnia Filament 5 Admin Panel Light & Dark Theme */
+:root {
+  --font-sans: 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --tiqnia-admin-bg: #f3f6fb;
+  --tiqnia-admin-surface: #ffffff;
+  --tiqnia-admin-border: #e2e8f0;
+  --tiqnia-admin-ink: #0f172a;
+  --tiqnia-admin-muted: #475569;
+  --tiqnia-admin-primary: #3d4199;
+  --tiqnia-admin-primary-soft: rgba(61, 65, 153, 0.09);
+  --tiqnia-admin-accent: #1c84c3;
+}
+
+:root.dark {
+  --tiqnia-admin-bg: #0b1120;
+  --tiqnia-admin-surface: #111a2e;
+  --tiqnia-admin-border: #1e293b;
+  --tiqnia-admin-ink: #f1f5f9;
+  --tiqnia-admin-muted: #94a3b8;
+  --tiqnia-admin-primary: #818cf8;
+  --tiqnia-admin-primary-soft: rgba(129, 140, 248, 0.14);
+  --tiqnia-admin-accent: #38bdf8;
+}
+
+.fi-body {
+  font-family: var(--font-sans);
+  background-color: var(--tiqnia-admin-bg);
+  color: var(--tiqnia-admin-ink);
+}
+
+.fi-topbar,
+.fi-sidebar {
+  background-color: var(--tiqnia-admin-surface);
+  border-color: var(--tiqnia-admin-border);
+}
+
+.fi-sidebar-header {
+  border-bottom: 1px solid var(--tiqnia-admin-border);
+  min-height: 4rem;
+}
+
+/* Crisp Bounded Brand Emblem inside Sidebar & Topbar */
+.fi-logo {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  overflow: hidden;
+  text-decoration: none;
+}
+
+.tiqnia-admin-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  max-height: 2.5rem;
+  line-height: 1.2;
+}
+
+.tiqnia-admin-brand-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.125rem;
+  height: 2.125rem;
+  flex-shrink: 0;
+  border-radius: 0.625rem;
+  background-color: #ffffff;
+  border: 1px solid var(--tiqnia-admin-border);
+  padding: 0.25rem;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+
+.tiqnia-admin-brand-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.tiqnia-admin-brand-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tiqnia-admin-brand-title {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--tiqnia-admin-ink);
+  white-space: nowrap;
+}
+
+.tiqnia-admin-brand-subtitle {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: var(--tiqnia-admin-muted);
+  white-space: nowrap;
+}
+
+/* Active Sidebar Navigation Item */
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+  background-color: var(--tiqnia-admin-primary-soft);
+  border-inline-start: 3px solid var(--tiqnia-admin-primary);
+  border-radius: 0.5rem;
+}
+
+/* Elevated Cards, Widgets & Tables */
+.fi-wi-stats-overview-stat,
+.fi-section,
+.fi-ta-ctn,
+.fi-account-widget {
+  background-color: var(--tiqnia-admin-surface);
+  border: 1px solid var(--tiqnia-admin-border);
+  border-radius: 0.875rem;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+}
+
+.fi-wi-stats-overview .fi-section {
+  background-color: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+.fi-wi-stats-overview .fi-section-header {
+  padding-inline: 0.25rem;
+  margin-bottom: 0.75rem;
+}
+
+:root.dark .fi-wi-stats-overview-stat,
+:root.dark .fi-section,
+:root.dark .fi-ta-ctn,
+:root.dark .fi-account-widget {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+:root.dark .fi-wi-stats-overview .fi-section {
+  box-shadow: none;
+}
+
+/* Topbar Quick Light/Dark Mode Switcher */
+.tiqnia-topbar-theme-switcher {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-end: 0.5rem;
+  padding: 0.125rem;
+  border-radius: 0.625rem;
+  background-color: var(--tiqnia-admin-bg);
+  border: 1px solid var(--tiqnia-admin-border);
+}
+
+.tiqnia-topbar-theme-switcher .fi-theme-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+}
+
+/* Drag-and-Drop Handles & Manual Numeric Order Inputs */
+.fi-ta-reorder-handle {
+  cursor: grab;
+  color: var(--tiqnia-admin-primary);
+}
+
+.fi-ta-reorder-handle:active {
+  cursor: grabbing;
+}
+
+tr.fi-sortable-ghost {
+  opacity: 0.72;
+  background-color: var(--tiqnia-admin-primary-soft);
+  outline: 2px dashed var(--tiqnia-admin-accent);
+}
+
+.fi-ta-text-input {
+  max-width: 6.5rem;
+}
+
+.fi-ta-text-input input[type='number'] {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}

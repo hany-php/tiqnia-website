@@ -84,9 +84,7 @@ class ProjectCategoryResource extends Resource
 
     public static function table(Table $table): Table
     {
-        return $table
-            ->defaultSort('sort_order')
-            ->reorderable('sort_order')
+        return SortableColumns::configureTable($table)
             ->columns([
                 TextColumn::make('name')
                     ->label(__('ui.admin_category_name'))

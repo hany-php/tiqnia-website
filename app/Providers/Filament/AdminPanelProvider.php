@@ -6,6 +6,7 @@ namespace App\Providers\Filament;
 
 use App\Enums\AdminNavigationGroup;
 use App\Filament\Widgets\TiqniaOverviewWidget;
+use Filament\Enums\ThemeMode;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -15,6 +16,7 @@ use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
 use Filament\Support\Enums\Width;
+use Filament\View\PanelsRenderHook;
 use Filament\Widgets\AccountWidget;
 use Illuminate\Contracts\View\View;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -36,18 +38,28 @@ class AdminPanelProvider extends PanelProvider
             ->login()
             ->brandName('تقنية | Tiqnia')
             ->brandLogo(static fn (): View => view('filament.brand-logo'))
-            ->brandLogoHeight('2.25rem')
+            ->brandLogoHeight('2.5rem')
+            ->darkMode(true)
+            ->defaultThemeMode(ThemeMode::Light)
             ->sidebarCollapsibleOnDesktop()
             ->maxContentWidth(Width::Full)
             ->navigationGroups(AdminNavigationGroup::class)
             ->colors([
                 'primary' => Color::hex('#3D4199'),
-                'info' => Color::hex('#0EA5E9'),
+                'info' => Color::hex('#0284C7'),
                 'success' => Color::hex('#16A34A'),
-                'warning' => Color::hex('#F59E0B'),
+                'warning' => Color::hex('#D97706'),
                 'danger' => Color::hex('#DC2626'),
                 'gray' => Color::Slate,
             ])
+            ->renderHook(
+                PanelsRenderHook::STYLES_AFTER,
+                static fn (): View => view('filament.admin-styles'),
+            )
+            ->renderHook(
+                PanelsRenderHook::USER_MENU_BEFORE,
+                static fn (): View => view('filament.topbar-theme-switcher'),
+            )
             ->plugin(
                 SpatieTranslatablePlugin::make()
                     ->defaultLocales(['ar', 'en'])

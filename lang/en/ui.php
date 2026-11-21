@@ -210,6 +210,9 @@ return [
     'admin_stat_faqs_desc' => ':testimonials client testimonials',
 
     'admin_sort_order_helper' => 'Drag rows to reorder or enter a numeric rank directly.',
+    'admin_brand_subtitle' => 'CMS Workspace',
+    'admin_reorder_start' => 'Drag & Drop Order',
+    'admin_reorder_done' => 'Done Reordering',
     'admin_tab_service_details' => 'Service Content & Deliverables',
     'admin_tab_project_details' => 'Project Case Study',
     'admin_tab_project_media' => 'Cover & Gallery Media',

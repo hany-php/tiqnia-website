@@ -102,9 +102,7 @@ class TestimonialResource extends Resource
 
     public static function table(Table $table): Table
     {
-        return $table
-            ->defaultSort('sort_order')
-            ->reorderable('sort_order')
+        return SortableColumns::configureTable($table)
             ->columns([
                 TextColumn::make('author_name')
                     ->label(__('ui.admin_testimonial_author'))
