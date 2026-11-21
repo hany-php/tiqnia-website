@@ -30,8 +30,8 @@
 - **المرحلة 0 (الأساس وبيئة Docker وبوابة الجودة):** مكتملة ومعتمدة ✅
 - **المرحلة 1 (الإعدادات العامة، الثيم الديناميكي، القوائم، والهيكل ثنائي اللغة + ترقية PHP 8.6.0 ومعايير Google):** مكتملة ومعتمدة ✅
 - **المرحلة 2 (منشئ الصفحات ذو الـ 12 قسماً والصفحات الأساسية):** مكتملة ومعتمدة ✅
-- **المرحلة 3 (الخدمات، معرض الأعمال، تحويل الصور WebP + تحسين لوحة التحكم والترتيب بالسحب والإفلات والترقيم اليدوي):** مكتملة وجاهزة لمراجعة المالك 🧪
-- **المرحلة 4 (نموذج التواصل، صندوق الطلبات، البريد، والـ SEO والإنتاج):** مجدولة ⬜
+- **المرحلة 3 (الخدمات، معرض الأعمال، تحويل الصور WebP + تحسين لوحة التحكم والترتيب بالسحب والإفلات والترقيم اليدوي):** مكتملة ومعتمدة ✅
+- **المرحلة 4 (نموذج التواصل، صندوق الطلبات، البريد، والحماية من السبام):** قيد التنفيذ 🟡
 
 ---
 
@@ -123,7 +123,7 @@ It replaces the archived 5-page static HTML site (kept read-only under [`legacy/
 - **Frontend & Icons:** `Tailwind CSS 4.3.5` (logical properties only), `Vite 8.3.8`, `Alpine.js 3.17.5`, self-hosted `@fontsource/ibm-plex-sans-arabic` & `@fontsource-variable/cairo`, and **Google Material Symbols Outlined** via [`<x-ui.material-icon>`](resources/views/components/ui/material-icon.blade.php).
 - **Packages:** `spatie/laravel-medialibrary` (`11.23.13`), `filament/spatie-laravel-media-library-plugin` (`5.11.4`), `spatie/laravel-settings` (`3.10.2`), `spatie/laravel-translatable` (`6.15.0`), `lara-zeus/spatie-translatable` (`2.1.3`), `mcamara/laravel-localization` (`2.4.2`).
 - **Quality & Testing:** `Laravel Pint` (`1.32.3`), `Larastan` level 6 (`3.15.0`), `Pest` (`5.3.7`), `Playwright` (`1.65.1`) + `@axe-core/playwright` (`4.14.0`).
-- **Progress:** Phase 0 ✅ · Phase 1 ✅ · Phase 2 ✅ · Phase 3 🧪 (Services, Portfolio, WebP Media Library, Admin UX & Dual Sort Ordering — Ready for Owner Review) · Phase 4 ⬜.
+- **Progress:** Phase 0 ✅ · Phase 1 ✅ · Phase 2 ✅ · Phase 3 ✅ · Phase 4 🟡 (Contact Form, Inquiries Inbox, Notifications, Anti-Spam).
 
 ### 3. Docker Setup & Running Locally
 
