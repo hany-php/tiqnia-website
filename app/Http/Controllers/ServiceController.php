@@ -51,7 +51,7 @@ final class ServiceController extends Controller
             'features' => $this->splitLines($service->getTranslation('features', $locale, true)),
             'benefits' => $this->splitLines($service->getTranslation('benefits', $locale, true)),
             'processSteps' => $this->splitLines($service->getTranslation('process_steps', $locale, true)),
-            'contactUrl' => ($locale === 'en' ? '/en' : '').'/#contact',
+            'contactUrl' => ($locale === 'en' ? '/en' : '').'/contact?service='.$service->slug,
         ]);
     }
 

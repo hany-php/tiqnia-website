@@ -4,10 +4,23 @@
 
 ---
 
-## المرحلة 4 — نموذج التواصل، صندوق الطلبات، البريد، والحماية من السبام (قيد التنفيذ · 2026-11-21)
+## المرحلة 4 — نموذج التواصل، صندوق الطلبات، البريد، والحماية من السبام (معتمدة من المالك ومُدمجة في `main` · 2026-11-21)
 
 ### التخطيط والاعتماد
 - **اعتماد** المرحلة 3 في [`docs/ROADMAP.md`](ROADMAP.md) و[`README.md`](../README.md)، ودمجها في `main` والانتقال إلى فرع `phase-4/contact-inquiries-mail`.
+
+### الحماية من السبام، النماذج، والإعدادات
+- **تثبيت** حزمة `spatie/laravel-honeypot` (`4.7.3`) وتحديث [`composer.json`](../composer.json)، `composer.lock`، و[`docs/STACK.md`](STACK.md)، مع إعداد [`config/honeypot.php`](../config/honeypot.php) و[`app/Services/HoneypotSpamResponder.php`](../app/Services/HoneypotSpamResponder.php).
+- **إضافة** التعداد [`app/Enums/InquiryStatus.php`](../app/Enums/InquiryStatus.php) (`new`, `contacted`, `completed`, `archived`)، ترحيل [`2026_11_21_000011_create_inquiries_table.php`](../database/migrations/2026_11_21_000011_create_inquiries_table.php)، نموذج [`app/Models/Inquiry.php`](../app/Models/Inquiry.php)، سياسة المنع الافتراضي [`app/Policies/InquiryPolicy.php`](../app/Policies/InquiryPolicy.php)، وأمر التنظيف الدوري [`PruneOldInquiriesCommand.php`](../app/Console/Commands/PruneOldInquiriesCommand.php) (`inquiries:prune` للاحتفاظ بحد أقصى 24 شهراً).
+- **إضافة** إعدادات الإشعارات [`app/Settings/NotificationSettings.php`](../app/Settings/NotificationSettings.php)، ترحيل [`2026_11_21_000103_create_notification_settings.php`](../database/settings/2026_11_21_000103_create_notification_settings.php)، وتحديث [`config/settings.php`](../config/settings.php).
+
+### صندوق الطلبات باللوحة، الإشعارات البريدية، وصفحة التواصل
+- **إضافة** صفحة [`ManageNotificationSettings.php`](../app/Filament/Pages/ManageNotificationSettings.php) (تعديل البريد المستلم والرد التلقائي + زر **«إرسال بريد تجريبي الآن»**) ومورد صندوق الطلبات [`InquiryResource.php`](../app/Filament/Resources/InquiryResource.php) وصفحاته (`ListInquiries` بالتبويبات، `EditInquiry` لتحديث الحالة وملاحظات المتابعة)، مع تحديث [`TiqniaOverviewWidget.php`](../app/Filament/Widgets/TiqniaOverviewWidget.php) لعرض الطلبات الجديدة.
+- **إضافة** خدمة الإرسال المرن [`InquirySubmissionService.php`](../app/Services/InquirySubmissionService.php)، التحقق الاختياري [`TurnstileVerifier.php`](../app/Services/TurnstileVerifier.php)، والرسائل البريدية [`InquiryNotificationMail.php`](../app/Mail/InquiryNotificationMail.php)، [`InquiryAutoReplyMail.php`](../app/Mail/InquiryAutoReplyMail.php)، و[`TestNotificationMail.php`](../app/Mail/TestNotificationMail.php) مع قوالبها في `resources/views/emails/`.
+- **تفعيل** محدد المعدل `RateLimiter::for('inquiries')` (`5/10 دقائق`) في [`AppServiceProvider.php`](../app/Providers/AppServiceProvider.php)، وتطوير [`StoreInquiryRequest.php`](../app/Http/Requests/StoreInquiryRequest.php)، [`ContactController.php`](../app/Http/Controllers/ContactController.php)، مسارات [`routes/web.php`](../routes/web.php)، مكوّن النموذج [`resources/views/components/contact/form.blade.php`](../resources/views/components/contact/form.blade.php) (متوافق مع معايير `:user-invalid` و`aria-invalid` عبر [`app.css`](../resources/css/app.css) و[`app.js`](../resources/js/app.js))، وصفحة [`resources/views/contact/show.blade.php`](../resources/views/contact/show.blade.php).
+- **تحديث** [`PageViewDataResolver.php`](../app/Services/PageViewDataResolver.php)، [`map_contact.blade.php`](../resources/views/blocks/map_contact.blade.php)، [`ServiceController.php`](../app/Http/Controllers/ServiceController.php)، [`PortfolioController.php`](../app/Http/Controllers/PortfolioController.php)، [`NavigationItemSeeder.php`](../database/seeders/NavigationItemSeeder.php)، [`PageSeeder.php`](../database/seeders/PageSeeder.php)، والترجمات [`lang/ar/ui.php`](../lang/ar/ui.php) و[`lang/en/ui.php`](../lang/en/ui.php).
+- **إضافة وتحديث** اختبارات المرحلة 4: [`tests/Feature/ContactAndInquiriesTest.php`](../tests/Feature/ContactAndInquiriesTest.php)، [`tests/Feature/ServicesAndPortfolioTest.php`](../tests/Feature/ServicesAndPortfolioTest.php)، [`tests/Feature/SmokeTest.php`](../tests/Feature/SmokeTest.php)، [`tests/e2e/smoke.spec.ts`](../tests/e2e/smoke.spec.ts)، وتنظيف الكاش قبل E2E في [`scripts/check.ps1`](../scripts/check.ps1) و[`scripts/check.sh`](../scripts/check.sh).
+- **إصلاح** منع تكرار روابط القوائم في [`NavigationItemSeeder.php`](../database/seeders/NavigationItemSeeder.php) عبر المطابقة بالرابط والترجمة مع إزالة النسخ المكررة وترقية `/#contact` إلى `/contact` بأمان حتى عند تغيّر `sort_order`.
 
 ---
 

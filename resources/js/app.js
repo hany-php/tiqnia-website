@@ -211,10 +211,179 @@ function initCarousels() {
   });
 }
 
+/**
+ * Keeps aria-invalid and aria-describedby synchronized after interaction for
+ * native :user-invalid form controls and prevents duplicate submissions.
+ */
+function initAccessibleContactForms() {
+  const forms = document.querySelectorAll('[data-tiqnia-contact-form]');
+
+  if (forms.length === 0) {
+    return;
+  }
+
+  const announcer = document.createElement('div');
+  announcer.setAttribute('aria-live', 'polite');
+  announcer.className = 'visually-hidden';
+  document.body.append(announcer);
+
+  let announceTimer = 0;
+  let announcedField = null;
+
+  const flagged = new WeakSet();
+  const announced = new WeakSet();
+  const supportsUserInvalid = typeof CSS !== 'undefined' && CSS.supports('selector(:user-invalid)');
+  const fallbackDirty = new WeakMap();
+
+  const spokenText = (node) => {
+    const copy = node.cloneNode(true);
+    copy.querySelectorAll('[aria-hidden="true"]').forEach((n) => n.remove());
+    return (copy.textContent || '').replace(/\s+/g, ' ').trim();
+  };
+
+  const linkError = (el, shown) => {
+    const errorId = el.dataset.error;
+    if (!errorId) {
+      return;
+    }
+
+    const ids = (el.getAttribute('aria-describedby') || '')
+      .split(/\s+/)
+      .filter((id) => id && id !== errorId);
+
+    if (shown) {
+      ids.push(errorId);
+    }
+
+    if (ids.length > 0) {
+      el.setAttribute('aria-describedby', ids.join(' '));
+    } else {
+      el.removeAttribute('aria-describedby');
+    }
+  };
+
+  const announceError = (el) => {
+    const error = document.getElementById(el.dataset.error || '');
+    if (!error) {
+      return;
+    }
+
+    const label = el.labels?.[0] ? `${spokenText(el.labels[0])}: ` : '';
+    window.clearTimeout(announceTimer);
+    announcer.textContent = '';
+    announcedField = el;
+    announceTimer = window.setTimeout(() => {
+      announcer.textContent = label + spokenText(error);
+    }, 500);
+  };
+
+  const syncAria = (el, shouldAnnounce = false) => {
+    if (!el.matches?.('input, select, textarea') || el.type === 'hidden') {
+      return;
+    }
+
+    const invalid = supportsUserInvalid
+      ? el.matches(':user-invalid')
+      : el.classList.contains('user-invalid-fallback');
+
+    if (invalid) {
+      if (shouldAnnounce && !announced.has(el)) {
+        announceError(el);
+        announced.add(el);
+      }
+      el.setAttribute('aria-invalid', 'true');
+      linkError(el, true);
+      flagged.add(el);
+    } else if (flagged.has(el) || el.getAttribute('aria-invalid') !== 'true') {
+      el.removeAttribute('data-server-invalid');
+      el.setAttribute('aria-invalid', 'false');
+      linkError(el, false);
+      flagged.delete(el);
+      announced.delete(el);
+
+      if (announcedField === el) {
+        window.clearTimeout(announceTimer);
+        announcer.textContent = '';
+      }
+    }
+  };
+
+  forms.forEach((form) => {
+    form.querySelectorAll('input, select, textarea').forEach((el) => {
+      if (el.getAttribute('data-server-invalid') === 'true') {
+        el.setAttribute('aria-invalid', 'true');
+        linkError(el, true);
+      } else {
+        syncAria(el);
+      }
+    });
+
+    form.addEventListener('blur', (event) => {
+      const target = event.target;
+      if (!supportsUserInvalid && target.matches?.('input, select, textarea')) {
+        const state = fallbackDirty.get(target) || { interacted: false, blurred: false };
+        state.blurred = true;
+        fallbackDirty.set(target, state);
+        if (state.interacted) {
+          target.classList.toggle('user-invalid-fallback', !target.validity.valid);
+          target.classList.toggle('user-valid-fallback', target.validity.valid);
+        }
+      }
+      syncAria(target, true);
+    }, true);
+
+    form.addEventListener('input', (event) => {
+      const target = event.target;
+      if (target.matches?.('input, select, textarea')) {
+        target.removeAttribute('data-server-invalid');
+        if (!supportsUserInvalid) {
+          const state = fallbackDirty.get(target) || { interacted: false, blurred: false };
+          state.interacted = true;
+          fallbackDirty.set(target, state);
+          if (state.blurred) {
+            target.classList.toggle('user-invalid-fallback', !target.validity.valid);
+            target.classList.toggle('user-valid-fallback', target.validity.valid);
+          }
+        }
+        if (target.hasAttribute('aria-invalid')) {
+          syncAria(target);
+        }
+      }
+    });
+
+    form.addEventListener('change', (event) => {
+      const target = event.target;
+      if (!supportsUserInvalid && target.matches?.('input, select, textarea')) {
+        target.classList.toggle('user-invalid-fallback', !target.validity.valid);
+      }
+      syncAria(target, true);
+    }, true);
+
+    form.addEventListener('invalid', (event) => {
+      const target = event.target;
+      announced.add(target);
+      if (!supportsUserInvalid) {
+        target.classList.add('user-invalid-fallback');
+      }
+      syncAria(target);
+    }, true);
+
+    form.addEventListener('submit', () => {
+      if (form.checkValidity()) {
+        const submitBtn = form.querySelector('button[type="submit"]');
+        if (submitBtn) {
+          submitBtn.disabled = true;
+        }
+      }
+    });
+  });
+}
+
 function bootTiqniaUi() {
   initThemeToggle();
   initMobileMenuPopover();
   initCarousels();
+  initAccessibleContactForms();
 }
 
 if (document.readyState === 'loading') {

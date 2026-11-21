@@ -16,14 +16,14 @@
 - **الهوية والألوان والخطوط:** تغيير اسم الشركة، الشعار، الأيقونة، ألوان الهوية (مع تحقق أمني صارم وتباين متوافق مع WCAG)، والخطوط المستضافة محلياً (`IBM Plex Sans Arabic` و`Cairo Variable`)، مع خيار تفعيل الوضع الليلي.
 - **منشئ الصفحات (12 قسماً):** بناء وترتيب وإخفاء/إظهار أقسام الصفحات عبر 12 قالباً جاهزاً (المرحلة 2).
 - **الخدمات ومعرض الأعمال:** تغطي مسارات الشركة الخمسة (التجهيزات والكمبيوتر، كاميرات المراقبة، إنذار الحريق، الحلول البرمجية، وإدارة وسائل التواصل الاجتماعي) مع صور WebP تلقائية (المرحلة 3).
-- **التواصل والـ SEO:** صندوق طلبات مع حماية ضد السبام وبريد إشعارات قابل للتعديل، وخرائط موقع ثنائية اللغة وبيانات `LocalBusiness` (المرحلة 4).
+- **التواصل والـ SEO:** صندوق طلبات مع حماية ضد السبام وبريد إشعارات قابل للتعديل (المرحلة 4)، وخرائط موقع ثنائية اللغة وبيانات `LocalBusiness` (المرحلة 5).
 
 ### 2. البنية التقنية والإصدارات المثبتة
 - **بيئة التشغيل:** `PHP 8.6.0` داخل صورة `dunglas/frankenphp:1.14.0-php8.6-alpine` (خادم Caddy + FrankenPHP على المنفذ الداخلي `8080`).
 - **الإطار الأساسي ولوحة التحكم:** `Laravel 13.43.0` + `Filament 5.11.4` + `Livewire 4.4.9`.
 - **قاعدة البيانات:** `SQLite` في وضع `WAL` محفوظة على قرص المضيف الدائم (`/data/database/database.sqlite` محلياً تحت `./docker-data/`).
 - **الواجهة الأمامية والأيقونات:** `Tailwind CSS 4.3.5` (مع الخصائص المنطقية فقط لدعم RTL/LTR)، `Vite 8.3.8`، `Alpine.js 3.17.5`، خطوط `IBM Plex Sans Arabic` و`Cairo` مستضافة محلياً، وأيقونات **Google Material Symbols Outlined** عبر مكوّن [`<x-ui.material-icon>`](resources/views/components/ui/material-icon.blade.php).
-- **الوسائط والتوطين والإعدادات:** `spatie/laravel-medialibrary` (`11.23.13`) + `filament/spatie-laravel-media-library-plugin` (`5.11.4`) لتحويل الصور تلقائياً إلى `WebP`، بالإضافة إلى `spatie/laravel-settings` (`3.10.2`)، `spatie/laravel-translatable` (`6.15.0`)، `lara-zeus/spatie-translatable` (`2.1.3`)، و`mcamara/laravel-localization` (`2.4.2`).
+- **الوسائط والأمان والتوطين:** `spatie/laravel-medialibrary` (`11.23.13`) + `filament/spatie-laravel-media-library-plugin` (`5.11.4`) لتحويل الصور تلقائياً إلى `WebP`، `spatie/laravel-honeypot` (`4.7.3`) للحماية من السبام، بالإضافة إلى `spatie/laravel-settings` (`3.10.2`)، `spatie/laravel-translatable` (`6.15.0`)، `lara-zeus/spatie-translatable` (`2.1.3`)، و`mcamara/laravel-localization` (`2.4.2`).
 - **الجودة والاختبارات:** `Laravel Pint` (`1.32.3`), `Larastan` مستوى 6 (`3.15.0`), `Pest` (`5.3.7`), و`Playwright` (`1.65.1`) + `@axe-core/playwright` (`4.14.0`).
 
 ### 3. حالة المراحل الحالية
@@ -31,7 +31,8 @@
 - **المرحلة 1 (الإعدادات العامة، الثيم الديناميكي، القوائم، والهيكل ثنائي اللغة + ترقية PHP 8.6.0 ومعايير Google):** مكتملة ومعتمدة ✅
 - **المرحلة 2 (منشئ الصفحات ذو الـ 12 قسماً والصفحات الأساسية):** مكتملة ومعتمدة ✅
 - **المرحلة 3 (الخدمات، معرض الأعمال، تحويل الصور WebP + تحسين لوحة التحكم والترتيب بالسحب والإفلات والترقيم اليدوي):** مكتملة ومعتمدة ✅
-- **المرحلة 4 (نموذج التواصل، صندوق الطلبات، البريد، والحماية من السبام):** قيد التنفيذ 🟡
+- **المرحلة 4 (نموذج التواصل التفاعلي، صندوق الطلبات، البريد عبر Mailpit، والحماية من السبام):** مكتملة ومعتمدة ✅
+- **المرحلة 5 (السيو `SEO` و`JSON-LD` وخرائط الموقع والخصوصية وفحص Lighthouse الشامل):** مجدولة ⬜
 
 ---
 
@@ -114,16 +115,16 @@ It replaces the archived 5-page static HTML site (kept read-only under [`legacy/
 - **Dynamic Brand & Theme Controls:** Manage company identity, contact info, Google Maps embed URL (strictly allowlisted), social links, palette hex colors (WCAG contrast-checked via `ThemeCssGenerator`), self-hosted fonts (`IBM Plex Sans Arabic` / `Cairo Variable`), and an optional visitor dark-mode toggle.
 - **12-Section Page Builder (Phase 2):** Build, reorder, toggle visibility, and preview bilingual pages from 12 reusable content blocks.
 - **Services, Portfolio & Media (Phase 3):** Dedicated pages for Tiqnia's 5 core tracks (Hardware & IT, CCTV, Fire Alarms, Software Development, Digital Marketing), filterable portfolio with sample badges, and automated `WebP` conversions.
-- **Leads, Anti-Spam & Local SEO (Phase 4):** Contact form with honeypot, timing check, rate limiting, optional Turnstile, bilingual `sitemap.xml`, `LocalBusiness` JSON-LD, and HTTP `301` redirects from legacy URLs.
+- **Leads, Anti-Spam & Local SEO:** Contact form with honeypot, timing check, rate limiting, optional Turnstile, and database inbox (Phase 4), plus bilingual `sitemap.xml`, `LocalBusiness` JSON-LD, and HTTP `301` redirects from legacy URLs (Phase 5).
 
 ### 2. Pinned Stack & Current Status
 - **Runtime:** `PHP 8.6.0` (`dunglas/frankenphp:1.14.0-php8.6-alpine`, internal HTTP port `8080`).
 - **Framework & Admin:** `Laravel 13.43.0`, `Filament 5.11.4`, `Livewire 4.4.9`.
 - **Database:** `SQLite` (WAL mode) persisted on host bind mount (`/data/database/database.sqlite` -> `./docker-data/`).
 - **Frontend & Icons:** `Tailwind CSS 4.3.5` (logical properties only), `Vite 8.3.8`, `Alpine.js 3.17.5`, self-hosted `@fontsource/ibm-plex-sans-arabic` & `@fontsource-variable/cairo`, and **Google Material Symbols Outlined** via [`<x-ui.material-icon>`](resources/views/components/ui/material-icon.blade.php).
-- **Packages:** `spatie/laravel-medialibrary` (`11.23.13`), `filament/spatie-laravel-media-library-plugin` (`5.11.4`), `spatie/laravel-settings` (`3.10.2`), `spatie/laravel-translatable` (`6.15.0`), `lara-zeus/spatie-translatable` (`2.1.3`), `mcamara/laravel-localization` (`2.4.2`).
+- **Packages:** `spatie/laravel-medialibrary` (`11.23.13`), `filament/spatie-laravel-media-library-plugin` (`5.11.4`), `spatie/laravel-honeypot` (`4.7.3`), `spatie/laravel-settings` (`3.10.2`), `spatie/laravel-translatable` (`6.15.0`), `lara-zeus/spatie-translatable` (`2.1.3`), `mcamara/laravel-localization` (`2.4.2`).
 - **Quality & Testing:** `Laravel Pint` (`1.32.3`), `Larastan` level 6 (`3.15.0`), `Pest` (`5.3.7`), `Playwright` (`1.65.1`) + `@axe-core/playwright` (`4.14.0`).
-- **Progress:** Phase 0 ✅ · Phase 1 ✅ · Phase 2 ✅ · Phase 3 ✅ · Phase 4 🟡 (Contact Form, Inquiries Inbox, Notifications, Anti-Spam).
+- **Progress:** Phase 0 ✅ · Phase 1 ✅ · Phase 2 ✅ · Phase 3 ✅ · Phase 4 ✅ · Phase 5 ⬜.
 
 ### 3. Docker Setup & Running Locally
 

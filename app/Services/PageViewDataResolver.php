@@ -272,6 +272,19 @@ final class PageViewDataResolver
                 'show_map' => (bool) ($data['show_map'] ?? true),
                 'show_hours' => (bool) ($data['show_hours'] ?? true),
                 'show_contact_form' => (bool) ($data['show_contact_form'] ?? false),
+                'locale' => $locale,
+                'form_action' => $locale === 'en' ? '/en/contact' : '/contact',
+                'turnstile_site_key' => TiqniaConfig::turnstileSiteKey(),
+                'services' => Service::query()
+                    ->published()
+                    ->ordered()
+                    ->get()
+                    ->map(static fn (Service $service): array => [
+                        'slug' => $service->slug,
+                        'title' => (string) $service->getTranslation('title', $locale, true),
+                    ])
+                    ->values()
+                    ->all(),
             ],
         };
     }

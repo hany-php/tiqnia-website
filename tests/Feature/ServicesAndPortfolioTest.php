@@ -83,8 +83,8 @@ it('renders bilingual services catalog and detail views cleanly and hides unpubl
 
     $this->get('/services/hidden-draft-service')->assertNotFound();
     $this->get('/en/services/hidden-draft-service')->assertNotFound();
-    $this->get('/contact')->assertRedirect('/#contact');
-    $this->get('/en/contact')->assertRedirect('/en/#contact');
+    $this->get('/contact')->assertOk();
+    $this->get('/en/contact')->assertOk();
 });
 
 it('filters portfolio projects by category cleanly and displays transparent sample badges accurately', function (): void {

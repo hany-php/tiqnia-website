@@ -70,6 +70,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "Vite build failed." }
 
     Write-Host "[6/7] Running Playwright E2E + Axe accessibility tests..." -ForegroundColor Cyan
+    Invoke-DockerCompose @('exec', '-T', 'app', 'php', 'artisan', 'cache:clear')
     npx playwright test
     if ($LASTEXITCODE -ne 0) { throw "Playwright failed." }
 

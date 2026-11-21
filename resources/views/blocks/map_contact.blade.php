@@ -61,6 +61,21 @@
                 </div>
             </div>
 
+            @if ($data['show_contact_form'])
+                <div class="pt-4 border-t border-[var(--color-border)]">
+                    <h3 id="home-contact-form-heading" class="text-xl font-bold text-[var(--color-text)] mb-5">
+                        {{ __('ui.contact_form_heading') }}
+                    </h3>
+                    <x-contact.form
+                        :action="$data['form_action']"
+                        :services="$data['services']"
+                        :turnstile-site-key="$data['turnstile_site_key']"
+                        :locale="$data['locale']"
+                        heading-id="home-contact-form-heading"
+                    />
+                </div>
+            @endif
+
             @if ($data['show_map'] && $shell->mapEmbedUrl !== null)
                 <div>
                     <h3 class="sr-only">{{ __('ui.map_heading') }}</h3>

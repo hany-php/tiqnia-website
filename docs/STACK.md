@@ -44,7 +44,7 @@ Because `spatie/laravel-translatable` (`6.15.0`), `spatie/laravel-sitemap` (`8.2
 | `lara-zeus/spatie-translatable` | `2.1.3` | Filament 5 locale switcher integration for `spatie/laravel-translatable` | Installed & verified in Phase 1 (`^2.1.3`) |
 | `mcamara/laravel-localization` | `2.4.2` | Canonical bilingual config & route localization (`/` for `ar`, `/en/...` for `en`) | Installed & verified in Phase 1 |
 | `spatie/laravel-sitemap` | `8.2.0` | Dynamic bilingual `sitemap.xml` generation | Requires `php:^8.4`, Laravel `^12.0\|^13.0` |
-| `spatie/laravel-honeypot` | `4.7.3` | Invisible honeypot + minimum submit duration anti-spam | Supports Laravel `^13.0` |
+| `spatie/laravel-honeypot` | `4.7.3` | Invisible honeypot + minimum submit duration anti-spam | Installed & verified in Phase 4 (`>= 3s` timer, custom localized spam responder) |
 
 ---
 

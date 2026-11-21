@@ -68,6 +68,7 @@ test.describe('Phase 1 & 2 Bilingual Page Builder, Shell & A11y Tests', () => {
     await expect(html).toHaveAttribute('dir', 'rtl');
     await expect(page.locator('h1')).toBeVisible();
     await expect(page.locator('header nav')).toHaveCount(1);
+    await expect(page.locator('header nav > ul > li > a')).toHaveCount(5);
     await expect(page.locator('footer')).toBeVisible();
     await expect(page.locator('[data-block-type="hero"]')).toBeVisible();
     await expect(page.locator('[data-block-type="services_grid"]')).toBeVisible();
@@ -224,6 +225,52 @@ test.describe('Phase 3 Services, Portfolio, Media Weight & Link Integrity', () =
       await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
       await expect(page.locator('article')).toHaveCount(3);
       await assertAxeClean(page);
+    }
+
+    expect(errors).toEqual([]);
+  });
+});
+
+test.describe('Phase 4 Contact Form, Validation, Anti-Spam & Mail Delivery', () => {
+  test('Contact page pre-fills service from URL, validates after interaction, submits safely, and passes a11y', async ({ page }, testInfo) => {
+    const errors = await attachErrorListeners(page);
+
+    const response = await page.goto('/contact?service=cameras');
+    expect(response?.status()).toBe(200);
+    await expect(page.locator('h1')).toBeVisible();
+
+    const select = page.locator('select[name="service_slug"]');
+    await expect(select).toHaveValue('cameras');
+
+    // Verify validate-input-after-interaction: initially aria-invalid="false", becomes "true" on blur when short
+    const nameInput = page.locator('[data-tiqnia-contact-form] input[name="name"]').first();
+    await expect(nameInput).toHaveAttribute('aria-invalid', 'false');
+    await nameInput.fill('A');
+    await nameInput.blur();
+    await expect(nameInput).toHaveAttribute('aria-invalid', 'true');
+
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+    await assertAxeClean(page);
+
+    if (testInfo.project.name === 'desktop-ar') {
+      // Wait > 3s minimum honeypot fill timer before valid submission
+      await page.waitForTimeout(3200);
+
+      await nameInput.fill('اختبار متصفح تقنية');
+      await page.locator('[data-tiqnia-contact-form] input[name="phone"]').first().fill('+201055465603');
+      await page.locator('[data-tiqnia-contact-form] input[name="email"]').first().fill('e2e-visitor@example.com');
+      await page.locator('[data-tiqnia-contact-form] textarea[name="message"]').first().fill('أرغب في معاينة تركيب كاميرات مراقبة لفرع الشركة.');
+      await page.locator('[data-tiqnia-contact-form] input[name="consent"]').first().check();
+
+      await page.locator('[data-tiqnia-contact-form] button[type="submit"]').first().click();
+      await expect(page.getByTestId('contact-success-alert')).toBeVisible();
+      await assertAxeClean(page);
+
+      // Verify real SMTP delivery into local Mailpit inbox
+      const mailpitRes = await page.request.get('http://127.0.0.1:8025/api/v1/messages');
+      expect(mailpitRes.status()).toBe(200);
+      const mailpitJson = await mailpitRes.json();
+      expect((mailpitJson.messages || []).length).toBeGreaterThanOrEqual(1);
     }
 
     expect(errors).toEqual([]);

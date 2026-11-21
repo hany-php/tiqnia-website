@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Enums\NavigationLocation;
 use App\Models\NavigationItem;
 use App\Models\User;
 use App\Support\TiqniaConfig;
 use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\NavigationItemSeeder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Blade;
 
@@ -50,6 +52,34 @@ it('seeds initial admin user and navigation items idempotently', function (): vo
 
     expect(User::query()->where('email', TiqniaConfig::adminEmail())->count())->toBe(1)
         ->and(NavigationItem::query()->count())->toBe(14);
+});
+
+it('deduplicates legacy navigation items and keeps seeding idempotent across sort order changes', function (): void {
+    NavigationItem::query()->create([
+        'location' => NavigationLocation::Header,
+        'label' => ['ar' => 'تواصل معنا', 'en' => 'Contact Us'],
+        'url' => '/#contact',
+        'open_in_new_tab' => false,
+        'is_cta' => true,
+        'is_visible' => true,
+        'sort_order' => 5,
+    ]);
+    NavigationItem::query()->create([
+        'location' => NavigationLocation::Header,
+        'label' => ['ar' => 'الرئيسية', 'en' => 'Home'],
+        'url' => '/',
+        'open_in_new_tab' => false,
+        'is_cta' => false,
+        'is_visible' => true,
+        'sort_order' => 1,
+    ]);
+
+    $this->seed(NavigationItemSeeder::class);
+    $this->seed(NavigationItemSeeder::class);
+
+    expect(NavigationItem::query()->count())->toBe(14)
+        ->and(NavigationItem::query()->where('location', NavigationLocation::Header)->count())->toBe(5)
+        ->and(NavigationItem::query()->where('url', '/#contact')->count())->toBe(0);
 });
 
 it('runs tests against isolated in-memory SQLite instead of dev database', function (): void {
