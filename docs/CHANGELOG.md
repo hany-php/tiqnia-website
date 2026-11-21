@@ -4,6 +4,7 @@
 
 ---
 
+- **إضافة** سكربت التحديث الآمن للإنتاج [`scripts/update.sh`](../scripts/update.sh) (النسخ الاحتياطي التلقائي لـ SQLite والوسائط قبل التحديث، سحب `main`، إعادة البناء، `migrate --force`، تحديث الكاش، وفحص `/up` مع التوافق التلقائي مع مسارات مثل `/docker/tiqniacom/app` أو `/opt/tiqnia/app`) وتوثيقه في [`README.md`](../README.md) و[`docs/DEPLOY-RUNBOOK.md`](DEPLOY-RUNBOOK.md).
 - **تفعيل** الوثوق ببروكسي شبكات Docker الخاصة فقط (`127.0.0.1`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`) في [`bootstrap/app.php`](../bootstrap/app.php) مع اختبار تحقق في [`SmokeTest.php`](../tests/Feature/SmokeTest.php) لضمان عمل روابط HTTPS وتسجيل الدخول خلف Nginx Proxy Manager دون حلقات تحويل.
 
 ## المرحلة 4 — نموذج التواصل، صندوق الطلبات، البريد، والحماية من السبام (معتمدة من المالك ومُدمجة في `main` · 2026-11-21)

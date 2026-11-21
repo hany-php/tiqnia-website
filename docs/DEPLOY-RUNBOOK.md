@@ -52,7 +52,17 @@ labels:
 
 ---
 
-## 4. Standard Deploy Procedure (`/opt/tiqnia/app/scripts/deploy.sh`)
+## 4. Standard Update & Deploy Procedure ([`scripts/update.sh`](../scripts/update.sh))
+
+The repository includes an executable production updater script at [`scripts/update.sh`](../scripts/update.sh) that auto-detects the base directory (`..` relative to `app/`, supporting `/docker/tiqniacom`, `/opt/tiqnia`, or custom paths via `TIQNIA_ENV_FILE` / `TIQNIA_BACKUP_DIR`), safely backs up SQLite (`WAL`-safe `.backup`) and `storage/app/public`, pulls `origin/main` fast-forward only, rebuilds `compose.prod.yml`, runs `migrate --force`, refreshes framework caches, and verifies `/up`:
+
+```bash
+cd /docker/tiqniacom/app   # or /opt/tiqnia/app
+git pull --ff-only origin main   # first time only to fetch scripts/update.sh
+./scripts/update.sh
+```
+
+Reference manual steps implemented inside `scripts/update.sh`:
 
 ```bash
 #!/usr/bin/env bash

@@ -102,7 +102,7 @@
 
 #### نظرة عامة على النشر في الإنتاج (`compose.prod.yml`)
 - يستهدف الخادم الافتراضي المشترك (VPS) عبر [`compose.prod.yml`](compose.prod.yml) وربط الشبكة الخارجية `${DOCKER_PROXY_NETWORK:-proxy}` (Traefik أو Nginx Proxy Manager) **دون ربط المنفذين `80` أو `443`**.
-- تُحفظ البيانات الدائمة على المضيف داخل `${TIQNIA_DATA_DIR:-/opt/tiqnia/data}:/data` مع حد ذاكرة `512m` للتفاصيل راجع [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) و[`docs/DEPLOY-RUNBOOK.md`](docs/DEPLOY-RUNBOOK.md).
+- تُحفظ البيانات الدائمة على المضيف داخل `${TIQNIA_DATA_DIR:-/opt/tiqnia/data}:/data` مع حد ذاكرة `512m`، ويمكن تحديث نشر الإنتاج لاحقاً بأمر واحد عبر [`scripts/update.sh`](scripts/update.sh)؛ للتفاصيل راجع [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) و[`docs/DEPLOY-RUNBOOK.md`](docs/DEPLOY-RUNBOOK.md).
 
 ---
 
@@ -182,7 +182,7 @@ docker compose exec app sqlite3 /data/database/database.sqlite ".backup '/data/d
 ```
 
 #### Production Deployment Overview
-[`compose.prod.yml`](compose.prod.yml) connects to the shared VPS reverse proxy network (`${DOCKER_PROXY_NETWORK:-proxy}`, Traefik/NPM) without binding host ports `80` or `443`, persists data under `${TIQNIA_DATA_DIR:-/opt/tiqnia/data}:/data`, and enforces a `512m` memory cap. See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) and [`docs/DEPLOY-RUNBOOK.md`](docs/DEPLOY-RUNBOOK.md).
+[`compose.prod.yml`](compose.prod.yml) connects to the shared VPS reverse proxy network (`${DOCKER_PROXY_NETWORK:-proxy}`, Traefik/NPM) without binding host ports `80` or `443`, persists data under `${TIQNIA_DATA_DIR:-/opt/tiqnia/data}:/data`, and enforces a `512m` memory cap. Subsequent code updates on the VPS can be applied via [`scripts/update.sh`](scripts/update.sh) (pre-update SQLite/media backup, `git pull --ff-only`, container rebuild, `migrate --force`, cache refresh, and `/up` verification). See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) and [`docs/DEPLOY-RUNBOOK.md`](docs/DEPLOY-RUNBOOK.md).
 
 ---
 
@@ -203,7 +203,7 @@ docker compose exec app sqlite3 /data/database/database.sqlite ".backup '/data/d
 ├── lang/                     # Bilingual UI translations (ar/ and en/)
 ├── legacy/                   # Read-only archive of the original static HTML site
 ├── resources/                # Tailwind v4 CSS, JS, Blade layouts, components & pages
-├── scripts/                  # Local quality gate (check.ps1 / check.sh)
+├── scripts/                  # Quality gate (check.ps1 / check.sh) & VPS update (update.sh)
 └── tests/                    # Pest (Unit/Feature) & Playwright + Axe (e2e/) suites
 ```
 
