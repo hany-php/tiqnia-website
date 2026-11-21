@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Filament\Widgets;
 
-use App\Filament\Resources\FaqResource;
+use App\Enums\InquiryStatus;
+use App\Filament\Resources\InquiryResource;
 use App\Filament\Resources\PageResource;
 use App\Filament\Resources\ProjectResource;
 use App\Filament\Resources\ServiceResource;
-use App\Models\Faq;
+use App\Models\Inquiry;
 use App\Models\Page;
 use App\Models\Project;
 use App\Models\Service;
-use App\Models\Testimonial;
 use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
@@ -39,10 +39,15 @@ class TiqniaOverviewWidget extends StatsOverviewWidget
         $publishedProjects = Project::query()->published()->count();
         $featuredProjects = Project::query()->published()->featured()->count();
 
-        $publishedFaqs = Faq::query()->published()->count();
-        $publishedTestimonials = Testimonial::query()->published()->count();
+        $newInquiries = Inquiry::query()->where('status', InquiryStatus::New->value)->count();
+        $totalInquiries = Inquiry::query()->count();
 
         return [
+            Stat::make(__('ui.admin_stat_inquiries'), (string) $newInquiries)
+                ->description(__('ui.admin_stat_inquiries_desc', ['total' => $totalInquiries]))
+                ->descriptionIcon(Heroicon::OutlinedInboxArrowDown)
+                ->color($newInquiries > 0 ? 'warning' : 'success')
+                ->url(InquiryResource::getUrl('index')),
             Stat::make(__('ui.admin_stat_pages'), (string) $publishedPages)
                 ->description(__('ui.admin_stat_pages_desc', ['total' => $totalPages]))
                 ->descriptionIcon(Heroicon::OutlinedDocumentText)
@@ -56,13 +61,8 @@ class TiqniaOverviewWidget extends StatsOverviewWidget
             Stat::make(__('ui.admin_stat_projects'), (string) $publishedProjects)
                 ->description(__('ui.admin_stat_projects_desc', ['featured' => $featuredProjects]))
                 ->descriptionIcon(Heroicon::OutlinedBriefcase)
-                ->color('warning')
+                ->color('gray')
                 ->url(ProjectResource::getUrl('index')),
-            Stat::make(__('ui.admin_stat_faqs_testimonials'), (string) $publishedFaqs)
-                ->description(__('ui.admin_stat_faqs_desc', ['testimonials' => $publishedTestimonials]))
-                ->descriptionIcon(Heroicon::OutlinedQuestionMarkCircle)
-                ->color('success')
-                ->url(FaqResource::getUrl('index')),
         ];
     }
 }

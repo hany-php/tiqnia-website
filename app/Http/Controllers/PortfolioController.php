@@ -87,7 +87,7 @@ final class PortfolioController extends Controller
             'project' => $project,
             'relatedProjects' => $relatedProjects,
             'basePortfolioUrl' => $locale === 'en' ? '/en/portfolio' : '/portfolio',
-            'contactUrl' => ($locale === 'en' ? '/en' : '').'/#contact',
+            'contactUrl' => ($locale === 'en' ? '/en' : '').'/contact'.($project->service !== null ? '?service='.$project->service->slug : ''),
         ]);
     }
 }

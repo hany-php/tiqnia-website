@@ -252,7 +252,7 @@ class PageSeeder extends Seeder
                     'subheading' => 'يسعدنا استقبال استفساراتكم وطلبات المعاينة عبر الهاتف أو واتساب أو زيارة مقرنا في طهطا.',
                     'show_map' => true,
                     'show_hours' => true,
-                    'show_contact_form' => false,
+                    'show_contact_form' => true,
                 ],
             ],
         ];
@@ -446,7 +446,7 @@ class PageSeeder extends Seeder
                     'subheading' => 'Reach our team by phone or WhatsApp or visit our office in Tahta, Sohag.',
                     'show_map' => true,
                     'show_hours' => true,
-                    'show_contact_form' => false,
+                    'show_contact_form' => true,
                 ],
             ],
         ];

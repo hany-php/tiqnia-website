@@ -24,6 +24,7 @@ echo "[5/7] Building frontend assets (Vite + Tailwind)..."
 npm run build
 
 echo "[6/7] Running Playwright E2E + Axe accessibility tests..."
+docker compose exec -T app php artisan cache:clear
 npx playwright test
 
 echo "[7/7] Running Composer & npm security audits..."

@@ -20,6 +20,7 @@
         "laravel/tinker": "3.2.0",
         "livewire/livewire": "4.4.9",
         "mcamara/laravel-localization": "2.4.2",
+        "spatie/laravel-honeypot": "4.7.3",
         "spatie/laravel-medialibrary": "11.23.13",
         "spatie/laravel-settings": "3.10.2",
         "spatie/laravel-translatable": "6.15.0"

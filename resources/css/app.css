@@ -33,6 +33,12 @@
   --color-text-muted: #475569;
   --color-whatsapp: #15803d;
   --color-whatsapp-hover: #166534;
+  --color-error: #b91c1c;
+  --color-error-bg: #fef2f2;
+  --color-error-border: #fecaca;
+  --color-success: #065f46;
+  --color-success-bg: #ecfdf5;
+  --color-success-border: #a7f3d0;
   --font-sans: 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, -apple-system, sans-serif;
   --radius-card: 1rem;
 }
@@ -61,6 +67,12 @@
   --color-surface-card: #0f172a;
   --color-text: #f8fafc;
   --color-text-muted: #94a3b8;
+  --color-error: #fca5a5;
+  --color-error-bg: #450a0a;
+  --color-error-border: #991b1b;
+  --color-success: #6ee7b7;
+  --color-success-bg: #022c22;
+  --color-success-border: #065f46;
   color-scheme: dark;
 }
 
@@ -75,6 +87,12 @@
     --color-surface-card: #0f172a;
     --color-text: #f8fafc;
     --color-text-muted: #94a3b8;
+    --color-error: #fca5a5;
+    --color-error-bg: #450a0a;
+    --color-error-border: #991b1b;
+    --color-success: #6ee7b7;
+    --color-success-bg: #022c22;
+    --color-success-border: #065f46;
   }
 }
 
@@ -342,4 +360,37 @@ section[id] {
 
 .tiqnia-card-link:focus-visible {
   outline: none;
+}
+
+/* Contact Form Validation After Interaction (:user-invalid / :user-valid) */
+.tiqnia-form-control {
+  font-size: max(1rem, 1em);
+}
+
+.tiqnia-form-error {
+  display: none;
+}
+
+.tiqnia-form-control:is(:user-invalid, .user-invalid-fallback, [data-server-invalid='true']) {
+  border-color: #dc2626;
+}
+
+.tiqnia-form-control:is(:user-invalid, .user-invalid-fallback, [data-server-invalid='true']) + .tiqnia-form-error {
+  display: flex;
+}
+
+.tiqnia-form-control:is(:user-valid, .user-valid-fallback):not([data-server-invalid='true']) {
+  border-color: #16a34a;
+}
+
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
 }

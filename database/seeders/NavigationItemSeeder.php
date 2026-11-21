@@ -53,7 +53,7 @@ class NavigationItemSeeder extends Seeder
             [
                 'location' => NavigationLocation::Header,
                 'label' => ['ar' => 'تواصل معنا', 'en' => 'Contact Us'],
-                'url' => '/#contact',
+                'url' => '/contact',
                 'open_in_new_tab' => false,
                 'is_cta' => true,
                 'is_visible' => true,
@@ -91,7 +91,7 @@ class NavigationItemSeeder extends Seeder
             [
                 'location' => NavigationLocation::FooterQuick,
                 'label' => ['ar' => 'اطلب عرض سعر', 'en' => 'Request a Quote'],
-                'url' => '/#contact',
+                'url' => '/contact',
                 'open_in_new_tab' => false,
                 'is_cta' => false,
                 'is_visible' => true,

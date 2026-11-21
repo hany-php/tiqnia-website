@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -21,6 +24,22 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        RateLimiter::for('inquiries', static function (Request $request): Limit {
+            return Limit::perMinutes(10, 5)
+                ->by((string) $request->ip())
+                ->response(static function (Request $request) {
+                    if ($request->expectsJson()) {
+                        return response()->json([
+                            'message' => __('ui.contact_rate_limited'),
+                        ], 429);
+                    }
+
+                    return redirect()
+                        ->back()
+                        ->withErrors(['contact_form' => __('ui.contact_rate_limited')])
+                        ->withInput()
+                        ->setStatusCode(429);
+                });
+        });
     }
 }
