@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Support\TiqniaConfig;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Blade;
 
 it('renders Arabic RTL root cleanly with seeded navigation and shell controls', function (): void {
     $this->seed(DatabaseSeeder::class);
@@ -67,4 +68,19 @@ it('allows the seeded admin user to authenticate and access /admin', function ()
     expect($authenticated)->toBeTrue();
 
     $this->get('/admin')->assertOk();
+});
+
+it('renders allowlisted Google Material Symbols SVGs safely with RTL mirroring only on directional icons', function (): void {
+    $arrow = Blade::render('<x-ui.material-icon name="arrow_forward" />');
+    $call = Blade::render('<x-ui.material-icon name="call" />');
+    $unknown = trim(Blade::render('<x-ui.material-icon name="not_in_allowlist" />'));
+
+    expect($arrow)
+        ->toContain('viewBox="0 -960 960 960"')
+        ->toContain('aria-hidden="true"')
+        ->toContain('rtl:-scale-x-100')
+        ->and($call)
+        ->toContain('viewBox="0 -960 960 960"')
+        ->not->toContain('rtl:-scale-x-100')
+        ->and($unknown)->toBe('');
 });

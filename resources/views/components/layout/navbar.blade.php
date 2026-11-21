@@ -26,12 +26,15 @@
                             @if ($item['openInNewTab']) target="_blank" rel="noopener noreferrer" @endif
                             @if ($item['isCurrent']) aria-current="page" @endif
                             @class([
-                                'inline-flex items-center justify-center min-h-[44px] px-3.5 text-sm font-medium rounded-lg transition-colors whitespace-nowrap',
+                                'inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 text-sm font-medium rounded-lg transition-colors whitespace-nowrap',
                                 'bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-white font-semibold' => $item['isCta'],
                                 'tiqnia-nav-link text-[var(--color-text)] hover:text-[var(--color-primary)]' => ! $item['isCta'],
                             ])
                         >
-                            {{ $item['label'] }}
+                            <span>{{ $item['label'] }}</span>
+                            @if ($item['openInNewTab'])
+                                <x-ui.material-icon name="open_in_new" class="w-4 h-4 shrink-0" />
+                            @endif
                         </a>
                     </li>
                 @endforeach
@@ -48,15 +51,10 @@
                     class="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg border border-[var(--color-border)] text-[var(--color-text)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] transition-colors"
                 >
                     <span data-theme-icon="to-dark" class="items-center justify-center" aria-hidden="true">
-                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z" />
-                        </svg>
+                        <x-ui.material-icon name="dark_mode" class="w-5 h-5 shrink-0" />
                     </span>
                     <span data-theme-icon="to-light" class="items-center justify-center" aria-hidden="true">
-                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <circle cx="12" cy="12" r="4" />
-                            <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41" />
-                        </svg>
+                        <x-ui.material-icon name="light_mode" class="w-5 h-5 shrink-0" />
                     </span>
                 </button>
             @endif
@@ -67,9 +65,10 @@
                 hreflang="{{ $shell->isRtl ? 'en' : 'ar' }}"
                 lang="{{ $shell->isRtl ? 'en' : 'ar' }}"
                 aria-label="{{ __('ui.language_switcher_label') }}"
-                class="inline-flex items-center justify-center min-h-[44px] px-3.5 rounded-lg border border-[var(--color-border)] text-sm font-medium text-[var(--color-text)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] transition-colors whitespace-nowrap"
+                class="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 rounded-lg border border-[var(--color-border)] text-sm font-medium text-[var(--color-text)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] transition-colors whitespace-nowrap"
             >
-                {{ __('ui.switch_language') }}
+                <x-ui.material-icon name="translate" class="w-4 h-4 shrink-0 text-[var(--color-secondary-dark)]" />
+                <span>{{ __('ui.switch_language') }}</span>
             </a>
 
             <button
@@ -82,15 +81,13 @@
                 aria-label="{{ __('ui.menu_toggle') }}"
                 data-testid="mobile-menu-toggle"
             >
-                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-                </svg>
+                <x-ui.material-icon name="menu" class="w-6 h-6 shrink-0" />
             </button>
 
             <div
                 id="site-mobile-menu"
                 popover="auto"
-                class="md:hidden"
+                class="tiqnia-mobile-menu md:hidden"
                 data-testid="mobile-menu-popover"
             >
                 <div class="flex items-center justify-between gap-3 pb-3 mb-3 border-b border-[var(--color-border)]">
@@ -102,9 +99,7 @@
                         aria-label="{{ __('ui.menu_close') }}"
                         class="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg border border-[var(--color-border)] text-[var(--color-text)] hover:border-[var(--color-primary)]"
                     >
-                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
-                        </svg>
+                        <x-ui.material-icon name="close" class="w-5 h-5 shrink-0" />
                     </button>
                 </div>
 
@@ -116,12 +111,17 @@
                                 @if ($item['openInNewTab']) target="_blank" rel="noopener noreferrer" @endif
                                 @if ($item['isCurrent']) aria-current="page" @endif
                                 @class([
-                                    'flex items-center justify-between min-h-[44px] px-3.5 rounded-lg text-base font-medium transition-colors',
+                                    'flex items-center justify-between gap-2 min-h-[44px] px-3.5 rounded-lg text-base font-medium transition-colors',
                                     'bg-[var(--color-primary)] text-white font-semibold' => $item['isCta'],
                                     'tiqnia-nav-link text-[var(--color-text)] hover:bg-[var(--color-surface)]' => ! $item['isCta'],
                                 ])
                             >
                                 <span>{{ $item['label'] }}</span>
+                                @if ($item['openInNewTab'])
+                                    <x-ui.material-icon name="open_in_new" class="w-4 h-4 shrink-0" />
+                                @else
+                                    <x-ui.material-icon name="arrow_forward" class="w-4 h-4 shrink-0 opacity-70" />
+                                @endif
                             </a>
                         </li>
                     @endforeach

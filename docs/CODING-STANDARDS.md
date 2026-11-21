@@ -33,11 +33,12 @@
 
 ---
 
-## 4. Framework & UI Rules
+## 4. Framework, Google Standards & UI Rules
 - **Mass assignment:** Never use `$guarded = []`. Explicitly declare `$fillable` on every model.
 - **Validation:** Every public POST/PATCH action uses a dedicated `FormRequest` class. Every Filament field declaring HTML or URLs validates/sanitizes before saving and rendering (`MapUrlSanitizer`, `ThemeCssGenerator`, safe rich-text tag allowlist).
 - **Blade XSS prevention:** Always use `{{ $value }}`. Never use `{!! $value !!}` unless the field passed through a strict HTML sanitizer (`mews/purifier` or Symfony HtmlSanitizer) AND is documented in `SECURITY.md`.
-- **Tailwind RTL:** Logical spacing/alignment only (`ms-*`, `me-*`, `text-start`, `rtl:rotate-180`). Zero raw hex codes in Blade templates.
+- **Google Style Guide Alignment (`google-web-standards`):** HTML/CSS/JS/Shell/Markdown files follow Google Style Guide conventions (no CSS `#id` selectors, unitless `0`, alphabetized CSS declarations with progressive-fallback source-order exceptions documented inline, single-quoted CSS/JS strings, `const`/`let`, strict `===`, JSDoc helpers, and `[[ ... ]]` in Bash scripts).
+- **Material Symbols & Tailwind RTL:** Render public UI icons exclusively through the allowlisted [`<x-ui.material-icon>`](../resources/views/components/ui/material-icon.blade.php) component (`google/material-design-icons` 24px Outlined SVGs), using logical spacing/alignment (`ms-*`, `me-*`, `text-start`, automatic `rtl:-scale-x-100` on directional icons). Zero raw hex codes in Blade templates.
 - **UI copy:** Never hardcode visible Arabic/English strings in Blade or Controllers; put static strings in `lang/ar/*.php` and `lang/en/*.php`, or read from translated Settings/Models.
 
 ---
@@ -50,7 +51,7 @@
 
 ## 6. Dependency Policy
 - Never add a Composer or npm package without checking:
-  1. PHP `8.4` + Laravel `13` + Filament `5` compatibility.
+  1. PHP `8.6.0` (with PHP `^8.5` constraint) + Laravel `13` + Filament `5` compatibility.
   2. Maintenance health and security advisories.
   3. Owner approval + exact version pin added to [`STACK.md`](STACK.md).
 

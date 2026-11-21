@@ -34,9 +34,10 @@
                                         href="{{ $social['url'] }}"
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        class="inline-flex items-center justify-center min-h-[44px] px-3 rounded-lg border border-[var(--color-border)] text-sm font-medium text-[var(--color-secondary-dark)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] transition-colors"
+                                        class="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 rounded-lg border border-[var(--color-border)] text-sm font-medium text-[var(--color-secondary-dark)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] transition-colors"
                                     >
-                                        {{ $social['label'] }}
+                                        <span>{{ $social['label'] }}</span>
+                                        <x-ui.material-icon name="open_in_new" class="w-4 h-4 shrink-0" />
                                     </a>
                                 </li>
                             @endforeach
@@ -53,9 +54,12 @@
                             <a
                                 href="{{ $item['href'] }}"
                                 @if ($item['openInNewTab']) target="_blank" rel="noopener noreferrer" @endif
-                                class="inline-flex items-center min-h-[44px] text-sm text-[var(--color-text-muted)] hover:text-[var(--color-primary)] transition-colors"
+                                class="inline-flex items-center gap-1.5 min-h-[44px] text-sm text-[var(--color-text-muted)] hover:text-[var(--color-primary)] transition-colors"
                             >
-                                {{ $item['label'] }}
+                                <span>{{ $item['label'] }}</span>
+                                @if ($item['openInNewTab'])
+                                    <x-ui.material-icon name="open_in_new" class="w-3.5 h-3.5 shrink-0" />
+                                @endif
                             </a>
                         </li>
                     @endforeach
@@ -70,9 +74,12 @@
                             <a
                                 href="{{ $item['href'] }}"
                                 @if ($item['openInNewTab']) target="_blank" rel="noopener noreferrer" @endif
-                                class="inline-flex items-center min-h-[44px] text-sm text-[var(--color-text-muted)] hover:text-[var(--color-primary)] transition-colors"
+                                class="inline-flex items-center gap-1.5 min-h-[44px] text-sm text-[var(--color-text-muted)] hover:text-[var(--color-primary)] transition-colors"
                             >
-                                {{ $item['label'] }}
+                                <span>{{ $item['label'] }}</span>
+                                @if ($item['openInNewTab'])
+                                    <x-ui.material-icon name="open_in_new" class="w-3.5 h-3.5 shrink-0" />
+                                @endif
                             </a>
                         </li>
                     @endforeach
@@ -81,18 +88,24 @@
 
             <div class="space-y-3">
                 <h2 class="text-base font-bold text-[var(--color-text)] mb-4">{{ __('ui.contact_info') }}</h2>
-                <p class="text-sm text-[var(--color-text-muted)] leading-relaxed">{{ $shell->address }}</p>
-                <p class="text-sm text-[var(--color-text-muted)]">
-                    <span class="font-medium text-[var(--color-text)]">{{ __('ui.working_hours_label') }}:</span>
-                    {{ $shell->workingHours }}
+                <p class="flex items-start gap-2 text-sm text-[var(--color-text-muted)] leading-relaxed">
+                    <x-ui.material-icon name="location_on" class="w-5 h-5 shrink-0 text-[var(--color-primary)] mt-0.5" />
+                    <span>{{ $shell->address }}</span>
+                </p>
+                <p class="flex items-start gap-2 text-sm text-[var(--color-text-muted)]">
+                    <x-ui.material-icon name="schedule" class="w-5 h-5 shrink-0 text-[var(--color-primary)] mt-0.5" />
+                    <span>
+                        <span class="font-medium text-[var(--color-text)]">{{ __('ui.working_hours_label') }}:</span>
+                        {{ $shell->workingHours }}
+                    </span>
                 </p>
                 <div>
                     <a
                         href="{{ $shell->phoneHref }}"
-                        dir="ltr"
-                        class="inline-flex items-center min-h-[44px] text-sm font-semibold text-[var(--color-secondary-dark)] hover:text-[var(--color-primary)] transition-colors"
+                        class="inline-flex items-center gap-2 min-h-[44px] text-sm font-semibold text-[var(--color-secondary-dark)] hover:text-[var(--color-primary)] transition-colors"
                     >
-                        {{ $shell->phone }}
+                        <x-ui.material-icon name="call" class="w-4 h-4 shrink-0" />
+                        <span dir="ltr">{{ $shell->phone }}</span>
                     </a>
                 </div>
             </div>
