@@ -78,6 +78,16 @@
   }
 }
 
+/* Section Background Utilities */
+.tiqnia-bg-brand-gradient {
+  background-color: var(--color-primary);
+  background-image: linear-gradient(135deg, var(--color-primary) 0%, var(--color-secondary-dark) 100%);
+}
+
+.tiqnia-bg-dark-surface {
+  background-color: #0f172a;
+}
+
 /* Theme Toggle Icons */
 [data-theme-icon='to-light'] {
   display: none;
@@ -144,6 +154,89 @@ section[id] {
   background-color: rgb(15 23 42 / 0.35);
 }
 
+/* Native Details Accordion (FAQ Block) */
+.tiqnia-accordion-summary {
+  align-items: center;
+  cursor: pointer;
+  display: flex;
+  gap: 0.75ch;
+  list-style: none;
+}
+
+.tiqnia-accordion-summary::-webkit-details-marker {
+  display: none;
+}
+
+.tiqnia-accordion-summary::before {
+  background-color: currentcolor;
+  block-size: 1.15em;
+  content: '';
+  flex-shrink: 0;
+  inline-size: 1.15em;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'%3E%3Cpath d='M480-344 240-584l56-56 184 184 184-184 56 56-240 240Z'/%3E%3C/svg%3E") no-repeat center / contain;
+  rotate: -90deg;
+}
+
+.tiqnia-accordion-summary:dir(rtl)::before {
+  rotate: 90deg;
+}
+
+.tiqnia-accordion-item[open] > .tiqnia-accordion-summary::before {
+  rotate: 0deg;
+}
+
+.tiqnia-accordion-item::details-content {
+  contain: layout;
+  interpolate-size: allow-keywords;
+  overflow: clip;
+}
+
+.tiqnia-accordion-item:not([open])::details-content {
+  block-size: 0;
+}
+
+/* Scroll-Snap Carousel (Media Gallery Block) */
+.tiqnia-carousel-track {
+  display: flex;
+  gap: 1rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  touch-action: manipulation;
+}
+
+.tiqnia-carousel-slide {
+  flex: 0 0 100%;
+  scroll-snap-align: center;
+}
+
+.tiqnia-carousel-marker {
+  align-items: center;
+  cursor: pointer;
+  display: inline-flex;
+  justify-content: center;
+  min-block-size: 28px;
+  min-inline-size: 28px;
+  padding: 4px;
+  touch-action: manipulation;
+}
+
+.tiqnia-carousel-marker-dot {
+  background-color: var(--color-border);
+  block-size: 10px;
+  border: 2px solid var(--color-text-muted);
+  border-radius: 9999px;
+  display: block;
+  inline-size: 10px;
+  transition: inline-size 0.2s ease, background-color 0.2s ease;
+}
+
+.tiqnia-carousel-marker[aria-current='true'] .tiqnia-carousel-marker-dot {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  inline-size: 22px;
+}
+
 /* Active Page & Focus States */
 .tiqnia-nav-link[aria-current='page'] {
   border-bottom: 2px solid var(--color-primary);
@@ -192,6 +285,22 @@ section[id] {
       opacity: 0;
       transform: translateY(-0.35rem);
     }
+  }
+
+  .tiqnia-accordion-summary::before {
+    transition: rotate 0.2s ease;
+  }
+
+  .tiqnia-accordion-item::details-content {
+    transition:
+      block-size 0.25s ease-in-out,
+      content-visibility 0.25s ease-in-out,
+      display 0.25s ease-in-out;
+    transition-behavior: allow-discrete;
+  }
+
+  .tiqnia-carousel-track {
+    scroll-behavior: smooth;
   }
 }
 

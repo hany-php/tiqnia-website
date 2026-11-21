@@ -1,0 +1,630 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Database\Seeders;
+
+use App\Enums\BlockBackground;
+use App\Enums\PageBlockType;
+use App\Models\Page;
+use Illuminate\Database\Seeder;
+
+class PageSeeder extends Seeder
+{
+    public function run(): void
+    {
+        Page::query()->updateOrCreate(
+            ['slug' => 'home'],
+            [
+                'title' => [
+                    'ar' => 'الرئيسية',
+                    'en' => 'Home',
+                ],
+                'seo_title' => [
+                    'ar' => 'تقنية — شريكك الموثوق في الحلول التقنية المتكاملة بطهطا وسوهاج',
+                    'en' => 'Tiqnia — Integrated Technology Solutions in Tahta & Sohag',
+                ],
+                'seo_description' => [
+                    'ar' => 'توريد وصيانة أجهزة الكمبيوتر، تركيب كاميرات المراقبة، أنظمة إنذار الحريق، تطوير البرمجيات والمواقع، والتسويق الرقمي في طهطا وسوهاج.',
+                    'en' => 'IT hardware sales & maintenance, CCTV surveillance, fire alarm systems, custom software & web development, and digital marketing in Tahta, Sohag.',
+                ],
+                'is_system' => true,
+                'is_published' => true,
+                'published_at' => now(),
+                'sections' => [
+                    'ar' => $this->homeSectionsAr(),
+                    'en' => $this->homeSectionsEn(),
+                ],
+            ],
+        );
+
+        Page::query()->updateOrCreate(
+            ['slug' => 'about'],
+            [
+                'title' => [
+                    'ar' => 'من نحن',
+                    'en' => 'About Us',
+                ],
+                'seo_title' => [
+                    'ar' => 'من نحن — شركة تقنية للحلول التقنية المتكاملة',
+                    'en' => 'About Tiqnia — Integrated Technology Solutions',
+                ],
+                'seo_description' => [
+                    'ar' => 'تعرّف على شركة تقنية بطهطا وسوهاج وفريقنا المتخصص في الأنظمة الأمنية وتجهيزات الأعمال والبرمجيات.',
+                    'en' => 'Learn about Tiqnia in Tahta, Sohag and our engineering team specializing in security systems, IT infrastructure, and custom software.',
+                ],
+                'is_system' => true,
+                'is_published' => true,
+                'published_at' => now(),
+                'sections' => [
+                    'ar' => $this->aboutSectionsAr(),
+                    'en' => $this->aboutSectionsEn(),
+                ],
+            ],
+        );
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function homeSectionsAr(): array
+    {
+        return [
+            [
+                'type' => PageBlockType::Hero->value,
+                'data' => [
+                    'is_visible' => true,
+                    'background' => BlockBackground::Default->value,
+                    'anchor_id' => 'top',
+                    'layout' => 'split',
+                    'badge' => 'حلول تقنية وأمنية متكاملة في طهطا وسوهاج',
+                    'heading' => 'شريكك التقني الموثوق لتجهيز وحماية وتطوير أعمالك',
+                    'highlight_text' => 'أجهزة • كاميرات مراقبة • إنذار حريق • برمجيات • تسويق رقمي',
+                    'subheading' => 'نوفّر للشركات والمحال والمنازل في سوهاج منظومة متكاملة تجمع بين التوريد الأصلي، التركيب الهندسي الدقيق، وخدمة ما بعد البيع السريعة.',
+                    'primary_cta_label' => 'اطلب معاينة أو عرض سعر',
+                    'primary_cta_url' => '/#contact',
+                    'secondary_cta_label' => 'تعرّف على خدماتنا',
+                    'secondary_cta_url' => '/#services',
+                    'image' => null,
+                ],
+            ],
+            [
+                'type' => PageBlockType::StatsBand->value,
+                'data' => [
+                    'is_visible' => true,
+                    'background' => BlockBackground::Muted->value,
+                    'anchor_id' => 'stats',
+                    'heading' => 'أرقام تعكس التزامنا بالجودة والدعم الميداني',
+                    'stats' => [
+                        ['value' => '5', 'suffix' => '+', 'label' => 'مسارات تقنية متكاملة'],
+                        ['value' => '100', 'suffix' => '%', 'label' => 'معاينة وتخطيط قبل التنفيذ'],
+                        ['value' => '6', 'suffix' => ' أيام', 'label' => 'دعم فني أسبوعي مستمر'],
+                        ['value' => '24', 'suffix' => ' ساعة', 'label' => 'استجابة سريعة لطلبات الصيانة'],
+                    ],
+                    'partner_logos' => [
+                        ['name' => 'Hikvision'],
+                        ['name' => 'Dahua'],
+                        ['name' => 'HP & Dell'],
+                        ['name' => 'Cisco & TP-Link'],
+                    ],
+                ],
+            ],
+            [
+                'type' => PageBlockType::ServicesGrid->value,
+                'data' => [
+                    'is_visible' => true,
+                    'background' => BlockBackground::Default->value,
+                    'anchor_id' => 'services',
+                    'heading' => 'خدماتنا التقنية الخمس',
+                    'subheading' => 'حلول مصممة لتغطية كافة احتياجات منشأتك التقنية والأمنية والرقمية من مصدر واحد موثوق.',
+                    'display_mode' => 'all',
+                    'show_cta' => true,
+                    'items' => [
+                        [
+                            'icon' => 'computer',
+                            'title' => 'توريد وصيانة أجهزة الكمبيوتر',
+                            'description' => 'تجهيز المكاتب والشركات بأجهزة الكمبيوتر، اللابتوب، الطابعات، والشبكات الداخلية مع عقود صيانة دورية.',
+                            'url' => '/#contact',
+                        ],
+                        [
+                            'icon' => 'videocam',
+                            'title' => 'أنظمة كاميرات المراقبة (CCTV)',
+                            'description' => 'توريد وتركيب كاميرات مراقبة عالية الدقة (IP & Analog) مع ربط المتابعة الحية عبر الموبايل من أي مكان.',
+                            'url' => '/#contact',
+                        ],
+                        [
+                            'icon' => 'local_fire_department',
+                            'title' => 'أنظمة إنذار الحريق والحماية',
+                            'description' => 'تصميم وتركيب لوحات وحساسات إنذار الحريق المعتمدة لحماية المنشآت التجارية والصناعية والطبية.',
+                            'url' => '/#contact',
+                        ],
+                        [
+                            'icon' => 'code',
+                            'title' => 'تطوير البرمجيات والمواقع',
+                            'description' => 'تصميم مواقع الشركات والمتاجر وأنظمة الإدارة المحاسبية والمخزنية المخصصة لطبيعة عملك.',
+                            'url' => '/#contact',
+                        ],
+                        [
+                            'icon' => 'campaign',
+                            'title' => 'التسويق الرقمي وإدارة المنصات',
+                            'description' => 'إدارة صفحات التواصل الاجتماعي، تصميم الهوية البصرية، وإطلاق الحملات الإعلانية الموجهة لزيادة مبيعاتك.',
+                            'url' => '/#contact',
+                        ],
+                    ],
+                ],
+            ],
+            [
+                'type' => PageBlockType::ProcessSteps->value,
+                'data' => [
+                    'is_visible' => true,
+                    'background' => BlockBackground::Muted->value,
+                    'anchor_id' => 'process',
+                    'heading' => 'كيف نعمل معك في 4 خطوات واضحة',
+                    'subheading' => 'منهجية عمل منظمة تضمن لك الحصول على الحل الأنسب لميزانيتك بدون مفاجآت.',
+                    'steps' => [
+                        [
+                            'step_number' => '01',
+                            'title' => 'المعاينة ودراسة الاحتياج',
+                            'description' => 'فهم متطلبات موقعك أو مشروعك وتحديد المواصفات الفنية الدقيقة.',
+                        ],
+                        [
+                            'step_number' => '02',
+                            'title' => 'عرض سعر فني ومالي شفاف',
+                            'description' => 'تقديم مقايسة واضحة بالموديلات والضمانات والجدول الزمني للتنفيذ.',
+                        ],
+                        [
+                            'step_number' => '03',
+                            'title' => 'التركيب أو التطوير والاختبار',
+                            'description' => 'تنفيذ احترافي بأيدي فنيين ومهندسين متخصصين مع اختبار شامل لكل نقطة.',
+                        ],
+                        [
+                            'step_number' => '04',
+                            'title' => 'التسليم والضمان والدعم',
+                            'description' => 'تدريب فريقك على الاستخدام وتوفير دعم فني سريع وصيانة دورية.',
+                        ],
+                    ],
+                ],
+            ],
+            [
+                'type' => PageBlockType::FeaturedPortfolio->value,
+                'data' => [
+                    'is_visible' => true,
+                    'background' => BlockBackground::Default->value,
+                    'anchor_id' => 'portfolio',
+                    'heading' => 'نماذج من حلولنا وأعمالنا',
+                    'subheading' => 'أمثلة عملية لتجهيزات الأنظمة الأمنية والشبكات والحلول البرمجية التي ننفذها لعملائنا.',
+                    'limit' => 3,
+                    'show_sample_notice' => true,
+                    'items' => [
+                        [
+                            'title' => 'تأمين منشأة تجارية بشبكة مراقبة IP متكاملة',
+                            'category' => 'كاميرات مراقبة',
+                            'summary' => 'تغطية المداخل والمخازن وصالة العرض بكاميرات ليلية عالية الوضوح مع تسجيل مستمر وربط بالموبايل.',
+                            'is_sample' => true,
+                        ],
+                        [
+                            'title' => 'تجهيز شبكة وأجهزة مركز طبي وإداري',
+                            'category' => 'تجهيزات وشبكات',
+                            'summary' => 'توريد أجهزة العمل، إعداد الشبكة الداخلية، وتأمين النسخ الاحتياطي للبيانات.',
+                            'is_sample' => true,
+                        ],
+                        [
+                            'title' => 'منصة ويب تعريفية ونظام إدارة طلبات العملاء',
+                            'category' => 'برمجيات ومواقع',
+                            'summary' => 'موقع سريع ثنائي اللغة متوافق مع الموبايل ومحركات البحث مع لوحة إدارة متكاملة.',
+                            'is_sample' => true,
+                        ],
+                    ],
+                ],
+            ],
+            [
+                'type' => PageBlockType::FaqAccordion->value,
+                'data' => [
+                    'is_visible' => true,
+                    'background' => BlockBackground::Muted->value,
+                    'anchor_id' => 'faq',
+                    'heading' => 'الأسئلة الشائعة',
+                    'subheading' => 'إجابات سريعة على أكثر الاستفسارات التي تردنا من عملائنا في طهطا وسوهاج.',
+                    'limit' => 6,
+                    'items' => [
+                        [
+                            'question' => 'هل توفرون معاينة ميدانية في طهطا ومراكز سوهاج قبل التركيب؟',
+                            'answer' => 'نعم، نقوم بمعاينة الموقع في طهطا وسوهاج والمراكز المجاورة لتحديد عدد الكاميرات أو نقاط الشبكة والإنذار بدقة قبل تقديم عرض السعر النهائي.',
+                        ],
+                        [
+                            'question' => 'هل تشمل الأنظمة والأجهزة ضماناً ودعماً فنياً بعد التركيب؟',
+                            'answer' => 'جميع الأجهزة والكاميرات واللوحات التي نوردها أصلية ومشمولة بضمان معتمد، مع توفر فريقنا للدعم الفني والصيانة.',
+                        ],
+                        [
+                            'question' => 'هل يمكنني متابعة كاميرات المراقبة من الموبايل أثناء السفر؟',
+                            'answer' => 'بالتأكيد، نقوم بضبط تطبيق المتابعة الآمن على هاتفك وأجهزة الكمبيوتر لتتمكن من المشاهدة الحية ومراجعة التسجيلات من أي مكان.',
+                        ],
+                    ],
+                ],
+            ],
+            [
+                'type' => PageBlockType::MapContact->value,
+                'data' => [
+                    'is_visible' => true,
+                    'background' => BlockBackground::Default->value,
+                    'anchor_id' => 'contact',
+                    'heading' => 'تواصل معنا مباشرة',
+                    'subheading' => 'يسعدنا استقبال استفساراتكم وطلبات المعاينة عبر الهاتف أو واتساب أو زيارة مقرنا في طهطا.',
+                    'show_map' => true,
+                    'show_hours' => true,
+                    'show_contact_form' => false,
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function homeSectionsEn(): array
+    {
+        return [
+            [
+                'type' => PageBlockType::Hero->value,
+                'data' => [
+                    'is_visible' => true,
+                    'background' => BlockBackground::Default->value,
+                    'anchor_id' => 'top',
+                    'layout' => 'split',
+                    'badge' => 'Integrated IT & Security Solutions in Tahta & Sohag',
+                    'heading' => 'Your Trusted Technology Partner to Equip, Protect & Grow Your Business',
+                    'highlight_text' => 'IT Hardware • CCTV • Fire Alarms • Custom Software • Digital Media',
+                    'subheading' => 'We deliver genuine hardware supply, precision engineering installation, and responsive local support for businesses and homes across Sohag.',
+                    'primary_cta_label' => 'Request a Quote or Site Visit',
+                    'primary_cta_url' => '/en/#contact',
+                    'secondary_cta_label' => 'Explore Our Services',
+                    'secondary_cta_url' => '/en/#services',
+                    'image' => null,
+                ],
+            ],
+            [
+                'type' => PageBlockType::StatsBand->value,
+                'data' => [
+                    'is_visible' => true,
+                    'background' => BlockBackground::Muted->value,
+                    'anchor_id' => 'stats',
+                    'heading' => 'Numbers Reflecting Our Commitment to Quality & Field Support',
+                    'stats' => [
+                        ['value' => '5', 'suffix' => '+', 'label' => 'Specialized Tech Tracks'],
+                        ['value' => '100', 'suffix' => '%', 'label' => 'Site Assessment Before Build'],
+                        ['value' => '6', 'suffix' => ' Days', 'label' => 'Weekly Technical Support'],
+                        ['value' => '24', 'suffix' => 'h', 'label' => 'Fast Maintenance Response'],
+                    ],
+                    'partner_logos' => [
+                        ['name' => 'Hikvision'],
+                        ['name' => 'Dahua'],
+                        ['name' => 'HP & Dell'],
+                        ['name' => 'Cisco & TP-Link'],
+                    ],
+                ],
+            ],
+            [
+                'type' => PageBlockType::ServicesGrid->value,
+                'data' => [
+                    'is_visible' => true,
+                    'background' => BlockBackground::Default->value,
+                    'anchor_id' => 'services',
+                    'heading' => 'Our 5 Core Technology Services',
+                    'subheading' => 'End-to-end infrastructure, security, and software solutions delivered by one accountable team.',
+                    'display_mode' => 'all',
+                    'show_cta' => true,
+                    'items' => [
+                        [
+                            'icon' => 'computer',
+                            'title' => 'IT Hardware Supply & Maintenance',
+                            'description' => 'Workstations, laptops, printers, and structured local networks backed by preventive maintenance.',
+                            'url' => '/en/#contact',
+                        ],
+                        [
+                            'icon' => 'videocam',
+                            'title' => 'CCTV Surveillance Systems',
+                            'description' => 'High-definition IP and analog camera networks with encrypted mobile remote viewing.',
+                            'url' => '/en/#contact',
+                        ],
+                        [
+                            'icon' => 'local_fire_department',
+                            'title' => 'Fire Alarm & Safety Systems',
+                            'description' => 'Certified fire detection panels and sensors protecting commercial, medical, and industrial sites.',
+                            'url' => '/en/#contact',
+                        ],
+                        [
+                            'icon' => 'code',
+                            'title' => 'Custom Software & Web Development',
+                            'description' => 'Fast bilingual websites and tailored business management software built for your workflow.',
+                            'url' => '/en/#contact',
+                        ],
+                        [
+                            'icon' => 'campaign',
+                            'title' => 'Digital Marketing & Social Media',
+                            'description' => 'Brand identity, social channel management, and targeted campaigns that drive measurable leads.',
+                            'url' => '/en/#contact',
+                        ],
+                    ],
+                ],
+            ],
+            [
+                'type' => PageBlockType::ProcessSteps->value,
+                'data' => [
+                    'is_visible' => true,
+                    'background' => BlockBackground::Muted->value,
+                    'anchor_id' => 'process',
+                    'heading' => 'How We Work in 4 Clear Steps',
+                    'subheading' => 'A structured engineering workflow that delivers the right solution on budget.',
+                    'steps' => [
+                        [
+                            'step_number' => '01',
+                            'title' => 'Site Survey & Needs Analysis',
+                            'description' => 'We inspect your premises or project goals and define exact technical specs.',
+                        ],
+                        [
+                            'step_number' => '02',
+                            'title' => 'Transparent Technical Quote',
+                            'description' => 'Clear breakdown of equipment models, warranties, and delivery timeline.',
+                        ],
+                        [
+                            'step_number' => '03',
+                            'title' => 'Installation, Build & Testing',
+                            'description' => 'Clean execution by qualified engineers with full point-by-point verification.',
+                        ],
+                        [
+                            'step_number' => '04',
+                            'title' => 'Handover, Warranty & Support',
+                            'description' => 'Team training, warranty activation, and responsive after-sales support.',
+                        ],
+                    ],
+                ],
+            ],
+            [
+                'type' => PageBlockType::FeaturedPortfolio->value,
+                'data' => [
+                    'is_visible' => true,
+                    'background' => BlockBackground::Default->value,
+                    'anchor_id' => 'portfolio',
+                    'heading' => 'Featured Solutions & Work',
+                    'subheading' => 'Representative security, infrastructure, and software deployments delivered by Tiqnia.',
+                    'limit' => 3,
+                    'show_sample_notice' => true,
+                    'items' => [
+                        [
+                            'title' => 'Commercial Facility IP CCTV Security Network',
+                            'category' => 'CCTV Security',
+                            'summary' => 'Full perimeter, warehouse, and showroom HD night-vision coverage with mobile monitoring.',
+                            'is_sample' => true,
+                        ],
+                        [
+                            'title' => 'Medical Center Workstations & Local Network Setup',
+                            'category' => 'Hardware & Networks',
+                            'summary' => 'Workstation supply, structured cabling, and automated local backup configuration.',
+                            'is_sample' => true,
+                        ],
+                        [
+                            'title' => 'Bilingual Corporate Web Platform & Lead CMS',
+                            'category' => 'Software & Web',
+                            'summary' => 'Mobile-first bilingual web application with custom page builder and lead management.',
+                            'is_sample' => true,
+                        ],
+                    ],
+                ],
+            ],
+            [
+                'type' => PageBlockType::FaqAccordion->value,
+                'data' => [
+                    'is_visible' => true,
+                    'background' => BlockBackground::Muted->value,
+                    'anchor_id' => 'faq',
+                    'heading' => 'Frequently Asked Questions',
+                    'subheading' => 'Quick answers to common questions from clients in Tahta and Sohag.',
+                    'limit' => 6,
+                    'items' => [
+                        [
+                            'question' => 'Do you provide on-site inspections in Tahta and Sohag before installation?',
+                            'answer' => 'Yes, our technicians conduct on-site assessments across Tahta, Sohag, and neighboring districts to determine exact camera, network, and sensor placement.',
+                        ],
+                        [
+                            'question' => 'Are your devices and installations covered by warranty and technical support?',
+                            'answer' => 'All supplied equipment is genuine and backed by official warranty alongside our local maintenance and support team.',
+                        ],
+                        [
+                            'question' => 'Can I monitor my CCTV cameras remotely from my phone?',
+                            'answer' => 'Absolutely. We configure secure mobile and desktop viewing apps so you can watch live feeds and playback recordings from anywhere.',
+                        ],
+                    ],
+                ],
+            ],
+            [
+                'type' => PageBlockType::MapContact->value,
+                'data' => [
+                    'is_visible' => true,
+                    'background' => BlockBackground::Default->value,
+                    'anchor_id' => 'contact',
+                    'heading' => 'Contact Us Directly',
+                    'subheading' => 'Reach our team by phone or WhatsApp or visit our office in Tahta, Sohag.',
+                    'show_map' => true,
+                    'show_hours' => true,
+                    'show_contact_form' => false,
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function aboutSectionsAr(): array
+    {
+        return [
+            [
+                'type' => PageBlockType::Hero->value,
+                'data' => [
+                    'is_visible' => true,
+                    'background' => BlockBackground::Muted->value,
+                    'anchor_id' => 'about-hero',
+                    'layout' => 'centered',
+                    'badge' => 'عن شركة تقنية — طهطا، سوهاج',
+                    'heading' => 'نبني البنية التقنية والأمنية التي تعتمد عليها أعمالك بثقة',
+                    'highlight_text' => '',
+                    'subheading' => 'انطلقت تقنية من مدينة طهطا بمحافظة سوهاج لتكون الشريك التقني المتكامل للشركات والمؤسسات والأفراد في صعيد مصر.',
+                    'primary_cta_label' => 'تحدث مع فريقنا',
+                    'primary_cta_url' => '/#contact',
+                    'secondary_cta_label' => 'استعرض خدماتنا',
+                    'secondary_cta_url' => '/#services',
+                    'image' => null,
+                ],
+            ],
+            [
+                'type' => PageBlockType::AboutSplit->value,
+                'data' => [
+                    'is_visible' => true,
+                    'background' => BlockBackground::Default->value,
+                    'anchor_id' => 'story',
+                    'eyebrow' => 'قصتنا ورسالتنا',
+                    'heading' => 'خبرة ميدانية تجمع بين الهندسة الدقيقة والدعم المحلي السريع',
+                    'body' => "تأسست شركة تقنية لتسد فجوة حقيقية في السوق المحلي: الحاجة إلى جهة واحدة محترفة تتولى توريد الأجهزة الأصلية، وتركيب أنظمة المراقبة والإنذار وفق المعايير الهندسية، وتطوير البرمجيات والمواقع الحديثة، مع التزام حقيقي بخدمة ما بعد البيع.\n\nنؤمن بأن نجاح أي نظام تقني لا ينتهي عند التركيب أو التسليم، بل يبدأ من جودة التخطيط المسبق وسرعة الاستجابة للدعم الفني.",
+                    'image_position' => 'end',
+                    'image' => null,
+                    'highlights' => [
+                        ['text' => 'أجهزة ومكونات أصلية بضمان معتمد'],
+                        ['text' => 'معاينة وتخطيط هندسي قبل التنفيذ'],
+                        ['text' => 'دعم فني محلي سريع في طهطا وسوهاج'],
+                        ['text' => 'حلول برمجية ومواقع مصممة خصيصاً لعملك'],
+                    ],
+                ],
+            ],
+            [
+                'type' => PageBlockType::FeaturesGrid->value,
+                'data' => [
+                    'is_visible' => true,
+                    'background' => BlockBackground::Muted->value,
+                    'anchor_id' => 'values',
+                    'heading' => 'لماذا يختار العملاء شركة تقنية؟',
+                    'subheading' => 'ركائز أساسية نلتزم بها في كل مشروع صغير أو كبير.',
+                    'columns' => 3,
+                    'items' => [
+                        [
+                            'icon' => 'verified',
+                            'title' => 'الشفافية والمواصفات الدقيقة',
+                            'description' => 'نوضح للعميل تفاصيل الموديلات والفروق الفنية بكل أمانة لاختيار الأنسب لميزانيته.',
+                        ],
+                        [
+                            'icon' => 'shield',
+                            'title' => 'الأمان والاعتمادية',
+                            'description' => 'نلتزم بأفضل ممارسات التأمين في تركيب الشبكات وكاميرات المراقبة وأنظمة الحريق وتطوير المواقع.',
+                        ],
+                        [
+                            'icon' => 'support_agent',
+                            'title' => 'دعم فني لا يتوقف عند التسليم',
+                            'description' => 'فريقنا متواجد في طهطا وسوهاج لتقديم الصيانة الدورية والدعم الطارئ وقت الحاجة.',
+                        ],
+                    ],
+                ],
+            ],
+            [
+                'type' => PageBlockType::CtaBanner->value,
+                'data' => [
+                    'is_visible' => true,
+                    'background' => BlockBackground::Default->value,
+                    'anchor_id' => 'about-cta',
+                    'heading' => 'هل تخطط لتجهيز أو تطوير مقر عملك؟',
+                    'body' => 'تواصل معنا اليوم لحجز معاينة أو استشارة فنية مع مهندسي تقنية.',
+                    'cta_label' => 'تواصل معنا الآن',
+                    'cta_url' => '/#contact',
+                    'show_phone_button' => true,
+                    'show_whatsapp_button' => true,
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function aboutSectionsEn(): array
+    {
+        return [
+            [
+                'type' => PageBlockType::Hero->value,
+                'data' => [
+                    'is_visible' => true,
+                    'background' => BlockBackground::Muted->value,
+                    'anchor_id' => 'about-hero',
+                    'layout' => 'centered',
+                    'badge' => 'About Tiqnia — Tahta, Sohag',
+                    'heading' => 'Building the Technology & Security Infrastructure Your Business Relies On',
+                    'highlight_text' => '',
+                    'subheading' => 'Founded in Tahta, Sohag, Tiqnia serves organizations and homeowners across Upper Egypt with integrated hardware, security, and software solutions.',
+                    'primary_cta_label' => 'Talk to Our Team',
+                    'primary_cta_url' => '/en/#contact',
+                    'secondary_cta_label' => 'View Our Services',
+                    'secondary_cta_url' => '/en/#services',
+                    'image' => null,
+                ],
+            ],
+            [
+                'type' => PageBlockType::AboutSplit->value,
+                'data' => [
+                    'is_visible' => true,
+                    'background' => BlockBackground::Default->value,
+                    'anchor_id' => 'story',
+                    'eyebrow' => 'Our Story & Mission',
+                    'heading' => 'Field Engineering Expertise Combined with Responsive Local Support',
+                    'body' => "Tiqnia was established to bridge a critical gap in the local market: providing a single accountable partner capable of supplying genuine IT hardware, installing certified CCTV and fire alarm systems, and building modern web software with dependable after-sales care.\n\nWe believe any technology deployment succeeds only when backed by thorough planning and fast local technical support.",
+                    'image_position' => 'end',
+                    'image' => null,
+                    'highlights' => [
+                        ['text' => 'Genuine hardware and certified components'],
+                        ['text' => 'Thorough site survey before installation'],
+                        ['text' => 'Responsive on-site support across Tahta & Sohag'],
+                        ['text' => 'Tailored web and business software solutions'],
+                    ],
+                ],
+            ],
+            [
+                'type' => PageBlockType::FeaturesGrid->value,
+                'data' => [
+                    'is_visible' => true,
+                    'background' => BlockBackground::Muted->value,
+                    'anchor_id' => 'values',
+                    'heading' => 'Why Clients Choose Tiqnia',
+                    'subheading' => 'Core principles guiding every project we deliver.',
+                    'columns' => 3,
+                    'items' => [
+                        [
+                            'icon' => 'verified',
+                            'title' => 'Transparent Specifications',
+                            'description' => 'We explain exact equipment models and technical trade-offs clearly so you invest wisely.',
+                        ],
+                        [
+                            'icon' => 'shield',
+                            'title' => 'Security & Reliability',
+                            'description' => 'Every CCTV, fire alarm, network, and web deployment follows strict security best practices.',
+                        ],
+                        [
+                            'icon' => 'support_agent',
+                            'title' => 'Continuous After-Sales Care',
+                            'description' => 'Our local team in Tahta and Sohag stays available for preventive maintenance and urgent support.',
+                        ],
+                    ],
+                ],
+            ],
+            [
+                'type' => PageBlockType::CtaBanner->value,
+                'data' => [
+                    'is_visible' => true,
+                    'background' => BlockBackground::Default->value,
+                    'anchor_id' => 'about-cta',
+                    'heading' => 'Planning to Equip or Upgrade Your Workplace?',
+                    'body' => 'Contact our engineers today to schedule a site assessment or request a tailored quote.',
+                    'cta_label' => 'Contact Us Now',
+                    'cta_url' => '/en/#contact',
+                    'show_phone_button' => true,
+                    'show_whatsapp_button' => true,
+                ],
+            ],
+        ];
+    }
+}
