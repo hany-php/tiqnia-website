@@ -96,3 +96,19 @@ Set on all public and admin responses:
 - [ ] New Filament resources have explicit Policy + Pest unauthorized-access tests
 - [ ] Zero real emails, tokens, passwords, or `.sqlite` files in `git diff`
 - [ ] Dynamic colors/fonts/URLs strictly allowlisted
+
+---
+
+## 9. Store controls (Phase 7a)
+
+1. **Never trust a price from the browser.** The cart posts product IDs and quantities only. `OrderPlacementService` re-prices every line from the `products` table inside a `DB::transaction`.
+2. **Atomic stock.** Availability is re-checked with `lockForUpdate` and stock is decremented in the same transaction that creates the order. Two customers cannot both buy the last item. The deduction happens exactly once, at placement (checkout or manual panel order); admin confirm never deducts again; cancelling restores the stock exactly once, guarded by `orders.stock_restored_at`.
+3. **Admin-only money.** `cost_price` (and the derived margin) are admin-only. They never appear in a public DTO, Blade view, sitemap, JSON-LD block, or API response. A Pest test asserts this.
+4. **No public order list.** An order is shown only with its reference AND the matching customer phone (digits compared, session flag). A wrong phone returns 404 and reveals nothing.
+5. **Checkout anti-spam.** Same as `/contact`: Spatie honeypot + 3-second minimum fill time + `throttle:store-checkout` (5 attempts / 10 minutes by IP) + optional Turnstile.
+6. **Excel import is admin-only.** `.xlsx` only, max 5 MB. The file is parsed and validated without writing anything; a review report is shown first; only valid rows are applied, in one transaction (all-or-nothing). A row with an unknown category or a bad price is excluded and reported, never applied.
+7. **No payment data.** 7a is cash on delivery only. No card numbers, no gateway secrets, no payment fields exist anywhere in 7a.
+8. **Policies.** Default-deny policies (`AuthorizesAdminCrud`) exist for `Product`, `ProductCategory`, `Order`, `OrderItem`, each with tests. `Order::create` is allowed for panel admins only (manual phone / walk-in orders); `OrderItem::create/delete` are denied in the panel. The edit form's status dropdown excludes "cancelled" so stock restore can only happen through the Cancel action.
+9. **PII.** Orders add customer name / phone / address to the PDPL scope (Law 151/2020). Same handling as inquiries: consent timestamp stored, no PII in logs, admin-only access, retention rules to be confirmed with the owner before launch.
+10. **New dependency.** `phpoffice/phpspreadsheet` (approved by the owner 22 Nov 2026 18:29) is required for `.xlsx` import/export. Pin it in `composer.lock`, run `composer audit`, and record the decision in `docs/STACK.md` + ADR-0009.
+11. **Stock lifecycle.** Deduct once at placement (checkout or manual panel order, same service, same transaction). Admin confirm changes status only. Cancel restores stock once, guarded by `orders.stock_restored_at`; a second cancel restores nothing.

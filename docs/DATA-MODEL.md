@@ -49,6 +49,13 @@
 | `auto_reply_subject` | translatable string | Confirmation email subject |
 | `auto_reply_body` | translatable text | Confirmation email message |
 
+
+### `StoreSettings` (`group = 'store'`)
+| Field | Type | Notes |
+|---|---|---|
+| `tahta_delivery_fee` | int (piasters) | Default `0` (free until the owner sets a fee) |
+| `low_stock_threshold` | int | Default `3` |
+
 ---
 
 ## 3. Core Tables
@@ -163,6 +170,71 @@ Each block shares common controls: `is_visible` (boolean), `background` (`defaul
 ### Inquiry Status Transitions
 `new` -> `contacted` -> `completed` -> `archived` (or `new` -> `archived` for spam/invalid leads).
 
+### Store tables (Phase 7a)
+
+#### `product_categories`
+| Column | Type | Notes |
+|---|---|---|
+| `id` | bigint | PK |
+| `slug` | string, unique | `^[a-z0-9-]+$` |
+| `name` | json | Translatable (ar/en) |
+| `sort_order` | unsigned int, default 0 | |
+| `is_active` | boolean, default true | |
+| `created_at` / `updated_at` | timestamps | |
+
+#### `products`
+| Column | Type | Notes |
+|---|---|---|
+| `id` | bigint | PK |
+| `product_category_id` | FK → product_categories | restrictOnDelete |
+| `slug` | string, unique | |
+| `barcode` | string, nullable, indexed | **No unique() yet** — verify the 160-row file first |
+| `name` | json | Translatable (ar/en) |
+| `description` | json, nullable | Translatable (ar/en) |
+| `sale_price` | unsigned int | **Piasters** (EGP × 100). Public. |
+| `cost_price` | unsigned int, nullable | **Piasters. Admin-only — never public.** |
+| `stock_quantity` | int, default 0 | Signed (file contains negatives) |
+| `internal_note` | string, nullable | From Excel "ملاحظة". Admin-only. |
+| `is_featured` | boolean, default false | |
+| `is_published` | boolean, default true | |
+| `sort_order` | unsigned int, default 0 | |
+| `created_at` / `updated_at` | timestamps | |
+| `media` | Spatie Media Library | Collection `images` (multiple), WebP conversions thumb/card/hero |
+
+Derived, never stored: margin (`sale_price − cost_price`), stock value (`sale_price × stock_quantity`).
+
+#### `orders`
+| Column | Type | Notes |
+|---|---|---|
+| `id` | bigint | PK |
+| `reference` | string, unique | `TQ-XXXXXX` |
+| `customer_name` | string | |
+| `customer_phone` | string | |
+| `delivery_address` | string, nullable | Required for Tahta delivery |
+| `fulfilment` | string | Enum `FulfilmentMethod`: pickup / tahta_delivery |
+| `status` | string, default `new` | Enum `OrderStatus`: new → confirmed → preparing → out_for_delivery → delivered / cancelled |
+| `subtotal` | unsigned int | Piasters |
+| `delivery_fee` | unsigned int, default 0 | Piasters |
+| `total` | unsigned int | Piasters |
+| `admin_notes` | text, nullable | |
+| `locale` | string(2), default `ar` | |
+| `consent_accepted_at` | timestamp, nullable | PDPL consent |
+| `stock_restored_at` | timestamp, nullable | Set once by `OrderPlacementService::cancel()` when a cancelled order's stock is restored. Null = never restored. Double-cancel guard. |
+| `created_at` / `updated_at` | timestamps | |
+
+#### `order_items` (snapshots — frozen at order time)
+| Column | Type | Notes |
+|---|---|---|
+| `id` | bigint | PK |
+| `order_id` | FK → orders | cascadeOnDelete |
+| `product_id` | FK → products | restrictOnDelete (history must survive) |
+| `product_name` | string | Arabic name at order time |
+| `product_slug` | string | |
+| `quantity` | unsigned small int | |
+| `unit_price` | unsigned int | Piasters, snapshot |
+| `line_total` | unsigned int | Piasters, snapshot |
+
+
 ---
 
 ## 4. Access Matrix (Every Row Must Have Automated Policy/Feature Tests)
@@ -177,6 +249,10 @@ Each block shares common controls: `is_visible` (boolean), `background` (`defaul
 | `Faq` | **Read only** where `is_published = true` | **CRUD** |
 | `NavigationItem` | **Read only** where `is_visible = true` | **CRUD** |
 | `Inquiry` | **Create only** via rate-limited public POST `/contact` (cannot read/update/delete) | **Read / Update status & notes / Delete** (never exposed via public API) |
+| `ProductCategory` | **Read only** where `is_active = true` (via shop filters) | **CRUD** |
+| `Product` | **Read only** where `is_published = true`, via `publicDto()` (no `cost_price`) | **CRUD** |
+| `Order` | **Create only** via checkout; **Read own order only** with reference + matching phone | **Read / Update / Delete**; **Create** for panel admins only (manual phone / walk-in orders). Confirm changes status only; cancel restores stock once (`stock_restored_at`) |
+| `OrderItem` | **No direct access** | **Read via parent order** (create/delete denied) |
 | `Settings` (General/Theme/Notification) | **Indirect Read** of public fields & CSS tokens only; `recipient_email` and SMTP credentials **never** exposed to public HTML/JSON | **Read & Update** |
 | `User` | **No access** (`401`/`302` to login) | **CRUD** (cannot delete self) |
 | `Media` | **Read only** public collection URLs | **Create / Delete** via Filament resources |

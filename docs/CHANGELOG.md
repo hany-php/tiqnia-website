@@ -4,6 +4,44 @@
 
 ---
 
+## [Unreleased] — Phase 7a: Store (catalogue, cart, cash-on-delivery orders)
+
+### Added
+- Store catalogue: `/shop`, `/shop/{slug}` (ar + `/en`), category filter,
+  search, price sort, pagination; product pages with a WhatsApp button
+  (prefilled message with the product name, via GeneralSettings number).
+- Guest cart (session) and checkout: name, phone, fulfilment
+  (pickup / Tahta delivery), address for delivery, COD + WhatsApp
+  confirmation. No accounts, no cards.
+- Order tracking page `/order/{reference}` (reference + matching phone).
+- Filament admin: ProductResource, ProductCategoryResource, OrderResource
+  (manual order creation from the panel for phone / walk-in orders,
+  confirm and cancel actions). Stock is decremented once at order
+  placement inside a transaction with row locks; admin confirm only
+  changes the status; cancelling an order restores its stock exactly
+  once (guarded by `orders.stock_restored_at`).
+- Excel inventory import/export with the 9 columns of the current
+  inventory file; import shows a review report and saves nothing until
+  confirmed; cost and margin are admin-only and never public.
+- New dependency: `phpoffice/phpspreadsheet` (approved by the owner
+  22 Nov 2026; version pinned in `composer.lock` at build time) for
+  `.xlsx` import/export.
+- New tables: `product_categories`, `products`, `orders`, `order_items`;
+  new enums `OrderStatus`, `FulfilmentMethod`; new settings group `store`.
+
+### Security
+- Prices are never taken from the browser; totals are recomputed
+  server-side. Checkout has honeypot + 3s minimum fill + rate limiting
+  (5 / 10 min) + optional Turnstile. Default-deny policies + Pest tests
+  for all four new models.
+
+### Docs
+- `docs/STORE-PLAN.md` (Phase 7a decisions 22 Nov 2026), ADR-0008,
+  `docs/DATA-MODEL.md`, `docs/SECURITY.md`, `docs/OPEN-QUESTIONS.md`
+  (Q11–Q18), `docs/ROADMAP.md` (Phase 7a), `docs/FILES.md`.
+- Correction: Phase 6 is DONE — https://tiqniacom.com/ is live
+  (verified 22 Nov 2026 17:38); the old "not started" note was outdated.
+
 ## توثيق شامل لكل ملفات المشروع ورفعها إلى GitHub (2026-11-22)
 - **إضافة** وثيقة الفهرس الكامل [`docs/FILES.md`](FILES.md) (بالإنجليزية، وفق سياسة اللغة التقنية في `AGENTS.md`) توثّق **كل ملف** في المستودع: الغرض الفعلي لكل ملف والرموز الأساسية التي يصدّرها، مقسّمة إلى جذع المستودع و`app/` (التعدادات، النماذج، السياسات، المزوّدات، لوحة التحكم بالكامل، HTTP، الخدمات، الإعدادات، DTOs، البريد، الأوامر) و`bootstrap/` و`routes/` و`config/` و`lang/` و`database/` و`resources/` و`public/` و`design/` و`legacy/` و`tests/` و`scripts/` و`docker/` و`docs/`، مع **خريطة مسارات كاملة** (عربي/إنجليزي)، وجدول إحصاءات لكل مجلد، وفهرس تحقق يربط كل سلوك بالاختبار الذي يثبته، وسياسة تحديث الوثيقة مع كل إضافة أو حذف ملف.
 - **تسجيل** عشر فجوات موثّقة (§14 من `FILES.md`) تم اكتشافها أثناء المراجعة ولم يتم إصلاحها التزاماً بقاعدة عدم التغيير دون موافقة المالك: منها أن أمر `inquiries:prune` غير مجدول فعلياً، وغياب `.dockerignore` (فيُنسخ `.env` و`docker-data` إلى صورة الإنتاج)، واعتماد `CatalogSeeder` على مجلد `legacy/` المحذوف من صورة الإنتاج، وعدم تطبيق توقيت `Africa/Cairo`، وملف `public/favicon.ico` الفارغ، وترتيب أسئلة الشائعة في الـ Seeder، وتجاوز الحذف الجماعي لحماية الصفحات الأساسية، وضيق قائمة خرائط جوجل مقابل سياسة CSP، ونص `ui.phase_badge` القديم، وصنف CSS غير المستخدم.
