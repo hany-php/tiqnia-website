@@ -34,7 +34,11 @@ use UnitEnum;
 //
 // Filament v5 wiring: the upload field lives on the review action itself
 // (->schema() + array $data), not on a page-level form — pages in v5 do
-// not expose a $this->form property.
+// not expose a $this->form property. storeFiles(false): by default
+// Filament stores the upload and hands the action only a path string,
+// which review() cannot open — with this flag the action receives the
+// TemporaryUploadedFile itself (same pattern as Filament's own
+// ImportAction).
 
 class ImportStoreInventory extends Page
 {
@@ -64,6 +68,7 @@ class ImportStoreInventory extends Page
                             'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                         ])
                         ->maxSize(5120)
+                        ->storeFiles(false)
                         ->required(),
                 ])
                 ->action(function (array $data, StoreInventoryExcelService $service): void {

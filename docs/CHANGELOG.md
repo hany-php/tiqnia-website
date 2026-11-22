@@ -47,6 +47,10 @@
   the Excel service; import page rebuilt on a Filament v5 action form
   (pages have no `$this->form`); missing Blade views added
   (`emails.order-notification`, `filament.pages.import-store-inventory`).
+- Import upload (found in the manual test 22 Nov 2026): `storeFiles(false)`
+  on the review action's FileUpload — without it Filament stores the file
+  and hands the action only a path string, so every submit was rejected
+  as "No file selected" even though the file had uploaded.
 
 ### Docs
 - `docs/STORE-PLAN.md` (Phase 7a decisions 22 Nov 2026), ADR-0008,
