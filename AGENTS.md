@@ -14,6 +14,7 @@ Instructions for any AI coding agent and human developer working in this reposit
 |---|---|
 | Starting any session or task | This file (`AGENTS.md`), then the active phase in `docs/ROADMAP.md`, then `docs/OPEN-QUESTIONS.md` |
 | Touching architecture, routing, i18n, or module layout | `docs/ARCHITECTURE.md`, `docs/adr/` |
+| Locating a file, class, route, table, or test | `docs/FILES.md` |
 | Adding, pinning, or upgrading any dependency | `docs/STACK.md` |
 | Creating/modifying tables, migrations, settings, or policies | `docs/DATA-MODEL.md` |
 | Building UI, Blade components, Tailwind CSS, or theme tokens | `docs/DESIGN-SYSTEM.md`, `design/brand/README.md` |

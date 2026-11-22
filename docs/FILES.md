@@ -1,0 +1,620 @@
+# File & Symbol Inventory (`FILES`)
+
+Complete, file-by-file documentation of the Tiqnia repository: what every tracked file is for, which symbols it exposes, and how the files fit together. Written for AI agents and developers who need to locate code fast without reading the whole tree.
+
+- **Audience:** AI coding agents, developers, and the project owner (for orientation).
+- **Scope:** every file tracked by Git at audit time, plus the two documents added in the same commit.
+- **Maintenance rule:** whenever a file is **added, moved, renamed, or deleted**, update this document in the **same commit** (see [`AGENTS.md`](../AGENTS.md) §6 and [`CHANGELOG.md`](CHANGELOG.md)).
+- **Companion docs:** [`ARCHITECTURE.md`](ARCHITECTURE.md) (how it works), [`DATA-MODEL.md`](DATA-MODEL.md) (schema & permissions), [`STACK.md`](STACK.md) (versions), [`DESIGN-SYSTEM.md`](DESIGN-SYSTEM.md) (visual rules).
+
+---
+
+## 1. Repository at a glance
+
+Current tracked set: **284 files**, **27,330 text lines**, **14.03 MB** on disk (of which 12.45 MB is PNG brand and legacy imagery). The count includes this document and [`FUTURE-A2UI-CHATBOT.md`](FUTURE-A2UI-CHATBOT.md), both added in the same commit as this inventory.
+
+| Directory | Files | Text lines | Role |
+|---|---|---|---|
+| `app/` | 97 | 8,680 | Domain: enums, models, policies, services, HTTP, Filament admin, settings, DTOs |
+| `resources/` | 35 | 4,080 | Blade views, Tailwind v4 CSS, Alpine/vanilla JS |
+| `docs/` | 25 | 2,544 | Arabic owner docs, English specs, ADRs, changelog, this inventory |
+| `legacy/` | 20 | 2,478 | Read-only archive of the original 5-page static site |
+| `database/` | 23 | 2,457 | Migrations, settings migrations, seeders, factory |
+| `tests/` | 14 | 2,256 | Pest (Unit/Feature) + Playwright/Axe (e2e) |
+| Root files | 21 | 2,132 | Docker, compose, quality gates, manifests, agent instructions |
+| `config/` | 15 | 1,555 | Laravel + 5 package configs + project `tiqnia.php` |
+| `lang/` | 2 | 666 | Bilingual UI dictionary (305 keys per language) |
+| `scripts/` | 3 | 246 | Local quality gate (bash + PowerShell) and VPS update |
+| `routes/` | 2 | 87 | Public web routes, console routes |
+| `bootstrap/` | 3 | 55 | App bootstrap, provider manifest |
+| `docker/` | 2 | 30 | Caddyfile, container entrypoint |
+| `.github/`, `.githooks/` | 2 | 23 | PR template, pre-push hook |
+| `design/brand/` | 3 | 21 | Brand source assets + palette notes |
+| `public/` | 6 | 20 | Front controller, rewrite rules, served brand assets |
+| `storage/` | 11 | 0 | Empty `.gitignore` placeholders only |
+
+Language mix: 186 PHP files, 31 Markdown, 17 PNG, 14 `.gitignore` placeholders, 5 legacy HTML, 4 JSON, 3 CSS, 3 shell, 3 JS, 2 TypeScript, 2 YAML, and 1 each of `.ico`, `.ps1`, `.xml`, `.htaccess`, `.neon`, plus 6 extensionless config files.
+
+---
+
+## 2. How the files fit together (layer map)
+
+```text
+HTTP request
+   │
+   ├─ bootstrap/app.php        global middleware: NormalizeTrailingSlash (prepend) → SecurityHeaders (append)
+   ├─ routes/web.php           two route sets: setLocale:ar (unprefixed) + setLocale:en (/en)
+   │      └─ SetPublicLocale   sets App + LaravelLocalization locale
+   │
+   ├─ Controller (thin)        HomeController / PageController / ServiceController /
+   │                           PortfolioController / ContactController / SitemapController / RobotsController
+   │      ├─ StoreInquiryRequest   validation (+ optional Turnstile)
+   │      └─ Services              ThemeCssGenerator, SiteShellData, PageViewDataResolver,
+   │                               SeoMetaBuilder, JsonLdBuilder, InquirySubmissionService
+   │
+   ├─ ViewModels (app/Support)     SiteShellViewModel, PageViewModel, SeoViewModel (immutable DTOs)
+   │
+   └─ Blade                        layouts/app.blade.php + blocks/* + components/*
+          └─ CSS custom properties from ThemeSettings (ThemeCssGenerator), no hardcoded hex in templates
+```
+
+Rules enforced by tests (`tests/Unit/ArchitectureTest.php`): `declare(strict_types=1)` in every `app/` file, no `env()` outside `config/`, no `dd`/`dump`/`ray`/`var_dump` left behind.
+
+---
+
+## 3. Repository root
+
+| File | What it does | Key symbols / notes |
+|---|---|---|
+| `AGENTS.md` | Non-negotiable engineering rules: stack pins, repo layout, commands, definition of done, language policy, git workflow, prohibitions. | Read first in any session. Sections §1–§10. |
+| `CLAUDE.md` | Session-start ritual, owner communication rules (Egyptian Arabic in `<div dir="rtl">`), visual/RTL verification at 375px & 1440px, ADR discipline. | Includes `@AGENTS.md`. |
+| `README.md` | Owner-facing bilingual overview: project description, pinned stack, phase status, full Docker run guide, repository structure. | Arabic section first, then English. |
+| `Dockerfile` | Four-stage build: `base` (FrankenPHP PHP 8.6 + extensions + tuned php.ini) → `dev` / `assets` (Node 24 + `npm ci` + `npm run build`) / `prod`. | `dunglas/frankenphp:1.14.0-php8.6-alpine`, `composer:2.11.2`, `node:24.22.3-alpine`; extensions `bcmath exif gd intl mbstring pcntl zip`; prod strips `legacy/ design/ docs/ tests/ playwright.config.ts`; opcache 192M/32531 files + JIT tracing. |
+| `compose.yml` | Local dev stack: `app` (target `dev`, bind mount `.`, named `tiqnia_vendor` volume, `./docker-data:/data`, loopback `127.0.0.1:8080`), `mailpit` (`v1.34.0`, `:8025` UI, `:1025` SMTP). | Healthcheck `curl -fsS http://127.0.0.1:8080/up`. |
+| `compose.prod.yml` | Production stack on the shared VPS proxy network: `prod` target, `mem_limit 512m`, `cpus 1.0`, `no-new-privileges`, `${TIQNIA_DATA_DIR:-/opt/tiqnia/data}:/data`, external `${DOCKER_PROXY_NETWORK:-proxy}`. | Never binds 80/443. |
+| `composer.json` | Exact-pinned PHP dependencies (no version ranges) + dev tooling. | `laravel/framework 13.43.0`, `filament/filament 5.11.4`, `livewire/livewire 4.4.9`, `spatie/laravel-{settings,translatable,medialibrary,honeypot,sitemap}`, `lara-zeus/spatie-translatable 2.1.3`, `mcamara/laravel-localization 2.4.2`, `pestphp/pest 5.3.7`, `larastan/larastan 3.15.0`, `laravel/pint 1.32.3`. |
+| `composer.lock` | Locked dependency graph (resolution of `composer.json`). | 490 KB; regenerate only with an ADR-backed dependency change. |
+| `package.json` | Frontend manifest: `@fontsource` Arabic fonts, Alpine 3, Vite 8 + Tailwind 4 + Playwright/Axe. | `npm run dev`, `npm run build`, `npm run test:e2e`. |
+| `package-lock.json` | Locked npm tree. | 1,514 lines. |
+| `vite.config.js` | Vite build: three entries built together — `resources/css/app.css`, `resources/css/filament-admin.css`, `resources/js/app.js`; `laravel({refresh:true})` + `tailwindcss()` plugin; ignores compiled Blade cache. | Admin CSS is loaded separately via `filament/admin-styles.blade.php`, not by the public layout. |
+| `phpstan.neon` | Larastan config: level 6 over `app`, `config`, `database`, `routes`. | Tests and `resources` are not analysed. |
+| `pint.json` | Laravel Pint config: `laravel` preset only. | Runs as quality-gate step 2. |
+| `phpunit.xml` | Pest/PHPUnit runner: `Unit` + `Feature` suites, fully isolated environment (`DB_DATABASE=:memory:`, array cache/mail/session, `BCRYPT_ROUNDS=4`). | Forces env via `<server>` too, to stop container-injected variables leaking into tests. |
+| `playwright.config.ts` | E2E config against the running Docker app, four projects: `mobile-ar`, `mobile-en` (375×812) and `desktop-ar`, `desktop-en` (1440×900). | `baseURL` from `PLAYWRIGHT_BASE_URL`, default `http://127.0.0.1:8080`; traces on first retry. |
+| `artisan` | Laravel console entry point. | `handleCommand(new ArgvInput)`. |
+| `.env.example` | Documented environment template (no real secrets): Arabic-first locale, SQLite on `/data`, Mailpit SMTP, admin bootstrap values, optional Turnstile keys, Docker/proxy variables. | Copy to `.env`; `.env` is git-ignored. |
+| `.editorconfig` | UTF-8, LF, final newline, 4-space PHP / 2-space Blade+JS+CSS+JSON+YAML+MD. | |
+| `.gitattributes` | Forces LF for source/scripts/Docker files, CRLF for `*.ps1`, binary flags for images/fonts. | Prevents Windows line-ending churn. |
+| `.gitignore` | Excludes `node_modules/`, `vendor/`, `public/build/`, Filament published assets, `public/storage`, SQLite files, `.env*`, `docker-data/`, Playwright artifacts, logs. | Keeps the placeholder `.gitignore` files inside `storage/` and `bootstrap/cache/`. |
+| `.nvmrc` | Pins Node `24.22.3`. | Matches the Docker `assets` stage. |
+
+### `.githooks/` and `.github/`
+
+| File | What it does | Key symbols / notes |
+|---|---|---|
+| `.githooks/pre-push` | Runs the full local quality gate before any push: prefers `pwsh`/`powershell.exe` → `scripts/check.ps1`, otherwise `scripts/check.sh`. | Requires `git config core.hooksPath .githooks` (not set automatically on a fresh clone). |
+| `.github/pull_request_template.md` | PR template: what & why, how to test, pasted local gate output, 10-item Definition-of-Done checklist (AR/EN × 375/1440, policies, validation, docs, pinned deps). | There are **no** GitHub Actions workflows, by ADR-0006. |
+
+---
+
+## 4. `app/` — domain layer (97 files)
+
+### 4.1 `app/Enums/` (7 files)
+
+| File | What it does | Key symbols |
+|---|---|---|
+| `app/Enums/ThemeFont.php` | Allowlisted theme font families and the CSS stack each produces. | `IbmPlexSansArabic` (`ibm_plex_sans_arabic`), `Cairo` (`cairo`); `tryFromOrDefault()`, `label()`, `cssStack()`, `options()` |
+| `app/Enums/BorderRadiusStyle.php` | Allowlisted corner-radius tokens mapped to CSS length values. | `Rounded` (`1rem`), `Sharp` (`0.375rem`), `Pill` (`1.5rem`); `tryFromOrDefault()`, `label()`, `cssValue()`, `options()` |
+| `app/Enums/BlockBackground.php` | Background treatment of a page-builder section + whether text must invert. | `Default`, `Muted`, `BrandGradient`, `Dark`; `isInverted()` (true for gradient/dark), `sectionClasses()`, `label()`, `options()` |
+| `app/Enums/PageBlockType.php` | The 12 page-builder block types, each mapping to a Blade view and a translated label. | `Hero`, `AboutSplit`, `ServicesGrid`, `FeaturesGrid`, `ProcessSteps`, `StatsBand`, `FeaturedPortfolio`, `Testimonials`, `FaqAccordion`, `CtaBanner`, `MediaGallery`, `MapContact`; `label()`, `viewName()` → `blocks.{key}` |
+| `app/Enums/NavigationLocation.php` | The three editable navigation regions. | `Header`, `FooterQuick`, `FooterServices`; `label()` (`ui.nav_location_*`), `options()` |
+| `app/Enums/InquiryStatus.php` | Lead workflow states with Filament badge colours. | `New` (warning), `Contacted` (info), `Completed` (success), `Archived` (gray); `getLabel()`, `getColor()`, `options()` |
+| `app/Enums/AdminNavigationGroup.php` | Sidebar grouping for the admin panel. | `Content`, `Catalog`, `Engagement`, `Settings`; `getLabel()` (`ui.admin_nav_group_*`) |
+
+### 4.2 `app/Models/` (9 files)
+
+| File | What it does | Key symbols |
+|---|---|---|
+| `app/Models/User.php` | Admin user for the Filament `admin` panel. | `implements FilamentUser`; `#[Fillable]`, `#[Hidden]` attributes; `canAccessPanel()` always true (any authenticated user is a full admin); `casts()` |
+| `app/Models/Page.php` | CMS page whose `sections` JSON holds the ordered blocks; protects system pages and flushes the shell cache. | `$translatable` incl. `sections`; `booted()` (blocks delete when `is_system`, flushes on save/delete); `ordered()`, `published()`, `publicUrl(string $locale)` |
+| `app/Models/NavigationItem.php` | Menu/footer link; location cast to enum; cache flush on save/delete. | `$translatable = ['label']`; `visible()`, `ordered()`, `forLocation(NavigationLocation)`; `casts()` |
+| `app/Models/Service.php` | Service offering with cover media (WebP) and relations to projects/FAQs. | `HasMedia`; translatable title/descriptions/features/benefits/process_steps/CTA/SEO; `projects()`, `faqs()`; `published()`, `ordered()`; collections `cover`; conversions `thumb` 400×300, `card` 720×480, `hero` 1280×720 (WebP, non-queued); `coverUrl()`, `publicUrl()` |
+| `app/Models/Project.php` | Portfolio case study with category/service links, cover + gallery. | `category()`, `service()`; `published()`, `featured()`, `ordered()`; collections `cover`, `gallery`; conversions `thumb` 400×300, `card` 640×420, `hero` 1200×800; `coverUrl()`, `galleryUrls()`, `publicUrl()`; `relativeMediaUrl()` strips the host |
+| `app/Models/ProjectCategory.php` | Portfolio filter taxonomy. | `$translatable = ['name']`; `projects()`; `active()`, `ordered()`; cache flush |
+| `app/Models/Testimonial.php` | Client testimonial with published/featured flags. | `$translatable` author_name/role/quote; `published()`, `featured()`, `ordered()`; cache flush |
+| `app/Models/Faq.php` | Question/answer, optionally attached to a service; feeds the accordion block and FAQPage JSON-LD. | `service()`; `published()`, `ordered()`; cache flush |
+| `app/Models/Inquiry.php` | Contact-form lead row (consent + delivery timestamps, locale, admin notes). | `casts()`: `status` → `InquiryStatus`, `email_sent_at`, `consent_accepted_at`; no relations, no media, no cache hooks (never public) |
+
+### 4.3 `app/Policies/` (9 files)
+
+| File | What it does | Key symbols |
+|---|---|---|
+| `app/Policies/Concerns/AuthorizesAdminCrud.php` | Shared default-deny CRUD trait: every ability requires a persisted user that passes `canAccessPanel()`. | `viewAny`, `view`, `create`, `update`, `delete`, `deleteAny`, `reorder`, protected `isAuthorizedAdmin()` |
+| `app/Policies/PagePolicy.php` | Page authorization; single delete refused for `is_system` pages. | `delete()` returns false when `$page->is_system`; `deleteAny()` allows any admin; re-implements `isAuthorizedAdmin()` privately |
+| `app/Policies/InquiryPolicy.php` | Lead authorization; leads can never be created from the panel nor reordered. | `use AuthorizesAdminCrud`; `create()` → false, `reorder()` → false |
+| `app/Policies/NavigationItemPolicy.php` | Navigation link authorization, including `reorder()`. | own `isAuthorizedAdmin()` |
+| `app/Policies/ServicePolicy.php`, `ProjectPolicy.php`, `ProjectCategoryPolicy.php`, `TestimonialPolicy.php`, `FaqPolicy.php` | Catalog/engagement authorization; all abilities = authorized admin. | `use AuthorizesAdminCrud` only |
+
+### 4.4 `app/Providers/` (2 files)
+
+| File | What it does | Key symbols |
+|---|---|---|
+| `app/Providers/AppServiceProvider.php` | Registers the `inquiries` rate limiter: 5 requests / 10 minutes per IP with a JSON-or-redirect 429 response. | `RateLimiter::for('inquiries')`, `Limit::perMinutes(10, 5)->by($request->ip())`, message `ui.contact_rate_limited` |
+| `app/Providers/Filament/AdminPanelProvider.php` | Configures the single `admin` panel at `/admin`. | Brand `تقنية / Tiqnia`, `#3D4199` primary, `ThemeMode::Light` default, dark mode support, full content width, groups from `AdminNavigationGroup`, `SpatieTranslatablePlugin` (`ar,en`), render hooks (`STYLES_AFTER` → `filament.admin-styles`, `USER_MENU_BEFORE` → `filament.topbar-theme-switcher`), auto-discovery of resources/pages/widgets, standard middleware + `Authenticate` |
+
+### 4.5 `app/Filament/` (37 files)
+
+#### Blocks and support
+
+| File | What it does | Key symbols |
+|---|---|---|
+| `app/Filament/Blocks/PageBuilderBlocks.php` | Factory returning the 12 `Block` definitions used by `Builder::make('sections')`. Every block starts with `commonControls()` (`is_visible`, `background`, `anchor_id`). | `all()`, `commonControls()`, `iconOptions()` (allowlisted Material Symbols keys, also used by `ServiceResource`), one private method per block |
+| `app/Filament/Support/SortableColumns.php` | Shared drag-sort helper: single prominent reorder button, cache flush after reordering, reusable inline `sort_order` input/column. | `configureTable()`, `formInput()`, `tableColumn()` (disabled when `auth()->user()?->can('update', $record)` fails); `SiteShellData::flushCache()` |
+
+#### Settings pages
+
+| File | What it does | Key symbols |
+|---|---|---|
+| `app/Filament/Pages/ManageGeneralSettings.php` | Edits `GeneralSettings` in three tabs: Identity (company name/tagline/logo/favicon uploads), Contact (phone, WhatsApp, address, hours, sanitized map URL), Social CTA (FAB/mobile-bar toggles, validated social links). | `SettingsPage`; `afterSave()` → `SiteShellData::flushCache()`; `MapUrlSanitizer`, `SafeUrlValidator` |
+| `app/Filament/Pages/ManageThemeSettings.php` | Edits `ThemeSettings`: five `ColorPicker`s (hex-regex required), font and radius selects, dark-mode toggle. | `afterSave()` → cache flush so CSS variables regenerate |
+| `app/Filament/Pages/ManageNotificationSettings.php` | Edits `NotificationSettings`: recipient, CC tags, subject prefix, auto-reply toggle + bilingual subject/body; header action sends a test email. | `getHeaderActions()` → `sendTestEmail`; `TestNotificationMail`; `Notification::make()` |
+
+#### Resources (8 resource classes + 23 page classes)
+
+| File | What it does | Key symbols |
+|---|---|---|
+| `app/Filament/Resources/PageResource.php` | Page CRUD with the only `Builder`: content tab (title, slug disabled for system pages, publish controls, sort order, `Builder` with the 12 blocks, cloneable/reorderable) + SEO tab; table has a preview action. | `Translatable`; builder `Builder::make('sections')`; `preview` action opens `publicUrl(locale)?preview=1`; `DeleteAction` hidden for system pages |
+| `app/Filament/Resources/ServiceResource.php` | Service CRUD: details tab (title, slug, icon, CTA label, publish, sort order, short/full description, features, benefits, process steps, cover upload) + SEO tab; sortable table with `viewPublic` action. | `SpatieMediaLibraryFileUpload` (`cover`), `SpatieMediaLibraryImageColumn` (`thumb`), `SortableColumns` |
+| `app/Filament/Resources/ProjectResource.php` | Project CRUD: details (category/service selects, location, year, publish/featured/sample toggles, challenge/solution/results) + media (cover, gallery max 8, reorderable); filters by category and sample state. | `SelectFilter` (category), `TernaryFilter` (is_sample), `SpatieMediaLibraryFileUpload` (`cover`,`gallery`) |
+| `app/Filament/Resources/ProjectCategoryResource.php` | Small taxonomy CRUD. | name, slug, `is_active`, sort order, `projects_count` |
+| `app/Filament/Resources/TestimonialResource.php` | Testimonial CRUD. | author/role/rating (1–5)/quote, published + featured toggles, sort order |
+| `app/Filament/Resources/FaqResource.php` | FAQ CRUD, optionally linked to a service. | service select, question/answer, published toggle, sort order |
+| `app/Filament/Resources/NavigationItemResource.php` | Navigation CRUD with location select and URL safety validation. | `SafeUrlValidator::isSafeNavigationUrl()` closure rule; `SelectFilter` on location |
+| `app/Filament/Resources/InquiryResource.php` | Read-and-triage lead inbox: read-only detail section + editable status/notes section; badge counts new leads. | `canCreate()` false; `getNavigationBadge()` (new count), `getNavigationBadgeColor()` = warning |
+| `*/Pages/List*.php`, `Create*.php`, `Edit*.php` (23 files) | Thin Filament page classes; see the per-file table below. | `ListRecords` / `CreateRecord` / `EditRecord` |
+
+#### Resource page classes (23)
+
+All are thin subclasses whose form/table comes from the parent resource; the only differences are the header actions and, where noted, query tabs.
+
+| File | Behaviour |
+|---|---|
+| `app/Filament/Resources/PageResource/Pages/ListPages.php` | List + `LocaleSwitcher` and `CreateAction`. |
+| `app/Filament/Resources/PageResource/Pages/CreatePage.php` | Create + `LocaleSwitcher`. |
+| `app/Filament/Resources/PageResource/Pages/EditPage.php` | Edit + `LocaleSwitcher`, `preview` action (`?preview=1`), `DeleteAction` hidden for system pages; `mutateFormDataBeforeFill()` coerces `sections` to an array. |
+| `app/Filament/Resources/ServiceResource/Pages/ListServices.php` | List + `LocaleSwitcher` + `CreateAction`. |
+| `app/Filament/Resources/ServiceResource/Pages/CreateService.php` | Create + `LocaleSwitcher`. |
+| `app/Filament/Resources/ServiceResource/Pages/EditService.php` | Edit + `LocaleSwitcher` + `DeleteAction`. |
+| `app/Filament/Resources/ProjectResource/Pages/ListProjects.php` | List + `LocaleSwitcher` + `CreateAction`. |
+| `app/Filament/Resources/ProjectResource/Pages/CreateProject.php` | Create + `LocaleSwitcher`. |
+| `app/Filament/Resources/ProjectResource/Pages/EditProject.php` | Edit + `LocaleSwitcher` + `DeleteAction`. |
+| `app/Filament/Resources/ProjectCategoryResource/Pages/ListProjectCategories.php` | List + `LocaleSwitcher` + `CreateAction`. |
+| `app/Filament/Resources/ProjectCategoryResource/Pages/CreateProjectCategory.php` | Create + `LocaleSwitcher`. |
+| `app/Filament/Resources/ProjectCategoryResource/Pages/EditProjectCategory.php` | Edit + `LocaleSwitcher` + `DeleteAction`. |
+| `app/Filament/Resources/TestimonialResource/Pages/ListTestimonials.php` | List + `LocaleSwitcher` + `CreateAction`. |
+| `app/Filament/Resources/TestimonialResource/Pages/CreateTestimonial.php` | Create + `LocaleSwitcher`. |
+| `app/Filament/Resources/TestimonialResource/Pages/EditTestimonial.php` | Edit + `LocaleSwitcher` + `DeleteAction`. |
+| `app/Filament/Resources/FaqResource/Pages/ListFaqs.php` | List + `LocaleSwitcher` + `CreateAction`. |
+| `app/Filament/Resources/FaqResource/Pages/CreateFaq.php` | Create + `LocaleSwitcher`. |
+| `app/Filament/Resources/FaqResource/Pages/EditFaq.php` | Edit + `LocaleSwitcher` + `DeleteAction`. |
+| `app/Filament/Resources/NavigationItemResource/Pages/ListNavigationItems.php` | List + location tabs (`all`, `header`, `footer_quick`, `footer_services`) + `LocaleSwitcher` + `CreateAction`. |
+| `app/Filament/Resources/NavigationItemResource/Pages/CreateNavigationItem.php` | Create + `LocaleSwitcher`. |
+| `app/Filament/Resources/NavigationItemResource/Pages/EditNavigationItem.php` | Edit + `LocaleSwitcher` + `DeleteAction`. |
+| `app/Filament/Resources/InquiryResource/Pages/ListInquiries.php` | List + status tabs (`all`, `new` with warning badge, `contacted`, `completed`, `archived`); no locale switcher, no create. |
+| `app/Filament/Resources/InquiryResource/Pages/EditInquiry.php` | Edit + `DeleteAction` only (leads are single-locale). |
+
+#### Widget
+
+| File | What it does | Key symbols |
+|---|---|---|
+| `app/Filament/Widgets/TiqniaOverviewWidget.php` | Dashboard stats: new inquiries (warning when > 0), published vs total pages, published services, published/featured projects — each linking to its resource. | `StatsOverviewWidget::getStats()`, `Stat::make()->description()->descriptionIcon()->color()->url()` |
+
+### 4.6 `app/Http/` (12 files)
+
+#### Controllers
+
+| File | What it does | Key symbols |
+|---|---|---|
+| `app/Http/Controllers/Controller.php` | Empty abstract base; provides the shared locale resolver. | `resolveLocale()` (validates against `TiqniaConfig::locales()`) |
+| `app/Http/Controllers/HomeController.php` | Serves `/` and `/en`: cached published `home` page → `page` view; `?preview=1` requires an authorized admin; falls back to static `home` view when no page exists. | `index()`; `PageViewDataResolver::resolvePublishedBySlug()`; guards with `Schema::hasTable('pages')` |
+| `app/Http/Controllers/PageController.php` | Serves `/{slug}`: `home` 301-redirects to `/`, published pages render, drafts 404 unless an authorized admin previews. | `show()`; `Page::publicUrl()` |
+| `app/Http/Controllers/ServiceController.php` | Catalog and detail pages for services with 30-minute cached DTOs, related projects, FAQs and Service/Breadcrumb/FAQ JSON-LD. | `index()`, `show()`, `splitLines()`; cache keys `tiqnia.services_index_dto`, `tiqnia.service_slugs`, `tiqnia.service_show_dto` |
+| `app/Http/Controllers/PortfolioController.php` | Portfolio index with `?category=` filter and project case-study pages, cached DTOs, related projects, Breadcrumb JSON-LD. | `index()`, `show()`; cache keys `tiqnia.portfolio_catalog_dto`, `tiqnia.project_slugs`, `tiqnia.project_show_dto` |
+| `app/Http/Controllers/ContactController.php` | Contact page (services + FAQs, `?service=` prefill, Turnstile site key) and form submission delegating to the inquiry service. | `show()`, `store()`; flash `contact_success`; `StoreInquiryRequest` |
+| `app/Http/Controllers/SitemapController.php` | Bilingual `/sitemap.xml` with `hreflang` alternates, cached 6 h and versioned by content changes. | `__invoke()`, `CACHE_VERSION_KEY`, `buildXml()`, `Spatie\Sitemap\Sitemap` |
+| `app/Http/Controllers/RobotsController.php` | Dynamic `/robots.txt` disallowing `/admin` and `/livewire`, pointing at the sitemap. | `__invoke()`, `SeoMetaBuilder::resolveOrigin()` |
+
+#### Middleware
+
+| File | What it does | Key symbols |
+|---|---|---|
+| `app/Http/Middleware/SetPublicLocale.php` | Route-group middleware (`setLocale:ar|en`) setting both the app and package locale. | `handle()` → `App::setLocale()` + `LaravelLocalization::setLocale()` |
+| `app/Http/Middleware/NormalizeTrailingSlash.php` | 301-redirects non-root GET/HEAD paths ending in `/`, skipping `admin` and `livewire`. | `handle()`; global, prepended |
+| `app/Http/Middleware/SecurityHeaders.php` | Adds CSP, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, HSTS on HTTPS, and `X-Robots-Tag: noindex` for admin/livewire/404/preview. | `buildCsp(bool $allowUnsafeEval)`; global, appended |
+
+#### Request
+
+| File | What it does | Key symbols |
+|---|---|---|
+| `app/Http/Requests/StoreInquiryRequest.php` | Validates the public contact form (name 2–120, phone 7–25 allowed chars, optional email, service slug pattern, message 10–2000, accepted consent) and optionally verifies Turnstile. | `rules()`, `messages()`, `withValidator()` → `TurnstileVerifier::verify()`; `authorize()` always true |
+
+### 4.7 `app/Services/` (10 files)
+
+| File | What it does | Key symbols |
+|---|---|---|
+| `app/Services/ThemeCssGenerator.php` | Converts validated theme settings into `:root { --color-* , --font-sans, --radius-card }`, deriving hover/dark/tint tokens and darkening until WCAG contrast passes. | `generate()`, `generateFromRaw()`, `sanitizeHex()`; `DEFAULT_PRIMARY #3D4199`, `DEFAULT_SECONDARY #1C84C3`, `DEFAULT_ACCENT #E8458F` |
+| `app/Services/MapUrlSanitizer.php` | Allowlists map embeds to `https://www.google.com/maps/embed…`. | `isValid()`, `sanitize()`; rejects scripts, quotes, control chars, other hosts |
+| `app/Services/SafeUrlValidator.php` | URL-safety gate for navigation, social and CTA links. | `isSafeNavigationUrl()` (anchors + root-relative, rejects `//host`), `isSafeExternalUrl()` (http/https only) |
+| `app/Services/HoneypotSpamResponder.php` | Silently discards honeypot/timer spam: 422 JSON or redirect back with errors. | `implements Spatie\Honeypot\SpamResponder`; `respond()`; wired via `config/honeypot.php` |
+| `app/Services/InquirySubmissionService.php` | Single business path for a lead: persist first, then notification mail (+ optional auto-reply); mail failures are logged without PII and never lose the lead. | `submit()`, `dispatchNotification()`, `dispatchAutoReply()`; `InquiryStatus::New` |
+| `app/Services/TurnstileVerifier.php` | Optional Cloudflare Turnstile verification (fail-closed). | `isConfigured()`, `verify($token, $remoteIp)`; `challenges.cloudflare.com/turnstile/v0/siteverify`, 5 s timeout |
+| `app/Services/JsonLdBuilder.php` | Builds schema.org payloads: `LocalBusiness`/`ProfessionalService`, `Service`, `BreadcrumbList`, `FAQPage`, page-level composition, XSS-safe encoding. | `localBusiness()`, `service()`, `serviceData()`, `breadcrumbList()`, `faqPage()`, `pageSchemas()`, `encode()` |
+| `app/Services/PageViewDataResolver.php` | The block rendering engine: normalizes translatable data, drops unknown/hidden blocks, hides empty testimonials, sanitizes anchors/URLs/images, and prepares payloads for all 12 blocks (DB-backed with inline fallback). | `resolve()`, `resolvePublishedBySlug()`, `prepareBlockData()`, `normalizeLocalizedData()`, `safeUrl()`, `imageUrl()`, `sanitizeAnchorId()`; key `tiqnia.page_vm_arr.v{version}.{slug}.{locale}` |
+| `app/Services/SeoMetaBuilder.php` | Builds titles, descriptions, canonical, ar/en/x-default alternates, Open Graph/Twitter values and JSON-LD script strings. | `build()`, `resolveOrigin()`; `DEFAULT_OG_IMAGE_PATH = /images/brand/og-default.png` (1200×630); title precedence SEO title → `page | company` → `company | tagline` |
+| `app/Services/SiteShellData.php` | Builds (and caches 30 min per locale) the shared shell: nav links with `isCurrent`, locale switcher URL, `tel:`/`wa.me` hrefs, sanitized map, logo/favicon, theme CSS, social links. | `build()`, contentVersion(), flushCache(), resolvePayload(), resolveNavigationItems(); keys `tiqnia.site_shell.{locale}`, `tiqnia.content.version` |
+| `app/Services/SeoMetaBuilder.php` / `SiteShellData::flushCache()` | Cache invalidation contract: `flushCache()` forgets the shell and bumps both sitemap and content versions so all downstream keys rotate. | Called by every content model `saved`/`deleted` hook and every settings `afterSave()` |
+
+### 4.8 `app/Settings/` (3 files)
+
+| File | What it does | Key symbols |
+|---|---|---|
+| `app/Settings/GeneralSettings.php` | `general` group: company name/tagline, phone, WhatsApp, address, hours, map URL, social links, logo/favicon paths, FAB/mobile-bar toggles. | `localizedValue(array, string $locale)` fallback chain; `group()` |
+| `app/Settings/ThemeSettings.php` | `theme` group: five colours, font, radius style, dark-mode toggle. | `group()`; consumed by `ThemeCssGenerator` |
+| `app/Settings/NotificationSettings.php` | `notifications` group: recipient, CC list, subject prefix, auto-reply switch + bilingual copy. | `group()`; consumed by `InquirySubmissionService` and the mailables |
+
+### 4.9 `app/Support/` (4 files)
+
+| File | What it does | Key symbols |
+|---|---|---|
+| `app/Support/TiqniaConfig.php` | Typed reader for every `config('tiqnia.*')` value; the only allowed access path besides `config()` itself. | `domain()`, `timezone()`, `defaultLocale()`, `locales()`, `adminName()`, `adminEmail()`, `adminPassword()`, `notificationRecipientEmail()`, `turnstileSiteKey()`, `turnstileSecretKey()` |
+| `app/Support/SiteShellViewModel.php` | Immutable DTO for the layout shell (identity, contact links, social links, nav groups, theme CSS, locale switch, toggles). | 24 promoted readonly properties; built by `SiteShellData::build()` |
+| `app/Support/PageViewModel.php` | Immutable DTO for one rendered page: identity, SEO overrides, preview state, normalized sections. | `slug`, `title`, `seoTitle`, `seoDescription`, `isPublished`, `isPreview`, `sections[]` (`type`, `view`, `background`, `anchorId`, `data`) |
+| `app/Support/SeoViewModel.php` | Immutable DTO for all meta/OG values and pre-encoded JSON-LD scripts. | canonical/alternates/`og*` fields, `jsonLdScripts[]` |
+
+### 4.10 `app/Mail/` (3 files)
+
+| File | What it does | Key symbols |
+|---|---|---|
+| `app/Mail/InquiryNotificationMail.php` | Internal lead alert to the owner with a deep link to the lead in Filament. | `envelope()` (prefix fallback `[Tiqnia Lead]`), `content()` (`emails.inquiry-notification`) |
+| `app/Mail/InquiryAutoReplyMail.php` | Customer acknowledgement using the editable per-locale subject/body. | `content()` (`emails.inquiry-auto-reply` with `bodyText`, `isRtl`) |
+| `app/Mail/TestNotificationMail.php` | Diagnostic SMTP check triggered from the settings page. | `content()` (`emails.test-notification`, `sentAt`) |
+
+### 4.11 `app/Console/`
+
+| File | What it does | Key symbols |
+|---|---|---|
+| `app/Console/Commands/PruneOldInquiriesCommand.php` | Deletes inquiries older than N months to honour PDPL retention; `--months` clamped to `max(1, …)`. | `inquiries:prune {--months=24}`; hard bulk delete (no archive state) |
+
+---
+
+## 5. `bootstrap/`, `routes/` (5 files)
+
+| File | What it does | Key symbols |
+|---|---|---|
+| `bootstrap/app.php` | Application bootstrap: web/console routing, `/up` health check, trusted proxies (`127.0.0.1`, `::1`, `10/8`, `172.16/12`, `192.168/16`), global middleware, alias registration, JSON error rendering. | `withRouting(health: '/up')`, `trustProxies()`, `prepend(NormalizeTrailingSlash)`, `append(SecurityHeaders)`; aliases `setLocale`, `localize`, `localizationRedirect`, `localeViewPath` |
+| `bootstrap/providers.php` | Provider manifest: `AppServiceProvider` + `AdminPanelProvider` only. | Everything else is package auto-discovery |
+| `routes/web.php` | All public routing, hand-written: sitemap, robots, 5 legacy `.html` 301s (+ `/en` mirrors), `/ar/*` → `/` 301, then the same public set twice (unprefixed `ar`, `/en` prefix). | `public.*` and `public.en.*` names; `POST /contact` uses `ProtectAgainstSpam` + `throttle:inquiries`; `/{slug}` excludes `admin`, `up`, `livewire`, `storage`, `en`, `ar` |
+| `routes/console.php` | Stock console routes: only the `inspire` command. | Nothing is scheduled here (see §12) |
+| `bootstrap/cache/.gitignore` | Keeps the compiled-cache directory in Git while ignoring its contents. | — |
+
+### Route map
+
+| Method | Arabic URI | English URI | Name | Handler |
+|---|---|---|---|---|
+| GET | `/sitemap.xml` | same | `seo.sitemap` | `SitemapController::__invoke` |
+| GET | `/robots.txt` | same | `seo.robots` | `RobotsController::__invoke` |
+| GET | `/index.html` → 301 `/` | `/en/index.html` → 301 `/en` | — | closure |
+| GET | `/about.html` → 301 `/about` | `/en/about.html` → 301 `/en/about` | — | closure |
+| GET | `/services.html` → 301 `/services` | `/en/services.html` → 301 `/en/services` | — | closure |
+| GET | `/portfolio.html` → 301 `/portfolio` | `/en/portfolio.html` → 301 `/en/portfolio` | — | closure |
+| GET | `/contact.html` → 301 `/contact` | `/en/contact.html` → 301 `/en/contact` | — | closure |
+| GET | `/ar/{any?}` → 301 `/{any}` | — | `public.ar.redirect` | closure |
+| GET | `/` | `/en` | `public.home` / `public.en.home` | `HomeController@index` |
+| GET | `/services` | `/en/services` | `public.services.index` / `public.en.services.index` | `ServiceController@index` |
+| GET | `/services/{slug}` | `/en/services/{slug}` | `public.services.show` / `public.en.services.show` | `ServiceController@show` |
+| GET | `/portfolio` | `/en/portfolio` | `public.portfolio.index` / `public.en.portfolio.index` | `PortfolioController@index` |
+| GET | `/portfolio/{slug}` | `/en/portfolio/{slug}` | `public.portfolio.show` / `public.en.portfolio.show` | `PortfolioController@show` |
+| GET | `/contact` | `/en/contact` | `public.contact.show` / `public.en.contact.show` | `ContactController@show` |
+| POST | `/contact` | `/en/contact` | `public.contact.store` / `public.en.contact.store` | `ContactController@store` |
+| GET | `/{slug}` | `/en/{slug}` | `public.page` / `public.en.page` | `PageController@show` |
+
+Plus framework routes: `GET /up` (health) and the Filament panel under `/admin`.
+
+---
+
+## 6. `config/` (15 files)
+
+| File | What it does | Project-specific changes |
+|---|---|---|
+| `config/tiqnia.php` | Single source of Tiqnia runtime values (domain, timezone, default locale, locales, admin bootstrap, notification recipient, Turnstile keys). | **Project file.** Read only via `TiqniaConfig`. |
+| `config/database.php` | Connections, default `sqlite`. | SQLite tuned: `busy_timeout` 5000, `journal_mode` WAL, `synchronous` NORMAL, `transaction_mode` DEFERRED. |
+| `config/filesystems.php` | Disks and links. | `public` root and link target driven by `TIQNIA_PUBLIC_STORAGE_PATH` so uploads survive rebuilds. |
+| `config/logging.php` | Log channels. | `single`/`daily`/`monthly` paths from `TIQNIA_LOG_PATH`. |
+| `config/laravellocalization.php` | `mcamara/laravel-localization` settings. | Trimmed to `ar` + `en`; `hideDefaultLocaleInURL` true; ignores `admin`, `livewire`, `up`, `skipped`. |
+| `config/media-library.php` | `spatie/laravel-medialibrary`. | Disk `public`, max 8 MB, GD + WebP generator, non-queued conversions, lazy loading, responsive images on. |
+| `config/honeypot.php` | `spatie/laravel-honeypot`. | Field `company_website`, 3-second minimum fill, custom `HoneypotSpamResponder`. |
+| `config/settings.php` | `spatie/laravel-settings`. | Registers exactly the three settings classes; migrations in `database/settings`; cache disabled. |
+| `config/app.php` | Framework defaults. | **Stock** — `timezone` remains `'UTC'`, `locale` env default `en`. |
+| `config/auth.php` | Guard/provider definitions. | Stock; `web` guard with `App\Models\User` (used by Filament login). |
+| `config/cache.php` | Cache stores. | Stock; all 30-minute DTO caches use the configured store. |
+| `config/mail.php` | Mailers. | Stock; Mailpit locally, SMTP in production. |
+| `config/queue.php` | Queue connections. | Stock; nothing queued (mail is sent synchronously). |
+| `config/services.php` | Third-party credentials. | Stock. Turnstile keys deliberately live in `tiqnia.php` instead. |
+| `config/session.php` | Session driver/cookie. | Stock; `database` driver. |
+
+---
+
+## 7. `lang/` (2 files)
+
+| File | What it does | Key symbols |
+|---|---|---|
+| `lang/ar/ui.php` | Arabic (default, RTL) UI dictionary — flat array, **305 keys**. Prefix families: `admin_*` (178), `contact_*` (28), `block_*` (12), `error_*` (7), `portfolio_*` (7), `service_*` (6), `carousel_*` (5), `project_*` (5), `services_*` (5), `inquiry_*` (4), `bg_*` (4), `track_*` (4), `nav_*` (3), `validation_*` (3), `toggle_*` (3), plus singletons (`site_name`, `tagline`, `call_now`, `skip_to_content`, …). | Accessed as `__('ui.*')`. |
+| `lang/en/ui.php` | English (LTR) mirror with the **same 305 keys** (no missing/extra keys). | Also holds the inverse switcher labels (`switch_language` = `العربية`). |
+
+---
+
+## 8. `database/` (23 files)
+
+### 8.1 Migrations (14)
+
+| File | Table(s) and notable columns |
+|---|---|
+| `0001_01_01_000000_create_users_table.php` | `users` (name, email unique, password, `email_verified_at`), `password_reset_tokens`, `sessions` |
+| `0001_01_01_000001_create_cache_table.php` | `cache` (key, value, expiration), `cache_locks` |
+| `0001_01_01_000002_create_jobs_table.php` | `jobs`, `job_batches`, `failed_jobs` (provisioned, idle) |
+| `2026_11_21_000001_create_settings_table.php` | `settings` (group, name, locked, payload json; unique group+name) — Spatie repository |
+| `2026_11_21_000002_create_navigation_items_table.php` | `navigation_items` (location, label json, url, open_in_new_tab, is_cta, is_visible, sort_order; index location+is_visible+sort_order) |
+| `2026_11_21_000003_create_pages_table.php` | `pages` (slug unique, title json, sections json, seo_title/seo_description json, is_system, is_published, published_at) |
+| `2026_11_21_000004_create_media_table.php` | `media` (morphs, uuid, collection_name, conversions/responsive_images json, order_column) — Media Library |
+| `2026_11_21_000005_add_sort_order_to_pages_table.php` | Adds `pages.sort_order` + index and backfills existing rows at 10, 20, 30… |
+| `2026_11_21_000006_create_services_table.php` | `services` (slug unique, title/descriptions json, icon, features/benefits/process_steps json, cta_label, SEO, is_published, sort_order) |
+| `2026_11_21_000007_create_project_categories_table.php` | `project_categories` (slug unique, name json, sort_order, is_active) |
+| `2026_11_21_000008_create_projects_table.php` | `projects` (category FK restrict, service FK nullOnDelete, slug, summary, challenge/solution/results/location, completed_year, is_sample, is_featured, is_published, sort_order) |
+| `2026_11_21_000009_create_testimonials_table.php` | `testimonials` (author_name/role json, quote json, rating 1–5, is_featured, is_published, sort_order) |
+| `2026_11_21_000010_create_faqs_table.php` | `faqs` (service FK nullOnDelete, question/answer json, is_published, sort_order) |
+| `2026_11_21_000011_create_inquiries_table.php` | `inquiries` (name 120, phone 30, email 150 null, service_slug 80 null, message, locale, status default `new`, admin_notes, email_sent_at, consent_accepted_at NOT NULL; indexes on status+created_at, created_at) |
+
+### 8.2 Settings migrations (3)
+
+| File | Seeds |
+|---|---|
+| `database/settings/2026_11_21_000101_create_general_settings.php` | Real company data: `تقنية`/`Tiqnia`, phone `01055465603`, WhatsApp `201055465603`, Tahta address, 10:00–22:00 except Friday, FAB + mobile bar on. `up()` only. |
+| `database/settings/2026_11_21_000102_create_theme_settings.php` | Palette `#3D4199` / `#1C84C3` / `#E8458F` / `#F8FAFC` / `#0F172A`, font enum `IbmPlexSansArabic`, radius `Rounded`, dark toggle off. |
+| `database/settings/2026_11_21_000103_create_notification_settings.php` | Recipient from `TiqniaConfig`, empty CC, prefix `[Tiqnia Lead]`, auto-reply on with AR/EN subject and body. |
+
+### 8.3 Seeders and factory (5)
+
+| File | What it does | Notes |
+|---|---|---|
+| `database/seeders/DatabaseSeeder.php` | Creates the first admin from `TiqniaConfig` (idempotent via `firstOrCreate` on email), then runs the three content seeders. | `WithoutModelEvents` |
+| `database/seeders/PageSeeder.php` | Seeds the three system pages with full bilingual content: `home` (hero, stats, services, process, featured portfolio, FAQ, map — 7 blocks), `about` (hero, about_split, features, CTA), `privacy` (PDPL Law 151/2020). | `updateOrCreate(['slug'])`; `is_system = true`; 829 lines |
+| `database/seeders/NavigationItemSeeder.php` | Seeds 15 links (5 header incl. `is_cta` contact, 5 footer quick, 5 footer services) and repairs legacy drift by matching URL or AR/EN label, deleting duplicates, and upgrading `/#contact` → `/contact`. | `sort_order` 10–50 per group |
+| `database/seeders/CatalogSeeder.php` | Seeds 5 services, 5 categories, 10 sample projects (covers imported from `legacy/images/*.png` into the `cover` collection) and 6 FAQs. | Idempotent by `slug` except FAQs, keyed on `sort_order` |
+| `database/factories/UserFactory.php` | Standard user factory used by tests. | Cached hashed password; `unverified()` state |
+
+### 8.4 `database/.gitignore`
+
+Keeps `*.sqlite*` (including WAL/SHM sidecars) out of Git.
+
+---
+
+## 9. `resources/` (35 files)
+
+### 9.1 Page-builder blocks (12)
+
+All blocks receive `data`, `background` (`BlockBackground`), `anchorId`, `shell`, `isFirstHeading` (index 0) and, where needed, `blockIndex`.
+
+| File | Block key | Reads (from `data`) |
+|---|---|---|
+| `resources/views/blocks/hero.blade.php` | `hero` | badge, heading, highlight_text, subheading, primary/secondary CTA label+URL, image, layout (centered/split); CTAs fall back to WhatsApp/phone hrefs |
+| `resources/views/blocks/about_split.blade.php` | `about_split` | eyebrow, heading, paragraphs (from `body`), highlights[], image, image_position (start/end) |
+| `resources/views/blocks/services_grid.blade.php` | `services_grid` | heading, subheading, items[] (icon, title, description, url), show_cta, `all_services_url` (injected) |
+| `resources/views/blocks/features_grid.blade.php` | `features_grid` | heading, subheading, columns (2/3/4 → grid class), items[] (icon, title, description) |
+| `resources/views/blocks/process_steps.blade.php` | `process_steps` | heading, subheading, steps[] (step_number, title, description); `<ol>` semantics |
+| `resources/views/blocks/stats_band.blade.php` | `stats_band` | heading, stats[] (value, suffix, label), partner_logos[].name rendered as text pills |
+| `resources/views/blocks/featured_portfolio.blade.php` | `featured_portfolio` | heading, subheading, show_sample_notice, items[] (image, category, is_sample, title, url, summary), `all_portfolio_url` (injected); renders a sample badge and a "learn more" footer per card |
+| `resources/views/blocks/testimonials.blade.php` | `testimonials` | heading, subheading, items[] (quote, author, role); skips section when empty |
+| `resources/views/blocks/faq_accordion.blade.php` | `faq_accordion` | heading (fallback label), subheading, items[] (question, answer); native `<details>` with `aria-labelledby` |
+| `resources/views/blocks/cta_banner.blade.php` | `cta_banner` | heading, body, cta_label, cta_url, show_whatsapp_button, show_phone_button |
+| `resources/views/blocks/media_gallery.blade.php` | `media_gallery` | heading, subheading, layout (grid/carousel), images[] (url, caption, alt); carousel hooks `data-tiqnia-carousel` |
+| `resources/views/blocks/map_contact.blade.php` | `map_contact` | heading, subheading, show_hours, show_contact_form, show_map + injected form_action, services, turnstile_site_key, locale |
+
+### 9.2 Layout & components (6)
+
+| File | What it does | Key symbols |
+|---|---|---|
+| `resources/views/layouts/app.blade.php` | The only public HTML shell: SEO head (robots, canonical, hreflang, OG/Twitter), optional dark-mode boot script, Vite CSS/JS, injected theme CSS, all JSON-LD scripts, skip link, navbar, `@yield('content')` in `<main>`, footer, floating actions. | `@props(['shell','seo','title','description'])`; `@vite(['resources/css/app.css','resources/js/app.js'])`; `<style>{!! $shell->themeCss !!}</style>`; `dir` from `$shell->isRtl` |
+| `resources/views/components/layout/navbar.blade.php` | Sticky header: brand, desktop nav from `$shell->headerLinks`, optional theme toggle, language switcher, native `popover="auto"` mobile menu. | testids `brand-link`, `theme-toggle`, `lang-switch`, `mobile-menu-toggle`; `aria-current="page"`, `popovertarget`, `tiqnia-mobile-menu` |
+| `resources/views/components/layout/footer.blade.php` | Four-column footer (brand + social, quick links, service links, contact) plus bottom bar with year and domain; adds `pb-24` when the mobile action bar is on. | reads `footerQuickLinks`, `footerServiceLinks`, `socialLinks`, `domain`; testid `footer-social-links` |
+| `resources/views/components/layout/floating-actions.blade.php` | Desktop WhatsApp FAB (opt-in) and mobile call/WhatsApp bar (opt-in). | testids `whatsapp-fab`, `mobile-action-bar`, `mobile-call-action`, `mobile-whatsapp-action`; inline WhatsApp SVG (Material Symbols has no brand logos) |
+| `resources/views/components/ui/material-icon.blade.php` | Inline Material Symbols Outlined renderer with a hardcoded allowlist of 28 icons; unknown names render nothing; directional glyphs mirror in RTL. | `$icons` map, `viewBox="0 -960 960 960"`, `aria-hidden`, `rtl:-scale-x-100` for `directional` |
+| `resources/views/components/contact/form.blade.php` | Shared inquiry form (contact page + map block): CSRF, honeypot, all fields with inline errors, success/error alerts, optional Turnstile, privacy link. | props `action, services, selectedService, turnstileSiteKey, locale, headingId`; ids namespaced with `md5()`; hooks `data-tiqnia-contact-form`, `data-error`, `data-server-invalid` |
+
+### 9.3 Pages (14)
+
+| File | What it does | Key symbols |
+|---|---|---|
+| `resources/views/page.blade.php` | Generic page-builder renderer: optional preview banner, then `@include` of each section's block view. | `App\Support\PageViewModel`; `data-testid="page-preview-banner"` |
+| `resources/views/home.blade.php` | Static fallback home page used only when no published `home` Page exists (or no `pages` table). Repeats about/services/portfolio/contact markup. | `@extends('layouts.app')`; `ui.phase_badge` (**stale copy**, see §12) |
+| `resources/views/contact/show.blade.php` | Contact page: heading, form panel (7 cols), contact details panel (5 cols), optional map, up to 8 FAQs. | `x-contact.form`; `tiqnia-accordion-item` |
+| `resources/views/services/index.blade.php` | Services catalog grid + gradient CTA band. | `<article id="{slug}">` anchors; `tiqnia-card`; `tiqnia-bg-brand-gradient` |
+| `resources/views/services/show.blade.php` | Service detail: breadcrumb, description, CTA to `?service=`, hero image, features, benefits, numbered process, related projects, FAQs. | hoists `$service[...]` in `@php` before `@extends`; needs controller-provided `$features`, `$benefits`, `$processSteps`, `$contactUrl` |
+| `resources/views/portfolio/index.blade.php` | Filterable portfolio grid with category pills, sample badges, empty state. | `$categories`, `$projects`, `$activeCategorySlug`; first 3 covers `fetchpriority="high"` |
+| `resources/views/portfolio/show.blade.php` | Project case study: badges, disclosure for sample data, challenge/solution/results, gallery, related projects. | needs `$project[...]`, `$contactUrl`, `$relatedProjects`; testid `sample-project-badge` |
+| `resources/views/errors/404.blade.php` | Self-contained bilingual 404: derives locale from path, builds the real shell when settings tables exist (any `Throwable` → hardcoded fallback shell), renders `noindex` SEO and three CTAs. | `Schema::hasTable()`, `new SiteShellViewModel(...)` fallback with literal phone/WhatsApp, `SeoMetaBuilder::build(..., noIndex: true)` |
+| `resources/views/emails/inquiry-notification.blade.php` | Arabic RTL admin alert: lead table, message, button to the Filament edit URL. | standalone inline-styled HTML, hardcoded `#3d4199` |
+| `resources/views/emails/inquiry-auto-reply.blade.php` | Bilingual customer acknowledgement from editable settings copy. | `$isRtl`, `$bodyText`; `white-space:pre-line` |
+| `resources/views/emails/test-notification.blade.php` | Arabic RTL SMTP test email showing recipient and send time. | `$recipientEmail`, `$sentAt` |
+| `resources/views/filament/admin-styles.blade.php` | Render-hook partial that loads the admin stylesheet. | `@vite(['resources/css/filament-admin.css'])` |
+| `resources/views/filament/brand-logo.blade.php` | Custom Filament brand lockup (logo badge + wordmark + subtitle). | `asset('images/brand/logo.png')`; `->brandLogo()` 2.5rem |
+| `resources/views/filament/topbar-theme-switcher.blade.php` | Wraps Filament's native theme switcher next to the user menu. | `x-filament-panels::theme-switcher` |
+
+### 9.4 Styles and scripts (3)
+
+| File | What it does | Key symbols |
+|---|---|---|
+| `resources/css/app.css` | Tailwind v4 entry: self-hosted IBM Plex Sans Arabic (400–700) + Cairo Variable, `@theme` font, `@source` globs, the full brand token set, opt-in dark palette driven by `<meta name="color-scheme">`, and all hand-written component classes. | tokens `--color-primary/secondary/accent/surface/text/whatsapp`, `--radius-card`; classes `tiqnia-bg-brand-gradient`, `tiqnia-mobile-menu[popover]`, `tiqnia-accordion-summary`, `tiqnia-carousel-*`, `tiqnia-nav-link`, `tiqnia-card`, `tiqnia-card-link`, `tiqnia-form-control`, `visually-hidden`; `:dir(rtl)` + logical properties; reduced-motion kill switch |
+| `resources/css/filament-admin.css` | Admin theme layered over Filament's compiled CSS (no Tailwind import): light/dark `--tiqnia-admin-*` tokens and restyled shell, sidebar, cards, tables, reorder handle. | `.fi-body`, `.fi-topbar`, `.fi-sidebar`, `.tiqnia-admin-brand*`, `.fi-wi-stats-overview-stat`, `.fi-ta-*`, `.tiqnia-topbar-theme-switcher`; `border-inline-start` for RTL |
+| `resources/js/app.js` | Public front-end bootstrap: starts Alpine (no custom components) then wires six vanilla behaviours. | `initThemeToggle()` (`tiqnia-theme` in localStorage), `initMobileMenuPopover()`, `initCarousels()`, `initAccessibleContactForms()`, `handleLegacyServiceHashes()` (`/services#fire` → `/services/fire-alarm`), `bootTiqniaUi()` |
+
+---
+
+## 10. `public/`, `design/`, `legacy/` (29 files)
+
+### 10.1 `public/` (6)
+
+| File | What it does |
+|---|---|
+| `public/index.php` | Front controller (maintenance mode, autoload, bootstrap, `handleRequest`). |
+| `public/.htaccess` | Apache/LiteSpeed rewrites + trailing-slash 301s. Unused under FrankenPHP/Caddy. |
+| `public/favicon.ico` | **0-byte placeholder** — real icons are the PNGs below. |
+| `public/images/brand/logo.png` | Served brand logo (PNG, ~32.6 KB, 220×220). |
+| `public/images/brand/favicon.png` | Served favicon (PNG, same source image). |
+| `public/images/brand/og-default.png` | Default Open Graph image (`1200×630`, ~165 KB) — fallback in `SeoMetaBuilder`. |
+
+### 10.2 `design/brand/` (3)
+
+| File | What it does |
+|---|---|
+| `design/brand/README.md` | Brand baseline: approved palette (`#3D4199`, `#1C84C3`, `#E8458F`), the two permitted fonts, asset inventory, and the still-missing vector logo / icon set (tracked in `OPEN-QUESTIONS.md`). |
+| `design/brand/logo.png` | Source logo PNG (220×220). |
+| `design/brand/favicon.png` | Source favicon PNG (same 220×220 file — not a real icon set). |
+
+### 10.3 `legacy/` (20) — read-only archive
+
+| File | What it does |
+|---|---|
+| `legacy/README.md` | Archive notice (Arabic + English): why the folder exists, that it is read-only, and that it must never be served in production. |
+| `legacy/index.html` | Original Arabic home page (Tailwind CDN, hero, 5 service cards, features, CTA, footer). |
+| `legacy/about.html` | Original "من نحن": story, vision, mission, 5 values, team, CTA. |
+| `legacy/services.html` | Original services page with 5 anchored sections (`#devices`, `#cameras`, `#fire-alarm`, `#software`, `#social-media`). |
+| `legacy/portfolio.html` | Original portfolio page with the 10 sample projects later migrated by `CatalogSeeder`. |
+| `legacy/contact.html` | Original contact page: info cards, map iframe, non-functional form, FAQ accordion. |
+| `legacy/css/styles.css` | Legacy custom stylesheet on top of the Tailwind CDN (animations, cards, focus ring, RTL helpers). |
+| `legacy/js/main.js` | Legacy vanilla JS: mobile menu, smooth scroll, `IntersectionObserver` reveals, fake form submit, FAQ accordion, back-to-top. |
+| `legacy/images/logo.png`, `favicon.png` | Legacy brand images (identical 220×220 copies). |
+| `legacy/images/project-01-security-cameras-store.png` | Retail surveillance project screenshot (≈1.39 MB) → seeded `cover`. |
+| `legacy/images/project-02-computer-maintenance.png` | Workstation maintenance project screenshot (≈1.41 MB). |
+| `legacy/images/project-03-fire-alarm-system.png` | Office fire-alarm project screenshot (≈1.25 MB). |
+| `legacy/images/project-04-accounting-software.png` | Custom accounting/ERP project screenshot (≈0.85 MB). |
+| `legacy/images/project-05-website-development.png` | Corporate website project screenshot (≈1.22 MB). |
+| `legacy/images/project-06-social-media-campaign.png` | Social-media campaign project screenshot (≈0.88 MB). |
+| `legacy/images/project-07-villa-security-system.png` | Villa security system screenshot (≈1.38 MB). |
+| `legacy/images/project-08-laptop-deployment.png` | Laptop deployment project screenshot (≈1.31 MB). |
+| `legacy/images/project-09-factory-security.png` | Factory surveillance project screenshot (≈1.35 MB). |
+| `legacy/images/project-10-ecommerce-website.png` | E-commerce storefront project screenshot (≈0.90 MB). |
+
+---
+
+## 11. `tests/`, `scripts/`, `docker/` (19 files)
+
+### 11.1 Tests (14)
+
+| File | What it does | Cases |
+|---|---|---|
+| `tests/Pest.php` | Binds `TestCase` + `RefreshDatabase` to `Feature`; binds the app to `Unit/TiqniaConfigTest.php` only (other unit tests are pure PHP). | — |
+| `tests/TestCase.php` | Bare base test case. | — |
+| `tests/Unit/ArchitectureTest.php` | Pest `arch()` guardrails: strict types in `App`, no `env()` in `App`, no debug helpers left behind. | 3 |
+| `tests/Unit/MapUrlSanitizerTest.php` | Map allowlist + navigation/external URL safety, including script and protocol-relative payloads. | 2 |
+| `tests/Unit/SeoAndJsonLdTest.php` | Canonical/hreflang/OG building, `noindex` suppression, JSON-LD validity and `</script>` escaping. | 3 |
+| `tests/Unit/ThemeCssGeneratorTest.php` | Token generation for allowlisted values; hostile CSS payloads fall back to defaults. | 2 |
+| `tests/Unit/TiqniaConfigTest.php` | Typed config reads and safe fallbacks. | 2 |
+| `tests/Feature/SmokeTest.php` | RTL/LTR shell, 15 seeded nav items, `/up`, admin auth flow, seeding idempotency + nav dedupe, in-memory DB isolation, Material Symbols allowlist, trusted proxy headers. | 10 |
+| `tests/Feature/SettingsAndThemeTest.php` | `/ar` → `/` redirect, guest blocking, default-deny policy, settings validation + public reflection, theme hex rejection, navigation URL safety + visibility toggle. | 6 |
+| `tests/Feature/PageBuilderTest.php` | Idempotent page seeding, all 12 blocks in both locales with graceful degradation, `javascript:` CTA suppression, draft 404 + admin preview, system-page delete protection, Filament CRUD. | 5 |
+| `tests/Feature/ServicesAndPortfolioTest.php` | Seed counts + WebP conversions, bilingual catalog/detail, category filtering + sample badges, default-deny policies, dashboard + drag/inline sort order. | 5 |
+| `tests/Feature/ContactAndInquiriesTest.php` | Contact rendering with `?service=` prefill (no recipient leak), full inquiry + notification + auto-reply flow, SMTP-failure resilience, honeypot/timer/rate-limit/Turnstile rejection, `InquiryPolicy` + `inquiries:prune`. | 5 |
+| `tests/Feature/SeoPrivacyAndSecurityTest.php` | Legacy 301s + trailing slashes, SEO/JSON-LD sweep of 16 routes, sitemap caching/invalidation, robots.txt, privacy page, bilingual 404, security headers, **zero queries on warm cache**. | 9 |
+| `tests/e2e/smoke.spec.ts` | Playwright + Axe in 4 projects (375×812 and 1440×900 × ar/en): shell rendering, mobile menu/action bar, a11y (wcag2a/aa), image weight < 1 MB, contact submission + Mailpit, 301s, sitemap/robots, CSP headers, JSON-LD, legacy hash redirect. | 8 |
+
+### 11.2 Scripts (3)
+
+| File | What it does | Key symbols |
+|---|---|---|
+| `scripts/check.sh` | Local quality gate (ADR-0006 substitute for CI), 7 fail-fast steps: forbidden files (`.github/workflows`, tracked `.env`) → Pint → Larastan → Pest → `npm run build` → Playwright → composer/npm audit. | `set -euo pipefail`; runs PHP steps via `docker compose exec -T app` |
+| `scripts/check.ps1` | Windows mirror, auto-detecting native Docker vs Docker inside WSL (path translation + keep-alive process so the container survives between steps). | `Test-NativeDocker`, `Invoke-DockerCompose`, `$wslKeepAliveProc`, same 7 steps |
+| `scripts/update.sh` | Production update on the VPS: backup SQLite + media, `git pull --ff-only`, rebuild, `migrate --force`, cache refresh, poll `/up`. | `read_env_value()`, `TIQNIA_BACKUP_DIR`, `db-<stamp>.sqlite`, `media-<stamp>.tar.gz`, health loop 5×2 s |
+
+### 11.3 Docker (2)
+
+| File | What it does | Key symbols |
+|---|---|---|
+| `docker/Caddyfile` | FrankenPHP/Caddy on `:8080`: `auto_https off`, PHP-first routing, compression, security headers, immutable asset caching, and `/storage/*` served from `/data` with PHP execution blocked (`403`). | `order php_server before file_server`, `handle_path /storage/*`, `@blockedPhp` |
+| `docker/entrypoint.sh` | Prepares the persistent `/data` volume (database dir, media, logs, SQLite file), fixes permissions, links `public/storage`, caches config in production, then `exec frankenphp run`. | `DB_DATABASE` default `/data/database/database.sqlite`, `storage:link`, `artisan optimize` when `APP_ENV=production` |
+
+---
+
+## 12. `docs/` (25 files)
+
+| File | Language | Contents |
+|---|---|---|
+| `docs/README.md` | Arabic | Index of every document and what question it answers. |
+| `docs/PRD.md` | Arabic | Owner requirements, scope, deferred features. |
+| `docs/ROADMAP.md` | Arabic | Phases 0–6 with task lists and test gates (0–5 ✅, 6 ⬜). |
+| `docs/FUTURE-A2UI-CHATBOT.md` | Arabic | Post-launch plan for an A2UI chatbot with a provider-agnostic LLM driver and strict abuse controls. |
+| `docs/OPEN-QUESTIONS.md` | Arabic | Open decisions and the data still needed from the owner. |
+| `docs/CHANGELOG.md` | Arabic | Every addition/modification/deletion, newest first. |
+| `docs/ARCHITECTURE.md` | English | System diagram, rendering/caching strategy, layer boundaries, i18n, inquiry flow, environments. |
+| `docs/DATA-MODEL.md` | English | Settings classes, all tables/columns, the 12 block field matrix, access matrix. |
+| `docs/FILES.md` | English | This file — file-by-file inventory, route map, symbol index. |
+| `docs/STACK.md` | English | Exact pinned versions and verification sources. |
+| `docs/DESIGN-SYSTEM.md` | English | Brand, tokens, typography, RTL and accessibility rules. |
+| `docs/CODING-STANDARDS.md` | English | PHP/Blade/Tailwind conventions and naming. |
+| `docs/TESTING.md` | English | Test layers, gates, isolation rules. |
+| `docs/SECURITY.md` | English | Input validation, authorization, theming/URL hardening, PDPL 151/2020 privacy. |
+| `docs/SEO.md` | English | Local keywords, URL structure, legacy 301 map, structured data. |
+| `docs/DEPLOYMENT.md` | English | Docker/VPS setup, `/opt/tiqnia` persistence, mail and backups. |
+| `docs/DEPLOY-RUNBOOK.md` | English | Step-by-step deploy/rollback on the VPS, Traefik/NPM wiring. |
+| `docs/adr/0000-template.md` | English | Blank ADR template (context, decision, consequences) for new records. |
+| `docs/adr/0001-laravel-and-filament-cms.md` | English | ADR-0001: Laravel 13 + Filament 5 as one unified website & CMS platform. |
+| `docs/adr/0002-sqlite-database-with-host-bind-mount.md` | English | ADR-0002: SQLite in WAL mode persisted on a host bind mount. |
+| `docs/adr/0003-section-based-page-builder-and-css-token-theming.md` | English | ADR-0003: 12-block section page builder + CSS custom-property theming. |
+| `docs/adr/0004-bilingual-arabic-english-routing.md` | English | ADR-0004: Arabic default RTL at `/`, English LTR under `/en`. |
+| `docs/adr/0005-frankenphp-docker-and-host-persistent-layout.md` | English | ADR-0005: FrankenPHP Docker runtime and the host-persistent `/opt/tiqnia` layout. |
+| `docs/adr/0006-local-quality-gates-no-github-actions.md` | English | ADR-0006: local Docker quality gates instead of GitHub Actions/Packages. |
+| `docs/adr/0007-php-runtime-security-upgrade-nov-2026.md` | English | ADR-0007: security-driven upgrade to PHP 8.6.0 (Nov 2026). |
+
+---
+
+## 13. Verification index — where a behaviour is proven
+
+| Behaviour | Proof |
+|---|---|
+| Arabic RTL / English LTR shells, nav counts | `tests/Feature/SmokeTest.php`, `tests/e2e/smoke.spec.ts` |
+| Theme tokens never accept hostile CSS | `tests/Unit/ThemeCssGeneratorTest.php`, `tests/Feature/SettingsAndThemeTest.php` |
+| Map allowlist, URL safety | `tests/Unit/MapUrlSanitizerTest.php` |
+| All 12 blocks render and degrade safely | `tests/Feature/PageBuilderTest.php` |
+| Drafts 404, system pages protected | `tests/Feature/PageBuilderTest.php`, `app/Policies/PagePolicy.php` |
+| Leads persist even when SMTP fails | `tests/Feature/ContactAndInquiriesTest.php` |
+| Anti-spam (honeypot, timer, throttle, Turnstile) | `tests/Feature/ContactAndInquiriesTest.php` |
+| SEO/JSON-LD, sitemap, robots, 404 | `tests/Unit/SeoAndJsonLdTest.php`, `tests/Feature/SeoPrivacyAndSecurityTest.php` |
+| Warm pages issue zero queries | `tests/Feature/SeoPrivacyAndSecurityTest.php` |
+| No `env()` / strict types / no debug helpers | `tests/Unit/ArchitectureTest.php` |
+| Accessibility and responsive overflow | `tests/e2e/smoke.spec.ts` (Axe + `scrollWidth <= innerWidth`) |
+
+---
+
+## 14. Observed gaps (recorded, not fixed)
+
+These were found while auditing the files. They are documentation-to-code or code-to-code mismatches; each needs the owner's decision before it is changed (see [`AGENTS.md`](../AGENTS.md) §6).
+
+1. **`inquiries:prune` is never scheduled.** The command exists in `app/Console/Commands/PruneOldInquiriesCommand.php`, but `routes/console.php` registers only `inspire` and no `Schedule::` call exists anywhere, so the documented 24-month retention is manual-only.
+2. **No `.dockerignore`.** The `prod` stage runs `COPY . .`, so local `node_modules/`, `vendor/`, `docker-data/` (SQLite DB, uploaded media, logs), framework caches and `.env` enter the build context and image.
+3. **Seeded project covers break in production.** `CatalogSeeder` reads `base_path('legacy/images/…')`, but the `prod` stage deletes `legacy/`; the `is_file()` guard silently skips the covers on a production `migrate --seed`.
+4. **Timezone is configured but not applied.** `config/app.php` keeps `timezone = UTC` while `TiqniaConfig::timezone()` (used only by the unit test) advertises `Africa/Cairo`; nothing calls `date_default_timezone_set()` or `withTimezone()`.
+5. **`public/favicon.ico` is a 0-byte file**, and `design/brand/README.md` still lists `og-default.png` as pending although `public/images/brand/og-default.png` is shipped and used.
+6. **FAQ seeder keyed on `sort_order`** (`updateOrCreate(['sort_order' => …])`), so a real FAQ created with 10–60 would be overwritten on re-seed; services/categories/projects use `slug` and are safe.
+7. **Bulk delete bypasses the system-page guard.** `PagePolicy::delete()` refuses `is_system` pages, but `deleteAny()` allows any admin and the table's `DeleteBulkAction` is not filtered.
+8. **Map allowlist is narrower than the CSP.** `MapUrlSanitizer` accepts only `www.google.com/maps/embed`, while the CSP `frame-src` also allows `maps.google.com`; such an embed passes CSP but is silently dropped.
+9. **`home.blade.php` still says "Phase 1 ready"** (`ui.phase_badge`) although phases 0–5 are complete.
+10. **Unused CSS class** `.tiqnia-card-secondary` is declared in `resources/css/app.css` and referenced nowhere.
+
+---
+
+## 15. How to keep this document correct
+
+- Add or remove a row whenever a file is added, moved, or deleted — in the same commit.
+- Prefer describing **what the file actually does** over what it is named.
+- Keep each row to one line; put long field lists inside the same cell separated by commas.
+- When a file's role changes materially (e.g. `PageViewDataResolver` gains a new block), update both this file and [`ARCHITECTURE.md`](ARCHITECTURE.md) / [`DATA-MODEL.md`](DATA-MODEL.md).
+- Never document a feature that a test or the code does not prove.

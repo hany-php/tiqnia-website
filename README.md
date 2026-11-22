@@ -207,5 +207,5 @@ docker compose exec app sqlite3 /data/database/database.sqlite ".backup '/data/d
 └── tests/                    # Pest (Unit/Feature) & Playwright + Axe (e2e/) suites
 ```
 
-- **AI agents & developers:** [`AGENTS.md`](AGENTS.md) · [`CLAUDE.md`](CLAUDE.md) · [`docs/STACK.md`](docs/STACK.md) · [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/DATA-MODEL.md`](docs/DATA-MODEL.md) · [`docs/DESIGN-SYSTEM.md`](docs/DESIGN-SYSTEM.md) · [`docs/CODING-STANDARDS.md`](docs/CODING-STANDARDS.md)
+- **AI agents & developers:** [`AGENTS.md`](AGENTS.md) · [`CLAUDE.md`](CLAUDE.md) · [`docs/FILES.md`](docs/FILES.md) · [`docs/STACK.md`](docs/STACK.md) · [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/DATA-MODEL.md`](docs/DATA-MODEL.md) · [`docs/DESIGN-SYSTEM.md`](docs/DESIGN-SYSTEM.md) · [`docs/CODING-STANDARDS.md`](docs/CODING-STANDARDS.md)
 - **Project owner (Arabic):** [`docs/README.md`](docs/README.md) · [`docs/PRD.md`](docs/PRD.md) · [`docs/ROADMAP.md`](docs/ROADMAP.md) · [`docs/CHANGELOG.md`](docs/CHANGELOG.md)

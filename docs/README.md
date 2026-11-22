@@ -25,6 +25,7 @@ tiqnia-website/
 |---|---|---|
 | [PRD.md](PRD.md) | العربية | ما الذي نبنيه، ولماذا، وما المطلوب في الموقع العام ولوحة التحكم؟ |
 | [ROADMAP.md](ROADMAP.md) | العربية | ما مراحل التنفيذ بالترتيب، وما الاختبارات المطلوبة لاعتماد كل مرحلة؟ |
+| [FUTURE-A2UI-CHATBOT.md](FUTURE-A2UI-CHATBOT.md) | العربية | الخطة المستقبلية (ما بعد الإطلاق) لبناء شات بوت A2UI بمزود ذكاء اصطناعي متبدّل وأمان صارم |
 | [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md) | العربية | ما القرارات والبيانات الناقصة حالياً، ومتى نحتاج حسم كل نقطة؟ |
 | [CHANGELOG.md](CHANGELOG.md) | العربية | ما الإضافات والتعديلات والمحذوفات التي تمت في المشروع بالتاريخ؟ |
 | [README.md](README.md) | العربية | أين أجد كل مستند في هذا المجلد؟ (هذا الملف) |
@@ -39,6 +40,7 @@ tiqnia-website/
 | [STACK.md](STACK.md) | English | الإصدارات الدقيقة والمثبتة لكل أداة وحزمة ومصدر التحقق |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | English | كيف تعمل مكونات النظام معاً، والتوجيه ثنائي اللغة، وتدفق الطلبات |
 | [DATA-MODEL.md](DATA-MODEL.md) | English | الجداول والحقول، كتل بناء الصفحات الـ 12، ومصفوفة الصلاحيات |
+| [FILES.md](FILES.md) | English | فهرس كامل لكل ملف في المستودع: وظيفته ورموزه، وخريطة المسارات، وفهرس التحقق، والفجوات الملاحظة |
 | [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md) | English | الهوية البصرية، الألوان من الشعار، الخطوط العربية، قواعد RTL والإتاحة |
 | [CODING-STANDARDS.md](CODING-STANDARDS.md) | English | معايير كتابة كود PHP/Laravel/Blade/Tailwind والتسمية والاختصارات |
 | [TESTING.md](TESTING.md) | English | طبقات الاختبار (Pest + Playwright + Axe + Lighthouse) وبوابة الجودة المحلية |
