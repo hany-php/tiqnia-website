@@ -11,8 +11,16 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 // Target path in repo: app/Models/Order.php
-// Pattern copied from App\Models\Inquiry (Fillable attribute + casts()).
+// Pattern copied from App\Models\Inquiry (Fillable attribute + casts).
 // Money: integer piasters. No card data is ever stored on this model.
+//
+// NOTE (22 Nov 2026): the casts live in the $casts PROPERTY, not the
+// casts() method. Larastan 3.15 (parseModelCastsMethod: false) builds a
+// model without running its constructor, so the casts() method is never
+// merged into $casts and the enum casts become invisible to it —
+// $order->status was read as a plain string. The property is resolved
+// both by Larastan and by Eloquent at runtime, so it is the single
+// source of truth here.
 
 #[Fillable([
     'reference',
@@ -29,27 +37,18 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'consent_accepted_at',
     'stock_restored_at',
 ])]
-/**
- * @property FulfilmentMethod $fulfilment
- * @property OrderStatus $status
- */
 class Order extends Model
 {
-    /**
-     * @return array{fulfilment: class-string<FulfilmentMethod>, status: class-string<OrderStatus>, subtotal: 'integer', delivery_fee: 'integer', total: 'integer', consent_accepted_at: 'datetime', stock_restored_at: 'datetime'}
-     */
-    protected function casts(): array
-    {
-        return [
-            'fulfilment' => FulfilmentMethod::class,
-            'status' => OrderStatus::class,
-            'subtotal' => 'integer',
-            'delivery_fee' => 'integer',
-            'total' => 'integer',
-            'consent_accepted_at' => 'datetime',
-            'stock_restored_at' => 'datetime',
-        ];
-    }
+    /** @var array<string, string> */
+    protected $casts = [
+        'fulfilment' => FulfilmentMethod::class,
+        'status' => OrderStatus::class,
+        'subtotal' => 'integer',
+        'delivery_fee' => 'integer',
+        'total' => 'integer',
+        'consent_accepted_at' => 'datetime',
+        'stock_restored_at' => 'datetime',
+    ];
 
     /**
      * @return HasMany<OrderItem, $this>
