@@ -2,12 +2,16 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\CartController;
+use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\PortfolioController;
 use App\Http\Controllers\RobotsController;
 use App\Http\Controllers\ServiceController;
+use App\Http\Controllers\ShopController;
 use App\Http\Controllers\SitemapController;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Route;
@@ -62,8 +66,38 @@ $registerPublicRoutes = static function (string $namePrefix): void {
         ->middleware([ProtectAgainstSpam::class, 'throttle:inquiries'])
         ->name($namePrefix.'contact.store');
 
+
+    Route::get('/shop', [ShopController::class, 'index'])
+        ->name($namePrefix.'store.index');
+    Route::get('/shop/{slug}', [ShopController::class, 'show'])
+        ->where('slug', '^[a-z0-9-]+$')
+        ->name($namePrefix.'store.show');
+
+    Route::get('/cart', [CartController::class, 'index'])
+        ->name($namePrefix.'store.cart');
+    Route::post('/cart/add', [CartController::class, 'add'])
+        ->name($namePrefix.'store.cart.add');
+    Route::post('/cart/update', [CartController::class, 'update'])
+        ->name($namePrefix.'store.cart.update');
+    Route::post('/cart/remove', [CartController::class, 'remove'])
+        ->name($namePrefix.'store.cart.remove');
+
+    Route::get('/checkout', [CheckoutController::class, 'show'])
+        ->name($namePrefix.'store.checkout');
+    Route::post('/checkout', [CheckoutController::class, 'store'])
+        ->middleware([ProtectAgainstSpam::class, 'throttle:store-checkout'])
+        ->name($namePrefix.'store.checkout.store');
+
+    Route::get('/order/{reference}', [OrderController::class, 'show'])
+        ->where('reference', '^TQ-[A-Z0-9]{6}$')
+        ->name($namePrefix.'store.order.show');
+    Route::post('/order/{reference}/verify', [OrderController::class, 'verify'])
+        ->where('reference', '^TQ-[A-Z0-9]{6}$')
+        ->middleware(['throttle:store-checkout'])
+        ->name($namePrefix.'store.order.verify');
+
     Route::get('/{slug}', [PageController::class, 'show'])
-        ->where('slug', '^(?!admin$|up$|livewire$|storage$|en$|ar$)[a-z0-9-]+$')
+        ->where('slug', '^(?!admin$|up$|livewire$|storage$|en$|ar$|shop$|cart$|checkout$|order$)[a-z0-9-]+$')
         ->name($namePrefix.'page');
 };
 
