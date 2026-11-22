@@ -45,14 +45,21 @@ function storeHoneypotPayload(int $secondsAgo = 5): array
     ];
 }
 
+// Idempotent: storeProduct() calls this for every product, and slug is
+// unique — the first call creates the category, later calls reuse it.
 function storeCategory(array $overrides = []): ProductCategory
 {
-    return ProductCategory::query()->create(array_merge([
+    $attributes = array_merge([
         'slug' => 'cameras',
         'name' => ['ar' => 'كاميرات', 'en' => 'Cameras'],
         'sort_order' => 0,
         'is_active' => true,
-    ], $overrides));
+    ], $overrides);
+
+    return ProductCategory::query()->firstOrCreate(
+        ['slug' => $attributes['slug']],
+        $attributes,
+    );
 }
 
 function storeProduct(array $overrides = []): Product

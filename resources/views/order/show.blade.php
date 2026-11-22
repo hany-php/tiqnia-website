@@ -36,6 +36,7 @@
                 </form>
             @else
                 <div class="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] p-6 space-y-3">
+                    <p class="flex justify-between"><span class="text-[var(--color-text-muted)]">{{ __('ui.store_checkout_name') }}</span><span class="font-bold text-[var(--color-text)]">{{ $order['customerName'] }}</span></p>
                     <p class="flex justify-between"><span class="text-[var(--color-text-muted)]">{{ __('ui.admin_order_status') }}</span><span class="font-bold text-[var(--color-text)]">{{ $order['statusLabel'] }}</span></p>
                     <p class="flex justify-between"><span class="text-[var(--color-text-muted)]">{{ __('ui.store_checkout_fulfilment') }}</span><span class="font-bold text-[var(--color-text)]">{{ $order['fulfilmentLabel'] }}</span></p>
                     @if ($order['deliveryAddress'] !== null)
