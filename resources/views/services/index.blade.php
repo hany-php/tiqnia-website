@@ -1,5 +1,6 @@
 @extends('layouts.app', [
-    'title' => __('ui.services_page_title').' — '.$shell->companyName,
+    'seo' => $seo ?? null,
+    'title' => __('ui.services_page_title').' | '.$shell->companyName,
     'description' => __('ui.services_page_subtitle'),
 ])
 
@@ -20,11 +21,11 @@
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 @foreach ($services as $service)
                     @php
-                        $cover = $service->coverUrl('card');
-                        $title = (string) $service->getTranslation('title', $locale, true);
-                        $shortDescription = (string) $service->getTranslation('short_description', $locale, true);
+                        $cover = $service['cover'];
+                        $title = $service['title'];
+                        $shortDescription = $service['shortDescription'];
                     @endphp
-                    <article class="tiqnia-card flex flex-col justify-between overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] shadow-xs hover:border-[var(--color-primary)] transition-colors">
+                    <article id="{{ $service['slug'] }}" class="tiqnia-card flex flex-col justify-between overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] shadow-xs hover:border-[var(--color-primary)] transition-colors">
                         @if ($cover !== null)
                             <img
                                 src="{{ $cover }}"
@@ -40,12 +41,12 @@
                         <div class="flex flex-1 flex-col justify-between p-6">
                             <div>
                                 <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-[var(--color-accent-tint)] text-[var(--color-primary)] mb-4">
-                                    <x-ui.material-icon :name="$service->icon ?: 'devices'" class="w-6 h-6" />
+                                    <x-ui.material-icon :name="$service['icon']" class="w-6 h-6" />
                                 </div>
 
                                 <h2 class="text-xl font-bold text-[var(--color-text)] mb-2.5">
                                     <a
-                                        href="{{ $service->publicUrl($locale) }}"
+                                        href="{{ $service['url'] }}"
                                         class="tiqnia-card-link hover:text-[var(--color-primary)] transition-colors"
                                     >
                                         {{ $title }}

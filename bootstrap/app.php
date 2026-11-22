@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Http\Middleware\NormalizeTrailingSlash;
+use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetPublicLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -25,6 +27,9 @@ return Application::configure(basePath: dirname(__DIR__))
             '172.16.0.0/12',
             '192.168.0.0/16',
         ]);
+
+        $middleware->prepend(NormalizeTrailingSlash::class);
+        $middleware->append(SecurityHeaders::class);
 
         $middleware->alias([
             'setLocale' => SetPublicLocale::class,

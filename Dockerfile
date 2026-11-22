@@ -24,6 +24,12 @@ RUN { \
     echo "post_max_size=12M"; \
     echo "memory_limit=256M"; \
     echo "expose_php=Off"; \
+    echo "opcache.enable=1"; \
+    echo "opcache.memory_consumption=192"; \
+    echo "opcache.interned_strings_buffer=16"; \
+    echo "opcache.max_accelerated_files=32531"; \
+    echo "realpath_cache_size=8192K"; \
+    echo "realpath_cache_ttl=600"; \
 } > /usr/local/etc/php/conf.d/tiqnia.ini
 
 COPY docker/Caddyfile /etc/caddy/Caddyfile
@@ -49,6 +55,12 @@ RUN npm run build
 
 FROM base AS prod
 ENV APP_ENV=production
+RUN { \
+    echo "opcache.validate_timestamps=0"; \
+    echo "opcache.revalidate_freq=0"; \
+    echo "opcache.jit=tracing"; \
+    echo "opcache.jit_buffer_size=64M"; \
+} > /usr/local/etc/php/conf.d/tiqnia-prod.ini
 COPY composer.json composer.lock ./
 RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-scripts
 COPY . .

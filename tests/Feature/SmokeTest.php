@@ -51,7 +51,7 @@ it('seeds initial admin user and navigation items idempotently', function (): vo
     $this->seed(DatabaseSeeder::class);
 
     expect(User::query()->where('email', TiqniaConfig::adminEmail())->count())->toBe(1)
-        ->and(NavigationItem::query()->count())->toBe(14);
+        ->and(NavigationItem::query()->count())->toBe(15);
 });
 
 it('deduplicates legacy navigation items and keeps seeding idempotent across sort order changes', function (): void {
@@ -77,7 +77,7 @@ it('deduplicates legacy navigation items and keeps seeding idempotent across sor
     $this->seed(NavigationItemSeeder::class);
     $this->seed(NavigationItemSeeder::class);
 
-    expect(NavigationItem::query()->count())->toBe(14)
+    expect(NavigationItem::query()->count())->toBe(15)
         ->and(NavigationItem::query()->where('location', NavigationLocation::Header)->count())->toBe(5)
         ->and(NavigationItem::query()->where('url', '/#contact')->count())->toBe(0);
 });

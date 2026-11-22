@@ -13,16 +13,118 @@ use App\Models\Service;
 use App\Models\Testimonial;
 use App\Support\PageViewModel;
 use App\Support\TiqniaConfig;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
 final class PageViewDataResolver
 {
+    /** @var Collection<int, Service>|null */
+    private ?Collection $publishedServicesCache = null;
+
     public function __construct(
         private readonly SafeUrlValidator $urlValidator,
     ) {}
 
+    public function resolvePublishedBySlug(string $slug, string $locale): ?PageViewModel
+    {
+        $resolvedLocale = in_array($locale, TiqniaConfig::locales(), true)
+            ? $locale
+            : TiqniaConfig::defaultLocale();
+
+        $cacheKey = 'tiqnia.page_vm_arr.v'.SiteShellData::contentVersion().'.'.$slug.'.'.$resolvedLocale;
+
+        /** @var array{
+         *     found: bool,
+         *     slug?: string,
+         *     title?: string,
+         *     seoTitle?: ?string,
+         *     seoDescription?: ?string,
+         *     isPublished?: bool,
+         *     sections?: array<int, array{
+         *         type: string,
+         *         view: string,
+         *         background: string,
+         *         anchorId: ?string,
+         *         data: array<string, mixed>
+         *     }>
+         * } $cached */
+        $cached = Cache::remember(
+            $cacheKey,
+            now()->addMinutes(30),
+            function () use ($slug, $resolvedLocale): array {
+                if (! Schema::hasTable('pages')) {
+                    return ['found' => false];
+                }
+
+                $page = Page::query()
+                    ->published()
+                    ->where('slug', $slug)
+                    ->first();
+
+                if ($page === null) {
+                    return ['found' => false];
+                }
+
+                $vm = $this->resolve($page, $resolvedLocale, false);
+
+                return [
+                    'found' => true,
+                    'slug' => $vm->slug,
+                    'title' => $vm->title,
+                    'seoTitle' => $vm->seoTitle,
+                    'seoDescription' => $vm->seoDescription,
+                    'isPublished' => $vm->isPublished,
+                    'sections' => array_map(
+                        static fn (array $section): array => [
+                            'type' => $section['type']->value,
+                            'view' => $section['view'],
+                            'background' => $section['background']->value,
+                            'anchorId' => $section['anchorId'],
+                            'data' => $section['data'],
+                        ],
+                        $vm->sections,
+                    ),
+                ];
+            },
+        );
+
+        if (! $cached['found']) {
+            return null;
+        }
+
+        $sections = [];
+        foreach ($cached['sections'] ?? [] as $section) {
+            $type = PageBlockType::tryFrom($section['type']);
+            if ($type === null) {
+                continue;
+            }
+
+            $sections[] = [
+                'type' => $type,
+                'view' => $section['view'],
+                'background' => BlockBackground::tryFromOrDefault($section['background']),
+                'anchorId' => $section['anchorId'],
+                'data' => $section['data'],
+            ];
+        }
+
+        return new PageViewModel(
+            slug: (string) ($cached['slug'] ?? $slug),
+            title: (string) ($cached['title'] ?? ''),
+            seoTitle: $cached['seoTitle'] ?? null,
+            seoDescription: $cached['seoDescription'] ?? null,
+            isPublished: (bool) ($cached['isPublished'] ?? true),
+            isPreview: false,
+            sections: $sections,
+        );
+    }
+
     public function resolve(Page $page, string $locale, bool $isPreview = false): PageViewModel
     {
+        $this->publishedServicesCache = null;
+
         $resolvedLocale = in_array($locale, TiqniaConfig::locales(), true)
             ? $locale
             : TiqniaConfig::defaultLocale();
@@ -275,10 +377,7 @@ final class PageViewDataResolver
                 'locale' => $locale,
                 'form_action' => $locale === 'en' ? '/en/contact' : '/contact',
                 'turnstile_site_key' => TiqniaConfig::turnstileSiteKey(),
-                'services' => Service::query()
-                    ->published()
-                    ->ordered()
-                    ->get()
+                'services' => $this->publishedServices()
                     ->map(static fn (Service $service): array => [
                         'slug' => $service->slug,
                         'title' => (string) $service->getTranslation('title', $locale, true),
@@ -485,16 +584,28 @@ final class PageViewDataResolver
     }
 
     /**
+     * @return Collection<int, Service>
+     */
+    private function publishedServices(): Collection
+    {
+        if ($this->publishedServicesCache === null) {
+            $this->publishedServicesCache = Service::query()
+                ->published()
+                ->ordered()
+                ->get();
+        }
+
+        return $this->publishedServicesCache;
+    }
+
+    /**
      * @param  array<string, mixed>  $data
      * @return list<array{icon: string, title: string, description: string, url: ?string}>
      */
     private function resolveServicesItems(array $data, string $displayMode, string $locale): array
     {
         if ($displayMode === 'all') {
-            $services = Service::query()
-                ->published()
-                ->ordered()
-                ->get();
+            $services = $this->publishedServices();
 
             if ($services->isNotEmpty()) {
                 return $services->map(static fn (Service $service): array => [

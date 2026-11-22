@@ -1,0 +1,68 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+final class SecurityHeaders
+{
+    public function handle(Request $request, Closure $next): Response
+    {
+        /** @var Response $response */
+        $response = $next($request);
+
+        $isAdminOrLivewire = $request->is('admin', 'admin/*', 'livewire', 'livewire/*');
+
+        $response->headers->set('X-Content-Type-Options', 'nosniff', false);
+        $response->headers->set('X-Frame-Options', 'SAMEORIGIN', false);
+        $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin', false);
+        $response->headers->set('Permissions-Policy', 'geolocation=(), microphone=(), camera=()', false);
+
+        if ($request->isSecure()) {
+            $response->headers->set(
+                'Strict-Transport-Security',
+                'max-age=31536000; includeSubDomains',
+                false,
+            );
+        }
+
+        if (! $response->headers->has('Content-Security-Policy')) {
+            $response->headers->set('Content-Security-Policy', $this->buildCsp($isAdminOrLivewire));
+        }
+
+        if (
+            $isAdminOrLivewire
+            || $response->getStatusCode() === 404
+            || $request->boolean('preview')
+        ) {
+            $response->headers->set('X-Robots-Tag', 'noindex, nofollow', false);
+        }
+
+        return $response;
+    }
+
+    private function buildCsp(bool $allowUnsafeEval): string
+    {
+        $scriptSrc = $allowUnsafeEval
+            ? "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com"
+            : "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com";
+
+        return implode('; ', [
+            "default-src 'self'",
+            $scriptSrc,
+            "style-src 'self' 'unsafe-inline'",
+            "img-src 'self' data: blob:",
+            "font-src 'self' data:",
+            "connect-src 'self' https://challenges.cloudflare.com",
+            "frame-src 'self' https://www.google.com https://maps.google.com https://challenges.cloudflare.com",
+            "frame-ancestors 'self'",
+            "object-src 'none'",
+            "base-uri 'self'",
+            "form-action 'self'",
+        ]);
+    }
+}

@@ -1,18 +1,19 @@
 @php
-    $title = (string) $project->getTranslation('title', $locale, true);
-    $summary = (string) $project->getTranslation('summary', $locale, true);
-    $challenge = (string) $project->getTranslation('challenge', $locale, true);
-    $solution = (string) $project->getTranslation('solution', $locale, true);
-    $results = (string) $project->getTranslation('results', $locale, true);
-    $location = (string) $project->getTranslation('location', $locale, true);
-    $categoryName = (string) ($project->category?->getTranslation('name', $locale, true) ?? '');
-    $heroImage = $project->coverUrl('hero');
-    $galleryUrls = $project->galleryUrls('hero');
+    $title = $project['title'];
+    $summary = $project['summary'];
+    $challenge = $project['challenge'];
+    $solution = $project['solution'];
+    $results = $project['results'];
+    $location = $project['location'];
+    $categoryName = $project['categoryName'];
+    $heroImage = $project['heroImage'];
+    $galleryUrls = $project['galleryUrls'];
     $homeUrl = $locale === 'en' ? '/en' : '/';
 @endphp
 
 @extends('layouts.app', [
-    'title' => $title.' — '.$shell->companyName,
+    'seo' => $seo ?? null,
+    'title' => $title.' | '.$shell->companyName,
     'description' => $summary !== '' ? $summary : $shell->tagline,
 ])
 
@@ -40,16 +41,16 @@
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
                 <div class="{{ $heroImage !== null ? 'lg:col-span-6' : 'lg:col-span-9' }}">
                     <div class="flex flex-wrap items-center gap-2 mb-4">
-                        @if ($categoryName !== '')
+                        @if ($categoryName !== '' && $project['categorySlug'] !== null)
                             <a
-                                href="{{ $basePortfolioUrl.'?category='.$project->category?->slug }}"
+                                href="{{ $basePortfolioUrl.'?category='.$project['categorySlug'] }}"
                                 class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-[var(--color-surface)] text-[var(--color-primary)] border border-[var(--color-border)] hover:border-[var(--color-primary)] transition-colors"
                             >
                                 {{ $categoryName }}
                             </a>
                         @endif
 
-                        @if ($project->is_sample)
+                        @if ($project['isSample'])
                             <span
                                 data-testid="sample-project-badge"
                                 class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-[var(--color-accent-tint)] text-[var(--color-accent-text)] border border-[var(--color-accent-border)]"
@@ -69,7 +70,7 @@
                         </p>
                     @endif
 
-                    @if ($project->is_sample)
+                    @if ($project['isSample'])
                         <p class="text-xs sm:text-sm text-[var(--color-accent-text)] bg-[var(--color-accent-tint)] border border-[var(--color-accent-border)] rounded-xl px-4 py-3 mb-6">
                             {{ __('ui.sample_project_explanation') }}
                         </p>
@@ -82,10 +83,10 @@
                                 <span>{{ $location }}</span>
                             </span>
                         @endif
-                        @if ($project->completed_year !== null)
+                        @if ($project['completedYear'] !== null)
                             <span class="inline-flex items-center gap-1.5">
                                 <x-ui.material-icon name="schedule" class="w-4 h-4 text-[var(--color-primary)] shrink-0" />
-                                <span>{{ $project->completed_year }}</span>
+                                <span>{{ $project['completedYear'] }}</span>
                             </span>
                         @endif
                     </div>
@@ -99,12 +100,12 @@
                             <x-ui.material-icon name="arrow_forward" class="w-4 h-4 shrink-0" />
                         </a>
 
-                        @if ($project->service !== null)
+                        @if ($project['serviceUrl'] !== null && $project['serviceTitle'] !== null)
                             <a
-                                href="{{ $project->service->publicUrl($locale) }}"
+                                href="{{ $project['serviceUrl'] }}"
                                 class="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-sm font-semibold text-[var(--color-text)] hover:border-[var(--color-primary)] transition-colors"
                             >
-                                <span>{{ $project->service->getTranslation('title', $locale, true) }}</span>
+                                <span>{{ $project['serviceTitle'] }}</span>
                             </a>
                         @endif
                     </div>
@@ -187,7 +188,7 @@
         </section>
     @endif
 
-    @if ($relatedProjects->isNotEmpty())
+    @if (count($relatedProjects) > 0)
         <section class="w-full py-12 md:py-16 border-t border-[var(--color-border)] bg-[var(--color-surface-card)]">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <h2 class="text-2xl font-bold text-[var(--color-text)] mb-8">
@@ -196,9 +197,9 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     @foreach ($relatedProjects as $related)
                         @php
-                            $relCover = $related->coverUrl('card');
-                            $relTitle = (string) $related->getTranslation('title', $locale, true);
-                            $relSummary = (string) $related->getTranslation('summary', $locale, true);
+                            $relCover = $related['cover'];
+                            $relTitle = $related['title'];
+                            $relSummary = $related['summary'];
                         @endphp
                         <article class="tiqnia-card flex flex-col justify-between overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-xs hover:border-[var(--color-primary)] transition-colors">
                             @if ($relCover !== null)
@@ -215,7 +216,7 @@
                             <div class="flex flex-1 flex-col justify-between p-6">
                                 <div>
                                     <h3 class="text-lg font-bold text-[var(--color-text)] mb-2">
-                                        <a href="{{ $related->publicUrl($locale) }}" class="tiqnia-card-link hover:text-[var(--color-primary)] transition-colors">
+                                        <a href="{{ $related['url'] }}" class="tiqnia-card-link hover:text-[var(--color-primary)] transition-colors">
                                             {{ $relTitle }}
                                         </a>
                                     </h3>

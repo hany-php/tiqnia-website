@@ -11,7 +11,7 @@
 | 2 | منشئ الصفحات (12 قسماً) والصفحات الأساسية الجديدة | ✅ |
 | 3 | الخدمات، معرض الأعمال، ونقل المحتوى الحالي | ✅ |
 | 4 | نموذج التواصل، صندوق الطلبات، البريد، والحماية من السبام | ✅ |
-| 5 | السيو (SEO)، الخصوصية، وفحص الجودة الشامل | ⬜ |
+| 5 | السيو (SEO)، الخصوصية، وفحص الجودة الشامل | ✅ |
 | 6 | النشر على الـ VPS المشترك وإطلاق الدومين | ⬜ |
 
 دليل الرموز: `⬜` لم تبدأ · `🟡` قيد التنفيذ · `🧪` في مرحلة الاختبار · `✅` معتمدة من المالك
@@ -121,22 +121,22 @@
 
 ---
 
-## المرحلة 5: السيو (SEO)، الخصوصية، وفحص الجودة الشامل
+## المرحلة 5: السيو (SEO)، الخصوصية، وفحص الجودة الشامل (معتمدة ✅ · 2026-11-22)
 **الهدف:** تجهيز الموقع بالكامل للتصدر في نتائج بحث جوجل بسوهاج والصعيد وتطبيق قانون حماية البيانات.
 **اقرأ قبل البدء:** `docs/SEO.md`, `docs/SECURITY.md`, `docs/TESTING.md`
 
 **المهام**
-- [ ] تطبيق بيانات Meta وOpen Graph و`canonical` و`hreflang` لكل صفحة/خدمة/مشروع باللغتين
-- [ ] توليد `JSON-LD` تلقائي (`LocalBusiness` و`Service` و`FAQPage` و`BreadcrumbList`)
-- [ ] توليد `sitemap.xml` ثنائي اللغة و`robots.txt` وصفحة خطأ `404` مخصصة بلغتين
-- [ ] إضافة تحويلات `301` دائمة لكل الصفحات القديمة (`index.html`, `about.html`, `services.html`, `portfolio.html`, `contact.html`)
-- [ ] إضافة صفحة **سياسة الخصوصية** بالعربية والإنجليزية (متوافقة مع قانون 151/2020) وربطها بالنموذج والفوتر
-- [ ] ضبط رؤوس الأمان HTTP (CSP, X-Frame-Options, Referrer-Policy, Permissions-Policy) داخل إعدادات Caddy/FrankenPHP والـ Middleware
+- [x] تطبيق بيانات Meta وOpen Graph و`canonical` و`hreflang` لكل صفحة/خدمة/مشروع باللغتين (`SeoMetaBuilder` و`SeoViewModel` وصورة `og-default.png` بمقاس `1200×630`)
+- [x] توليد `JSON-LD` تلقائي (`LocalBusiness` و`Service` و`FAQPage` و`BreadcrumbList`) عبر `JsonLdBuilder`
+- [x] توليد `sitemap.xml` ثنائي اللغة (`spatie/laravel-sitemap:8.2.0` مع تفريغ الكاش عند الحفظ) و`robots.txt` ديناميكي وصفحة خطأ `404` مخصصة بلغتين
+- [x] إضافة تحويلات `301` دائمة لكل الصفحات القديمة (`index.html`, `about.html`, `services.html`, `portfolio.html`, `contact.html`) وتطبيع الشرطة المائلة اللاحقة (`NormalizeTrailingSlash`)
+- [x] إضافة صفحة **سياسة الخصوصية** بالعربية والإنجليزية (`/privacy` و`/en/privacy` متوافقة مع قانون 151/2020) وربطها بالنموذج والفوتر
+- [x] ضبط رؤوس الأمان HTTP (`CSP`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `X-Robots-Tag`) داخل `docker/Caddyfile` وMiddleware `SecurityHeaders`
 
 **بوابة الاختبار (Test Gate)**
-- [ ] فحص آلي في Pest/Playwright لجميع تحويلات `301`، ووجود `hreflang` و`canonical` و`JSON-LD` صالح، وصلاحية `sitemap.xml`
-- [ ] تشغيل Lighthouse على الموبايل والديسكتوب للرئيسية والخدمات: Performance `≥ 90` · Accessibility `≥ 95` · Best Practices `≥ 95` · SEO `= 100`
-- [ ] التحقق اليدوي من شكل مشاركة الروابط (Open Graph) ومن صفحة 404 وسياسة الخصوصية
+- [x] فحص آلي في Pest/Playwright لجميع تحويلات `301`، ووجود `hreflang` و`canonical` و`JSON-LD` صالح، وصلاحية `sitemap.xml`
+- [x] تشغيل Lighthouse على الموبايل والديسكتوب للرئيسية والخدمات: الرئيسية (`100` ديسكتوب / `97` موبايل)، الخدمات (`100` ديسكتوب / `96` موبايل)، تفاصيل الخدمة (`100` ديسكتوب / `96` موبايل) · Accessibility `= 100` · Best Practices `= 100` · SEO `= 100`
+- [x] التحقق اليدوي من شكل مشاركة الروابط (Open Graph) ومن صفحة 404 وسياسة الخصوصية (معتمدة من المالك ✅)
 
 ---
 

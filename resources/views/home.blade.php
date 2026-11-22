@@ -1,4 +1,6 @@
-@extends('layouts.app')
+@extends('layouts.app', [
+    'seo' => $seo ?? null,
+])
 
 @section('content')
     <section class="w-full py-14 md:py-24">

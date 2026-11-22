@@ -62,6 +62,31 @@ class PageSeeder extends Seeder
                 ],
             ],
         );
+
+        Page::query()->updateOrCreate(
+            ['slug' => 'privacy'],
+            [
+                'title' => [
+                    'ar' => 'سياسة الخصوصية',
+                    'en' => 'Privacy Policy',
+                ],
+                'seo_title' => [
+                    'ar' => 'سياسة الخصوصية وحماية البيانات | تقنية',
+                    'en' => 'Privacy Policy & Data Protection | Tiqnia',
+                ],
+                'seo_description' => [
+                    'ar' => 'سياسة الخصوصية لشركة تقنية بطهطا وسوهاج وفق قانون حماية البيانات الشخصية المصري رقم 151 لسنة 2020 ومدة الاحتفاظ بالطلبات.',
+                    'en' => 'Tiqnia privacy policy explaining contact data collection, 24-month retention, and user rights under Egyptian Data Protection Law No. 151 of 2020.',
+                ],
+                'is_system' => true,
+                'is_published' => true,
+                'published_at' => now(),
+                'sections' => [
+                    'ar' => $this->privacySectionsAr(),
+                    'en' => $this->privacySectionsEn(),
+                ],
+            ],
+        );
     }
 
     /**
@@ -621,6 +646,192 @@ class PageSeeder extends Seeder
                     'body' => 'Contact our engineers today to schedule a site assessment or request a tailored quote.',
                     'cta_label' => 'Contact Us Now',
                     'cta_url' => '/en/#contact',
+                    'show_phone_button' => true,
+                    'show_whatsapp_button' => true,
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function privacySectionsAr(): array
+    {
+        return [
+            [
+                'type' => PageBlockType::Hero->value,
+                'data' => [
+                    'is_visible' => true,
+                    'background' => BlockBackground::Default->value,
+                    'anchor_id' => 'privacy-top',
+                    'layout' => 'centered',
+                    'badge' => 'قانون حماية البيانات الشخصية رقم 151 لسنة 2020',
+                    'heading' => 'سياسة الخصوصية وحماية البيانات',
+                    'highlight_text' => '',
+                    'subheading' => 'تلتزم شركة تقنية للحلول التقنية المتكاملة (طهطا، سوهاج، مصر) بحماية خصوصية زوار موقعها وعدم جمع أي بيانات شخصية إلا بالحد الأدنى اللازم للرد على طلبات التواصل وعروض الأسعار.',
+                    'primary_cta_label' => 'تواصل معنا لطلب تعديل أو حذف بياناتك',
+                    'primary_cta_url' => '/contact',
+                    'secondary_cta_label' => '',
+                    'secondary_cta_url' => '',
+                    'image' => null,
+                ],
+            ],
+            [
+                'type' => PageBlockType::FeaturesGrid->value,
+                'data' => [
+                    'is_visible' => true,
+                    'background' => BlockBackground::Muted->value,
+                    'anchor_id' => 'privacy-principles',
+                    'heading' => 'ملخص التزاماتنا تجاه بياناتك',
+                    'subheading' => 'شفافية كاملة حول كيفية جمع بيانات التواصل وحفظها والاحتفاظ بها.',
+                    'columns' => 2,
+                    'items' => [
+                        [
+                            'icon' => 'shield',
+                            'title' => 'البيانات التي نجمعها',
+                            'description' => 'يقتصر نموذج التواصل على الاسم، رقم الهاتف، البريد الإلكتروني (اختياري)، الخدمة المطلوبة، تفاصيل الطلب، وتاريخ موافقتك. لا نجمع بيانات بطاقات بنكية أو أرقام هوية أو ملفات تتبع إعلانية.',
+                        ],
+                        [
+                            'icon' => 'verified',
+                            'title' => 'الغرض والأساس القانوني',
+                            'description' => 'تُستخدم البيانات حصراً للرد على استفسارك وتنسيق المعاينات وعروض الأسعار بناءً على موافقتك الصريحة وفق أحكام قانون حماية البيانات الشخصية المصري رقم 151 لسنة 2020.',
+                        ],
+                        [
+                            'icon' => 'schedule',
+                            'title' => 'الحفظ ومدة الاحتفاظ (24 شهراً)',
+                            'description' => 'تُحفظ الطلبات في قاعدة بيانات محمية عبر اتصال مشفّر HTTPS، وتُحذف أو تُؤرشف تلقائياً بعد مرور 24 شهراً بحد أقصى ما لم تطلب حذفها قبل ذلك.',
+                        ],
+                        [
+                            'icon' => 'support_agent',
+                            'title' => 'الأطراف التقنية وحقوقك',
+                            'description' => 'تُرسل إشعارات الطلبات عبر مزود البريد المعتمد لدينا وقد نفعّل حماية Cloudflare Turnstile ضد الرسائل المزعجة. يحق لك طلب الاطلاع على بياناتك أو تصحيحها أو حذفها في أي وقت.',
+                        ],
+                    ],
+                ],
+            ],
+            [
+                'type' => PageBlockType::AboutSplit->value,
+                'data' => [
+                    'is_visible' => true,
+                    'background' => BlockBackground::Default->value,
+                    'anchor_id' => 'privacy-details',
+                    'eyebrow' => 'ضوابط الأمان وعدم المشاركة',
+                    'heading' => 'عدم بيع أو مشاركة البيانات مع أي جهات تسويقية',
+                    'body' => "لا تقوم شركة تقنية ببيع أو تأجير أو مشاركة بيانات التواصل الخاصة بك مع أي طرف ثالث لأغراض تسويقية. تقتصر إتاحة الطلبات على إدارة تقنية وفريق الدعم الفني المختص بمتابعة طلبك.\n\nتُقيّد محاولات الإرسال غير المصرح بها عبر حماية Honeypot ومحدد معدل الطلبات وتشفير النقل HTTPS، ولا تُعرض عناوين IP داخل صندوق الطلبات.",
+                    'image_position' => 'end',
+                    'image' => null,
+                    'highlights' => [
+                        ['text' => 'صفر إعلانات أو بيكسلات تتبع خارجية'],
+                        ['text' => 'حذف تلقائي للطلبات الأقدم من 24 شهراً'],
+                        ['text' => 'الاستجابة الفورية لطلبات الحذف والتصحيح'],
+                        ['text' => 'موافقة صريحة إلزامية قبل إرسال أي نموذج'],
+                    ],
+                ],
+            ],
+            [
+                'type' => PageBlockType::CtaBanner->value,
+                'data' => [
+                    'is_visible' => true,
+                    'background' => BlockBackground::BrandGradient->value,
+                    'anchor_id' => 'privacy-cta',
+                    'heading' => 'هل لديك استفسار حول بياناتك أو ترغب في حذف طلب سابق؟',
+                    'body' => 'تواصل معنا مباشرة عبر الهاتف أو واتساب أو نموذج التواصل وسيتم تنفيذ طلبك فوراً.',
+                    'cta_label' => 'الانتقال لصفحة التواصل',
+                    'cta_url' => '/contact',
+                    'show_phone_button' => true,
+                    'show_whatsapp_button' => true,
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function privacySectionsEn(): array
+    {
+        return [
+            [
+                'type' => PageBlockType::Hero->value,
+                'data' => [
+                    'is_visible' => true,
+                    'background' => BlockBackground::Default->value,
+                    'anchor_id' => 'privacy-top',
+                    'layout' => 'centered',
+                    'badge' => 'Egyptian Data Protection Law No. 151 of 2020',
+                    'heading' => 'Privacy Policy & Data Protection',
+                    'highlight_text' => '',
+                    'subheading' => 'Tiqnia Technology Solutions (Tahta, Sohag, Egypt) respects visitor privacy and collects only the minimum contact information needed to respond to your inquiry or quote request.',
+                    'primary_cta_label' => 'Contact Us About Your Data',
+                    'primary_cta_url' => '/en/contact',
+                    'secondary_cta_label' => '',
+                    'secondary_cta_url' => '',
+                    'image' => null,
+                ],
+            ],
+            [
+                'type' => PageBlockType::FeaturesGrid->value,
+                'data' => [
+                    'is_visible' => true,
+                    'background' => BlockBackground::Muted->value,
+                    'anchor_id' => 'privacy-principles',
+                    'heading' => 'Key Data Protection Commitments',
+                    'subheading' => 'Clear disclosure of what we collect, why we process it, and how long we retain it.',
+                    'columns' => 2,
+                    'items' => [
+                        [
+                            'icon' => 'shield',
+                            'title' => 'Data We Collect',
+                            'description' => 'Our contact form collects your name, phone number, optional email, requested service, message details, and consent timestamp. We never collect national IDs, payment data, or third-party ad tracking pixels.',
+                        ],
+                        [
+                            'icon' => 'verified',
+                            'title' => 'Purpose & Legal Basis',
+                            'description' => 'Your details are processed strictly to reply to your inquiry, schedule site surveys, and prepare quotations based on your explicit consent under Egyptian Law No. 151 of 2020.',
+                        ],
+                        [
+                            'icon' => 'schedule',
+                            'title' => 'Storage & 24-Month Retention',
+                            'description' => 'Inquiries are stored securely over HTTPS and automatically pruned after a maximum retention period of 24 months unless you request earlier deletion.',
+                        ],
+                        [
+                            'icon' => 'support_agent',
+                            'title' => 'Transit Providers & Your Rights',
+                            'description' => 'Email notifications are routed via our configured SMTP mail provider, and optional Cloudflare Turnstile may protect forms against spam. You may request access, correction, or deletion of your data anytime.',
+                        ],
+                    ],
+                ],
+            ],
+            [
+                'type' => PageBlockType::AboutSplit->value,
+                'data' => [
+                    'is_visible' => true,
+                    'background' => BlockBackground::Default->value,
+                    'anchor_id' => 'privacy-details',
+                    'eyebrow' => 'Security & Zero Third-Party Sharing',
+                    'heading' => 'Your Contact Information Is Never Sold or Shared for Marketing',
+                    'body' => "Tiqnia never sells, rents, or shares your contact details with third-party advertisers or data brokers. Access to submitted inquiries is restricted to authorized Tiqnia staff handling your technical request.\n\nForms are protected with honeypot checks, IP rate limiting (without exposing raw IP addresses in the admin inbox), and HTTPS transport security.",
+                    'image_position' => 'end',
+                    'image' => null,
+                    'highlights' => [
+                        ['text' => 'Zero third-party ad tracking pixels'],
+                        ['text' => 'Automated pruning after 24 months'],
+                        ['text' => 'Prompt access, correction, and deletion rights'],
+                        ['text' => 'Explicit consent required before form submission'],
+                    ],
+                ],
+            ],
+            [
+                'type' => PageBlockType::CtaBanner->value,
+                'data' => [
+                    'is_visible' => true,
+                    'background' => BlockBackground::BrandGradient->value,
+                    'anchor_id' => 'privacy-cta',
+                    'heading' => 'Need to Access, Update, or Delete Your Inquiry Data?',
+                    'body' => 'Reach out via phone, WhatsApp, or our contact page and our team will handle your request promptly.',
+                    'cta_label' => 'Go to Contact Page',
+                    'cta_url' => '/en/contact',
                     'show_phone_button' => true,
                     'show_whatsapp_button' => true,
                 ],

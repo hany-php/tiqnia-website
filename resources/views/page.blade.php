@@ -1,5 +1,6 @@
 @extends('layouts.app', [
-    'title' => $page->seoTitle ?? ($page->title.' — '.$shell->companyName),
+    'seo' => $seo ?? null,
+    'title' => $page->seoTitle ?? ($page->title.' | '.$shell->companyName),
     'description' => $page->seoDescription ?? $shell->tagline,
 ])
 

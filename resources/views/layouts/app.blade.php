@@ -1,11 +1,47 @@
-@props(['shell', 'title' => null, 'description' => null])
+@props(['shell', 'seo' => null, 'title' => null, 'description' => null])
+@php
+    $resolvedTitle = $seo?->title ?? $title ?? $shell->companyName.' | '.$shell->tagline;
+    $resolvedDescription = $seo?->description ?? $description ?? $shell->tagline;
+@endphp
 <!DOCTYPE html>
 <html lang="{{ $shell->locale }}" dir="{{ $shell->isRtl ? 'rtl' : 'ltr' }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ $title ?? $shell->companyName.' — '.$shell->tagline }}</title>
-    <meta name="description" content="{{ $description ?? $shell->tagline }}">
+    <title>{{ $resolvedTitle }}</title>
+    <meta name="description" content="{{ $resolvedDescription }}">
+    <meta name="robots" content="{{ $seo?->robots ?? 'index, follow' }}">
+    @if ($seo?->canonicalUrl)
+        <link rel="canonical" href="{{ $seo->canonicalUrl }}">
+    @endif
+    @if ($seo?->alternateArUrl)
+        <link rel="alternate" hreflang="ar" href="{{ $seo->alternateArUrl }}">
+    @endif
+    @if ($seo?->alternateEnUrl)
+        <link rel="alternate" hreflang="en" href="{{ $seo->alternateEnUrl }}">
+    @endif
+    @if ($seo?->xDefaultUrl)
+        <link rel="alternate" hreflang="x-default" href="{{ $seo->xDefaultUrl }}">
+    @endif
+    @if ($seo)
+        <meta property="og:type" content="{{ $seo->ogType }}">
+        <meta property="og:site_name" content="{{ $seo->ogSiteName }}">
+        <meta property="og:title" content="{{ $seo->title }}">
+        <meta property="og:description" content="{{ $seo->description }}">
+        <meta property="og:url" content="{{ $seo->ogUrl }}">
+        <meta property="og:locale" content="{{ $seo->ogLocale }}">
+        <meta property="og:locale:alternate" content="{{ $seo->ogAlternateLocale }}">
+        <meta property="og:image" content="{{ $seo->ogImageUrl }}">
+        @if ($seo->ogImageWidth !== null && $seo->ogImageHeight !== null)
+            <meta property="og:image:width" content="{{ $seo->ogImageWidth }}">
+            <meta property="og:image:height" content="{{ $seo->ogImageHeight }}">
+        @endif
+        <meta property="og:image:alt" content="{{ $seo->ogImageAlt }}">
+        <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:title" content="{{ $seo->title }}">
+        <meta name="twitter:description" content="{{ $seo->description }}">
+        <meta name="twitter:image" content="{{ $seo->ogImageUrl }}">
+    @endif
     <link rel="icon" href="{{ $shell->faviconUrl }}">
     @if ($shell->enableDarkModeToggle)
         <meta name="color-scheme" content="light dark">
@@ -25,6 +61,11 @@
     @endif
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>{!! $shell->themeCss !!}</style>
+    @if ($seo)
+        @foreach ($seo->jsonLdScripts as $jsonLdScript)
+            <script type="application/ld+json">{!! $jsonLdScript !!}</script>
+        @endforeach
+    @endif
 </head>
 <body class="min-h-screen bg-[var(--color-surface)] text-[var(--color-text)] font-sans antialiased flex flex-col">
     <a

@@ -1,5 +1,6 @@
 @extends('layouts.app', [
-    'title' => __('ui.contact_page_title').' — '.$shell->companyName,
+    'seo' => $seo ?? null,
+    'title' => __('ui.contact_page_title').' | '.$shell->companyName,
     'description' => __('ui.contact_page_subtitle'),
 ])
 
@@ -85,7 +86,7 @@
         </div>
     </section>
 
-    @if ($faqs->isNotEmpty())
+    @if (count($faqs) > 0)
         <section class="w-full py-12 md:py-16 bg-[var(--color-surface-card)] border-t border-[var(--color-border)]">
             <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
                 <h2 class="text-2xl sm:text-3xl font-bold text-[var(--color-text)] mb-8 text-center">
@@ -95,10 +96,10 @@
                     @foreach ($faqs as $faq)
                         <details class="tiqnia-accordion-item rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] px-5 py-4">
                             <summary class="tiqnia-accordion-summary font-semibold text-[var(--color-text)] cursor-pointer">
-                                {{ $faq->getTranslation('question', $locale, true) }}
+                                {{ $faq['question'] }}
                             </summary>
                             <p class="mt-3 pt-3 border-t border-[var(--color-border)] text-sm sm:text-base text-[var(--color-text-muted)] leading-relaxed">
-                                {{ $faq->getTranslation('answer', $locale, true) }}
+                                {{ $faq['answer'] }}
                             </p>
                         </details>
                     @endforeach

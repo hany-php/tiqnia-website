@@ -276,3 +276,124 @@ test.describe('Phase 4 Contact Form, Validation, Anti-Spam & Mail Delivery', () 
     expect(errors).toEqual([]);
   });
 });
+
+test.describe('Phase 5 SEO, Redirects, Privacy Policy, 404 & Security Headers', () => {
+  test('Legacy 301 redirects, trailing slash normalization, sitemap.xml, robots.txt, and security headers pass', async ({ page, request }) => {
+    const errors = await attachErrorListeners(page);
+
+    const redirects: Array<[string, string]> = [
+      ['/index.html', '/'],
+      ['/about.html', '/about'],
+      ['/services.html', '/services'],
+      ['/portfolio.html', '/portfolio'],
+      ['/contact.html', '/contact'],
+      ['/about/', '/about'],
+      ['/en/', '/en'],
+    ];
+
+    for (const [source, expectedDest] of redirects) {
+      const res = await request.get(source, { maxRedirects: 0 });
+      expect(res.status()).toBe(301);
+      const location = res.headers()['location'] ?? '';
+      const resolvedPath = new URL(location, 'http://127.0.0.1:8080').pathname;
+      expect(resolvedPath).toBe(expectedDest);
+    }
+
+    const robotsRes = await request.get('/robots.txt');
+    expect(robotsRes.status()).toBe(200);
+    const robotsText = await robotsRes.text();
+    expect(robotsText).toContain('Disallow: /admin');
+    expect(robotsText).toContain('Disallow: /livewire');
+    expect(robotsText).toContain('/sitemap.xml');
+
+    const sitemapRes = await request.get('/sitemap.xml');
+    expect(sitemapRes.status()).toBe(200);
+    expect(sitemapRes.headers()['content-type']).toContain('application/xml');
+    const sitemapXml = await sitemapRes.text();
+    expect(sitemapXml).toContain('hreflang="ar"');
+    expect(sitemapXml).toContain('hreflang="en"');
+    expect(sitemapXml).toContain('hreflang="x-default"');
+    expect(sitemapXml).toContain('/services/cameras');
+    expect(sitemapXml).toContain('/privacy');
+    expect(sitemapXml).not.toContain('/admin');
+
+    // Verify metadata, Open Graph image fetchability, JSON-LD, and security headers on Service detail
+    const serviceRes = await page.goto('/services/cameras');
+    expect(serviceRes?.status()).toBe(200);
+    const headers = serviceRes?.headers() ?? {};
+    expect(headers['x-content-type-options']).toBe('nosniff');
+    expect(headers['x-frame-options']).toBe('SAMEORIGIN');
+    expect(headers['referrer-policy']).toBe('strict-origin-when-cross-origin');
+    expect(headers['permissions-policy']).toContain('camera=()');
+    expect(headers['content-security-policy']).toContain("default-src 'self'");
+
+    await expect(page.locator('link[rel="canonical"]')).toHaveCount(1);
+    await expect(page.locator('link[rel="alternate"][hreflang="ar"]')).toHaveCount(1);
+    await expect(page.locator('link[rel="alternate"][hreflang="en"]')).toHaveCount(1);
+    await expect(page.locator('link[rel="alternate"][hreflang="x-default"]')).toHaveCount(1);
+
+    const ogImageUrl = await page.locator('meta[property="og:image"]').getAttribute('content');
+    expect(ogImageUrl).toBeTruthy();
+    const ogImageRes = await request.get(ogImageUrl!);
+    expect(ogImageRes.status()).toBe(200);
+
+    const jsonLdSchemas = await page.locator('script[type="application/ld+json"]').allTextContents();
+    expect(jsonLdSchemas.length).toBeGreaterThanOrEqual(3);
+    const parsedTypes = jsonLdSchemas.flatMap((raw) => {
+      const obj = JSON.parse(raw);
+      return Array.isArray(obj['@type']) ? obj['@type'] : [obj['@type']];
+    });
+    expect(parsedTypes).toContain('LocalBusiness');
+    expect(parsedTypes).toContain('Service');
+    expect(parsedTypes).toContain('BreadcrumbList');
+    expect(parsedTypes).toContain('FAQPage');
+
+    // Legacy hash redirect helper on /services#fire and /services#social
+    await page.goto('/services#fire');
+    await expect(page).toHaveURL(/\/services\/fire-alarm$/);
+
+    // Verify admin login emits zero CSP console errors
+    await page.goto('/admin/login');
+    await expect(page.locator('form')).toBeVisible();
+
+    expect(errors).toEqual([]);
+  });
+
+  test('Privacy Policy (/privacy, /en/privacy) and bilingual 404 pages render cleanly with zero a11y or overflow issues', async ({ page }) => {
+    const errors = await attachErrorListeners(page);
+
+    for (const [url, expectedDir] of [['/privacy', 'rtl'], ['/en/privacy', 'ltr']] as const) {
+      const res = await page.goto(url);
+      expect(res?.status()).toBe(200);
+      await expect(page.locator('html')).toHaveAttribute('dir', expectedDir);
+      await expect(page.locator('h1')).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+      await assertAxeClean(page);
+    }
+
+    const contactRes = await page.goto('/contact');
+    expect(contactRes?.status()).toBe(200);
+    await expect(page.getByTestId('contact-privacy-link')).toHaveAttribute('href', '/privacy');
+
+    expect(errors).toEqual([]);
+
+    const ar404 = await page.goto('/missing-page-e2e-check');
+    expect(ar404?.status()).toBe(404);
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+    await expect(page.getByTestId('error-404-section')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+    await assertAxeClean(page);
+
+    const en404 = await page.goto('/en/missing-page-e2e-check');
+    expect(en404?.status()).toBe(404);
+    await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+    await expect(page.getByTestId('error-404-section')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+    await assertAxeClean(page);
+
+    const unexpected404Errors = errors.filter(
+      (msg) => !msg.includes('status of 404 (Not Found)'),
+    );
+    expect(unexpected404Errors).toEqual([]);
+  });
+});

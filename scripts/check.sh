@@ -18,6 +18,7 @@ echo "[3/7] Running Larastan static analysis (level 6)..."
 docker compose exec -T app ./vendor/bin/phpstan analyse --memory-limit=512M
 
 echo "[4/7] Running Pest unit & feature tests..."
+docker compose exec -T app php artisan optimize:clear
 docker compose exec -T app ./vendor/bin/pest
 
 echo "[5/7] Building frontend assets (Vite + Tailwind)..."
