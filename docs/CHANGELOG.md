@@ -35,6 +35,17 @@
   (5 / 10 min) + optional Turnstile. Default-deny policies + Pest tests
   for all four new models.
 
+### Fixed
+- Larastan (level 6) fixes found by `./scripts/check.sh` on 22 Nov 2026:
+  precise enum typing on `Order` (`@property` + exact `casts()` shape) so
+  `status` / `fulfilment` are read as enums, not strings; missing
+  `IconColumn` import in ProductResource; `CheckoutController::show()`
+  return type widened to `View|RedirectResponse`; redundant null check
+  removed in OrderController; redundant `is_array()` guards removed in
+  the Excel service; import page rebuilt on a Filament v5 action form
+  (pages have no `$this->form`); missing Blade views added
+  (`emails.order-notification`, `filament.pages.import-store-inventory`).
+
 ### Docs
 - `docs/STORE-PLAN.md` (Phase 7a decisions 22 Nov 2026), ADR-0008,
   `docs/DATA-MODEL.md`, `docs/SECURITY.md`, `docs/OPEN-QUESTIONS.md`

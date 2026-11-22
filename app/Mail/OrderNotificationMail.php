@@ -43,6 +43,7 @@ class OrderNotificationMail extends Mailable
             view: 'emails.order-notification',
             with: [
                 'order' => $this->order,
+                'adminUrl' => url('/admin/orders/'.$this->order->id.'/edit'),
             ],
         );
     }

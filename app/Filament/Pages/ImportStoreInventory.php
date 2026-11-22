@@ -11,9 +11,8 @@ use Filament\Actions\Action;
 use Filament\Forms\Components\FileUpload;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
-use Filament\Schemas\Components\Section;
-use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use InvalidArgumentException;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use UnitEnum;
 
@@ -23,21 +22,19 @@ use UnitEnum;
 // and the page should additionally be hidden from users without the
 // product viewAny permission; wire that check at build time).
 //
-// Step 1: upload a .xlsx file -> StoreInventoryExcelService::review()
-//         returns a report (to update / to create / skipped rows + errors).
+// Step 1: the admin presses "Review import" -> a modal asks for the .xlsx
+//         file -> StoreInventoryExcelService::review() returns a report
+//         (to update / to create / skipped rows + errors). The report is
+//         shown on this page; nothing is saved yet.
 // Step 2: the admin reads the report and presses "Confirm import" ->
 //         service::confirm($token) applies ONLY the valid rows in one
 //         transaction. Nothing is saved before confirmation.
 // Step 3 (not in this file): a "Download current stock" export action
 //         lives on the ProductResource list page (see ProductResource).
 //
-// !!! STRUCTURAL DRAFT: the exact Filament v5 / Livewire API for holding
-// the review array between the upload action and the confirm action was
-// NOT verified against a working example in this repo. The service
-// contract (review/confirm/token) is the stable part; the page wiring
-// (public properties, form state, table rendering of the review) must be
-// finished and tested with a real browser check before merging. Do not
-// present this file as working code.
+// Filament v5 wiring: the upload field lives on the review action itself
+// (->schema() + array $data), not on a page-level form — pages in v5 do
+// not expose a $this->form property.
 
 class ImportStoreInventory extends Page
 {
@@ -55,40 +52,42 @@ class ImportStoreInventory extends Page
         return AdminNavigationGroup::Catalog;
     }
 
-    public function form(Schema $schema): Schema
-    {
-        return $schema
-            ->components([
-                Section::make()
-                    ->schema([
-                        FileUpload::make('inventory_file')
-                            ->label('Inventory file (.xlsx, max 5 MB)')
-                            ->acceptedFileTypes([
-                                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                            ])
-                            ->maxSize(5120)
-                            ->required(),
-                    ]),
-            ]);
-    }
-
     protected function getHeaderActions(): array
     {
         return [
             Action::make('reviewImport')
                 ->label('Review import')
-                ->action(function (StoreInventoryExcelService $service): void {
-                    $file = $this->form->getState()['inventory_file'] ?? null;
+                ->schema([
+                    FileUpload::make('inventory_file')
+                        ->label('Inventory file (.xlsx, max 5 MB)')
+                        ->acceptedFileTypes([
+                            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                        ])
+                        ->maxSize(5120)
+                        ->required(),
+                ])
+                ->action(function (array $data, StoreInventoryExcelService $service): void {
+                    $file = $data['inventory_file'] ?? null;
 
                     if (! $file instanceof TemporaryUploadedFile) {
+                        Notification::make()
+                            ->title('No file selected')
+                            ->body('Choose an .xlsx inventory file first.')
+                            ->danger()
+                            ->send();
+
                         return;
                     }
 
-                    // TODO (verify at build time): convert the Livewire
-                    // TemporaryUploadedFile to an UploadedFile the service
-                    // accepts, and handle InvalidArgumentException from
-                    // review() with an error notification.
-                    $this->review = $service->review($file);
+                    try {
+                        $this->review = $service->review($file);
+                    } catch (InvalidArgumentException $exception) {
+                        Notification::make()
+                            ->title('Import file rejected')
+                            ->body($exception->getMessage())
+                            ->danger()
+                            ->send();
+                    }
                 }),
             Action::make('confirmImport')
                 ->label('Confirm import')

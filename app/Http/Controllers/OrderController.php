@@ -62,7 +62,7 @@ final class OrderController extends Controller
             'locale' => $locale,
             'reference' => $reference,
             'verified' => $verified,
-            'order' => $verified && $order !== null ? $this->orderDto($order, $locale) : null,
+            'order' => $verified ? $this->orderDto($order, $locale) : null,
             'seo' => $seo,
         ]);
     }

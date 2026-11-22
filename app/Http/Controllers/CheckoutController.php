@@ -34,7 +34,7 @@ final class CheckoutController extends Controller
         JsonLdBuilder $jsonLdBuilder,
         CartService $cart,
         StoreSettings $storeSettings,
-    ): View {
+    ): View|RedirectResponse {
         $locale = $this->resolveLocale();
 
         if ($cart->isEmpty()) {

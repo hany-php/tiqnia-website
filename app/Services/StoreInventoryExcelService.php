@@ -18,11 +18,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 // Target path in repo: app/Services/StoreInventoryExcelService.php
 //
-// !!! NEW DEPENDENCY REQUIRED: phpoffice/phpspreadsheet (pinned version
-// TBD at build time). It is NOT in composer.json today. Adding it needs
-// Hany's explicit approval (AGENTS.md §6) + docs/STACK.md + an ADR.
-// If he refuses, the fallback is CSV import/export with the same column
-// order — but his file is .xlsx, so PhpSpreadsheet is the honest answer.
+// Dependency: phpoffice/phpspreadsheet ^5.12 (installed 22 Nov 2026,
+// approved by Hany; see docs/STACK.md + ADR-0009). No CSV fallback is
+// needed — his file is .xlsx.
 //
 // Column map — EXACTLY the current inventory file (verified header,
 // product.template___1.xlsx, 21 Nov 2026), in this order:
@@ -239,7 +237,7 @@ final class StoreInventoryExcelService
         $sheet = $spreadsheet->getActiveSheet();
         $all = $sheet->toArray(null, true, true, false);
 
-        if ($all === [] || ! is_array($all[0])) {
+        if ($all === []) {
             throw new \InvalidArgumentException('The file is empty.');
         }
 
@@ -252,10 +250,6 @@ final class StoreInventoryExcelService
         $rows = [];
 
         foreach (array_slice($all, 1) as $rawRow) {
-            if (! is_array($rawRow)) {
-                continue;
-            }
-
             $cells = array_slice($rawRow, 0, count(self::HEADERS));
 
             // Skip fully empty rows.

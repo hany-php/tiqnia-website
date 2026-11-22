@@ -29,10 +29,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'consent_accepted_at',
     'stock_restored_at',
 ])]
+/**
+ * @property FulfilmentMethod $fulfilment
+ * @property OrderStatus $status
+ */
 class Order extends Model
 {
     /**
-     * @return array<string, string>
+     * @return array{fulfilment: class-string<\App\Enums\FulfilmentMethod>, status: class-string<\App\Enums\OrderStatus>, subtotal: 'integer', delivery_fee: 'integer', total: 'integer', consent_accepted_at: 'datetime', stock_restored_at: 'datetime'}
      */
     protected function casts(): array
     {
