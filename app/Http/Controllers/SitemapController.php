@@ -1,0 +1,140 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers;
+
+use App\Models\Page;
+use App\Models\Project;
+use App\Models\Service;
+use App\Services\SeoMetaBuilder;
+use DateTimeInterface;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Schema;
+use Spatie\Sitemap\Sitemap;
+use Spatie\Sitemap\Tags\Url;
+
+final class SitemapController extends Controller
+{
+    public const CACHE_VERSION_KEY = 'tiqnia.sitemap.version';
+
+    public function __invoke(Request $request, SeoMetaBuilder $seoMetaBuilder): Response
+    {
+        $origin = $seoMetaBuilder->resolveOrigin();
+        $rawVersion = Cache::get(self::CACHE_VERSION_KEY, 1);
+        $version = is_scalar($rawVersion) ? (string) $rawVersion : '1';
+        $cacheKey = 'tiqnia.sitemap.xml.'.$version.'.'.md5($origin);
+
+        /** @var string $xml */
+        $xml = Cache::remember(
+            $cacheKey,
+            now()->addHours(6),
+            fn (): string => $this->buildXml($origin),
+        );
+
+        return response($xml, 200, [
+            'Content-Type' => 'application/xml; charset=UTF-8',
+        ]);
+    }
+
+    private function buildXml(string $origin): string
+    {
+        $sitemap = Sitemap::create();
+
+        $addBilingual = static function (
+            string $arPath,
+            string $enPath,
+            float $priority,
+            string $frequency,
+            ?DateTimeInterface $lastModified = null,
+        ) use ($sitemap, $origin): void {
+            $arUrl = $origin.$arPath;
+            $enUrl = $origin.$enPath;
+
+            foreach ([$arUrl, $enUrl] as $loc) {
+                $tag = Url::create($loc)
+                    ->setPriority($priority)
+                    ->setChangeFrequency($frequency)
+                    ->addAlternate($arUrl, 'ar')
+                    ->addAlternate($enUrl, 'en')
+                    ->addAlternate($arUrl, 'x-default');
+
+                if ($lastModified !== null) {
+                    $tag->setLastModificationDate($lastModified);
+                }
+
+                $sitemap->add($tag);
+            }
+        };
+
+        $hasHomePage = false;
+
+        if (Schema::hasTable('pages')) {
+            $pages = Page::query()->published()->ordered()->get();
+
+            foreach ($pages as $page) {
+                if ($page->slug === 'home') {
+                    $hasHomePage = true;
+                    $addBilingual('/', '/en', 1.0, Url::CHANGE_FREQUENCY_DAILY, $page->updated_at);
+
+                    continue;
+                }
+
+                $priority = $page->slug === 'privacy' ? 0.4 : 0.7;
+                $frequency = $page->slug === 'privacy'
+                    ? Url::CHANGE_FREQUENCY_MONTHLY
+                    : Url::CHANGE_FREQUENCY_WEEKLY;
+
+                $addBilingual(
+                    $page->publicUrl('ar'),
+                    $page->publicUrl('en'),
+                    $priority,
+                    $frequency,
+                    $page->updated_at,
+                );
+            }
+        }
+
+        if (! $hasHomePage && ! Schema::hasTable('pages')) {
+            $addBilingual('/', '/en', 1.0, Url::CHANGE_FREQUENCY_DAILY);
+        }
+
+        $addBilingual('/services', '/en/services', 0.9, Url::CHANGE_FREQUENCY_WEEKLY);
+
+        if (Schema::hasTable('services')) {
+            $services = Service::query()->published()->ordered()->get();
+
+            foreach ($services as $service) {
+                $addBilingual(
+                    $service->publicUrl('ar'),
+                    $service->publicUrl('en'),
+                    0.9,
+                    Url::CHANGE_FREQUENCY_WEEKLY,
+                    $service->updated_at,
+                );
+            }
+        }
+
+        $addBilingual('/portfolio', '/en/portfolio', 0.8, Url::CHANGE_FREQUENCY_WEEKLY);
+
+        if (Schema::hasTable('projects')) {
+            $projects = Project::query()->published()->ordered()->get();
+
+            foreach ($projects as $project) {
+                $addBilingual(
+                    $project->publicUrl('ar'),
+                    $project->publicUrl('en'),
+                    0.8,
+                    Url::CHANGE_FREQUENCY_MONTHLY,
+                    $project->updated_at,
+                );
+            }
+        }
+
+        $addBilingual('/contact', '/en/contact', 0.8, Url::CHANGE_FREQUENCY_MONTHLY);
+
+        return $sitemap->render();
+    }
+}

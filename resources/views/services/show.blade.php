@@ -1,15 +1,16 @@
 @php
-    $title = (string) $service->getTranslation('title', $locale, true);
-    $seoTitle = (string) ($service->getTranslation('seo_title', $locale, true) ?: ($title.' — '.$shell->companyName));
-    $seoDescription = (string) ($service->getTranslation('seo_description', $locale, true) ?: $service->getTranslation('short_description', $locale, true));
-    $fullDescription = (string) $service->getTranslation('full_description', $locale, true);
-    $ctaLabel = (string) ($service->getTranslation('cta_label', $locale, true) ?: __('ui.service_request_cta'));
-    $heroImage = $service->coverUrl('hero');
+    $title = $service['title'];
+    $seoTitle = $service['seoTitle'] !== '' ? $service['seoTitle'] : ($title.' | '.$shell->companyName);
+    $seoDescription = $service['seoDescription'];
+    $fullDescription = $service['fullDescription'];
+    $ctaLabel = $service['ctaLabel'];
+    $heroImage = $service['heroImage'];
     $homeUrl = $locale === 'en' ? '/en' : '/';
     $servicesUrl = $locale === 'en' ? '/en/services' : '/services';
 @endphp
 
 @extends('layouts.app', [
+    'seo' => $seo ?? null,
     'title' => $seoTitle,
     'description' => $seoDescription,
 ])
@@ -38,7 +39,7 @@
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
                 <div class="{{ $heroImage !== null ? 'lg:col-span-7' : 'lg:col-span-9' }}">
                     <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-[var(--color-accent-tint)] text-[var(--color-primary)] mb-5">
-                        <x-ui.material-icon :name="$service->icon ?: 'devices'" class="w-7 h-7" />
+                        <x-ui.material-icon :name="$service['icon']" class="w-7 h-7" />
                     </div>
 
                     <h1 class="text-3xl sm:text-4xl lg:text-5xl font-bold text-[var(--color-text)] leading-tight mb-5">
@@ -146,19 +147,19 @@
         </section>
     @endif
 
-    @if ($service->projects->isNotEmpty())
+    @if (count($service['projects']) > 0)
         <section class="w-full py-12 md:py-16">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <h2 class="text-2xl sm:text-3xl font-bold text-[var(--color-text)] mb-8">
                     {{ __('ui.service_related_projects_heading') }}
                 </h2>
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    @foreach ($service->projects as $project)
+                    @foreach ($service['projects'] as $project)
                         @php
-                            $projectCover = $project->coverUrl('card');
-                            $projectTitle = (string) $project->getTranslation('title', $locale, true);
-                            $projectSummary = (string) $project->getTranslation('summary', $locale, true);
-                            $categoryName = (string) ($project->category?->getTranslation('name', $locale, true) ?? '');
+                            $projectCover = $project['cover'];
+                            $projectTitle = $project['title'];
+                            $projectSummary = $project['summary'];
+                            $categoryName = $project['categoryName'];
                         @endphp
                         <article class="tiqnia-card flex flex-col justify-between overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] shadow-xs hover:border-[var(--color-primary)] transition-colors">
                             @if ($projectCover !== null)
@@ -182,7 +183,7 @@
                                             </span>
                                         @endif
 
-                                        @if ($project->is_sample)
+                                        @if ($project['isSample'])
                                             <span
                                                 data-testid="sample-project-badge"
                                                 class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-[var(--color-accent-tint)] text-[var(--color-accent-text)] border border-[var(--color-accent-border)]"
@@ -193,7 +194,7 @@
                                     </div>
 
                                     <h3 class="text-lg font-bold text-[var(--color-text)] mb-2">
-                                        <a href="{{ $project->publicUrl($locale) }}" class="tiqnia-card-link hover:text-[var(--color-primary)] transition-colors">
+                                        <a href="{{ $project['url'] }}" class="tiqnia-card-link hover:text-[var(--color-primary)] transition-colors">
                                             {{ $projectTitle }}
                                         </a>
                                     </h3>
@@ -217,20 +218,20 @@
         </section>
     @endif
 
-    @if ($service->faqs->isNotEmpty())
+    @if (count($service['faqs']) > 0)
         <section class="w-full py-12 md:py-16 bg-[var(--color-surface-card)] border-t border-[var(--color-border)]">
             <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
                 <h2 class="text-2xl sm:text-3xl font-bold text-[var(--color-text)] mb-8 text-center">
                     {{ __('ui.service_faqs_heading') }}
                 </h2>
                 <div class="space-y-4">
-                    @foreach ($service->faqs as $faq)
+                    @foreach ($service['faqs'] as $faq)
                         <details class="tiqnia-accordion-item rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] px-5 py-4">
                             <summary class="tiqnia-accordion-summary font-semibold text-[var(--color-text)] cursor-pointer">
-                                {{ $faq->getTranslation('question', $locale, true) }}
+                                {{ $faq['question'] }}
                             </summary>
                             <p class="mt-3 pt-3 border-t border-[var(--color-border)] text-sm sm:text-base text-[var(--color-text-muted)] leading-relaxed">
-                                {{ $faq->getTranslation('answer', $locale, true) }}
+                                {{ $faq['answer'] }}
                             </p>
                         </details>
                     @endforeach

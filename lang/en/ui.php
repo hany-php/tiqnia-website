@@ -323,4 +323,11 @@ return [
     'contact_error_consent' => 'Please accept the privacy consent checkbox.',
     'required_indicator' => 'Required',
     'error_prefix' => 'Error:',
+    'privacy_policy_link' => 'Read full Privacy Policy',
+    'error_404_badge' => '404 Error',
+    'error_404_title' => 'Page Not Found',
+    'error_404_body' => 'Sorry, the page you are looking for could not be found or may have moved. You can return home or browse our services.',
+    'error_404_home_cta' => 'Back to Home',
+    'error_404_services_cta' => 'Browse Services',
+    'error_404_contact_cta' => 'Contact Us',
 ];

@@ -97,6 +97,15 @@ class NavigationItemSeeder extends Seeder
                 'is_visible' => true,
                 'sort_order' => 40,
             ],
+            [
+                'location' => NavigationLocation::FooterQuick,
+                'label' => ['ar' => 'سياسة الخصوصية', 'en' => 'Privacy Policy'],
+                'url' => '/privacy',
+                'open_in_new_tab' => false,
+                'is_cta' => false,
+                'is_visible' => true,
+                'sort_order' => 50,
+            ],
 
             // Footer: Core Services
             [

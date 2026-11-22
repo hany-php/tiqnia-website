@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Models\Page;
+use App\Services\JsonLdBuilder;
 use App\Services\PageViewDataResolver;
+use App\Services\SeoMetaBuilder;
 use App\Services\SiteShellData;
 use App\Support\TiqniaConfig;
 use Illuminate\Contracts\View\View;
@@ -21,6 +23,8 @@ final class PageController extends Controller
         Request $request,
         SiteShellData $siteShellData,
         PageViewDataResolver $pageViewDataResolver,
+        SeoMetaBuilder $seoMetaBuilder,
+        JsonLdBuilder $jsonLdBuilder,
         string $slug,
     ): View|RedirectResponse {
         $detected = App::currentLocale();
@@ -30,6 +34,34 @@ final class PageController extends Controller
 
         if ($slug === 'home') {
             return redirect($locale === TiqniaConfig::defaultLocale() ? '/' : '/'.$locale, 301);
+        }
+
+        $shell = $siteShellData->build($locale, $request->getPathInfo());
+        $origin = $seoMetaBuilder->resolveOrigin();
+
+        if (! $request->boolean('preview')) {
+            $pageViewModel = $pageViewDataResolver->resolvePublishedBySlug($slug, $locale);
+
+            if ($pageViewModel === null) {
+                abort(404);
+            }
+
+            $canonicalPath = ($locale === 'en' ? '/en' : '').'/'.ltrim($slug, '/');
+            $seo = $seoMetaBuilder->build(
+                shell: $shell,
+                canonicalPath: $canonicalPath,
+                baseUrl: $origin,
+                seoTitle: $pageViewModel->seoTitle,
+                pageTitle: $pageViewModel->title,
+                description: $pageViewModel->seoDescription,
+                jsonLdSchemas: $jsonLdBuilder->pageSchemas($pageViewModel, $shell, $origin, $locale),
+            );
+
+            return view('page', [
+                'shell' => $shell,
+                'page' => $pageViewModel,
+                'seo' => $seo,
+            ]);
         }
 
         if (! Schema::hasTable('pages')) {
@@ -42,21 +74,29 @@ final class PageController extends Controller
             abort(404);
         }
 
-        $isPreviewRequested = $request->boolean('preview');
-        $canPreview = $isPreviewRequested
-            && $request->user() !== null
+        $canPreview = $request->user() !== null
             && Gate::forUser($request->user())->allows('view', $page);
 
         if (! $page->is_published && ! $canPreview) {
             abort(404);
         }
 
-        $shell = $siteShellData->build($locale, $request->getPathInfo());
         $pageViewModel = $pageViewDataResolver->resolve($page, $locale, $canPreview);
+        $seo = $seoMetaBuilder->build(
+            shell: $shell,
+            canonicalPath: $page->publicUrl($locale),
+            baseUrl: $origin,
+            seoTitle: $pageViewModel->seoTitle,
+            pageTitle: $pageViewModel->title,
+            description: $pageViewModel->seoDescription,
+            noIndex: $canPreview,
+            jsonLdSchemas: $jsonLdBuilder->pageSchemas($pageViewModel, $shell, $origin, $locale),
+        );
 
         return view('page', [
             'shell' => $shell,
             'page' => $pageViewModel,
+            'seo' => $seo,
         ]);
     }
 }

@@ -256,6 +256,13 @@
                 class="mt-1.5 text-xs text-[var(--color-text-muted)]"
             >
                 {{ __('ui.contact_privacy_summary') }}
+                <a
+                    href="{{ $locale === 'en' ? '/en/privacy' : '/privacy' }}"
+                    data-testid="contact-privacy-link"
+                    class="font-semibold text-[var(--color-primary)] underline underline-offset-4 hover:text-[var(--color-primary-hover)]"
+                >
+                    {{ __('ui.privacy_policy_link') }}
+                </a>
             </p>
         </div>
 

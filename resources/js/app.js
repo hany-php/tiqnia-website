@@ -379,7 +379,28 @@ function initAccessibleContactForms() {
   });
 }
 
+/**
+ * Redirects legacy services.html hash fragments (#fire, #social) to their dedicated pages.
+ */
+function handleLegacyServiceHashes() {
+  const path = window.location.pathname.replace(/\/+$/, '');
+  if (path !== '/services' && path !== '/en/services') {
+    return;
+  }
+
+  const map = {
+    '#fire': `${path}/fire-alarm`,
+    '#social': `${path}/social-media`,
+  };
+
+  const target = map[window.location.hash];
+  if (target) {
+    window.location.replace(target);
+  }
+}
+
 function bootTiqniaUi() {
+  handleLegacyServiceHashes();
   initThemeToggle();
   initMobileMenuPopover();
   initCarousels();

@@ -4,6 +4,35 @@
 
 ---
 
+## خطط مستقبلية وتوثيق إضافي (2026-11-22)
+- **إضافة** وثيقة الخطة المستقبلية (مؤجلة لما بعد الإطلاق) [`docs/FUTURE-A2UI-CHATBOT.md`](FUTURE-A2UI-CHATBOT.md) لتصميم شات بوت تفاعلي بتقنية **A2UI** بمزود ذكاء اصطناعي متبدّل (محلي مثل `Ollama` أو سحابي عبر واجهة OpenAI-Compatible) مع ضوابط أمان صارمة ضد الاستخدام خارج نطاق الموقع، وتحديث الفهرس في [`docs/README.md`](README.md) وقائمة المؤجلات في [`docs/PRD.md`](PRD.md).
+
+---
+
+## المرحلة 5 — السيو (SEO)، الخصوصية، وفحص الجودة الشامل (معتمدة من المالك ومُدمجة في `main` · 2026-11-22)
+
+### الحزم والأصول البصرية
+- **تثبيت** حزمة `spatie/laravel-sitemap` (`8.2.0`) المثبتة في [`docs/STACK.md`](STACK.md) وتحديث [`composer.json`](../composer.json) و`composer.lock`.
+- **إضافة** صورة المشاركة القياسية [`public/images/brand/og-default.png`](../public/images/brand/og-default.png) (`1200×630` PNG) متوافقة مع الهوية البصرية لدعم معاينات واتساب وفيسبوك وTwitter Cards.
+
+### البيانات الوصفية، `JSON-LD`، وخرائط الموقع
+- **إضافة** [`app/Support/SeoViewModel.php`](../app/Support/SeoViewModel.php)، [`app/Services/SeoMetaBuilder.php`](../app/Services/SeoMetaBuilder.php)، و[`app/Services/JsonLdBuilder.php`](../app/Services/JsonLdBuilder.php) لبناء وسوم `<title>`، `<meta name="description">`، `canonical`، `hreflang` (`ar` / `en` / `x-default`)، `og:*`، `twitter:*`، ومخططات `LocalBusiness` / `ProfessionalService` و`Service` و`FAQPage` و`BreadcrumbList` مع تهريب محارف `<` و`>` لمنع XSS.
+- **تحديث** [`resources/views/layouts/app.blade.php`](../resources/views/layouts/app.blade.php)، [`HomeController.php`](../app/Http/Controllers/HomeController.php)، [`PageController.php`](../app/Http/Controllers/PageController.php)، [`ServiceController.php`](../app/Http/Controllers/ServiceController.php)، [`PortfolioController.php`](../app/Http/Controllers/PortfolioController.php)، [`ContactController.php`](../app/Http/Controllers/ContactController.php)، وقوالب العرض في `resources/views/` لتمرير وعرض بيانات السيو والبيانات المنظمة في جميع الصفحات.
+- **إضافة** [`app/Http/Controllers/SitemapController.php`](../app/Http/Controllers/SitemapController.php) (`/sitemap.xml` ثنائي اللغة مع كاش 6 ساعات وتفريغ تلقائي في [`SiteShellData::flushCache()`](../app/Services/SiteShellData.php)) و[`app/Http/Controllers/RobotsController.php`](../app/Http/Controllers/RobotsController.php) (`/robots.txt` ديناميكي)، مع **حذف** الملف الثابت `public/robots.txt`.
+
+### تحويلات 301، سياسة الخصوصية، صفحة 404، والأمان
+- **إضافة** وسيط تطبيع الشرطة المائلة اللاحقة [`NormalizeTrailingSlash.php`](../app/Http/Middleware/NormalizeTrailingSlash.php) وتحويلات `301` دائمة لصفحات HTML القديمة (`/index.html`, `/about.html`, `/services.html`, `/portfolio.html`, `/contact.html` ونسخ `/en/*.html`) في [`routes/web.php`](../routes/web.php)، بالإضافة إلى توجيه روابط التجزئة القديمة `#fire` و`#social` في [`resources/js/app.js`](../resources/js/app.js) ومعرّفات الخدمات في [`services/index.blade.php`](../resources/views/services/index.blade.php).
+- **إضافة** صفحة **سياسة الخصوصية** الأساسية (`privacy`، متوافقة مع قانون حماية البيانات المصري 151/2020) في [`PageSeeder.php`](../database/seeders/PageSeeder.php)، ورابطها في التذييل عبر [`NavigationItemSeeder.php`](../database/seeders/NavigationItemSeeder.php)، ورابطها أسفل إقرار الخصوصية في [`resources/views/components/contact/form.blade.php`](../resources/views/components/contact/form.blade.php).
+- **إضافة** صفحة الخطأ المخصصة ثنائية اللغة [`resources/views/errors/404.blade.php`](../resources/views/errors/404.blade.php) مع ترجماتها في [`lang/ar/ui.php`](../lang/ar/ui.php) و[`lang/en/ui.php`](../lang/en/ui.php).
+- **إضافة** وسيط رؤوس الأمان [`SecurityHeaders.php`](../app/Http/Middleware/SecurityHeaders.php) وتسجيله في [`bootstrap/app.php`](../bootstrap/app.php) وتحديث [`docker/Caddyfile`](../docker/Caddyfile) (رؤوس `CSP`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `HSTS` عند HTTPS، و`X-Robots-Tag: noindex, nofollow` على `/admin*` و`/livewire*` و`?preview=1` و`404`، مع ترويسات `Cache-Control` للأصول الثابتة).
+- **تحديث** [`.gitignore`](../.gitignore) لاستبعاد `storage/media-library/`، وإصلاح بقاء WSL2 حياً أثناء اختبارات Playwright في [`scripts/check.ps1`](../scripts/check.ps1)، وإضافة وتحديث اختبارات المرحلة 5: [`tests/Unit/SeoAndJsonLdTest.php`](../tests/Unit/SeoAndJsonLdTest.php)، [`tests/Feature/SeoPrivacyAndSecurityTest.php`](../tests/Feature/SeoPrivacyAndSecurityTest.php)، [`tests/Feature/SmokeTest.php`](../tests/Feature/SmokeTest.php)، و[`tests/e2e/smoke.spec.ts`](../tests/e2e/smoke.spec.ts)، وتحديث [`docs/ROADMAP.md`](ROADMAP.md) و[`docs/SECURITY.md`](SECURITY.md) و[`README.md`](../README.md).
+
+### تحسين الأداء والتخبئة وتقليل الاستعلامات
+- **تحسين** إعدادات PHP OPcache و`realpath_cache` في [`Dockerfile`](../Dockerfile) (`max_accelerated_files=32531`، `memory_consumption=192`، `interned_strings_buffer=16`، مع تفعيل `JIT` و`validate_timestamps=0` لمرحلة الإنتاج `prod`) وتفعيل `php artisan optimize` التلقائي للإنتاج في [`docker/entrypoint.sh`](../docker/entrypoint.sh).
+- **تفعيل** التخبئة الموحدة المرتبطة بإصدار المحتوى (`SiteShellData::contentVersion()`) داخل [`PageViewDataResolver.php`](../app/Services/PageViewDataResolver.php) (مع إزالة استعلام الخدمات المكرر)، و[`HomeController.php`](../app/Http/Controllers/HomeController.php)، و[`PageController.php`](../app/Http/Controllers/PageController.php)، و[`ServiceController.php`](../app/Http/Controllers/ServiceController.php)، و[`PortfolioController.php`](../app/Http/Controllers/PortfolioController.php)، و[`ContactController.php`](../app/Http/Controllers/ContactController.php) للوصول إلى **0 استعلامات SQL** على الطلبات الدافئة مع تفريغ تلقائي فوري عند أي تعديل في اللوحة، والتحقق من ذلك باختبار آلي في [`SeoPrivacyAndSecurityTest.php`](../tests/Feature/SeoPrivacyAndSecurityTest.php).
+
+---
+
 - **إضافة** سكربت التحديث الآمن للإنتاج [`scripts/update.sh`](../scripts/update.sh) (النسخ الاحتياطي التلقائي لـ SQLite والوسائط قبل التحديث، سحب `main`، إعادة البناء، `migrate --force`، تحديث الكاش، وفحص `/up` مع التوافق التلقائي مع مسارات مثل `/docker/tiqniacom/app` أو `/opt/tiqnia/app`) وتوثيقه في [`README.md`](../README.md) و[`docs/DEPLOY-RUNBOOK.md`](DEPLOY-RUNBOOK.md).
 - **تفعيل** الوثوق ببروكسي شبكات Docker الخاصة فقط (`127.0.0.1`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`) في [`bootstrap/app.php`](../bootstrap/app.php) مع اختبار تحقق في [`SmokeTest.php`](../tests/Feature/SmokeTest.php) لضمان عمل روابط HTTPS وتسجيل الدخول خلف Nginx Proxy Manager دون حلقات تحويل.
 

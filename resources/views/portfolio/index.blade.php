@@ -1,5 +1,6 @@
 @extends('layouts.app', [
-    'title' => __('ui.portfolio_page_title').' — '.$shell->companyName,
+    'seo' => $seo ?? null,
+    'title' => __('ui.portfolio_page_title').' | '.$shell->companyName,
     'description' => __('ui.portfolio_page_subtitle'),
 ])
 
@@ -13,7 +14,7 @@
                 {{ __('ui.portfolio_page_subtitle') }}
             </p>
 
-            @if ($categories->isNotEmpty())
+            @if (count($categories) > 0)
                 <nav aria-label="{{ __('ui.portfolio_filter_label') }}" class="flex flex-wrap items-center justify-center gap-2.5">
                     <a
                         href="{{ $basePortfolioUrl }}"
@@ -29,10 +30,10 @@
 
                     @foreach ($categories as $category)
                         @php
-                            $isCurrent = $activeCategorySlug === $category->slug;
+                            $isCurrent = $activeCategorySlug === $category['slug'];
                         @endphp
                         <a
-                            href="{{ $basePortfolioUrl.'?category='.$category->slug }}"
+                            href="{{ $basePortfolioUrl.'?category='.$category['slug'] }}"
                             @if ($isCurrent) aria-current="page" @endif
                             @class([
                                 'inline-flex items-center min-h-[44px] px-4 py-2 rounded-full text-sm font-semibold border transition-colors',
@@ -40,7 +41,7 @@
                                 'bg-[var(--color-surface)] text-[var(--color-text)] border-[var(--color-border)] hover:border-[var(--color-primary)]' => ! $isCurrent,
                             ])
                         >
-                            {{ $category->getTranslation('name', $locale, true) }}
+                            {{ $category['name'] }}
                         </a>
                     @endforeach
                 </nav>
@@ -50,7 +51,7 @@
 
     <section class="w-full py-12 md:py-16">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            @if ($projects->isEmpty())
+            @if (count($projects) === 0)
                 <div class="max-w-xl mx-auto text-center p-8 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)]">
                     <p class="text-base text-[var(--color-text-muted)] mb-5">
                         {{ __('ui.portfolio_empty_state') }}
@@ -66,11 +67,11 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     @foreach ($projects as $project)
                         @php
-                            $cover = $project->coverUrl('card');
-                            $title = (string) $project->getTranslation('title', $locale, true);
-                            $summary = (string) $project->getTranslation('summary', $locale, true);
-                            $categoryName = (string) ($project->category?->getTranslation('name', $locale, true) ?? '');
-                            $location = (string) $project->getTranslation('location', $locale, true);
+                            $cover = $project['cover'];
+                            $title = $project['title'];
+                            $summary = $project['summary'];
+                            $categoryName = $project['categoryName'];
+                            $location = $project['location'];
                         @endphp
                         <article class="tiqnia-card flex flex-col justify-between overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] shadow-xs hover:border-[var(--color-primary)] transition-colors">
                             @if ($cover !== null)
@@ -98,7 +99,7 @@
                                             </span>
                                         @endif
 
-                                        @if ($project->is_sample)
+                                        @if ($project['isSample'])
                                             <span
                                                 data-testid="sample-project-badge"
                                                 class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-[var(--color-accent-tint)] text-[var(--color-accent-text)] border border-[var(--color-accent-border)]"
@@ -110,7 +111,7 @@
 
                                     <h2 class="text-lg font-bold text-[var(--color-text)] mb-2">
                                         <a
-                                            href="{{ $project->publicUrl($locale) }}"
+                                            href="{{ $project['url'] }}"
                                             class="tiqnia-card-link hover:text-[var(--color-primary)] transition-colors"
                                         >
                                             {{ $title }}
@@ -127,8 +128,8 @@
                                 <div class="pt-4 mt-4 border-t border-[var(--color-border)] flex items-center justify-between gap-2 text-xs text-[var(--color-text-muted)]">
                                     <span>
                                         {{ $location }}
-                                        @if ($project->completed_year !== null)
-                                            • {{ $project->completed_year }}
+                                        @if ($project['completedYear'] !== null)
+                                            • {{ $project['completedYear'] }}
                                         @endif
                                     </span>
                                     <span class="inline-flex items-center gap-1 text-sm font-semibold text-[var(--color-secondary-dark)]">

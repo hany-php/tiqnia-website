@@ -8,11 +8,26 @@
 	root * /app/public
 	encode zstd br gzip
 
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "geolocation=(), microphone=(), camera=()"
+		-Server
+	}
+
+	@immutableAssets path /build/*
+	header @immutableAssets Cache-Control "public, max-age=31536000, immutable"
+
+	@brandImages path /images/*
+	header @brandImages Cache-Control "public, max-age=604800"
+
 	handle_path /storage/* {
 		root * /data/storage/app/public
 		route {
 			@blockedPhp path *.php *.phtml *.phar
 			respond @blockedPhp 403
+			header Cache-Control "public, max-age=604800"
 			file_server
 		}
 	}

@@ -1,0 +1,271 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Enums\PageBlockType;
+use App\Models\Service;
+use App\Support\PageViewModel;
+use App\Support\SiteShellViewModel;
+
+final class JsonLdBuilder
+{
+    /**
+     * @return array<string, mixed>
+     */
+    public function localBusiness(SiteShellViewModel $shell, string $baseUrl, string $locale): array
+    {
+        $origin = rtrim($baseUrl, '/');
+        $telephone = $this->resolveTelephone($shell);
+        $sameAs = array_values(array_filter(
+            array_map(static fn (array $item): string => $item['url'], $shell->socialLinks),
+            static fn (string $url): bool => $url !== '',
+        ));
+
+        $schema = [
+            '@context' => 'https://schema.org',
+            '@type' => ['LocalBusiness', 'ProfessionalService'],
+            '@id' => $origin.'/#organization',
+            'name' => $shell->companyName,
+            'description' => $shell->tagline,
+            'url' => $origin,
+            'telephone' => $telephone,
+            'image' => $origin.'/images/brand/og-default.png',
+            'logo' => $origin.'/'.ltrim($shell->logoUrl, '/'),
+            'address' => [
+                '@type' => 'PostalAddress',
+                'streetAddress' => $shell->address,
+                'addressLocality' => $locale === 'ar' ? 'طهطا' : 'Tahta',
+                'addressRegion' => $locale === 'ar' ? 'سوهاج' : 'Sohag',
+                'addressCountry' => 'EG',
+            ],
+            'areaServed' => ['Tahta', 'Sohag', 'Egypt'],
+            'openingHoursSpecification' => [
+                [
+                    '@type' => 'OpeningHoursSpecification',
+                    'dayOfWeek' => [
+                        'Saturday',
+                        'Sunday',
+                        'Monday',
+                        'Tuesday',
+                        'Wednesday',
+                        'Thursday',
+                    ],
+                    'opens' => '10:00',
+                    'closes' => '22:00',
+                ],
+            ],
+        ];
+
+        if ($sameAs !== []) {
+            $schema['sameAs'] = $sameAs;
+        }
+
+        return $schema;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function service(Service $service, SiteShellViewModel $shell, string $baseUrl, string $locale): array
+    {
+        $title = trim((string) $service->getTranslation('title', $locale, true));
+        $description = trim((string) ($service->getTranslation('seo_description', $locale, true)
+            ?: $service->getTranslation('short_description', $locale, true)));
+
+        return $this->serviceData(
+            title: $title,
+            description: $description,
+            publicPath: $service->publicUrl($locale),
+            coverPath: $service->coverUrl('hero'),
+            shell: $shell,
+            baseUrl: $baseUrl,
+        );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function serviceData(
+        string $title,
+        string $description,
+        string $publicPath,
+        ?string $coverPath,
+        SiteShellViewModel $shell,
+        string $baseUrl,
+    ): array {
+        $origin = rtrim($baseUrl, '/');
+        $cleanDescription = trim($description);
+
+        $schema = [
+            '@context' => 'https://schema.org',
+            '@type' => 'Service',
+            'name' => $title,
+            'serviceType' => $title,
+            'description' => $cleanDescription !== '' ? $cleanDescription : $shell->tagline,
+            'url' => $origin.$publicPath,
+            'provider' => [
+                '@id' => $origin.'/#organization',
+            ],
+            'areaServed' => ['Tahta', 'Sohag', 'Egypt'],
+        ];
+
+        if ($coverPath !== null && $coverPath !== '') {
+            $schema['image'] = $origin.'/'.ltrim($coverPath, '/');
+        }
+
+        return $schema;
+    }
+
+    /**
+     * @param  list<array{name: string, url: string}>  $items
+     * @return array<string, mixed>|null
+     */
+    public function breadcrumbList(array $items): ?array
+    {
+        $elements = [];
+        $position = 1;
+
+        foreach ($items as $item) {
+            $name = trim($item['name']);
+            $url = trim($item['url']);
+
+            if ($name === '' || $url === '') {
+                continue;
+            }
+
+            $elements[] = [
+                '@type' => 'ListItem',
+                'position' => $position,
+                'name' => $name,
+                'item' => $url,
+            ];
+            $position++;
+        }
+
+        if ($elements === []) {
+            return null;
+        }
+
+        return [
+            '@context' => 'https://schema.org',
+            '@type' => 'BreadcrumbList',
+            'itemListElement' => $elements,
+        ];
+    }
+
+    /**
+     * @param  list<array{question: string, answer: string}>  $faqs
+     * @return array<string, mixed>|null
+     */
+    public function faqPage(array $faqs): ?array
+    {
+        $entities = [];
+
+        foreach ($faqs as $faq) {
+            $question = trim($faq['question']);
+            $answer = trim($faq['answer']);
+
+            if ($question === '' || $answer === '') {
+                continue;
+            }
+
+            $entities[] = [
+                '@type' => 'Question',
+                'name' => $question,
+                'acceptedAnswer' => [
+                    '@type' => 'Answer',
+                    'text' => $answer,
+                ],
+            ];
+        }
+
+        if ($entities === []) {
+            return null;
+        }
+
+        return [
+            '@context' => 'https://schema.org',
+            '@type' => 'FAQPage',
+            'mainEntity' => $entities,
+        ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function pageSchemas(PageViewModel $page, SiteShellViewModel $shell, string $baseUrl, string $locale): array
+    {
+        $origin = rtrim($baseUrl, '/');
+        $schemas = [
+            $this->localBusiness($shell, $origin, $locale),
+        ];
+
+        if ($page->slug !== 'home') {
+            $homeUrl = $origin.($locale === 'en' ? '/en' : '/');
+            $pageUrl = $origin.($locale === 'en' ? '/en' : '').'/'.$page->slug;
+
+            $breadcrumb = $this->breadcrumbList([
+                ['name' => (string) __('ui.breadcrumb_home', locale: $locale), 'url' => $homeUrl],
+                ['name' => $page->title, 'url' => $pageUrl],
+            ]);
+
+            if ($breadcrumb !== null) {
+                $schemas[] = $breadcrumb;
+            }
+        }
+
+        $faqItems = [];
+        foreach ($page->sections as $section) {
+            if ($section['type'] !== PageBlockType::FaqAccordion) {
+                continue;
+            }
+
+            $rawItems = $section['data']['items'] ?? null;
+            if (! is_array($rawItems)) {
+                continue;
+            }
+
+            foreach ($rawItems as $item) {
+                if (! is_array($item)) {
+                    continue;
+                }
+
+                $question = is_string($item['question'] ?? null) ? $item['question'] : '';
+                $answer = is_string($item['answer'] ?? null) ? $item['answer'] : '';
+
+                if ($question !== '' && $answer !== '') {
+                    $faqItems[] = ['question' => $question, 'answer' => $answer];
+                }
+            }
+        }
+
+        $faqSchema = $this->faqPage($faqItems);
+        if ($faqSchema !== null) {
+            $schemas[] = $faqSchema;
+        }
+
+        return $schemas;
+    }
+
+    /**
+     * @param  array<string, mixed>  $schema
+     */
+    public function encode(array $schema): string
+    {
+        return json_encode(
+            $schema,
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR,
+        );
+    }
+
+    private function resolveTelephone(SiteShellViewModel $shell): string
+    {
+        if (preg_match('/wa\.me\/(\d+)/', $shell->whatsappHref, $matches) === 1) {
+            return '+'.$matches[1];
+        }
+
+        return $shell->phone;
+    }
+}

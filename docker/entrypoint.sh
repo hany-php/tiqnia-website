@@ -22,6 +22,9 @@ if [ -d /app ]; then
         /app/bootstrap/cache
     chmod -R ug+rwX /app/storage /app/bootstrap/cache /data 2>/dev/null || true
     [ -L /app/public/storage ] || php artisan storage:link --no-interaction >/dev/null 2>&1 || true
+    if [ "${APP_ENV:-local}" = "production" ] && [ ! -f /app/bootstrap/cache/config.php ]; then
+        php artisan optimize --no-interaction >/dev/null 2>&1 || true
+    fi
 fi
 
 exec frankenphp run --config /etc/caddy/Caddyfile

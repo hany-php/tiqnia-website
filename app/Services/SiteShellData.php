@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Enums\NavigationLocation;
+use App\Http\Controllers\SitemapController;
 use App\Models\NavigationItem;
 use App\Settings\GeneralSettings;
 use App\Settings\ThemeSettings;
@@ -17,6 +18,8 @@ final class SiteShellData
 {
     private const CACHE_KEY_PREFIX = 'tiqnia.site_shell.';
 
+    private const CONTENT_VERSION_KEY = 'tiqnia.content.version';
+
     public function __construct(
         private readonly GeneralSettings $generalSettings,
         private readonly ThemeSettings $themeSettings,
@@ -25,10 +28,23 @@ final class SiteShellData
         private readonly SafeUrlValidator $urlValidator,
     ) {}
 
+    public static function contentVersion(): string
+    {
+        $raw = Cache::get(self::CONTENT_VERSION_KEY, 1);
+
+        return is_scalar($raw) ? (string) $raw : '1';
+    }
+
     public static function flushCache(): void
     {
         foreach (TiqniaConfig::locales() as $locale) {
             Cache::forget(self::CACHE_KEY_PREFIX.$locale);
+        }
+
+        foreach ([SitemapController::CACHE_VERSION_KEY, self::CONTENT_VERSION_KEY] as $versionKey) {
+            $current = Cache::get($versionKey, 1);
+            $next = is_numeric($current) ? ((int) $current + 1) : 2;
+            Cache::forever($versionKey, $next);
         }
     }
 

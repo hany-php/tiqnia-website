@@ -11,8 +11,7 @@ function Test-NativeDocker {
 
 $useWslDocker = -not (Test-NativeDocker)
 $wslRepoPath = ''
-$keepAliveTag = "tiqnia_keepalive_$([System.Guid]::NewGuid().ToString('N'))"
-$keepAlivePidFile = "/tmp/$keepAliveTag.pid"
+$wslKeepAliveProc = $null
 
 if ($useWslDocker) {
     $winPath = (Get-Location).Path -replace '\\', '/'
@@ -43,7 +42,7 @@ function Invoke-DockerCompose {
 
 try {
     if ($useWslDocker) {
-        wsl -d Ubuntu-24.04 -- bash -lc "nohup sleep 600 </dev/null >/dev/null 2>&1 & echo `$! > '$keepAlivePidFile'"
+        $wslKeepAliveProc = Start-Process -FilePath 'wsl.exe' -ArgumentList @('-d', 'Ubuntu-24.04', '--', 'sleep', '900') -WindowStyle Hidden -PassThru
         Invoke-DockerCompose @('up', '-d')
     }
 
@@ -63,6 +62,7 @@ try {
     Invoke-DockerCompose @('exec', '-T', 'app', './vendor/bin/phpstan', 'analyse', '--memory-limit=512M')
 
     Write-Host "[4/7] Running Pest unit & feature tests..." -ForegroundColor Cyan
+    Invoke-DockerCompose @('exec', '-T', 'app', 'php', 'artisan', 'optimize:clear')
     Invoke-DockerCompose @('exec', '-T', 'app', './vendor/bin/pest')
 
     Write-Host "[5/7] Building frontend assets (Vite + Tailwind)..." -ForegroundColor Cyan
@@ -81,7 +81,7 @@ try {
 
     Write-Host "All local quality gate checks passed!" -ForegroundColor Green
 } finally {
-    if ($useWslDocker) {
-        wsl -d Ubuntu-24.04 -- bash -lc "if [ -f '$keepAlivePidFile' ]; then kill `$(cat '$keepAlivePidFile') 2>/dev/null || true; rm -f '$keepAlivePidFile'; fi"
+    if ($null -ne $wslKeepAliveProc -and -not $wslKeepAliveProc.HasExited) {
+        Stop-Process -Id $wslKeepAliveProc.Id -Force -ErrorAction SilentlyContinue
     }
 }

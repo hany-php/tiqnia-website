@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Models\Page;
+use App\Services\JsonLdBuilder;
 use App\Services\PageViewDataResolver;
+use App\Services\SeoMetaBuilder;
 use App\Services\SiteShellData;
 use App\Support\TiqniaConfig;
 use Illuminate\Contracts\View\View;
@@ -20,6 +22,8 @@ final class HomeController extends Controller
         Request $request,
         SiteShellData $siteShellData,
         PageViewDataResolver $pageViewDataResolver,
+        SeoMetaBuilder $seoMetaBuilder,
+        JsonLdBuilder $jsonLdBuilder,
     ): View {
         $detected = App::currentLocale();
         $locale = in_array($detected, TiqniaConfig::locales(), true)
@@ -27,29 +31,74 @@ final class HomeController extends Controller
             : TiqniaConfig::defaultLocale();
 
         $shell = $siteShellData->build($locale, $request->getPathInfo());
+        $origin = $seoMetaBuilder->resolveOrigin();
+        $canonicalPath = $locale === 'en' ? '/en' : '/';
 
-        if (Schema::hasTable('pages')) {
+        if (! $request->boolean('preview')) {
+            $cachedPage = $pageViewDataResolver->resolvePublishedBySlug('home', $locale);
+
+            if ($cachedPage !== null) {
+                $seo = $seoMetaBuilder->build(
+                    shell: $shell,
+                    canonicalPath: $canonicalPath,
+                    baseUrl: $origin,
+                    seoTitle: $cachedPage->seoTitle,
+                    pageTitle: $cachedPage->title,
+                    description: $cachedPage->seoDescription,
+                    jsonLdSchemas: $jsonLdBuilder->pageSchemas($cachedPage, $shell, $origin, $locale),
+                );
+
+                return view('page', [
+                    'shell' => $shell,
+                    'page' => $cachedPage,
+                    'seo' => $seo,
+                ]);
+            }
+        } elseif (Schema::hasTable('pages')) {
             $homePage = Page::query()->where('slug', 'home')->first();
 
             if ($homePage !== null) {
-                $isPreviewRequested = $request->boolean('preview');
-                $canPreview = $isPreviewRequested
-                    && $request->user() !== null
+                $canPreview = $request->user() !== null
                     && Gate::forUser($request->user())->allows('view', $homePage);
 
                 if (! $homePage->is_published && ! $canPreview) {
                     abort(404);
                 }
 
+                $pageViewModel = $pageViewDataResolver->resolve($homePage, $locale, $canPreview);
+                $seo = $seoMetaBuilder->build(
+                    shell: $shell,
+                    canonicalPath: $canonicalPath,
+                    baseUrl: $origin,
+                    seoTitle: $pageViewModel->seoTitle,
+                    pageTitle: $pageViewModel->title,
+                    description: $pageViewModel->seoDescription,
+                    noIndex: $canPreview,
+                    jsonLdSchemas: $jsonLdBuilder->pageSchemas($pageViewModel, $shell, $origin, $locale),
+                );
+
                 return view('page', [
                     'shell' => $shell,
-                    'page' => $pageViewDataResolver->resolve($homePage, $locale, $canPreview),
+                    'page' => $pageViewModel,
+                    'seo' => $seo,
                 ]);
             }
         }
 
+        if (Schema::hasTable('pages') && Page::query()->where('slug', 'home')->where('is_published', false)->exists()) {
+            abort(404);
+        }
+
+        $seo = $seoMetaBuilder->build(
+            shell: $shell,
+            canonicalPath: $canonicalPath,
+            baseUrl: $origin,
+            jsonLdSchemas: [$jsonLdBuilder->localBusiness($shell, $origin, $locale)],
+        );
+
         return view('home', [
             'shell' => $shell,
+            'seo' => $seo,
         ]);
     }
 }

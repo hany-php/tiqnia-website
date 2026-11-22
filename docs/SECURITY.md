@@ -54,11 +54,14 @@ Set on all public and admin responses:
 - `Strict-Transport-Security: max-age=31536000; includeSubDomains` (via edge proxy HTTPS)
 - `Content-Security-Policy`:
   - `default-src 'self'`
-  - `script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com` (tighten inline hash/nonce where Livewire/Alpine permits)
+  - `script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com` on public pages (`'unsafe-eval'` added strictly on `/admin*` and `/livewire*` where Filament/Livewire evaluates dynamic expressions)
   - `style-src 'self' 'unsafe-inline'` (all fonts self-hosted — zero external `fonts.googleapis.com` calls!)
   - `img-src 'self' data: blob:`
-  - `frame-src https://www.google.com https://challenges.cloudflare.com`
-  - `object-src 'none'; base-uri 'self'; form-action 'self'`
+  - `font-src 'self' data:`
+  - `connect-src 'self' https://challenges.cloudflare.com`
+  - `frame-src 'self' https://www.google.com https://maps.google.com https://challenges.cloudflare.com`
+  - `frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'`
+- `X-Robots-Tag: noindex, nofollow` on `/admin*`, `/livewire*`, `?preview=1`, and `404` responses.
 
 ---
 
