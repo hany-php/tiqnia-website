@@ -36,7 +36,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Order extends Model
 {
     /**
-     * @return array{fulfilment: class-string<\App\Enums\FulfilmentMethod>, status: class-string<\App\Enums\OrderStatus>, subtotal: 'integer', delivery_fee: 'integer', total: 'integer', consent_accepted_at: 'datetime', stock_restored_at: 'datetime'}
+     * @return array{fulfilment: class-string<FulfilmentMethod>, status: class-string<OrderStatus>, subtotal: 'integer', delivery_fee: 'integer', total: 'integer', consent_accepted_at: 'datetime', stock_restored_at: 'datetime'}
      */
     protected function casts(): array
     {
