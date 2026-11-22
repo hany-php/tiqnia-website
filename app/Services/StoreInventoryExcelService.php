@@ -178,7 +178,7 @@ final class StoreInventoryExcelService
     /** Streams the current stock as .xlsx with the same nine columns. */
     public function export(): StreamedResponse
     {
-        $spreadsheet = new Spreadsheet();
+        $spreadsheet = new Spreadsheet;
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->fromArray([self::HEADERS], null, 'A1');
 

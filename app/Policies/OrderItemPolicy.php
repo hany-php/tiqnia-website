@@ -6,6 +6,7 @@ namespace App\Policies;
 
 use App\Models\User;
 use App\Policies\Concerns\AuthorizesAdminCrud;
+use Illuminate\Database\Eloquent\Model;
 
 // Target path in repo: app/Policies/OrderItemPolicy.php
 //
@@ -22,7 +23,7 @@ class OrderItemPolicy
         return false;
     }
 
-    public function delete(User $user, \Illuminate\Database\Eloquent\Model $model): bool
+    public function delete(User $user, Model $model): bool
     {
         return false;
     }

@@ -48,7 +48,7 @@ final class OrderPlacementService
 
     /**
      * @param  array{name: string, phone: string, fulfilment: FulfilmentMethod, delivery_address?: ?string, notes?: ?string, locale: string}  $payload
-     * @param  array<int, int>  $cartLines product_id => quantity
+     * @param  array<int, int>  $cartLines  product_id => quantity
      */
     public function place(array $payload, array $cartLines): Order
     {

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\FulfilmentMethod;
 use App\Enums\OrderStatus;
 use App\Models\Order;
 use App\Models\Product;
@@ -9,6 +10,7 @@ use App\Models\ProductCategory;
 use App\Models\User;
 use App\Services\CartService;
 use App\Services\OrderPlacementService;
+use App\Settings\GeneralSettings;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Support\Facades\Mail;
 use Spatie\Honeypot\EncryptedTime;
@@ -96,7 +98,7 @@ it('shows a product page with a WhatsApp button containing the product name', fu
     $product = storeProduct();
 
     // Pin the configured number: the seeder value was not verified.
-    $settings = app(\App\Settings\GeneralSettings::class);
+    $settings = app(GeneralSettings::class);
     $settings->whatsapp_number = '201055465603';
     $settings->save();
 
@@ -258,7 +260,7 @@ it('decrements stock when the order is placed, not when it is added to the cart'
     $order = $service->place([
         'name' => 'أحمد محمد',
         'phone' => '01012345678',
-        'fulfilment' => \App\Enums\FulfilmentMethod::Pickup,
+        'fulfilment' => FulfilmentMethod::Pickup,
         'locale' => 'ar',
     ], [$product->id => 2]);
 
@@ -275,7 +277,7 @@ it('does not deduct stock again when an admin confirms an order', function (): v
     $order = $service->place([
         'name' => 'أحمد محمد',
         'phone' => '01012345678',
-        'fulfilment' => \App\Enums\FulfilmentMethod::Pickup,
+        'fulfilment' => FulfilmentMethod::Pickup,
         'locale' => 'ar',
     ], [$product->id => 2]);
 
@@ -302,7 +304,7 @@ it('lets an admin create a manual order from the panel, deducting stock once', f
     $order = app(OrderPlacementService::class)->place([
         'name' => 'عميل المحل',
         'phone' => '01055465603',
-        'fulfilment' => \App\Enums\FulfilmentMethod::Pickup,
+        'fulfilment' => FulfilmentMethod::Pickup,
         'locale' => 'ar',
     ], [$product->id => 2]);
 
@@ -323,7 +325,7 @@ it('restores stock when an order is cancelled', function (): void {
     $order = $service->place([
         'name' => 'أحمد محمد',
         'phone' => '01012345678',
-        'fulfilment' => \App\Enums\FulfilmentMethod::Pickup,
+        'fulfilment' => FulfilmentMethod::Pickup,
         'locale' => 'ar',
     ], [$product->id => 2]);
 
@@ -345,7 +347,7 @@ it('restores stock only once when an order is cancelled twice', function (): voi
     $order = $service->place([
         'name' => 'أحمد محمد',
         'phone' => '01012345678',
-        'fulfilment' => \App\Enums\FulfilmentMethod::Pickup,
+        'fulfilment' => FulfilmentMethod::Pickup,
         'locale' => 'ar',
     ], [$product->id => 2]);
 
@@ -367,23 +369,23 @@ it('refuses to confirm a cancelled order and to cancel a delivered order', funct
     $order = $service->place([
         'name' => 'أحمد محمد',
         'phone' => '01012345678',
-        'fulfilment' => \App\Enums\FulfilmentMethod::Pickup,
+        'fulfilment' => FulfilmentMethod::Pickup,
         'locale' => 'ar',
     ], [$product->id => 1]);
 
     $service->cancel($order);
 
-    expect(fn () => $service->confirm($order))->toThrow(\LogicException::class);
+    expect(fn () => $service->confirm($order))->toThrow(LogicException::class);
 
     $delivered = $service->place([
         'name' => 'أحمد محمد',
         'phone' => '01012345678',
-        'fulfilment' => \App\Enums\FulfilmentMethod::Pickup,
+        'fulfilment' => FulfilmentMethod::Pickup,
         'locale' => 'ar',
     ], [$product->id => 1]);
     $delivered->forceFill(['status' => OrderStatus::Delivered])->save();
 
-    expect(fn () => $service->cancel($delivered))->toThrow(\LogicException::class);
+    expect(fn () => $service->cancel($delivered))->toThrow(LogicException::class);
 });
 
 it('enforces the store policies in the admin panel', function (): void {

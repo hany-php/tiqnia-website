@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Resources;
 
 use App\Enums\AdminNavigationGroup;
+use App\Enums\FulfilmentMethod;
 use App\Enums\OrderStatus;
 use App\Filament\Resources\OrderResource\Pages\CreateOrder;
 use App\Filament\Resources\OrderResource\Pages\EditOrder;
@@ -13,7 +14,6 @@ use App\Filament\Resources\OrderResource\Pages\ViewOrder;
 use App\Models\Order;
 use App\Services\OrderPlacementService;
 use App\Support\Money;
-use LogicException;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
@@ -32,6 +32,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use LogicException;
 use UnitEnum;
 
 // Target path in repo: app/Filament/Resources/OrderResource.php
@@ -105,7 +106,7 @@ class OrderResource extends Resource
                             ->label(__('ui.admin_order_fulfilment'))
                             ->disabled()
                             ->dehydrated(false)
-                            ->formatStateUsing(static fn ($state): string => $state instanceof \App\Enums\FulfilmentMethod ? $state->getLabel() : (string) $state),
+                            ->formatStateUsing(static fn ($state): string => $state instanceof FulfilmentMethod ? $state->getLabel() : (string) $state),
                         Textarea::make('admin_notes')
                             ->label(__('ui.admin_order_notes'))
                             ->rows(3)
@@ -150,7 +151,7 @@ class OrderResource extends Resource
                     ->options(OrderStatus::options()),
                 SelectFilter::make('fulfilment')
                     ->label(__('ui.admin_order_fulfilment'))
-                    ->options(\App\Enums\FulfilmentMethod::options()),
+                    ->options(FulfilmentMethod::options()),
             ])
             ->recordActions([
                 ViewAction::make(),

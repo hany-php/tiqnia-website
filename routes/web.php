@@ -66,7 +66,6 @@ $registerPublicRoutes = static function (string $namePrefix): void {
         ->middleware([ProtectAgainstSpam::class, 'throttle:inquiries'])
         ->name($namePrefix.'contact.store');
 
-
     Route::get('/shop', [ShopController::class, 'index'])
         ->name($namePrefix.'store.index');
     Route::get('/shop/{slug}', [ShopController::class, 'show'])

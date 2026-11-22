@@ -8,6 +8,7 @@ use App\Enums\FulfilmentMethod;
 use App\Services\TurnstileVerifier;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Enum;
 use Illuminate\Validation\Validator;
 
 // Target path in repo: app/Http/Requests/StoreOrderRequest.php
@@ -23,7 +24,7 @@ class StoreOrderRequest extends FormRequest
     }
 
     /**
-     * @return array<string, list<string|\Illuminate\Validation\Rules\Enum>>
+     * @return array<string, list<string|Enum>>
      */
     public function rules(): array
     {
