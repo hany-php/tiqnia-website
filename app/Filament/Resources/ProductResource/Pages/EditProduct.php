@@ -7,11 +7,10 @@ namespace App\Filament\Resources\ProductResource\Pages;
 use App\Filament\Resources\ProductResource;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
+use LaraZeus\SpatieTranslatable\Actions\LocaleSwitcher;
 use LaraZeus\SpatieTranslatable\Resources\Pages\EditRecord\Concerns\Translatable;
 
 // Target path in repo: app/Filament/Resources/ProductResource/Pages/EditProduct.php
-// NOTE: the Translatable page concern namespace was NOT verified against
-// the existing EditProject page — check it at build time (see README).
 
 class EditProduct extends EditRecord
 {
@@ -22,6 +21,7 @@ class EditProduct extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            LocaleSwitcher::make(),
             DeleteAction::make(),
         ];
     }

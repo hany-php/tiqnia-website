@@ -51,6 +51,12 @@
   on the review action's FileUpload — without it Filament stores the file
   and hands the action only a path string, so every submit was rejected
   as "No file selected" even though the file had uploaded.
+- Language switcher on the store add/edit pages (found in the manual test
+  22 Nov 2026): the four Product / ProductCategory Create and Edit pages
+  had the LaraZeus `Translatable` page concern but no `LocaleSwitcher`
+  header action, so there was no way to switch language like on the
+  Service pages — `LocaleSwitcher::make()` added to all four pages
+  (Create first, Edit before the Delete action).
 
 ### Docs
 - `docs/STORE-PLAN.md` (Phase 7a decisions 22 Nov 2026), ADR-0008,
