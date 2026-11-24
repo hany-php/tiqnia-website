@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Models\Page;
+use App\Models\Product;
 use App\Models\Project;
 use App\Models\Service;
 use App\Services\SeoMetaBuilder;
@@ -129,6 +130,22 @@ final class SitemapController extends Controller
                     0.8,
                     Url::CHANGE_FREQUENCY_MONTHLY,
                     $project->updated_at,
+                );
+            }
+        }
+
+        $addBilingual('/shop', '/en/shop', 0.9, Url::CHANGE_FREQUENCY_DAILY);
+
+        if (Schema::hasTable('products')) {
+            $products = Product::query()->published()->ordered()->get();
+
+            foreach ($products as $product) {
+                $addBilingual(
+                    $product->publicUrl('ar'),
+                    $product->publicUrl('en'),
+                    0.8,
+                    Url::CHANGE_FREQUENCY_WEEKLY,
+                    $product->updated_at,
                 );
             }
         }

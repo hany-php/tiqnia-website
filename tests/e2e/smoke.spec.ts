@@ -68,7 +68,8 @@ test.describe('Phase 1 & 2 Bilingual Page Builder, Shell & A11y Tests', () => {
     await expect(html).toHaveAttribute('dir', 'rtl');
     await expect(page.locator('h1')).toBeVisible();
     await expect(page.locator('header nav')).toHaveCount(1);
-    await expect(page.locator('header nav > ul > li > a')).toHaveCount(5);
+    await expect(page.locator('header nav > ul > li > a')).toHaveCount(6);
+    await expect(page.getByTestId('navbar-cart-link')).toBeVisible();
     await expect(page.locator('footer')).toBeVisible();
     await expect(page.locator('[data-block-type="hero"]')).toBeVisible();
     await expect(page.locator('[data-block-type="services_grid"]')).toBeVisible();
@@ -395,5 +396,64 @@ test.describe('Phase 5 SEO, Redirects, Privacy Policy, 404 & Security Headers', 
       (msg) => !msg.includes('status of 404 (Not Found)'),
     );
     expect(unexpected404Errors).toEqual([]);
+  });
+});
+
+test.describe('Phase 7a Store Catalogue, Cart, Checkout & A11y', () => {
+  test('Store pages (/shop, /en/shop, product, /cart, /checkout) work cleanly with zero overflow or a11y issues', async ({ page }) => {
+    const errors = await attachErrorListeners(page);
+
+    // 1. Arabic RTL /shop
+    const arShopRes = await page.goto('/shop');
+    expect(arShopRes?.status()).toBe(200);
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+    await expect(page.locator('h1')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+    await assertAxeClean(page);
+
+    // 2. English LTR /en/shop
+    const enShopRes = await page.goto('/en/shop');
+    expect(enShopRes?.status()).toBe(200);
+    await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+    await expect(page.locator('h1')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+    await assertAxeClean(page);
+
+    // 3. Open first product detail & test cart + checkout form when published products exist
+    await page.goto('/shop');
+    const firstAddBtn = page.locator('article form button[type="submit"]').first();
+    if ((await firstAddBtn.count()) > 0) {
+      const firstProductLink = page.locator('article h2 a').first();
+      await firstProductLink.click();
+      await expect(page).toHaveURL(/\/shop\/[a-z0-9-]+$/);
+      await expect(page.locator('h1')).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+      await assertAxeClean(page);
+
+      // Add to cart -> /cart
+      await page.locator('form[action$="/cart/add"] button[type="submit"]').click();
+      await expect(page).toHaveURL(/\/cart$/);
+      await expect(page.getByTestId('navbar-cart-count')).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+      await assertAxeClean(page);
+
+      // Navigate to /checkout and verify honeypot field + validation + a11y
+      await page.locator('a[href$="/checkout"]').click();
+      await expect(page).toHaveURL(/\/checkout$/);
+      await expect(page.locator('input[name="valid_from"]')).toHaveCount(1);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+      await assertAxeClean(page);
+
+      // Clean up cart session
+      await page.goto('/cart');
+      await page.locator('form[action$="/cart/remove"] button[type="submit"]').first().click();
+    } else {
+      const cartRes = await page.goto('/cart');
+      expect(cartRes?.status()).toBe(200);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+      await assertAxeClean(page);
+    }
+
+    expect(errors).toEqual([]);
   });
 });

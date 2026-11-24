@@ -1,0 +1,84 @@
+@extends('layouts.app', [
+    'seo' => $seo ?? null,
+    'title' => __('ui.store_order_title').' | '.$shell->companyName,
+    'description' => __('ui.store_order_subtitle'),
+])
+
+@section('content')
+    <section class="w-full py-12 md:py-16">
+        <div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h1 class="text-3xl font-bold text-[var(--color-text)] mb-2">{{ __('ui.store_order_title') }}</h1>
+            <p class="text-[var(--color-text-muted)] mb-8">{{ __('ui.store_order_reference') }}: <span class="font-mono font-bold text-[var(--color-text)]" dir="ltr">{{ $reference }}</span></p>
+
+            @if (session('order_placed'))
+                <div
+                    data-testid="order-placed-alert"
+                    role="status"
+                    aria-live="polite"
+                    class="rounded-[var(--radius-card)] bg-[var(--color-success-bg)] border border-[var(--color-success-border)] text-[var(--color-success)] px-4 py-3.5 text-sm font-semibold mb-6"
+                >
+                    {{ __('ui.store_order_placed') }}
+                </div>
+            @endif
+
+            @if (! $verified)
+                <form method="POST" action="{{ url(($locale === 'en' ? '/en/order/' : '/order/').$reference.'/verify') }}" class="space-y-4">
+                    @csrf
+                    <p class="text-[var(--color-text)]">{{ __('ui.store_order_verify_hint') }}</p>
+                    <div>
+                        <label for="order-verify-phone" class="block text-sm font-semibold text-[var(--color-text)] mb-1.5">
+                            {{ __('ui.store_checkout_phone') }}
+                            <span class="text-[var(--color-error)]" aria-hidden="true">*</span>
+                            <span class="sr-only">({{ __('ui.required_indicator') }})</span>
+                        </label>
+                        <input
+                            type="tel"
+                            id="order-verify-phone"
+                            name="phone"
+                            value="{{ old('phone') }}"
+                            required
+                            maxlength="30"
+                            dir="ltr"
+                            inputmode="tel"
+                            autocomplete="tel"
+                            autocorrect="off"
+                            autocapitalize="none"
+                            spellcheck="false"
+                            class="w-full min-h-[48px] rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] px-4 py-2.5 text-[var(--color-text)]"
+                        >
+                        @error('phone')
+                            <p class="text-xs font-medium text-[var(--color-error)] mt-1.5">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    <button
+                        type="submit"
+                        class="min-h-[48px] rounded-[var(--radius-card)] bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] px-6 py-2.5 font-semibold text-white transition-colors"
+                    >
+                        {{ __('ui.store_order_verify_button') }}
+                    </button>
+                </form>
+            @else
+                <div class="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] p-6 space-y-3">
+                    <p class="flex justify-between gap-2"><span class="text-[var(--color-text-muted)]">{{ __('ui.store_checkout_name') }}</span><span class="font-bold text-[var(--color-text)]">{{ $order['customerName'] }}</span></p>
+                    <p class="flex justify-between gap-2"><span class="text-[var(--color-text-muted)]">{{ __('ui.admin_order_status') }}</span><span class="font-bold text-[var(--color-text)]">{{ $order['statusLabel'] }}</span></p>
+                    <p class="flex justify-between gap-2"><span class="text-[var(--color-text-muted)]">{{ __('ui.store_checkout_fulfilment') }}</span><span class="font-bold text-[var(--color-text)]">{{ $order['fulfilmentLabel'] }}</span></p>
+                    @if ($order['deliveryAddress'] !== null)
+                        <p class="flex justify-between gap-2"><span class="text-[var(--color-text-muted)]">{{ __('ui.store_checkout_address') }}</span><span class="font-bold text-[var(--color-text)]">{{ $order['deliveryAddress'] }}</span></p>
+                    @endif
+                    <div class="border-t border-[var(--color-border)] pt-3">
+                        @foreach ($order['items'] as $item)
+                            <p class="flex justify-between gap-2 text-sm text-[var(--color-text)] py-1">
+                                <span>{{ $item['name'] }} × {{ $item['quantity'] }}</span>
+                                <span class="whitespace-nowrap">{{ $item['lineTotal'] }}</span>
+                            </p>
+                        @endforeach
+                    </div>
+                    <p class="flex justify-between border-t border-[var(--color-border)] pt-3"><span class="text-[var(--color-text-muted)]">{{ __('ui.store_subtotal') }}</span><span>{{ $order['subtotal'] }}</span></p>
+                    <p class="flex justify-between"><span class="text-[var(--color-text-muted)]">{{ __('ui.store_delivery_fee') }}</span><span>{{ $order['deliveryFee'] }}</span></p>
+                    <p class="flex justify-between text-lg font-bold text-[var(--color-text)]"><span>{{ __('ui.store_total') }}</span><span>{{ $order['total'] }}</span></p>
+                    <p class="text-xs text-[var(--color-text-muted)] pt-2">{{ __('ui.store_checkout_cod_note') }}</p>
+                </div>
+            @endif
+        </div>
+    </section>
+@endsection

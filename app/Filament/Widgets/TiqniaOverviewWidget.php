@@ -5,20 +5,28 @@ declare(strict_types=1);
 namespace App\Filament\Widgets;
 
 use App\Enums\InquiryStatus;
+use App\Enums\OrderStatus;
 use App\Filament\Resources\InquiryResource;
+use App\Filament\Resources\OrderResource;
 use App\Filament\Resources\PageResource;
+use App\Filament\Resources\ProductResource;
 use App\Filament\Resources\ProjectResource;
 use App\Filament\Resources\ServiceResource;
 use App\Models\Inquiry;
+use App\Models\Order;
 use App\Models\Page;
+use App\Models\Product;
 use App\Models\Project;
 use App\Models\Service;
+use App\Settings\StoreSettings;
 use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 
 class TiqniaOverviewWidget extends StatsOverviewWidget
 {
+    protected static bool $isLazy = false;
+
     protected ?string $heading = null;
 
     public function getHeading(): ?string
@@ -42,7 +50,24 @@ class TiqniaOverviewWidget extends StatsOverviewWidget
         $newInquiries = Inquiry::query()->where('status', InquiryStatus::New->value)->count();
         $totalInquiries = Inquiry::query()->count();
 
+        $newOrders = Order::query()->where('status', OrderStatus::New->value)->count();
+        $totalOrders = Order::query()->count();
+
+        $lowStockThreshold = app(StoreSettings::class)->low_stock_threshold;
+        $lowStockProducts = Product::query()->where('stock_quantity', '<=', $lowStockThreshold)->count();
+        $publishedProducts = Product::query()->published()->count();
+
         return [
+            Stat::make(__('ui.admin_stat_orders'), (string) $newOrders)
+                ->description(__('ui.admin_stat_orders_desc', ['total' => $totalOrders]))
+                ->descriptionIcon(Heroicon::OutlinedShoppingCart)
+                ->color($newOrders > 0 ? 'warning' : 'success')
+                ->url(OrderResource::getUrl('index')),
+            Stat::make(__('ui.admin_stat_low_stock'), (string) $lowStockProducts)
+                ->description(__('ui.admin_stat_low_stock_desc', ['published' => $publishedProducts, 'threshold' => $lowStockThreshold]))
+                ->descriptionIcon(Heroicon::OutlinedExclamationTriangle)
+                ->color($lowStockProducts > 0 ? 'danger' : 'success')
+                ->url(ProductResource::getUrl('index')),
             Stat::make(__('ui.admin_stat_inquiries'), (string) $newInquiries)
                 ->description(__('ui.admin_stat_inquiries_desc', ['total' => $totalInquiries]))
                 ->descriptionIcon(Heroicon::OutlinedInboxArrowDown)

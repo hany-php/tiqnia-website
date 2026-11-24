@@ -1,0 +1,247 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Enums\FulfilmentMethod;
+use App\Enums\OrderStatus;
+use App\Mail\OrderNotificationMail;
+use App\Models\Order;
+use App\Models\Product;
+use App\Settings\NotificationSettings;
+use App\Settings\StoreSettings;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Throwable;
+
+// Target path in repo: app/Services/OrderPlacementService.php
+// Pattern copied from App\Services\InquirySubmissionService (constructor
+// settings injection, create-then-notify, mail failure never loses the
+// record, no PII in logs).
+//
+// Stock lifecycle — the whole rule in one place (decided with Hany,
+// 22 Nov 2026 18:29):
+// - Stock is deducted ONCE, at order placement: place() decrements it
+//   inside the same DB::transaction that creates the order, under
+//   lockForUpdate, so two customers cannot both buy the last item.
+//   "Confirmation" here means the customer confirming the order at
+//   checkout — NOT adding to the cart.
+// - Admin confirm (new -> confirmed) only changes the status and NEVER
+//   deducts again: see confirm() below.
+// - Manual orders created from the Filament panel (phone / walk-in)
+//   reuse place(), so they get the same validation and the same
+//   single transactional deduction — there is no second code path.
+// - Cancelling an order RESTORES its stock, once only: see cancel().
+//   The guard is orders.stock_restored_at — set the first time stock
+//   is restored, so a double-cancel can never restore twice.
+// - The total is computed HERE from the products table. The browser
+//   sends no price at all; a forged total is ignored by design.
+
+final class OrderPlacementService
+{
+    public function __construct(
+        private readonly NotificationSettings $notificationSettings,
+        private readonly StoreSettings $storeSettings,
+    ) {}
+
+    /**
+     * @param  array{name: string, phone: string, fulfilment: FulfilmentMethod, delivery_address?: ?string, notes?: ?string, locale: string}  $payload
+     * @param  array<int, int>  $cartLines  product_id => quantity
+     */
+    public function place(array $payload, array $cartLines): Order
+    {
+        return DB::transaction(function () use ($payload, $cartLines): Order {
+            $products = Product::query()
+                ->published()
+                ->whereIn('id', array_keys($cartLines))
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            $subtotal = 0;
+            $items = [];
+
+            foreach ($cartLines as $productId => $quantity) {
+                $product = $products->get($productId);
+
+                if ($product === null) {
+                    throw new StoreOutOfStockException((string) $productId, $quantity, 0);
+                }
+
+                if ($product->stock_quantity < $quantity) {
+                    throw new StoreOutOfStockException(
+                        $product->slug,
+                        $quantity,
+                        max(0, $product->stock_quantity),
+                    );
+                }
+
+                $lineTotal = $product->sale_price * $quantity;
+                $subtotal += $lineTotal;
+
+                $items[] = [
+                    'product_id' => $product->id,
+                    'product_name' => (string) $product->getTranslation('name', 'ar', true),
+                    'product_slug' => $product->slug,
+                    'quantity' => $quantity,
+                    'unit_price' => $product->sale_price,
+                    'line_total' => $lineTotal,
+                ];
+            }
+
+            $deliveryFee = $payload['fulfilment'] === FulfilmentMethod::TahtaDelivery
+                ? $this->storeSettings->tahta_delivery_fee
+                : 0;
+
+            // Decrement stock now, inside the same transaction, while the
+            // rows are still locked. A later failure rolls everything back.
+            foreach ($items as $item) {
+                Product::query()
+                    ->whereKey($item['product_id'])
+                    ->decrement('stock_quantity', $item['quantity']);
+            }
+
+            $order = Order::query()->create([
+                'reference' => $this->newReference(),
+                'customer_name' => $payload['name'],
+                'customer_phone' => $payload['phone'],
+                'delivery_address' => $payload['delivery_address'] ?? null,
+                'fulfilment' => $payload['fulfilment'],
+                'status' => OrderStatus::New,
+                'subtotal' => $subtotal,
+                'delivery_fee' => $deliveryFee,
+                'total' => $subtotal + $deliveryFee,
+                'admin_notes' => $payload['notes'] ?? null,
+                'locale' => $payload['locale'],
+                'consent_accepted_at' => now(),
+            ]);
+
+            $order->items()->createMany($items);
+
+            $this->dispatchNotification($order);
+
+            return $order;
+        });
+    }
+
+    /**
+     * Admin confirm (new -> confirmed). Status change ONLY — stock was
+     * already deducted once at placement and is never touched here.
+     *
+     * @throws \LogicException when the order is cancelled or delivered.
+     */
+    public function confirm(Order $order): Order
+    {
+        return DB::transaction(function () use ($order): Order {
+            $locked = Order::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
+
+            if ($locked->status === OrderStatus::Cancelled || $locked->status === OrderStatus::Delivered) {
+                throw new \LogicException('A cancelled or delivered order cannot be confirmed.');
+            }
+
+            if ($locked->status !== OrderStatus::New) {
+                return $locked; // Already confirmed or further along.
+            }
+
+            $locked->forceFill(['status' => OrderStatus::Confirmed])->save();
+
+            return $locked->fresh();
+        });
+    }
+
+    /**
+     * Cancel an order and restore its stock — exactly once.
+     *
+     * The guard is orders.stock_restored_at: it is set the first time
+     * stock is restored, so calling cancel() twice (double-click, retry,
+     * or a status already set to cancelled) can never restore twice.
+     * If the order is already cancelled but stock was never restored
+     * (e.g. the status was set before this guard existed), the stock
+     * is restored now.
+     *
+     * @throws \LogicException when the order is already delivered.
+     */
+    public function cancel(Order $order): Order
+    {
+        return DB::transaction(function () use ($order): Order {
+            $locked = Order::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
+
+            if ($locked->status === OrderStatus::Delivered) {
+                throw new \LogicException('A delivered order cannot be cancelled.');
+            }
+
+            if ($locked->stock_restored_at === null) {
+                $this->restoreStock($locked);
+                $locked->forceFill(['stock_restored_at' => now()]);
+            }
+
+            if ($locked->status !== OrderStatus::Cancelled) {
+                $locked->forceFill(['status' => OrderStatus::Cancelled]);
+            }
+
+            $locked->save();
+
+            return $locked->fresh();
+        });
+    }
+
+    /**
+     * Return every item's quantity to the products table. Must only be
+     * called inside cancel(), once per order, guarded by
+     * stock_restored_at.
+     */
+    private function restoreStock(Order $order): void
+    {
+        foreach ($order->items as $item) {
+            $product = Product::query()
+                ->whereKey($item->product_id)
+                ->lockForUpdate()
+                ->first();
+
+            if ($product === null) {
+                continue; // Product deleted since the order — nothing to restore.
+            }
+
+            $product->increment('stock_quantity', $item->quantity);
+        }
+    }
+
+    private function newReference(): string
+    {
+        // 6 chars from an unambiguous alphabet (no 0/O/1/I).
+        $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+        do {
+            $suffix = '';
+
+            for ($i = 0; $i < 6; $i++) {
+                $suffix .= $alphabet[random_int(0, strlen($alphabet) - 1)];
+            }
+
+            $reference = 'TQ-'.$suffix;
+        } while (Order::query()->where('reference', $reference)->exists());
+
+        return $reference;
+    }
+
+    private function dispatchNotification(Order $order): void
+    {
+        $recipient = trim($this->notificationSettings->recipient_email);
+
+        if ($recipient === '') {
+            return;
+        }
+
+        try {
+            Mail::to($recipient)->send(new OrderNotificationMail($order, $this->notificationSettings));
+        } catch (Throwable $exception) {
+            // Keep the order persisted and avoid leaking PII in logs.
+            Log::warning('Failed to dispatch order notification email.', [
+                'order_id' => $order->id,
+                'exception' => $exception->getMessage(),
+            ]);
+        }
+    }
+}

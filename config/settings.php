@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Settings\GeneralSettings;
 use App\Settings\NotificationSettings;
+use App\Settings\StoreSettings;
 use App\Settings\ThemeSettings;
 use Spatie\LaravelSettings\SettingsCasts\DateTimeInterfaceCast;
 use Spatie\LaravelSettings\SettingsCasts\DateTimeZoneCast;
@@ -17,6 +18,7 @@ return [
         GeneralSettings::class,
         ThemeSettings::class,
         NotificationSettings::class,
+        StoreSettings::class,
     ],
 
     'setting_class_path' => app_path('Settings'),

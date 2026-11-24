@@ -28,6 +28,7 @@ tiqnia-website/
 | [FUTURE-A2UI-CHATBOT.md](FUTURE-A2UI-CHATBOT.md) | العربية | الخطة المستقبلية (ما بعد الإطلاق) لبناء شات بوت A2UI بمزود ذكاء اصطناعي متبدّل وأمان صارم |
 | [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md) | العربية | ما القرارات والبيانات الناقصة حالياً، ومتى نحتاج حسم كل نقطة؟ |
 | [CHANGELOG.md](CHANGELOG.md) | العربية | ما الإضافات والتعديلات والمحذوفات التي تمت في المشروع بالتاريخ؟ |
+| [STORE-PLAN.md](STORE-PLAN.md) | العربية | خطة المتجر الإلكتروني (المرحلة 7): الكتالوج والسلة والطلب، وإدارة المتجر من اللوحة، واستيراد/تصدير Excel |
 | [README.md](README.md) | العربية | أين أجد كل مستند في هذا المجلد؟ (هذا الملف) |
 
 ## مستندات الوكلاء والمطورين (بالإنجليزية)
@@ -45,6 +46,7 @@ tiqnia-website/
 | [CODING-STANDARDS.md](CODING-STANDARDS.md) | English | معايير كتابة كود PHP/Laravel/Blade/Tailwind والتسمية والاختصارات |
 | [TESTING.md](TESTING.md) | English | طبقات الاختبار (Pest + Playwright + Axe + Lighthouse) وبوابة الجودة المحلية |
 | [SECURITY.md](SECURITY.md) | English | حماية النموذج واللوحة، تعقيم الألوان والروابط، وخصوصية البيانات (قانون 151/2020) |
+| [SECURITY-REVIEW-2026-11-22.md](SECURITY-REVIEW-2026-11-22.md) | English | المراجعة الأمنية للمشروع بتاريخ 22 نوفمبر 2026 (نقاط القوة والملاحظات قبل الإطلاق) |
 | [SEO.md](SEO.md) | English | الكلمات المفتاحية المحلية، هيكل الروابط، تحويلات 301 للموقع القديم، والبيانات المنظمة |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | English | إعداد Docker والـ VPS المشترك، المجلد الثابت `/opt/tiqnia`، الإيميل والنسخ الاحتياطي |
 | [DEPLOY-RUNBOOK.md](DEPLOY-RUNBOOK.md) | English | خطوات النشر والاسترجاع الآمنة على السيرفر وإعداد Traefik / Nginx Proxy Manager |

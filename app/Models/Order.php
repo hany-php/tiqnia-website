@@ -1,0 +1,76 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use App\Enums\FulfilmentMethod;
+use App\Enums\OrderStatus;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+// Target path in repo: app/Models/Order.php
+// Pattern copied from App\Models\Inquiry (Fillable attribute + casts).
+// Money: integer piasters. No card data is ever stored on this model.
+//
+// NOTE (22 Nov 2026): the casts live in the $casts PROPERTY, not the
+// casts() method. Larastan 3.15 (parseModelCastsMethod: false) builds a
+// model without running its constructor, so the casts() method is never
+// merged into $casts and the enum casts become invisible to it —
+// $order->status was read as a plain string. The property is resolved
+// both by Larastan and by Eloquent at runtime, so it is the single
+// source of truth here.
+
+#[Fillable([
+    'reference',
+    'customer_name',
+    'customer_phone',
+    'delivery_address',
+    'fulfilment',
+    'status',
+    'subtotal',
+    'delivery_fee',
+    'total',
+    'admin_notes',
+    'locale',
+    'consent_accepted_at',
+    'stock_restored_at',
+])]
+class Order extends Model
+{
+    /** @var array<string, string> */
+    protected $casts = [
+        'fulfilment' => FulfilmentMethod::class,
+        'status' => OrderStatus::class,
+        'subtotal' => 'integer',
+        'delivery_fee' => 'integer',
+        'total' => 'integer',
+        'consent_accepted_at' => 'datetime',
+        'stock_restored_at' => 'datetime',
+    ];
+
+    /**
+     * @return HasMany<OrderItem, $this>
+     */
+    public function items(): HasMany
+    {
+        return $this->hasMany(OrderItem::class);
+    }
+
+    public function isConfirmed(): bool
+    {
+        return $this->status === OrderStatus::Confirmed;
+    }
+
+    public function isCancelled(): bool
+    {
+        return $this->status === OrderStatus::Cancelled;
+    }
+
+    /** True once cancel() has returned this order's stock to the shelf. */
+    public function stockWasRestored(): bool
+    {
+        return $this->stock_restored_at !== null;
+    }
+}

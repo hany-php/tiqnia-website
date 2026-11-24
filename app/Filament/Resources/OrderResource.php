@@ -1,0 +1,337 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Resources;
+
+use App\Enums\AdminNavigationGroup;
+use App\Enums\FulfilmentMethod;
+use App\Enums\OrderStatus;
+use App\Filament\Resources\OrderResource\Pages\CreateOrder;
+use App\Filament\Resources\OrderResource\Pages\EditOrder;
+use App\Filament\Resources\OrderResource\Pages\ListOrders;
+use App\Filament\Resources\OrderResource\Pages\ViewOrder;
+use App\Models\Order;
+use App\Services\OrderPlacementService;
+use App\Support\Money;
+use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Infolists\Components\RepeatableEntry;
+use Filament\Infolists\Components\TextEntry;
+use Filament\Notifications\Notification;
+use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Collection;
+use LogicException;
+use UnitEnum;
+
+class OrderResource extends Resource
+{
+    protected static ?string $model = Order::class;
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShoppingCart;
+
+    protected static ?int $navigationSort = 22;
+
+    public static function getNavigationGroup(): string|UnitEnum|null
+    {
+        return AdminNavigationGroup::Catalog;
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('ui.admin_orders_label');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('ui.admin_order_singular');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('ui.admin_orders_label');
+    }
+
+    public static function infolist(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                Section::make(__('ui.admin_order_details'))
+                    ->columns(2)
+                    ->schema([
+                        TextEntry::make('reference')
+                            ->label(__('ui.admin_order_reference')),
+                        TextEntry::make('status')
+                            ->label(__('ui.admin_order_status'))
+                            ->badge(),
+                        TextEntry::make('customer_name')
+                            ->label(__('ui.admin_order_customer')),
+                        TextEntry::make('customer_phone')
+                            ->label(__('ui.admin_order_phone')),
+                        TextEntry::make('fulfilment')
+                            ->label(__('ui.admin_order_fulfilment'))
+                            ->badge(),
+                        TextEntry::make('delivery_address')
+                            ->label(__('ui.store_checkout_address'))
+                            ->placeholder('—'),
+                        TextEntry::make('subtotal')
+                            ->label(__('ui.store_subtotal'))
+                            ->formatStateUsing(static fn ($state): string => Money::format((int) $state, app()->getLocale())),
+                        TextEntry::make('delivery_fee')
+                            ->label(__('ui.store_delivery_fee'))
+                            ->formatStateUsing(static fn ($state): string => Money::format((int) $state, app()->getLocale())),
+                        TextEntry::make('total')
+                            ->label(__('ui.admin_order_total'))
+                            ->weight('bold')
+                            ->formatStateUsing(static fn ($state): string => Money::format((int) $state, app()->getLocale())),
+                        TextEntry::make('admin_notes')
+                            ->label(__('ui.admin_order_notes'))
+                            ->placeholder('—')
+                            ->columnSpanFull(),
+                    ]),
+                Section::make(__('ui.admin_order_items'))
+                    ->schema([
+                        RepeatableEntry::make('items')
+                            ->label(__('ui.admin_order_items'))
+                            ->columns(4)
+                            ->schema([
+                                TextEntry::make('product_name')
+                                    ->label(__('ui.admin_order_item_product')),
+                                TextEntry::make('quantity')
+                                    ->label(__('ui.admin_order_item_quantity')),
+                                TextEntry::make('unit_price')
+                                    ->label(__('ui.admin_order_item_unit_price'))
+                                    ->formatStateUsing(static fn ($state): string => Money::format((int) $state, app()->getLocale())),
+                                TextEntry::make('line_total')
+                                    ->label(__('ui.admin_order_item_line_total'))
+                                    ->formatStateUsing(static fn ($state): string => Money::format((int) $state, app()->getLocale())),
+                            ]),
+                    ])
+                    ->columnSpanFull(),
+            ]);
+    }
+
+    public static function form(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                Section::make(__('ui.admin_order_details'))
+                    ->columns(2)
+                    ->schema([
+                        TextInput::make('reference')
+                            ->label(__('ui.admin_order_reference'))
+                            ->disabled()
+                            ->dehydrated(false),
+                        Select::make('status')
+                            ->label(__('ui.admin_order_status'))
+                            ->options(collect(OrderStatus::options())->except(OrderStatus::Cancelled->value)->all())
+                            ->helperText(__('ui.admin_order_status_helper'))
+                            ->required()
+                            ->disabled(static fn (?Order $record): bool => $record === null || $record->status->isTerminal()),
+                        TextInput::make('customer_name')
+                            ->label(__('ui.admin_order_customer'))
+                            ->disabled()
+                            ->dehydrated(false),
+                        TextInput::make('customer_phone')
+                            ->label(__('ui.admin_order_phone'))
+                            ->disabled()
+                            ->dehydrated(false),
+                        TextInput::make('fulfilment')
+                            ->label(__('ui.admin_order_fulfilment'))
+                            ->disabled()
+                            ->dehydrated(false)
+                            ->formatStateUsing(static fn ($state): string => $state instanceof FulfilmentMethod ? $state->getLabel() : (string) $state),
+                        TextInput::make('delivery_address')
+                            ->label(__('ui.store_checkout_address'))
+                            ->disabled()
+                            ->dehydrated(false),
+                        TextInput::make('subtotal')
+                            ->label(__('ui.store_subtotal'))
+                            ->disabled()
+                            ->dehydrated(false)
+                            ->formatStateUsing(static fn ($state): string => Money::format((int) $state, app()->getLocale())),
+                        TextInput::make('delivery_fee')
+                            ->label(__('ui.store_delivery_fee'))
+                            ->disabled()
+                            ->dehydrated(false)
+                            ->formatStateUsing(static fn ($state): string => Money::format((int) $state, app()->getLocale())),
+                        TextInput::make('total')
+                            ->label(__('ui.admin_order_total'))
+                            ->disabled()
+                            ->dehydrated(false)
+                            ->formatStateUsing(static fn ($state): string => Money::format((int) $state, app()->getLocale())),
+                        Textarea::make('admin_notes')
+                            ->label(__('ui.admin_order_notes'))
+                            ->rows(3)
+                            ->maxLength(1000)
+                            ->columnSpanFull(),
+                    ]),
+                Section::make(__('ui.admin_order_items'))
+                    ->schema([
+                        Repeater::make('items')
+                            ->label(__('ui.admin_order_items'))
+                            ->relationship('items')
+                            ->disabled()
+                            ->dehydrated(false)
+                            ->addable(false)
+                            ->deletable(false)
+                            ->reorderable(false)
+                            ->columns(4)
+                            ->schema([
+                                TextInput::make('product_name')
+                                    ->label(__('ui.admin_order_item_product'))
+                                    ->disabled()
+                                    ->dehydrated(false),
+                                TextInput::make('quantity')
+                                    ->label(__('ui.admin_order_item_quantity'))
+                                    ->disabled()
+                                    ->dehydrated(false),
+                                TextInput::make('unit_price')
+                                    ->label(__('ui.admin_order_item_unit_price'))
+                                    ->disabled()
+                                    ->dehydrated(false)
+                                    ->formatStateUsing(static fn ($state): string => Money::format((int) $state, app()->getLocale())),
+                                TextInput::make('line_total')
+                                    ->label(__('ui.admin_order_item_line_total'))
+                                    ->disabled()
+                                    ->dehydrated(false)
+                                    ->formatStateUsing(static fn ($state): string => Money::format((int) $state, app()->getLocale())),
+                            ]),
+                    ])
+                    ->columnSpanFull(),
+            ]);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->defaultSort('created_at', 'desc')
+            ->columns([
+                TextColumn::make('reference')
+                    ->label(__('ui.admin_order_reference'))
+                    ->searchable(),
+                TextColumn::make('customer_name')
+                    ->label(__('ui.admin_order_customer'))
+                    ->searchable(),
+                TextColumn::make('customer_phone')
+                    ->label(__('ui.admin_order_phone'))
+                    ->searchable(),
+                TextColumn::make('status')
+                    ->label(__('ui.admin_order_status'))
+                    ->badge(),
+                TextColumn::make('fulfilment')
+                    ->label(__('ui.admin_order_fulfilment'))
+                    ->badge(),
+                TextColumn::make('total')
+                    ->label(__('ui.admin_order_total'))
+                    ->formatStateUsing(static fn ($state): string => Money::format((int) $state, app()->getLocale()))
+                    ->sortable(),
+                TextColumn::make('created_at')
+                    ->label(__('ui.admin_created_at'))
+                    ->dateTime()
+                    ->sortable(),
+            ])
+            ->filters([
+                SelectFilter::make('status')
+                    ->label(__('ui.admin_order_status'))
+                    ->options(OrderStatus::options()),
+                SelectFilter::make('fulfilment')
+                    ->label(__('ui.admin_order_fulfilment'))
+                    ->options(FulfilmentMethod::options()),
+            ])
+            ->recordActions([
+                ViewAction::make(),
+                EditAction::make(),
+                Action::make('confirmOrder')
+                    ->label(__('ui.admin_order_confirm'))
+                    ->icon(Heroicon::OutlinedCheck)
+                    ->color('success')
+                    ->visible(static fn (Order $record): bool => $record->status === OrderStatus::New)
+                    ->requiresConfirmation()
+                    ->action(function (Order $record, OrderPlacementService $placementService): void {
+                        try {
+                            $placementService->confirm($record);
+                        } catch (LogicException) {
+                            Notification::make()
+                                ->title(__('ui.admin_order_confirm_failed'))
+                                ->danger()
+                                ->send();
+
+                            return;
+                        }
+
+                        Notification::make()
+                            ->title(__('ui.admin_order_confirmed'))
+                            ->success()
+                            ->send();
+                    }),
+                Action::make('cancelOrder')
+                    ->label(__('ui.admin_order_cancel'))
+                    ->icon(Heroicon::OutlinedXMark)
+                    ->color('danger')
+                    ->visible(static fn (Order $record): bool => ! $record->status->isTerminal())
+                    ->requiresConfirmation()
+                    ->action(function (Order $record, OrderPlacementService $placementService): void {
+                        try {
+                            $placementService->cancel($record);
+                        } catch (LogicException) {
+                            Notification::make()
+                                ->title(__('ui.admin_order_cancel_failed'))
+                                ->danger()
+                                ->send();
+
+                            return;
+                        }
+
+                        Notification::make()
+                            ->title(__('ui.admin_order_cancelled'))
+                            ->body(__('ui.admin_order_stock_restored'))
+                            ->success()
+                            ->send();
+                    }),
+                DeleteAction::make()
+                    ->before(static function (Order $record, OrderPlacementService $placementService): void {
+                        if (! $record->status->isTerminal() && ! $record->stockWasRestored()) {
+                            $placementService->cancel($record);
+                        }
+                    }),
+            ])
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make()
+                        ->before(static function (Collection $records, OrderPlacementService $placementService): void {
+                            foreach ($records as $record) {
+                                if ($record instanceof Order && ! $record->status->isTerminal() && ! $record->stockWasRestored()) {
+                                    $placementService->cancel($record);
+                                }
+                            }
+                        }),
+                ]),
+            ]);
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => ListOrders::route('/'),
+            'create' => CreateOrder::route('/create'),
+            'view' => ViewOrder::route('/{record}'),
+            'edit' => EditOrder::route('/{record}/edit'),
+        ];
+    }
+}

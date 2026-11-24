@@ -4,6 +4,76 @@
 
 ---
 
+## [Unreleased] — Phase 7a: Store (catalogue, cart, cash-on-delivery orders)
+
+### Added
+- Store catalogue: `/shop`, `/shop/{slug}` (ar + `/en`), category filter,
+  search, price sort, pagination; product pages with a WhatsApp button
+  (prefilled message with the product name, via GeneralSettings number).
+- Guest cart (session) and checkout: name, phone, fulfilment
+  (pickup / Tahta delivery), address for delivery, COD + WhatsApp
+  confirmation. No accounts, no cards.
+- Order tracking page `/order/{reference}` (reference + matching phone).
+- Filament admin: ProductResource, ProductCategoryResource, OrderResource
+  (manual order creation from the panel for phone / walk-in orders,
+  confirm and cancel actions). Stock is decremented once at order
+  placement inside a transaction with row locks; admin confirm only
+  changes the status; cancelling an order restores its stock exactly
+  once (guarded by `orders.stock_restored_at`).
+- Excel inventory import/export with the 9 columns of the current
+  inventory file; import shows a review report and saves nothing until
+  confirmed; cost and margin are admin-only and never public.
+- New dependency: `phpoffice/phpspreadsheet` (approved by the owner
+  22 Nov 2026; version pinned in `composer.lock` at build time) for
+  `.xlsx` import/export.
+- New tables: `product_categories`, `products`, `orders`, `order_items`;
+  new enums `OrderStatus`, `FulfilmentMethod`; new settings group `store`.
+
+### Security
+- Prices are never taken from the browser; totals are recomputed
+  server-side. Checkout has honeypot + 3s minimum fill + rate limiting
+  (5 / 10 min) + optional Turnstile. Default-deny policies + Pest tests
+  for all four new models.
+
+### Fixed
+- Larastan (level 6) fixes found by `./scripts/check.sh` on 22 Nov 2026:
+  enum casts on `Order` moved from the `casts()` method to the `$casts`
+  property, so `status` / `fulfilment` are read as enums, not strings
+  (Larastan 3.15 builds models without the constructor, so it never sees
+  the `casts()` method); missing
+  `IconColumn` import in ProductResource; `CheckoutController::show()`
+  return type widened to `View|RedirectResponse`; redundant null check
+  removed in OrderController; redundant `is_array()` guards removed in
+  the Excel service; import page rebuilt on a Filament v5 action form
+  (pages have no `$this->form`); missing Blade views added
+  (`emails.order-notification`, `filament.pages.import-store-inventory`).
+- Import upload (found in the manual test 22 Nov 2026): `storeFiles(false)`
+  on the review action's FileUpload — without it Filament stores the file
+  and hands the action only a path string, so every submit was rejected
+  as "No file selected" even though the file had uploaded.
+- Language switcher on the store add/edit pages (found in the manual test
+  22 Nov 2026): the four Product / ProductCategory Create and Edit pages
+  had the LaraZeus `Translatable` page concern but no `LocaleSwitcher`
+  header action, so there was no way to switch language like on the
+  Service pages — `LocaleSwitcher::make()` added to all four pages
+  (Create first, Edit before the Delete action).
+- Pre-merge code review & QA hardening (24 Nov 2026):
+  - Rendered `<x-honeypot />`, Turnstile widget, accessible validation (`:user-invalid` / `aria-invalid`), and top-level error alerts on `resources/views/checkout/show.blade.php` so live browser checkout passes `ProtectAgainstSpam`.
+  - Added full customer details, formatted totals, and read-only order items repeater to `OrderResource::form()`, plus Confirm/Cancel header actions on `ViewOrder`, stock-safe `before` hooks on `OrderResource`/`EditOrder` delete actions, and `->live()` fulfilment toggle on `CreateOrder`.
+  - Preserved existing English (`en`) product name translations during Excel updates in `StoreInventoryExcelService::confirm()`.
+  - Formatted `ProductResource` table `sale_price` in EGP with low-stock badges, added `canAccess()` authorization + full `__('ui.*')` localization + logical RTL `text-start` to `ImportStoreInventory`.
+  - Registered `StoreSettings` in `config/settings.php`, added settings migration `2026_11_24_000104_create_store_settings.php`, created `ManageStoreSettings` Filament page, and added New Orders + Low-Stock Products stats to `TiqniaOverviewWidget`.
+  - Added `/shop` links in `NavigationItemSeeder`, cart icon with zero-query session count badge in `navbar.blade.php`, official `shopping_cart` Material Symbol and reusable `<x-ui.whatsapp-icon>` (fixing missing `chat` icon & replacing hardcoded `#25D366` with `--color-whatsapp` token), gallery thumbnails + `fetchpriority="high"` on `shop/show.blade.php`, `<search>` landmark + preserved category filter on `shop/index.blade.php`, cumulative stock checks in `CartController`, `Product` JSON-LD in `JsonLdBuilder`, `/shop` & published products in `SitemapController`, and `X-Robots-Tag: noindex, nofollow` on `/cart`, `/checkout`, and `/order/*`.
+  - Removed stray `push-github.bat` script, expanded Pest (`StoreTest`, `StoreInventoryExcelServiceTest`) and Playwright E2E/Axe tests for Phase 7a, added WCAG 2.1 AA bilingual pagination component (`resources/views/components/ui/pagination.blade.php` fixing Axe `aria-prohibited-attr` on disabled pagination `<span>` elements), tuned Playwright worker concurrency (`workers: 4`, `timeout: 45s`), and pinned `phpoffice/phpspreadsheet` `5.12.0` in `docs/STACK.md`.
+  - Live browser & admin QA audit fixes (24 Nov 2026): implemented local inline SVG data-URI avatar (`HasAvatar`) on `User` (eliminating `ui-avatars.com` CSP console errors and broken avatars across all `/admin` pages), fixed `"منتج مميز"` label on `ProductResource` (`ui.admin_product_is_featured`), disabled `TiqniaOverviewWidget` lazy-load blank flash (`$isLazy = false`), suppressed duplicate native `<select>` dropdown arrows in `filament-admin.css`, and added desktop footer bottom padding when the floating WhatsApp button is enabled so it never overlaps footer text.
+
+### Docs
+- `docs/STORE-PLAN.md` (Phase 7a decisions 22 Nov 2026), ADR-0008,
+  `docs/DATA-MODEL.md`, `docs/SECURITY.md`, `docs/OPEN-QUESTIONS.md`
+  (Q11–Q18), `docs/ROADMAP.md` (Phase 7a), `docs/FILES.md`.
+- Correction: Phase 6 is DONE — https://tiqniacom.com/ is live
+  (verified 22 Nov 2026 17:38); the old "not started" note was outdated.
+
 ## توثيق شامل لكل ملفات المشروع ورفعها إلى GitHub (2026-11-22)
 - **إضافة** وثيقة الفهرس الكامل [`docs/FILES.md`](FILES.md) (بالإنجليزية، وفق سياسة اللغة التقنية في `AGENTS.md`) توثّق **كل ملف** في المستودع: الغرض الفعلي لكل ملف والرموز الأساسية التي يصدّرها، مقسّمة إلى جذع المستودع و`app/` (التعدادات، النماذج، السياسات، المزوّدات، لوحة التحكم بالكامل، HTTP، الخدمات، الإعدادات، DTOs، البريد، الأوامر) و`bootstrap/` و`routes/` و`config/` و`lang/` و`database/` و`resources/` و`public/` و`design/` و`legacy/` و`tests/` و`scripts/` و`docker/` و`docs/`، مع **خريطة مسارات كاملة** (عربي/إنجليزي)، وجدول إحصاءات لكل مجلد، وفهرس تحقق يربط كل سلوك بالاختبار الذي يثبته، وسياسة تحديث الوثيقة مع كل إضافة أو حذف ملف.
 - **تسجيل** عشر فجوات موثّقة (§14 من `FILES.md`) تم اكتشافها أثناء المراجعة ولم يتم إصلاحها التزاماً بقاعدة عدم التغيير دون موافقة المالك: منها أن أمر `inquiries:prune` غير مجدول فعلياً، وغياب `.dockerignore` (فيُنسخ `.env` و`docker-data` إلى صورة الإنتاج)، واعتماد `CatalogSeeder` على مجلد `legacy/` المحذوف من صورة الإنتاج، وعدم تطبيق توقيت `Africa/Cairo`، وملف `public/favicon.ico` الفارغ، وترتيب أسئلة الشائعة في الـ Seeder، وتجاوز الحذف الجماعي لحماية الصفحات الأساسية، وضيق قائمة خرائط جوجل مقابل سياسة CSP، ونص `ui.phase_badge` القديم، وصنف CSS غير المستخدم.

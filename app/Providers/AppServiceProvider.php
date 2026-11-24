@@ -41,5 +41,22 @@ class AppServiceProvider extends ServiceProvider
                         ->setStatusCode(429);
                 });
         });
+        RateLimiter::for('store-checkout', static function (Request $request): Limit {
+            return Limit::perMinutes(10, 5)
+                ->by((string) $request->ip())
+                ->response(static function (Request $request) {
+                    if ($request->expectsJson()) {
+                        return response()->json([
+                            'message' => __('ui.store_rate_limited'),
+                        ], 429);
+                    }
+
+                    return redirect()
+                        ->back()
+                        ->withErrors(['checkout_form' => __('ui.store_rate_limited')])
+                        ->withInput()
+                        ->setStatusCode(429);
+                });
+        });
     }
 }

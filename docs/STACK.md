@@ -45,6 +45,7 @@ Because `spatie/laravel-translatable` (`6.15.0`), `spatie/laravel-sitemap` (`8.2
 | `mcamara/laravel-localization` | `2.4.2` | Canonical bilingual config & route localization (`/` for `ar`, `/en/...` for `en`) | Installed & verified in Phase 1 |
 | `spatie/laravel-sitemap` | `8.2.0` | Dynamic bilingual `sitemap.xml` generation | Requires `php:^8.4`, Laravel `^12.0\|^13.0` |
 | `spatie/laravel-honeypot` | `4.7.3` | Invisible honeypot + minimum submit duration anti-spam | Installed & verified in Phase 4 (`>= 3s` timer, custom localized spam responder) |
+| `phpoffice/phpspreadsheet` | `5.12.0` | Read/write `.xlsx` inventory files (Phase 7a store import/export) | Owner-approved 22 Nov 2026 ([`ADR-0009`](adr/0009-phpspreadsheet.md)); pinned in `composer.lock`, verified 0 advisories |
 
 ---
 
