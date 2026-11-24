@@ -4,6 +4,16 @@
 
 ---
 
+## [2026-11-24] — Product Categories Excel Export & Import
+
+### Added
+- **Added** [`app/Services/ProductCategoryExcelService.php`](../app/Services/ProductCategoryExcelService.php) to export and import store product categories as `.xlsx` (5 columns: `الاسم بالعربية`, `الاسم بالإنجليزية`, `الرابط (Slug)`, `الترتيب`, `مفعل`) with non-mutating review reports, single-use cached confirmation tokens, atomic `DB::transaction()` apply, duplicate detection, automatic unique slug generation, and preservation of omitted optional fields (`en` translation, `slug`, `sort_order`, `is_active`) on updates.
+- **Added** [`app/Filament/Pages/ImportProductCategories.php`](../app/Filament/Pages/ImportProductCategories.php) and [`resources/views/filament/pages/import-product-categories.blade.php`](../resources/views/filament/pages/import-product-categories.blade.php) with `ProductCategoryPolicy` access gating (`canAccess()`), export template download, review-before-save table, and confirmation workflow.
+- **Wired** `exportCategories` and `importCategories` table header actions in [`app/Filament/Resources/ProductCategoryResource.php`](../app/Filament/Resources/ProductCategoryResource.php) matching `ProductResource`.
+- **Added** bilingual Arabic/English UI translation keys in [`lang/ar/ui.php`](../lang/ar/ui.php) and [`lang/en/ui.php`](../lang/en/ui.php), and Pest feature/UI/policy tests in [`tests/Feature/ProductCategoryExcelServiceTest.php`](../tests/Feature/ProductCategoryExcelServiceTest.php).
+
+---
+
 ## [2026-11-24] — Main Branch Hardening & Resolution of Documented Gaps (`docs/FILES.md` §14)
 
 ### Security & Infrastructure

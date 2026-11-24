@@ -440,6 +440,8 @@ return [
     'admin_currency_egp' => 'ج.م',
     'admin_store_export_inventory' => 'تصدير المخزون (Excel)',
     'admin_store_import_inventory' => 'استيراد المخزون (Excel)',
+    'admin_store_export_categories' => 'تصدير التصنيفات (Excel)',
+    'admin_store_import_categories' => 'استيراد التصنيفات (Excel)',
 
     // Admin — orders.
     'admin_orders_label' => 'الطلبات',
@@ -498,4 +500,13 @@ return [
     'admin_import_action_update' => 'تحديث',
     'admin_import_action_create' => 'جديد',
     'admin_import_action_skip' => 'متخطى',
+    'admin_category_import_file_label' => 'ملف التصنيفات (.xlsx، بحد أقصى 5 ميجابايت)',
+    'admin_category_import_no_file_body' => 'يرجى اختيار ملف تصنيفات بصيغة .xlsx أولاً.',
+    'admin_category_import_applied_body' => 'تم تحديث :updated تصنيف وإنشاء :created تصنيف جديد.',
+    'admin_category_import_instructions' => 'ارفع ملف تصنيفات Excel بالأعمدة الخمسة المطلوبة بنفس الترتيب (الاسم بالعربية، الاسم بالإنجليزية، الرابط، الترتيب، مفعل). يمكنك تصدير التصنيفات الحالية أولاً لاستخدام نفس القالب. اضغط «مراجعة ملف الاستيراد» لعرض التقرير، ثم «تأكيد وحفظ الاستيراد» — لا يُحفظ أي شيء قبل التأكيد.',
+    'admin_category_col_name_ar' => 'الاسم بالعربية',
+    'admin_category_col_name_en' => 'الاسم بالإنجليزية',
+    'admin_category_col_sort_order' => 'الترتيب',
+    'admin_category_yes' => 'نعم',
+    'admin_category_no' => 'لا',
 ];

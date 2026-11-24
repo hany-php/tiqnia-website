@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Filament\Resources;
 
 use App\Enums\AdminNavigationGroup;
+use App\Filament\Pages\ImportProductCategories;
 use App\Filament\Resources\ProductCategoryResource\Pages\CreateProductCategory;
 use App\Filament\Resources\ProductCategoryResource\Pages\EditProductCategory;
 use App\Filament\Resources\ProductCategoryResource\Pages\ListProductCategories;
 use App\Filament\Support\SortableColumns;
 use App\Models\ProductCategory;
+use App\Services\ProductCategoryExcelService;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -113,6 +116,16 @@ class ProductCategoryResource extends Resource
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                 ]),
+            ])
+            ->headerActions([
+                Action::make('exportCategories')
+                    ->label(__('ui.admin_store_export_categories'))
+                    ->icon(Heroicon::OutlinedArrowDownTray)
+                    ->action(static fn (ProductCategoryExcelService $service) => $service->export()),
+                Action::make('importCategories')
+                    ->label(__('ui.admin_store_import_categories'))
+                    ->icon(Heroicon::OutlinedArrowUpTray)
+                    ->url(static fn (): string => ImportProductCategories::getUrl()),
             ]);
     }
 

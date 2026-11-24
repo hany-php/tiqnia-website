@@ -158,6 +158,8 @@ Rules enforced by tests (`tests/Unit/ArchitectureTest.php`): `declare(strict_typ
 | `app/Filament/Pages/ManageGeneralSettings.php` | Edits `GeneralSettings` in three tabs: Identity (company name/tagline/logo/favicon uploads), Contact (phone, WhatsApp, address, hours, sanitized map URL), Social CTA (FAB/mobile-bar toggles, validated social links). | `SettingsPage`; `afterSave()` → `SiteShellData::flushCache()`; `MapUrlSanitizer`, `SafeUrlValidator` |
 | `app/Filament/Pages/ManageThemeSettings.php` | Edits `ThemeSettings`: five `ColorPicker`s (hex-regex required), font and radius selects, dark-mode toggle. | `afterSave()` → cache flush so CSS variables regenerate |
 | `app/Filament/Pages/ManageNotificationSettings.php` | Edits `NotificationSettings`: recipient, CC tags, subject prefix, auto-reply toggle + bilingual subject/body; header action sends a test email. | `getHeaderActions()` → `sendTestEmail`; `TestNotificationMail`; `Notification::make()` |
+| `app/Filament/Pages/ImportStoreInventory.php` | Admin-only Excel inventory import page (review report + single-use confirm). | `canAccess()` (`ProductPolicy::viewAny`), `reviewImport`, `confirmImport` |
+| `app/Filament/Pages/ImportProductCategories.php` | Admin-only Excel product-categories import page (export template + review report + single-use confirm). | `canAccess()` (`ProductCategoryPolicy::viewAny`), `exportCategories`, `reviewImport`, `confirmImport` |
 
 #### Resources (8 resource classes + 23 page classes)
 
@@ -253,6 +255,8 @@ All are thin subclasses whose form/table comes from the parent resource; the onl
 | `app/Services/SeoMetaBuilder.php` | Builds titles, descriptions, canonical, ar/en/x-default alternates, Open Graph/Twitter values and JSON-LD script strings. | `build()`, `resolveOrigin()`; `DEFAULT_OG_IMAGE_PATH = /images/brand/og-default.png` (1200×630); title precedence SEO title → `page | company` → `company | tagline` |
 | `app/Services/SiteShellData.php` | Builds (and caches 30 min per locale) the shared shell: nav links with `isCurrent`, locale switcher URL, `tel:`/`wa.me` hrefs, sanitized map, logo/favicon, theme CSS, social links. | `build()`, contentVersion(), flushCache(), resolvePayload(), resolveNavigationItems(); keys `tiqnia.site_shell.{locale}`, `tiqnia.content.version` |
 | `app/Services/SeoMetaBuilder.php` / `SiteShellData::flushCache()` | Cache invalidation contract: `flushCache()` forgets the shell and bumps both sitemap and content versions so all downstream keys rotate. | Called by every content model `saved`/`deleted` hook and every settings `afterSave()` |
+| `app/Services/StoreInventoryExcelService.php` | `.xlsx` inventory export and two-step review/confirm import (9 columns, single-use cache token, transactional apply). | `HEADERS`, `review()`, `confirm()`, `export()` |
+| `app/Services/ProductCategoryExcelService.php` | `.xlsx` product-category export and two-step review/confirm import (5 columns, bilingual names, slug auto-generation, duplicate detection). | `HEADERS`, `review()`, `confirm()`, `export()` |
 
 ### 4.8 `app/Settings/` (3 files)
 
@@ -448,6 +452,8 @@ All blocks receive `data`, `background` (`BlockBackground`), `anchorId`, `shell`
 | `resources/views/filament/admin-styles.blade.php` | Render-hook partial that loads the admin stylesheet. | `@vite(['resources/css/filament-admin.css'])` |
 | `resources/views/filament/brand-logo.blade.php` | Custom Filament brand lockup (logo badge + wordmark + subtitle). | `asset('images/brand/logo.png')`; `->brandLogo()` 2.5rem |
 | `resources/views/filament/topbar-theme-switcher.blade.php` | Wraps Filament's native theme switcher next to the user menu. | `x-filament-panels::theme-switcher` |
+| `resources/views/filament/pages/import-store-inventory.blade.php` | Review table for Excel store inventory imports (RTL logical classes). | `$review` |
+| `resources/views/filament/pages/import-product-categories.blade.php` | Review table for Excel product-category imports (RTL logical classes). | `$review` |
 
 ### 9.4 Styles and scripts (3)
 
@@ -525,6 +531,9 @@ All blocks receive `data`, `background` (`BlockBackground`), `anchorId`, `shell`
 | `tests/Feature/ServicesAndPortfolioTest.php` | Seed counts + WebP conversions, bilingual catalog/detail, category filtering + sample badges, default-deny policies, dashboard + drag/inline sort order. | 5 |
 | `tests/Feature/ContactAndInquiriesTest.php` | Contact rendering with `?service=` prefill (no recipient leak), full inquiry + notification + auto-reply flow, SMTP-failure resilience, honeypot/timer/rate-limit/Turnstile rejection, `InquiryPolicy` + `inquiries:prune`. | 5 |
 | `tests/Feature/SeoPrivacyAndSecurityTest.php` | Legacy 301s + trailing slashes, SEO/JSON-LD sweep of 16 routes, sitemap caching/invalidation, robots.txt, privacy page, bilingual 404, security headers, **zero queries on warm cache**. | 9 |
+| `tests/Feature/StoreTest.php` | Storefront catalog, cart, checkout anti-spam/totals, atomic stock lifecycle, manual admin orders, policies, Product JSON-LD, sitemap, noindex headers. | 17 |
+| `tests/Feature/StoreInventoryExcelServiceTest.php` | Excel inventory review/confirm, bad-row isolation, translation preservation, `.xlsx` export. | 4 |
+| `tests/Feature/ProductCategoryExcelServiceTest.php` | Excel product-category review/confirm, validation/duplicate checks, optional-field preservation, `.xlsx` export round-trip, Filament actions & policy gating. | 6 |
 | `tests/e2e/smoke.spec.ts` | Playwright + Axe in 4 projects (375×812 and 1440×900 × ar/en): shell rendering, mobile menu/action bar, a11y (wcag2a/aa), image weight < 1 MB, contact submission + Mailpit, 301s, sitemap/robots, CSP headers, JSON-LD, legacy hash redirect. | 8 |
 
 ### 11.2 Scripts (3)

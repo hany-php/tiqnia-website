@@ -440,6 +440,8 @@ return [
     'admin_currency_egp' => 'EGP',
     'admin_store_export_inventory' => 'Export inventory (Excel)',
     'admin_store_import_inventory' => 'Import inventory (Excel)',
+    'admin_store_export_categories' => 'Export categories (Excel)',
+    'admin_store_import_categories' => 'Import categories (Excel)',
 
     // Admin — orders.
     'admin_orders_label' => 'Orders',
@@ -498,4 +500,13 @@ return [
     'admin_import_action_update' => 'Update',
     'admin_import_action_create' => 'Create',
     'admin_import_action_skip' => 'Skipped',
+    'admin_category_import_file_label' => 'Categories file (.xlsx, max 5 MB)',
+    'admin_category_import_no_file_body' => 'Please choose an .xlsx categories file first.',
+    'admin_category_import_applied_body' => 'Updated :updated categories and created :created new categories.',
+    'admin_category_import_instructions' => 'Upload an Excel categories file with the 5 required columns in order (Arabic name, English name, Slug, Sort order, Active). You can export existing categories first to use the same template. Click "Review import file" to inspect the report, then "Confirm & save import" — nothing is saved before confirmation.',
+    'admin_category_col_name_ar' => 'Arabic name',
+    'admin_category_col_name_en' => 'English name',
+    'admin_category_col_sort_order' => 'Sort order',
+    'admin_category_yes' => 'Yes',
+    'admin_category_no' => 'No',
 ];
