@@ -64,6 +64,10 @@ final class ShopController extends Controller
                 ->all(),
         );
 
+        $escapedSearch = $search !== ''
+            ? str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search)
+            : '';
+
         $products = Product::query()
             ->published()
             ->with('media', 'category')
@@ -71,10 +75,10 @@ final class ShopController extends Controller
                 'category',
                 static fn ($q) => $q->where('slug', $categorySlug),
             ))
-            ->when($search !== '', static fn ($query) => $query->where(
+            ->when($escapedSearch !== '', static fn ($query) => $query->where(
                 static fn ($nested) => $nested
-                    ->where('name->ar', 'like', '%'.$search.'%')
-                    ->orWhere('name->en', 'like', '%'.$search.'%'),
+                    ->where('name->ar', 'like', '%'.$escapedSearch.'%')
+                    ->orWhere('name->en', 'like', '%'.$escapedSearch.'%'),
             ))
             ->when($sort === 'price_asc', static fn ($query) => $query->orderBy('sale_price'))
             ->when($sort === 'price_desc', static fn ($query) => $query->orderByDesc('sale_price'))
@@ -172,17 +176,35 @@ final class ShopController extends Controller
             ),
         );
 
+        $gallery = $product->getMedia('images')
+            ->skip(1)
+            ->map(static function ($media): array {
+                $thumbUrl = $media->hasGeneratedConversion('thumb') ? $media->getUrl('thumb') : $media->getUrl();
+                $heroUrl = $media->hasGeneratedConversion('hero') ? $media->getUrl('hero') : $media->getUrl();
+
+                $thumbPath = parse_url($thumbUrl, PHP_URL_PATH);
+                $heroPath = parse_url($heroUrl, PHP_URL_PATH);
+
+                return [
+                    'thumb' => is_string($thumbPath) && $thumbPath !== '' ? $thumbPath : $thumbUrl,
+                    'full' => is_string($heroPath) && $heroPath !== '' ? $heroPath : $heroUrl,
+                ];
+            })
+            ->values()
+            ->all();
+
         $seo = $seoMetaBuilder->build(
             shell: $shell,
             canonicalPath: $product->publicUrl($locale),
             baseUrl: $origin,
             pageTitle: $dto['name'].' | '.$shell->companyName,
             description: $dto['description'] !== '' ? $dto['description'] : (string) __('ui.store_page_subtitle', locale: $locale),
-            // TODO (verify at build time): JsonLdBuilder::product() does not
-            // exist yet — add it following the localBusiness() pattern, or
-            // drop this schema from the list.
+            ogImagePath: $product->coverUrl('hero'),
+            ogImageAlt: $dto['name'],
+            ogType: 'product',
             jsonLdSchemas: [
                 $jsonLdBuilder->localBusiness($shell, $origin, $locale),
+                $jsonLdBuilder->product($product, $shell, $origin, $locale),
                 $jsonLdBuilder->breadcrumbList([
                     ['name' => (string) __('ui.breadcrumb_home', locale: $locale), 'url' => $homeUrl],
                     ['name' => (string) __('ui.store_page_title', locale: $locale), 'url' => $shopUrl],
@@ -195,7 +217,7 @@ final class ShopController extends Controller
             'shell' => $shell,
             'locale' => $locale,
             'product' => $dto,
-            'productModel' => $product,
+            'gallery' => $gallery,
             'seo' => $seo,
         ]);
     }

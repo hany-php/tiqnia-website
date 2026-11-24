@@ -23,7 +23,7 @@
 - **الإطار الأساسي ولوحة التحكم:** `Laravel 13.43.0` + `Filament 5.11.4` + `Livewire 4.4.9`.
 - **قاعدة البيانات:** `SQLite` في وضع `WAL` محفوظة على قرص المضيف الدائم (`/data/database/database.sqlite` محلياً تحت `./docker-data/`).
 - **الواجهة الأمامية والأيقونات:** `Tailwind CSS 4.3.5` (مع الخصائص المنطقية فقط لدعم RTL/LTR)، `Vite 8.3.8`، `Alpine.js 3.17.5`، خطوط `IBM Plex Sans Arabic` و`Cairo` مستضافة محلياً، وأيقونات **Google Material Symbols Outlined** عبر مكوّن [`<x-ui.material-icon>`](resources/views/components/ui/material-icon.blade.php).
-- **الوسائط والأمان والتوطين:** `spatie/laravel-medialibrary` (`11.23.13`) + `filament/spatie-laravel-media-library-plugin` (`5.11.4`) لتحويل الصور تلقائياً إلى `WebP`، `spatie/laravel-honeypot` (`4.7.3`) للحماية من السبام، `spatie/laravel-sitemap` (`8.2.0`) لخرائط الموقع ثنائية اللغة، بالإضافة إلى `spatie/laravel-settings` (`3.10.2`)، `spatie/laravel-translatable` (`6.15.0`)، `lara-zeus/spatie-translatable` (`2.1.3`)، و`mcamara/laravel-localization` (`2.4.2`).
+- **الوسائط والأمان والتوطين والمتجر:** `spatie/laravel-medialibrary` (`11.23.13`) + `filament/spatie-laravel-media-library-plugin` (`5.11.4`) لتحويل الصور تلقائياً إلى `WebP`، `spatie/laravel-honeypot` (`4.7.3`) للحماية من السبام، `spatie/laravel-sitemap` (`8.2.0`) لخرائط الموقع ثنائية اللغة، `phpoffice/phpspreadsheet` (`5.12.0`) لاستيراد وتصدير مخزون المتجر بصيغة `.xlsx`، بالإضافة إلى `spatie/laravel-settings` (`3.10.2`)، `spatie/laravel-translatable` (`6.15.0`)، `lara-zeus/spatie-translatable` (`2.1.3`)، و`mcamara/laravel-localization` (`2.4.2`).
 - **الجودة والاختبارات:** `Laravel Pint` (`1.32.3`), `Larastan` مستوى 6 (`3.15.0`), `Pest` (`5.3.7`), و`Playwright` (`1.65.1`) + `@axe-core/playwright` (`4.14.0`).
 
 ### 3. حالة المراحل الحالية
@@ -33,6 +33,8 @@
 - **المرحلة 3 (الخدمات، معرض الأعمال، تحويل الصور WebP + تحسين لوحة التحكم والترتيب بالسحب والإفلات والترقيم اليدوي):** مكتملة ومعتمدة ✅
 - **المرحلة 4 (نموذج التواصل التفاعلي، صندوق الطلبات، البريد عبر Mailpit، والحماية من السبام):** مكتملة ومعتمدة ✅
 - **المرحلة 5 (السيو `SEO` و`JSON-LD` وخرائط الموقع والخصوصية وفحص Lighthouse الشامل):** مكتملة ومعتمدة ✅
+- **المرحلة 6 (النشر على الـ VPS وإطلاق الدومين `tiqniacom.com`):** مكتملة ✅
+- **المرحلة 7أ (المتجر الإلكتروني: الكتالوج، السلة، الطلب كاش عند الاستلام، استيراد/تصدير Excel، وإعدادات المتجر):** قيد الاختبار والمراجعة النهائية 🧪
 
 ---
 
@@ -122,9 +124,9 @@ It replaces the archived 5-page static HTML site (kept read-only under [`legacy/
 - **Framework & Admin:** `Laravel 13.43.0`, `Filament 5.11.4`, `Livewire 4.4.9`.
 - **Database:** `SQLite` (WAL mode) persisted on host bind mount (`/data/database/database.sqlite` -> `./docker-data/`).
 - **Frontend & Icons:** `Tailwind CSS 4.3.5` (logical properties only), `Vite 8.3.8`, `Alpine.js 3.17.5`, self-hosted `@fontsource/ibm-plex-sans-arabic` & `@fontsource-variable/cairo`, and **Google Material Symbols Outlined** via [`<x-ui.material-icon>`](resources/views/components/ui/material-icon.blade.php).
-- **Packages:** `spatie/laravel-medialibrary` (`11.23.13`), `filament/spatie-laravel-media-library-plugin` (`5.11.4`), `spatie/laravel-honeypot` (`4.7.3`), `spatie/laravel-sitemap` (`8.2.0`), `spatie/laravel-settings` (`3.10.2`), `spatie/laravel-translatable` (`6.15.0`), `lara-zeus/spatie-translatable` (`2.1.3`), `mcamara/laravel-localization` (`2.4.2`).
+- **Packages:** `spatie/laravel-medialibrary` (`11.23.13`), `filament/spatie-laravel-media-library-plugin` (`5.11.4`), `spatie/laravel-honeypot` (`4.7.3`), `spatie/laravel-sitemap` (`8.2.0`), `phpoffice/phpspreadsheet` (`5.12.0`), `spatie/laravel-settings` (`3.10.2`), `spatie/laravel-translatable` (`6.15.0`), `lara-zeus/spatie-translatable` (`2.1.3`), `mcamara/laravel-localization` (`2.4.2`).
 - **Quality & Testing:** `Laravel Pint` (`1.32.3`), `Larastan` level 6 (`3.15.0`), `Pest` (`5.3.7`), `Playwright` (`1.65.1`) + `@axe-core/playwright` (`4.14.0`).
-- **Progress:** Phase 0 ✅ · Phase 1 ✅ · Phase 2 ✅ · Phase 3 ✅ · Phase 4 ✅ · Phase 5 ✅.
+- **Progress:** Phase 0 ✅ · Phase 1 ✅ · Phase 2 ✅ · Phase 3 ✅ · Phase 4 ✅ · Phase 5 ✅ · Phase 6 ✅ · Phase 7a 🧪.
 
 ### 3. Docker Setup & Running Locally
 

@@ -1,7 +1,3 @@
-{{-- Target path in repo: resources/views/checkout/show.blade.php --}}
-{{-- SKETCH — same conventions as resources/views/contact/show.blade.php
-     (form fields, error display, honeypot fields, Turnstile widget).
-     The form posts NO prices: only name/phone/fulfilment/address/notes. --}}
 @extends('layouts.app', [
     'seo' => $seo ?? null,
     'title' => __('ui.store_checkout_title').' | '.$shell->companyName,
@@ -11,71 +7,209 @@
 @section('content')
     <section class="w-full py-12 md:py-16">
         <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-            <h1 class="text-3xl font-bold text-[var(--color-text)] mb-8">{{ __('ui.store_checkout_title') }}</h1>
+            <h1 id="checkout-form-heading" class="text-3xl font-bold text-[var(--color-text)] mb-8">
+                {{ __('ui.store_checkout_title') }}
+            </h1>
+
+            @if ($errors->has('checkout_form') || $errors->has('cf-turnstile-response') || $errors->has('cart'))
+                <div
+                    data-testid="checkout-error-alert"
+                    role="alert"
+                    class="mb-6 rounded-xl border border-[var(--color-error-border)] bg-[var(--color-error-bg)] px-4 py-3.5 text-sm font-semibold text-[var(--color-error)]"
+                >
+                    {{ $errors->first('checkout_form') ?: ($errors->first('cf-turnstile-response') ?: $errors->first('cart')) }}
+                </div>
+            @endif
 
             <div class="grid grid-cols-1 lg:grid-cols-5 gap-8">
                 <div class="lg:col-span-3">
-                    <form method="POST" action="{{ url($locale === 'en' ? '/en/checkout' : '/checkout') }}" class="space-y-5">
+                    <form
+                        method="POST"
+                        action="{{ url($locale === 'en' ? '/en/checkout' : '/checkout') }}"
+                        aria-labelledby="checkout-form-heading"
+                        data-tiqnia-contact-form
+                        class="space-y-5"
+                    >
                         @csrf
-                        {{-- TODO: honeypot fields — copy the exact field rendering from
-                             resources/views/contact/show.blade.php (Spatie honeypot:
-                             company_website + valid_from, 3s minimum fill time). --}}
+                        <x-honeypot />
 
                         <div>
-                            <label for="name" class="block font-semibold text-[var(--color-text)] mb-1">{{ __('ui.store_checkout_name') }} *</label>
-                            <input type="text" id="name" name="name" value="{{ old('name') }}" required maxlength="120"
-                                class="w-full rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] px-4 py-2.5 text-[var(--color-text)]">
-                            @error('name')<p class="text-sm text-red-600 mt-1">{{ $message }}</p>@enderror
+                            <label for="checkout-name" class="block text-sm font-semibold text-[var(--color-text)] mb-1.5">
+                                {{ __('ui.store_checkout_name') }}
+                                <span class="text-[var(--color-error)]" aria-hidden="true">*</span>
+                                <span class="sr-only">({{ __('ui.required_indicator') }})</span>
+                            </label>
+                            <input
+                                type="text"
+                                id="checkout-name"
+                                name="name"
+                                value="{{ old('name') }}"
+                                required
+                                minlength="2"
+                                maxlength="120"
+                                autocomplete="name"
+                                enterkeyhint="next"
+                                data-error="checkout-name-error"
+                                @if ($errors->has('name')) data-server-invalid="true" @endif
+                                class="tiqnia-form-control w-full min-h-[48px] rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] px-4 py-2.5 text-[var(--color-text)] focus-visible:border-[var(--color-primary)]"
+                            >
+                            <p id="checkout-name-error" class="tiqnia-form-error items-center gap-1.5 mt-1.5 text-xs font-medium text-[var(--color-error)]">
+                                <span role="img" aria-label="{{ __('ui.error_prefix') }}">⚠</span>
+                                <span>{{ $errors->first('name') ?: __('ui.store_checkout_error_name') }}</span>
+                            </p>
                         </div>
 
                         <div>
-                            <label for="phone" class="block font-semibold text-[var(--color-text)] mb-1">{{ __('ui.store_checkout_phone') }} *</label>
-                            <input type="tel" id="phone" name="phone" value="{{ old('phone') }}" required maxlength="30" dir="ltr"
-                                class="w-full rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] px-4 py-2.5 text-[var(--color-text)]">
-                            @error('phone')<p class="text-sm text-red-600 mt-1">{{ $message }}</p>@enderror
+                            <label for="checkout-phone" class="block text-sm font-semibold text-[var(--color-text)] mb-1.5">
+                                {{ __('ui.store_checkout_phone') }}
+                                <span class="text-[var(--color-error)]" aria-hidden="true">*</span>
+                                <span class="sr-only">({{ __('ui.required_indicator') }})</span>
+                            </label>
+                            <input
+                                type="tel"
+                                id="checkout-phone"
+                                name="phone"
+                                value="{{ old('phone') }}"
+                                required
+                                pattern="[0-9+\-\s\(\)]{7,25}"
+                                maxlength="30"
+                                dir="ltr"
+                                inputmode="tel"
+                                autocomplete="tel"
+                                autocorrect="off"
+                                autocapitalize="none"
+                                spellcheck="false"
+                                enterkeyhint="next"
+                                data-error="checkout-phone-error"
+                                @if ($errors->has('phone')) data-server-invalid="true" @endif
+                                class="tiqnia-form-control w-full min-h-[48px] rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] px-4 py-2.5 text-[var(--color-text)] focus-visible:border-[var(--color-primary)]"
+                            >
+                            <p id="checkout-phone-error" class="tiqnia-form-error items-center gap-1.5 mt-1.5 text-xs font-medium text-[var(--color-error)]">
+                                <span role="img" aria-label="{{ __('ui.error_prefix') }}">⚠</span>
+                                <span>{{ $errors->first('phone') ?: __('ui.store_checkout_error_phone') }}</span>
+                            </p>
                         </div>
 
-                        <fieldset>
-                            <legend class="font-semibold text-[var(--color-text)] mb-2">{{ __('ui.store_checkout_fulfilment') }} *</legend>
-                            <label class="flex items-center gap-2 py-1">
-                                <input type="radio" name="fulfilment" value="pickup" @checked(old('fulfilment', 'pickup') === 'pickup')>
-                                {{ __('ui.fulfilment_pickup') }}
+                        <fieldset class="space-y-2">
+                            <legend class="text-sm font-semibold text-[var(--color-text)] mb-2">
+                                {{ __('ui.store_checkout_fulfilment') }}
+                                <span class="text-[var(--color-error)]" aria-hidden="true">*</span>
+                                <span class="sr-only">({{ __('ui.required_indicator') }})</span>
+                            </legend>
+                            <label for="fulfilment-pickup" class="flex items-center gap-3 min-h-[48px] px-4 py-2.5 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] cursor-pointer">
+                                <input
+                                    type="radio"
+                                    id="fulfilment-pickup"
+                                    name="fulfilment"
+                                    value="pickup"
+                                    class="h-4 w-4 accent-[var(--color-primary)]"
+                                    @checked(old('fulfilment', 'pickup') === 'pickup')
+                                >
+                                <span class="text-sm font-medium text-[var(--color-text)]">{{ __('ui.fulfilment_pickup') }}</span>
                             </label>
-                            <label class="flex items-center gap-2 py-1">
-                                <input type="radio" name="fulfilment" value="tahta_delivery" @checked(old('fulfilment') === 'tahta_delivery')>
-                                {{ __('ui.fulfilment_tahta_delivery') }}
-                                @if ($deliveryFee > 0)
-                                    ({{ $formattedDeliveryFee }})
-                                @else
-                                    ({{ __('ui.store_delivery_free') }})
-                                @endif
+                            <label for="fulfilment-delivery" class="flex items-center gap-3 min-h-[48px] px-4 py-2.5 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] cursor-pointer">
+                                <input
+                                    type="radio"
+                                    id="fulfilment-delivery"
+                                    name="fulfilment"
+                                    value="tahta_delivery"
+                                    class="h-4 w-4 accent-[var(--color-primary)]"
+                                    @checked(old('fulfilment') === 'tahta_delivery')
+                                >
+                                <span class="text-sm font-medium text-[var(--color-text)]">
+                                    {{ __('ui.fulfilment_tahta_delivery') }}
+                                    @if ($deliveryFee > 0)
+                                        ({{ $formattedDeliveryFee }})
+                                    @else
+                                        ({{ __('ui.store_delivery_free') }})
+                                    @endif
+                                </span>
                             </label>
-                            @error('fulfilment')<p class="text-sm text-red-600 mt-1">{{ $message }}</p>@enderror
+                            @error('fulfilment')
+                                <p class="text-xs font-medium text-[var(--color-error)] mt-1">{{ $message }}</p>
+                            @enderror
                         </fieldset>
 
                         <div>
-                            <label for="delivery_address" class="block font-semibold text-[var(--color-text)] mb-1">{{ __('ui.store_checkout_address') }}</label>
-                            <textarea id="delivery_address" name="delivery_address" rows="2" maxlength="300"
-                                class="w-full rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] px-4 py-2.5 text-[var(--color-text)]">{{ old('delivery_address') }}</textarea>
-                            <p class="text-xs text-[var(--color-text-muted)] mt-1">{{ __('ui.store_checkout_address_hint') }}</p>
-                            @error('delivery_address')<p class="text-sm text-red-600 mt-1">{{ $message }}</p>@enderror
+                            <label for="checkout-address" class="block text-sm font-semibold text-[var(--color-text)] mb-1">
+                                {{ __('ui.store_checkout_address') }}
+                            </label>
+                            <span id="checkout-address-hint" class="block text-xs text-[var(--color-text-muted)] mb-1.5">
+                                {{ __('ui.store_checkout_address_hint') }}
+                            </span>
+                            <textarea
+                                id="checkout-address"
+                                name="delivery_address"
+                                rows="2"
+                                maxlength="300"
+                                autocomplete="street-address"
+                                aria-describedby="checkout-address-hint"
+                                data-error="checkout-address-error"
+                                @if ($errors->has('delivery_address')) data-server-invalid="true" @endif
+                                class="tiqnia-form-control w-full rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] px-4 py-2.5 text-[var(--color-text)] focus-visible:border-[var(--color-primary)]"
+                            >{{ old('delivery_address') }}</textarea>
+                            <p id="checkout-address-error" class="tiqnia-form-error items-center gap-1.5 mt-1.5 text-xs font-medium text-[var(--color-error)]">
+                                <span role="img" aria-label="{{ __('ui.error_prefix') }}">⚠</span>
+                                <span>{{ $errors->first('delivery_address') ?: __('ui.store_checkout_error_address') }}</span>
+                            </p>
                         </div>
 
                         <div>
-                            <label for="notes" class="block font-semibold text-[var(--color-text)] mb-1">{{ __('ui.store_checkout_notes') }}</label>
-                            <textarea id="notes" name="notes" rows="3" maxlength="500"
-                                class="w-full rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] px-4 py-2.5 text-[var(--color-text)]">{{ old('notes') }}</textarea>
+                            <label for="checkout-notes" class="block text-sm font-semibold text-[var(--color-text)] mb-1.5">
+                                {{ __('ui.store_checkout_notes') }}
+                            </label>
+                            <textarea
+                                id="checkout-notes"
+                                name="notes"
+                                rows="3"
+                                maxlength="500"
+                                class="tiqnia-form-control w-full rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] px-4 py-2.5 text-[var(--color-text)] focus-visible:border-[var(--color-primary)]"
+                            >{{ old('notes') }}</textarea>
                         </div>
 
-                        <label class="flex items-start gap-2 text-sm text-[var(--color-text)]">
-                            <input type="checkbox" name="consent" value="1" @checked(old('consent'))>
-                            {{ __('ui.store_checkout_consent') }}
-                        </label>
-                        @error('consent')<p class="text-sm text-red-600 mt-1">{{ $message }}</p>@enderror
+                        <div>
+                            <div class="flex items-start gap-3">
+                                <input
+                                    type="checkbox"
+                                    id="checkout-consent"
+                                    name="consent"
+                                    value="1"
+                                    required
+                                    @checked((bool) old('consent'))
+                                    aria-describedby="checkout-privacy-note"
+                                    data-error="checkout-consent-error"
+                                    @if ($errors->has('consent')) data-server-invalid="true" @endif
+                                    class="tiqnia-form-control mt-1 h-5 w-5 rounded border-[var(--color-border)] accent-[var(--color-primary)] shrink-0"
+                                >
+                                <label for="checkout-consent" class="text-sm text-[var(--color-text)] leading-relaxed cursor-pointer">
+                                    {{ __('ui.store_checkout_consent') }}
+                                </label>
+                            </div>
+                            <p id="checkout-consent-error" class="tiqnia-form-error items-center gap-1.5 mt-1.5 text-xs font-medium text-[var(--color-error)]">
+                                <span role="img" aria-label="{{ __('ui.error_prefix') }}">⚠</span>
+                                <span>{{ $errors->first('consent') ?: __('ui.store_checkout_error_consent') }}</span>
+                            </p>
+                            <p id="checkout-privacy-note" class="mt-1.5 text-xs text-[var(--color-text-muted)]">
+                                <a
+                                    href="{{ $locale === 'en' ? '/en/privacy' : '/privacy' }}"
+                                    class="font-semibold text-[var(--color-primary)] underline underline-offset-4 hover:text-[var(--color-primary-hover)]"
+                                >
+                                    {{ __('ui.privacy_policy_link') }}
+                                </a>
+                            </p>
+                        </div>
 
-                        {{-- TODO: Turnstile widget — copy from contact/show.blade.php, using $turnstileSiteKey. --}}
+                        @if ($turnstileSiteKey !== null)
+                            <div>
+                                <div class="cf-turnstile" data-sitekey="{{ $turnstileSiteKey }}"></div>
+                                <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+                            </div>
+                        @endif
 
-                        <button type="submit" class="w-full rounded-[var(--radius-card)] bg-[var(--color-primary)] px-6 py-3 font-semibold text-white">
+                        <button
+                            type="submit"
+                            class="w-full min-h-[48px] rounded-[var(--radius-card)] bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] px-6 py-3 font-semibold text-white transition-colors disabled:opacity-60"
+                        >
                             {{ __('ui.store_place_order') }}
                         </button>
                         <p class="text-xs text-[var(--color-text-muted)] text-center">{{ __('ui.store_checkout_cod_note') }}</p>
@@ -86,9 +220,9 @@
                     <div class="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] p-5">
                         <h2 class="font-bold text-[var(--color-text)] mb-4">{{ __('ui.store_order_summary') }}</h2>
                         @foreach ($lines as $line)
-                            <p class="flex justify-between text-sm text-[var(--color-text)] py-1">
+                            <p class="flex justify-between gap-2 text-sm text-[var(--color-text)] py-1.5">
                                 <span>{{ $line['product']->getTranslation('name', $locale, true) }} × {{ $line['quantity'] }}</span>
-                                <span>{{ \App\Support\Money::format($line['lineTotal'], $locale) }}</span>
+                                <span class="whitespace-nowrap">{{ \App\Support\Money::format($line['lineTotal'], $locale) }}</span>
                             </p>
                         @endforeach
                         <p class="flex justify-between border-t border-[var(--color-border)] pt-3 mt-3 font-bold text-[var(--color-text)]">

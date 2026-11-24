@@ -1,44 +1,46 @@
 <x-filament-panels::page>
     <div class="space-y-6">
         <p class="text-sm text-gray-500 dark:text-gray-400">
-            ارفع ملف مخزون Excel بنفس أعمدة الملف الحالي (9 أعمدة بنفس الترتيب).
-            اضغط "Review import" لرفع الملف وعرض المراجعة أولاً، وبعد التأكد اضغط
-            "Confirm import" للحفظ — لا يتم حفظ أي شيء قبل التأكيد.
+            {{ __('ui.admin_import_instructions') }}
         </p>
 
         @if ($review)
-            <div class="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
-                <h2 class="mb-2 text-base font-semibold">مراجعة الاستيراد — {{ $review['fileName'] }}</h2>
+            <div class="overflow-x-auto rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
+                <h2 class="mb-2 text-base font-semibold">
+                    {{ __('ui.admin_import_review_heading', ['file' => $review['fileName']]) }}
+                </h2>
                 <p class="text-sm text-gray-500 dark:text-gray-400">
-                    إجمالي الصفوف: {{ $review['totalRows'] }} —
-                    تحديث: {{ $review['toUpdate'] }} —
-                    جديد: {{ $review['toCreate'] }} —
-                    متخطى: {{ $review['skipped'] }}
+                    {{ __('ui.admin_import_review_summary', [
+                        'total' => $review['totalRows'],
+                        'update' => $review['toUpdate'],
+                        'create' => $review['toCreate'],
+                        'skipped' => $review['skipped'],
+                    ]) }}
                 </p>
 
                 <table class="mt-4 w-full text-sm">
                     <thead>
-                        <tr class="border-b text-right">
-                            <th class="py-2">الصف</th>
-                            <th class="py-2">الإجراء</th>
-                            <th class="py-2">الاسم</th>
-                            <th class="py-2">الباركود</th>
-                            <th class="py-2">الفئة</th>
-                            <th class="py-2">سعر البيع</th>
-                            <th class="py-2">الكمية</th>
-                            <th class="py-2">ملاحظات</th>
+                        <tr class="border-b text-start">
+                            <th class="py-2 pe-3 text-start">{{ __('ui.admin_import_col_row') }}</th>
+                            <th class="py-2 pe-3 text-start">{{ __('ui.admin_import_col_action') }}</th>
+                            <th class="py-2 pe-3 text-start">{{ __('ui.admin_item_title') }}</th>
+                            <th class="py-2 pe-3 text-start">{{ __('ui.admin_product_barcode') }}</th>
+                            <th class="py-2 pe-3 text-start">{{ __('ui.admin_product_category') }}</th>
+                            <th class="py-2 pe-3 text-start">{{ __('ui.admin_product_sale_price') }}</th>
+                            <th class="py-2 pe-3 text-start">{{ __('ui.admin_product_stock') }}</th>
+                            <th class="py-2 text-start">{{ __('ui.admin_import_col_notes') }}</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach ($review['rows'] as $row)
                             <tr class="border-b">
-                                <td class="py-2">{{ $row['row'] }}</td>
-                                <td class="py-2">{{ $row['action'] }}</td>
-                                <td class="py-2">{{ $row['name'] }}</td>
-                                <td class="py-2">{{ $row['barcode'] ?? '—' }}</td>
-                                <td class="py-2">{{ $row['category'] ?? '—' }}</td>
-                                <td class="py-2">{{ $row['salePriceEgp'] ?? '—' }}</td>
-                                <td class="py-2">{{ $row['quantity'] ?? '—' }}</td>
+                                <td class="py-2 pe-3">{{ $row['row'] }}</td>
+                                <td class="py-2 pe-3">{{ __('ui.admin_import_action_'.$row['action']) }}</td>
+                                <td class="py-2 pe-3">{{ $row['name'] }}</td>
+                                <td class="py-2 pe-3" dir="ltr">{{ $row['barcode'] ?? '—' }}</td>
+                                <td class="py-2 pe-3">{{ $row['category'] ?? '—' }}</td>
+                                <td class="py-2 pe-3">{{ $row['salePriceEgp'] ?? '—' }}</td>
+                                <td class="py-2 pe-3">{{ $row['quantity'] ?? '—' }}</td>
                                 <td class="py-2">
                                     @foreach ($row['errors'] as $error)
                                         <span class="block text-red-600">{{ $error }}</span>

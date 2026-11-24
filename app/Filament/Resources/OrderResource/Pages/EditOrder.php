@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Filament\Resources\OrderResource\Pages;
 
 use App\Filament\Resources\OrderResource;
+use App\Models\Order;
+use App\Services\OrderPlacementService;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ViewAction;
 use Filament\Resources\Pages\EditRecord;
-
-// Target path in repo: app/Filament/Resources/OrderResource/Pages/EditOrder.php
 
 class EditOrder extends EditRecord
 {
@@ -19,7 +19,12 @@ class EditOrder extends EditRecord
     {
         return [
             ViewAction::make(),
-            DeleteAction::make(),
+            DeleteAction::make()
+                ->before(static function (Order $record, OrderPlacementService $placementService): void {
+                    if (! $record->status->isTerminal() && ! $record->stockWasRestored()) {
+                        $placementService->cancel($record);
+                    }
+                }),
         ];
     }
 }

@@ -62,6 +62,7 @@ class CreateOrder extends CreateRecord
                             ->label(__('ui.store_checkout_fulfilment'))
                             ->options(FulfilmentMethod::options())
                             ->required()
+                            ->live()
                             ->default(FulfilmentMethod::Pickup->value),
                         Textarea::make('delivery_address')
                             ->label(__('ui.store_checkout_address'))

@@ -13,6 +13,8 @@ use App\Filament\Support\SortableColumns;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Services\StoreInventoryExcelService;
+use App\Settings\StoreSettings;
+use App\Support\Money;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
@@ -126,7 +128,7 @@ class ProductResource extends Resource
                                             ->label(__('ui.admin_is_published'))
                                             ->default(true),
                                         Toggle::make('is_featured')
-                                            ->label(__('ui.admin_is_featured'))
+                                            ->label(__('ui.admin_product_is_featured'))
                                             ->default(false),
                                         SortableColumns::formInput(),
                                     ]),
@@ -204,14 +206,27 @@ class ProductResource extends Resource
                     ->badge(),
                 TextColumn::make('sale_price')
                     ->label(__('ui.admin_product_sale_price'))
-                    // TODO (verify at build time): format piasters as EGP here,
-                    // e.g. ->formatStateUsing(fn ($state) => Money::format((int) $state)).
+                    ->formatStateUsing(static fn ($state): string => Money::format((int) $state, app()->getLocale()))
                     ->sortable(),
                 TextColumn::make('stock_quantity')
                     ->label(__('ui.admin_product_stock'))
+                    ->badge()
+                    ->color(static function ($state): string {
+                        $quantity = (int) $state;
+
+                        if ($quantity <= 0) {
+                            return 'danger';
+                        }
+
+                        if ($quantity <= app(StoreSettings::class)->low_stock_threshold) {
+                            return 'warning';
+                        }
+
+                        return 'success';
+                    })
                     ->sortable(),
                 IconColumn::make('is_featured')
-                    ->label(__('ui.admin_is_featured'))
+                    ->label(__('ui.admin_product_is_featured'))
                     ->boolean(),
                 ToggleColumn::make('is_published')
                     ->label(__('ui.admin_is_published')),

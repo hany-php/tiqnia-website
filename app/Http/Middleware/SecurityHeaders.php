@@ -34,8 +34,18 @@ final class SecurityHeaders
             $response->headers->set('Content-Security-Policy', $this->buildCsp($isAdminOrLivewire));
         }
 
+        $isNoIndexStoreRoute = $request->is(
+            'cart',
+            'en/cart',
+            'checkout',
+            'en/checkout',
+            'order/*',
+            'en/order/*',
+        );
+
         if (
             $isAdminOrLivewire
+            || $isNoIndexStoreRoute
             || $response->getStatusCode() === 404
             || $request->boolean('preview')
         ) {

@@ -52,6 +52,7 @@ final class CheckoutController extends Controller
             baseUrl: $origin,
             pageTitle: (string) __('ui.store_checkout_title', locale: $locale),
             description: (string) __('ui.store_checkout_subtitle', locale: $locale),
+            noIndex: true,
             jsonLdSchemas: [
                 $jsonLdBuilder->localBusiness($shell, $origin, $locale),
             ],

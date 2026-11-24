@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Enums\PageBlockType;
+use App\Models\Product;
 use App\Models\Service;
+use App\Support\Money;
 use App\Support\PageViewModel;
 use App\Support\SiteShellViewModel;
 
@@ -110,6 +112,49 @@ final class JsonLdBuilder
             ],
             'areaServed' => ['Tahta', 'Sohag', 'Egypt'],
         ];
+
+        if ($coverPath !== null && $coverPath !== '') {
+            $schema['image'] = $origin.'/'.ltrim($coverPath, '/');
+        }
+
+        return $schema;
+    }
+
+    /**
+     * Public Product schema (never exposes cost_price or internal notes).
+     *
+     * @return array<string, mixed>
+     */
+    public function product(Product $product, SiteShellViewModel $shell, string $baseUrl, string $locale): array
+    {
+        $origin = rtrim($baseUrl, '/');
+        $name = trim((string) $product->getTranslation('name', $locale, true));
+        $description = trim((string) $product->getTranslation('description', $locale, true));
+        $coverPath = $product->coverUrl('hero');
+
+        $schema = [
+            '@context' => 'https://schema.org',
+            '@type' => 'Product',
+            'name' => $name,
+            'description' => $description !== '' ? $description : $shell->tagline,
+            'url' => $origin.$product->publicUrl($locale),
+            'offers' => [
+                '@type' => 'Offer',
+                'priceCurrency' => 'EGP',
+                'price' => number_format(Money::toEgp($product->sale_price), 2, '.', ''),
+                'availability' => $product->isOutOfStock()
+                    ? 'https://schema.org/OutOfStock'
+                    : 'https://schema.org/InStock',
+                'url' => $origin.$product->publicUrl($locale),
+                'seller' => [
+                    '@id' => $origin.'/#organization',
+                ],
+            ],
+        ];
+
+        if ($product->barcode !== null && $product->barcode !== '') {
+            $schema['sku'] = $product->barcode;
+        }
 
         if ($coverPath !== null && $coverPath !== '') {
             $schema['image'] = $origin.'/'.ltrim($coverPath, '/');

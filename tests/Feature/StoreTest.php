@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 use App\Enums\FulfilmentMethod;
 use App\Enums\OrderStatus;
+use App\Filament\Pages\ImportStoreInventory;
+use App\Filament\Pages\ManageStoreSettings;
+use App\Filament\Resources\OrderResource\Pages\ViewOrder;
+use App\Filament\Resources\ProductResource\Pages\ListProducts;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductCategory;
@@ -11,8 +15,10 @@ use App\Models\User;
 use App\Services\CartService;
 use App\Services\OrderPlacementService;
 use App\Settings\GeneralSettings;
+use App\Settings\StoreSettings;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Support\Facades\Mail;
+use Livewire\Livewire;
 use Spatie\Honeypot\EncryptedTime;
 
 // Target path in repo: tests/Feature/StoreTest.php
@@ -398,15 +404,85 @@ it('refuses to confirm a cancelled order and to cancel a delivered order', funct
 it('enforces the store policies in the admin panel', function (): void {
     $this->seed(DatabaseSeeder::class);
 
+    // Guests cannot access store admin pages.
+    expect(ImportStoreInventory::canAccess())->toBeFalse();
+    $this->get('/admin/products')->assertRedirect('/admin/login');
+    $this->get('/admin/import-store-inventory')->assertRedirect('/admin/login');
+
     $admin = User::factory()->create();
     $this->actingAs($admin);
 
-    // TODO (verify at build time): the exact Filament test helpers for
-    // asserting resource access mirror ContactAndInquiriesTest
-    // (Livewire::test(ListProducts::class)). Wire the assertions there:
-    // - a guest cannot open /admin/store/products;
-    // - an admin can; - an admin CAN create an order in the panel
-    //   (manual phone / walk-in order, CreateOrder page).
-    expect($admin->can('create', Order::class))->toBeTrue();
-    expect($admin->can('viewAny', Order::class))->toBeTrue();
+    expect($admin->can('create', Order::class))->toBeTrue()
+        ->and($admin->can('viewAny', Order::class))->toBeTrue()
+        ->and(ImportStoreInventory::canAccess())->toBeTrue();
+
+    $product = storeProduct(['sale_price' => 52000, 'stock_quantity' => 5]);
+
+    Livewire::test(ListProducts::class)
+        ->assertOk()
+        ->assertSee('520.00');
+
+    Livewire::test(ManageStoreSettings::class)
+        ->fillForm([
+            'tahta_delivery_fee' => 25,
+            'low_stock_threshold' => 4,
+        ])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    $storeSettings = app(StoreSettings::class);
+    expect($storeSettings->tahta_delivery_fee)->toBe(2500)
+        ->and($storeSettings->low_stock_threshold)->toBe(4);
+
+    Mail::fake();
+    $order = app(OrderPlacementService::class)->place([
+        'name' => 'أحمد حسن',
+        'phone' => '01012345678',
+        'fulfilment' => FulfilmentMethod::TahtaDelivery,
+        'delivery_address' => 'طهطا، شارع المحطة',
+        'locale' => 'ar',
+    ], [$product->id => 1]);
+
+    expect($order->delivery_fee)->toBe(2500)
+        ->and($order->total)->toBe(54500);
+
+    Livewire::test(ViewOrder::class, ['record' => $order->getRouteKey()])
+        ->assertOk()
+        ->assertSee('أحمد حسن')
+        ->assertSee('كاميرا 2 ميجا');
+});
+
+it('renders honeypot fields on GET /checkout, emits Product JSON-LD, updates sitemap, and marks transactional pages noindex', function (): void {
+    $this->seed(DatabaseSeeder::class);
+    $product = storeProduct(['sale_price' => 52000, 'stock_quantity' => 2]);
+
+    // Product detail includes valid Product JSON-LD without cost_price.
+    $productHtml = $this->get('/shop/camera-2mp')->assertOk()->getContent();
+    expect($productHtml)
+        ->toContain('"@type":"Product"')
+        ->toContain('"priceCurrency":"EGP"')
+        ->toContain('"price":"520.00"')
+        ->not->toContain('40000')
+        ->not->toContain('cost_price');
+
+    // Sitemap includes /shop and published products.
+    $sitemapXml = $this->get('/sitemap.xml')->assertOk()->getContent();
+    expect($sitemapXml)
+        ->toContain('/shop')
+        ->toContain('/shop/camera-2mp');
+
+    // Cumulative cart add cannot exceed available stock.
+    $this->post('/cart/add', ['product_id' => $product->id, 'quantity' => 2])->assertRedirect('/cart');
+    $this->post('/cart/add', ['product_id' => $product->id, 'quantity' => 1])->assertSessionHasErrors('cart');
+
+    // Transactional routes return X-Robots-Tag: noindex, nofollow and checkout renders honeypot fields.
+    $this->get('/cart')
+        ->assertOk()
+        ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+
+    $checkoutResponse = $this->get('/checkout');
+    $checkoutResponse
+        ->assertOk()
+        ->assertHeader('X-Robots-Tag', 'noindex, nofollow')
+        ->assertSee('valid_from', false);
 });

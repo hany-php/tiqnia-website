@@ -21,9 +21,12 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Infolists\Components\RepeatableEntry;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
@@ -32,24 +35,9 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Collection;
 use LogicException;
 use UnitEnum;
-
-// Target path in repo: app/Filament/Resources/OrderResource.php
-//
-// Orders come from the public checkout AND from the panel (manual
-// phone / walk-in orders, CreateOrder page — decided with Hany
-// 22 Nov 2026 18:29). Both paths reuse OrderPlacementService::place(),
-// so stock is deducted once, at creation, in one transaction.
-//
-// Stock lifecycle (see OrderPlacementService header for the full rule):
-// - "Confirm order" only changes the status new -> confirmed and
-//   never touches stock (it was deducted at placement).
-// - "Cancel order" changes the status to cancelled AND restores the
-//   stock, exactly once (guarded by orders.stock_restored_at).
-// - The status dropdown in the edit form deliberately EXCLUDES
-//   "cancelled": cancelling must go through the Cancel action, so
-//   the stock restore can never be bypassed by editing the status.
 
 class OrderResource extends Resource
 {
@@ -57,8 +45,6 @@ class OrderResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShoppingCart;
 
-    // TODO (verify at build time): confirm against the existing resources'
-    // navigationSort values. Only ProjectResource (15) was verified.
     protected static ?int $navigationSort = 22;
 
     public static function getNavigationGroup(): string|UnitEnum|null
@@ -81,6 +67,65 @@ class OrderResource extends Resource
         return __('ui.admin_orders_label');
     }
 
+    public static function infolist(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                Section::make(__('ui.admin_order_details'))
+                    ->columns(2)
+                    ->schema([
+                        TextEntry::make('reference')
+                            ->label(__('ui.admin_order_reference')),
+                        TextEntry::make('status')
+                            ->label(__('ui.admin_order_status'))
+                            ->badge(),
+                        TextEntry::make('customer_name')
+                            ->label(__('ui.admin_order_customer')),
+                        TextEntry::make('customer_phone')
+                            ->label(__('ui.admin_order_phone')),
+                        TextEntry::make('fulfilment')
+                            ->label(__('ui.admin_order_fulfilment'))
+                            ->badge(),
+                        TextEntry::make('delivery_address')
+                            ->label(__('ui.store_checkout_address'))
+                            ->placeholder('—'),
+                        TextEntry::make('subtotal')
+                            ->label(__('ui.store_subtotal'))
+                            ->formatStateUsing(static fn ($state): string => Money::format((int) $state, app()->getLocale())),
+                        TextEntry::make('delivery_fee')
+                            ->label(__('ui.store_delivery_fee'))
+                            ->formatStateUsing(static fn ($state): string => Money::format((int) $state, app()->getLocale())),
+                        TextEntry::make('total')
+                            ->label(__('ui.admin_order_total'))
+                            ->weight('bold')
+                            ->formatStateUsing(static fn ($state): string => Money::format((int) $state, app()->getLocale())),
+                        TextEntry::make('admin_notes')
+                            ->label(__('ui.admin_order_notes'))
+                            ->placeholder('—')
+                            ->columnSpanFull(),
+                    ]),
+                Section::make(__('ui.admin_order_items'))
+                    ->schema([
+                        RepeatableEntry::make('items')
+                            ->label(__('ui.admin_order_items'))
+                            ->columns(4)
+                            ->schema([
+                                TextEntry::make('product_name')
+                                    ->label(__('ui.admin_order_item_product')),
+                                TextEntry::make('quantity')
+                                    ->label(__('ui.admin_order_item_quantity')),
+                                TextEntry::make('unit_price')
+                                    ->label(__('ui.admin_order_item_unit_price'))
+                                    ->formatStateUsing(static fn ($state): string => Money::format((int) $state, app()->getLocale())),
+                                TextEntry::make('line_total')
+                                    ->label(__('ui.admin_order_item_line_total'))
+                                    ->formatStateUsing(static fn ($state): string => Money::format((int) $state, app()->getLocale())),
+                            ]),
+                    ])
+                    ->columnSpanFull(),
+            ]);
+    }
+
     public static function form(Schema $schema): Schema
     {
         return $schema
@@ -94,25 +139,81 @@ class OrderResource extends Resource
                             ->dehydrated(false),
                         Select::make('status')
                             ->label(__('ui.admin_order_status'))
-                            // "Cancelled" is deliberately excluded: cancelling
-                            // must go through the Cancel table action, so the
-                            // stock restore in OrderPlacementService::cancel()
-                            // can never be bypassed by editing the status.
                             ->options(collect(OrderStatus::options())->except(OrderStatus::Cancelled->value)->all())
                             ->helperText(__('ui.admin_order_status_helper'))
                             ->required()
                             ->disabled(static fn (?Order $record): bool => $record === null || $record->status->isTerminal()),
+                        TextInput::make('customer_name')
+                            ->label(__('ui.admin_order_customer'))
+                            ->disabled()
+                            ->dehydrated(false),
+                        TextInput::make('customer_phone')
+                            ->label(__('ui.admin_order_phone'))
+                            ->disabled()
+                            ->dehydrated(false),
                         TextInput::make('fulfilment')
                             ->label(__('ui.admin_order_fulfilment'))
                             ->disabled()
                             ->dehydrated(false)
                             ->formatStateUsing(static fn ($state): string => $state instanceof FulfilmentMethod ? $state->getLabel() : (string) $state),
+                        TextInput::make('delivery_address')
+                            ->label(__('ui.store_checkout_address'))
+                            ->disabled()
+                            ->dehydrated(false),
+                        TextInput::make('subtotal')
+                            ->label(__('ui.store_subtotal'))
+                            ->disabled()
+                            ->dehydrated(false)
+                            ->formatStateUsing(static fn ($state): string => Money::format((int) $state, app()->getLocale())),
+                        TextInput::make('delivery_fee')
+                            ->label(__('ui.store_delivery_fee'))
+                            ->disabled()
+                            ->dehydrated(false)
+                            ->formatStateUsing(static fn ($state): string => Money::format((int) $state, app()->getLocale())),
+                        TextInput::make('total')
+                            ->label(__('ui.admin_order_total'))
+                            ->disabled()
+                            ->dehydrated(false)
+                            ->formatStateUsing(static fn ($state): string => Money::format((int) $state, app()->getLocale())),
                         Textarea::make('admin_notes')
                             ->label(__('ui.admin_order_notes'))
                             ->rows(3)
                             ->maxLength(1000)
                             ->columnSpanFull(),
                     ]),
+                Section::make(__('ui.admin_order_items'))
+                    ->schema([
+                        Repeater::make('items')
+                            ->label(__('ui.admin_order_items'))
+                            ->relationship('items')
+                            ->disabled()
+                            ->dehydrated(false)
+                            ->addable(false)
+                            ->deletable(false)
+                            ->reorderable(false)
+                            ->columns(4)
+                            ->schema([
+                                TextInput::make('product_name')
+                                    ->label(__('ui.admin_order_item_product'))
+                                    ->disabled()
+                                    ->dehydrated(false),
+                                TextInput::make('quantity')
+                                    ->label(__('ui.admin_order_item_quantity'))
+                                    ->disabled()
+                                    ->dehydrated(false),
+                                TextInput::make('unit_price')
+                                    ->label(__('ui.admin_order_item_unit_price'))
+                                    ->disabled()
+                                    ->dehydrated(false)
+                                    ->formatStateUsing(static fn ($state): string => Money::format((int) $state, app()->getLocale())),
+                                TextInput::make('line_total')
+                                    ->label(__('ui.admin_order_item_line_total'))
+                                    ->disabled()
+                                    ->dehydrated(false)
+                                    ->formatStateUsing(static fn ($state): string => Money::format((int) $state, app()->getLocale())),
+                            ]),
+                    ])
+                    ->columnSpanFull(),
             ]);
     }
 
@@ -138,7 +239,7 @@ class OrderResource extends Resource
                     ->badge(),
                 TextColumn::make('total')
                     ->label(__('ui.admin_order_total'))
-                    ->formatStateUsing(static fn ($state): string => Money::format((int) $state))
+                    ->formatStateUsing(static fn ($state): string => Money::format((int) $state, app()->getLocale()))
                     ->sortable(),
                 TextColumn::make('created_at')
                     ->label(__('ui.admin_created_at'))
@@ -163,8 +264,6 @@ class OrderResource extends Resource
                     ->visible(static fn (Order $record): bool => $record->status === OrderStatus::New)
                     ->requiresConfirmation()
                     ->action(function (Order $record, OrderPlacementService $placementService): void {
-                        // Status only — stock was already deducted once at
-                        // placement (checkout or manual panel order).
                         try {
                             $placementService->confirm($record);
                         } catch (LogicException) {
@@ -188,8 +287,6 @@ class OrderResource extends Resource
                     ->visible(static fn (Order $record): bool => ! $record->status->isTerminal())
                     ->requiresConfirmation()
                     ->action(function (Order $record, OrderPlacementService $placementService): void {
-                        // Cancels the order AND restores its stock, once
-                        // only (guarded by orders.stock_restored_at).
                         try {
                             $placementService->cancel($record);
                         } catch (LogicException) {
@@ -207,11 +304,23 @@ class OrderResource extends Resource
                             ->success()
                             ->send();
                     }),
-                DeleteAction::make(),
+                DeleteAction::make()
+                    ->before(static function (Order $record, OrderPlacementService $placementService): void {
+                        if (! $record->status->isTerminal() && ! $record->stockWasRestored()) {
+                            $placementService->cancel($record);
+                        }
+                    }),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    DeleteBulkAction::make()
+                        ->before(static function (Collection $records, OrderPlacementService $placementService): void {
+                            foreach ($records as $record) {
+                                if ($record instanceof Order && ! $record->status->isTerminal() && ! $record->stockWasRestored()) {
+                                    $placementService->cancel($record);
+                                }
+                            }
+                        }),
                 ]),
             ]);
     }

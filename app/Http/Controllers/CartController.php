@@ -55,6 +55,7 @@ final class CartController extends Controller
             baseUrl: $origin,
             pageTitle: (string) __('ui.store_cart_title', locale: $locale),
             description: (string) __('ui.store_cart_subtitle', locale: $locale),
+            noIndex: true,
             jsonLdSchemas: [
                 $jsonLdBuilder->localBusiness($shell, $origin, $locale),
                 $jsonLdBuilder->breadcrumbList([
@@ -79,11 +80,12 @@ final class CartController extends Controller
     public function add(Request $request, CartService $cart): RedirectResponse
     {
         $productId = (int) $request->input('product_id');
-        $quantity = max(1, (int) $request->input('quantity', 1));
+        $quantity = max(1, min(99, (int) $request->input('quantity', 1)));
 
         $product = Product::query()->published()->find($productId);
+        $currentQuantity = $cart->lines()[$productId] ?? 0;
 
-        if ($product === null || $product->stock_quantity < $quantity) {
+        if ($product === null || $product->stock_quantity < ($currentQuantity + $quantity)) {
             return redirect()->back()->withErrors([
                 'cart' => __('ui.store_cart_out_of_stock'),
             ]);
@@ -99,8 +101,20 @@ final class CartController extends Controller
     public function update(UpdateCartRequest $request, CartService $cart): RedirectResponse
     {
         $validated = $request->validated();
+        $productId = (int) $validated['product_id'];
+        $quantity = (int) $validated['quantity'];
 
-        $cart->update((int) $validated['product_id'], (int) $validated['quantity']);
+        if ($quantity > 0) {
+            $product = Product::query()->published()->find($productId);
+
+            if ($product === null || $product->stock_quantity < $quantity) {
+                return redirect()->back()->withErrors([
+                    'cart' => __('ui.store_cart_out_of_stock'),
+                ]);
+            }
+        }
+
+        $cart->update($productId, $quantity);
 
         return redirect()->back();
     }

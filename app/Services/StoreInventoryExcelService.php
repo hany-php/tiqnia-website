@@ -150,10 +150,9 @@ final class StoreInventoryExcelService
                     $product = Product::query()->find($row['productId']);
 
                     if ($product !== null) {
-                        $product->forceFill(array_merge(
-                            $attributes,
-                            ['name' => ['ar' => $row['name']]],
-                        ))->save();
+                        $product->forceFill($attributes);
+                        $product->setTranslation('name', 'ar', (string) $row['name']);
+                        $product->save();
                         $updated++;
                     }
 

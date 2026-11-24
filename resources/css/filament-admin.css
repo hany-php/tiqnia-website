@@ -183,3 +183,10 @@ tr.fi-sortable-ghost {
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
+
+/* Prevent native browser select arrow from doubling with Filament's chevron */
+.fi-select-input {
+  -webkit-appearance: none;
+  appearance: none;
+  background-image: none;
+}

@@ -52,6 +52,7 @@ final class OrderController extends Controller
             baseUrl: $origin,
             pageTitle: (string) __('ui.store_order_title', locale: $locale),
             description: (string) __('ui.store_order_subtitle', locale: $locale),
+            noIndex: true,
             jsonLdSchemas: [
                 $jsonLdBuilder->localBusiness($shell, $origin, $locale),
             ],

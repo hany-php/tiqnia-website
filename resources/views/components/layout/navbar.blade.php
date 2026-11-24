@@ -40,6 +40,27 @@
                 @endforeach
             </ul>
 
+            @php
+                $rawCart = session('store.cart', []);
+                $cartCount = is_array($rawCart) ? array_sum(array_map('intval', $rawCart)) : 0;
+            @endphp
+            <a
+                href="{{ $shell->isRtl ? '/cart' : '/en/cart' }}"
+                data-testid="navbar-cart-link"
+                aria-label="{{ __('ui.store_cart_nav_label') }}"
+                class="relative inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg border border-[var(--color-border)] text-[var(--color-text)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] transition-colors"
+            >
+                <x-ui.material-icon name="shopping_cart" class="w-5 h-5 shrink-0" />
+                @if ($cartCount > 0)
+                    <span
+                        data-testid="navbar-cart-count"
+                        class="absolute -top-1.5 -end-1.5 inline-flex items-center justify-center min-w-[20px] h-5 px-1 rounded-full bg-[var(--color-primary)] text-white text-xs font-bold leading-none"
+                    >
+                        {{ $cartCount }}
+                    </span>
+                @endif
+            </a>
+
             @if ($shell->enableDarkModeToggle)
                 <button
                     type="button"

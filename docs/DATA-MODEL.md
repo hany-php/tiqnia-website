@@ -253,6 +253,6 @@ Derived, never stored: margin (`sale_price − cost_price`), stock value (`sale_
 | `Product` | **Read only** where `is_published = true`, via `publicDto()` (no `cost_price`) | **CRUD** |
 | `Order` | **Create only** via checkout; **Read own order only** with reference + matching phone | **Read / Update / Delete**; **Create** for panel admins only (manual phone / walk-in orders). Confirm changes status only; cancel restores stock once (`stock_restored_at`) |
 | `OrderItem` | **No direct access** | **Read via parent order** (create/delete denied) |
-| `Settings` (General/Theme/Notification) | **Indirect Read** of public fields & CSS tokens only; `recipient_email` and SMTP credentials **never** exposed to public HTML/JSON | **Read & Update** |
+| `Settings` (General/Theme/Notification/Store) | **Indirect Read** of public fields & CSS tokens only; `recipient_email` and SMTP credentials **never** exposed to public HTML/JSON | **Read & Update** |
 | `User` | **No access** (`401`/`302` to login) | **CRUD** (cannot delete self) |
 | `Media` | **Read only** public collection URLs | **Create / Delete** via Filament resources |

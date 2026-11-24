@@ -2,8 +2,10 @@
 
 <footer @class([
     'border-t border-[var(--color-border)] bg-[var(--color-surface-card)] pt-12',
-    'pb-24 md:pb-8' => $shell->showMobileActionBar,
+    'pb-24' => $shell->showMobileActionBar,
     'pb-8' => ! $shell->showMobileActionBar,
+    'md:pb-24' => $shell->showWhatsappFab,
+    'md:pb-8' => ! $shell->showWhatsappFab,
 ])>
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 pb-10 border-b border-[var(--color-border)]">

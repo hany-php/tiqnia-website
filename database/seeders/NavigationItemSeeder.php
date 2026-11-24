@@ -43,6 +43,15 @@ class NavigationItemSeeder extends Seeder
             ],
             [
                 'location' => NavigationLocation::Header,
+                'label' => ['ar' => 'المتجر', 'en' => 'Store'],
+                'url' => '/shop',
+                'open_in_new_tab' => false,
+                'is_cta' => false,
+                'is_visible' => true,
+                'sort_order' => 35,
+            ],
+            [
+                'location' => NavigationLocation::Header,
                 'label' => ['ar' => 'أعمالنا', 'en' => 'Portfolio'],
                 'url' => '/portfolio',
                 'open_in_new_tab' => false,
@@ -78,6 +87,15 @@ class NavigationItemSeeder extends Seeder
                 'is_cta' => false,
                 'is_visible' => true,
                 'sort_order' => 20,
+            ],
+            [
+                'location' => NavigationLocation::FooterQuick,
+                'label' => ['ar' => 'المتجر', 'en' => 'Store'],
+                'url' => '/shop',
+                'open_in_new_tab' => false,
+                'is_cta' => false,
+                'is_visible' => true,
+                'sort_order' => 25,
             ],
             [
                 'location' => NavigationLocation::FooterQuick,

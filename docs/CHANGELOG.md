@@ -57,6 +57,15 @@
   header action, so there was no way to switch language like on the
   Service pages — `LocaleSwitcher::make()` added to all four pages
   (Create first, Edit before the Delete action).
+- Pre-merge code review & QA hardening (24 Nov 2026):
+  - Rendered `<x-honeypot />`, Turnstile widget, accessible validation (`:user-invalid` / `aria-invalid`), and top-level error alerts on `resources/views/checkout/show.blade.php` so live browser checkout passes `ProtectAgainstSpam`.
+  - Added full customer details, formatted totals, and read-only order items repeater to `OrderResource::form()`, plus Confirm/Cancel header actions on `ViewOrder`, stock-safe `before` hooks on `OrderResource`/`EditOrder` delete actions, and `->live()` fulfilment toggle on `CreateOrder`.
+  - Preserved existing English (`en`) product name translations during Excel updates in `StoreInventoryExcelService::confirm()`.
+  - Formatted `ProductResource` table `sale_price` in EGP with low-stock badges, added `canAccess()` authorization + full `__('ui.*')` localization + logical RTL `text-start` to `ImportStoreInventory`.
+  - Registered `StoreSettings` in `config/settings.php`, added settings migration `2026_11_24_000104_create_store_settings.php`, created `ManageStoreSettings` Filament page, and added New Orders + Low-Stock Products stats to `TiqniaOverviewWidget`.
+  - Added `/shop` links in `NavigationItemSeeder`, cart icon with zero-query session count badge in `navbar.blade.php`, official `shopping_cart` Material Symbol and reusable `<x-ui.whatsapp-icon>` (fixing missing `chat` icon & replacing hardcoded `#25D366` with `--color-whatsapp` token), gallery thumbnails + `fetchpriority="high"` on `shop/show.blade.php`, `<search>` landmark + preserved category filter on `shop/index.blade.php`, cumulative stock checks in `CartController`, `Product` JSON-LD in `JsonLdBuilder`, `/shop` & published products in `SitemapController`, and `X-Robots-Tag: noindex, nofollow` on `/cart`, `/checkout`, and `/order/*`.
+  - Removed stray `push-github.bat` script, expanded Pest (`StoreTest`, `StoreInventoryExcelServiceTest`) and Playwright E2E/Axe tests for Phase 7a, added WCAG 2.1 AA bilingual pagination component (`resources/views/components/ui/pagination.blade.php` fixing Axe `aria-prohibited-attr` on disabled pagination `<span>` elements), tuned Playwright worker concurrency (`workers: 4`, `timeout: 45s`), and pinned `phpoffice/phpspreadsheet` `5.12.0` in `docs/STACK.md`.
+  - Live browser & admin QA audit fixes (24 Nov 2026): implemented local inline SVG data-URI avatar (`HasAvatar`) on `User` (eliminating `ui-avatars.com` CSP console errors and broken avatars across all `/admin` pages), fixed `"منتج مميز"` label on `ProductResource` (`ui.admin_product_is_featured`), disabled `TiqniaOverviewWidget` lazy-load blank flash (`$isLazy = false`), suppressed duplicate native `<select>` dropdown arrows in `filament-admin.css`, and added desktop footer bottom padding when the floating WhatsApp button is enabled so it never overlaps footer text.
 
 ### Docs
 - `docs/STORE-PLAN.md` (Phase 7a decisions 22 Nov 2026), ADR-0008,

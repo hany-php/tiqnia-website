@@ -131,6 +131,7 @@ it('updates an existing product by barcode and recomputes derived columns', func
     expect($product->stock_quantity)->toBe(10);
     expect($product->internal_note)->toBe('كمية منخفضة');
     expect($product->is_published)->toBeTrue(); // Updates keep the published state.
+    expect($product->getTranslation('name', 'en', false))->toBe('2MP Camera'); // English translation preserved.
 });
 
 it('exports the current stock with the same nine columns', function (): void {
