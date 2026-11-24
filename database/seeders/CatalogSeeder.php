@@ -717,10 +717,15 @@ class CatalogSeeder extends Seeder
         ];
 
         foreach ($faqs as $faq) {
-            Faq::query()->updateOrCreate(
-                ['sort_order' => $faq['sort_order']],
-                [...$faq, 'is_published' => true],
-            );
+            $existing = Faq::query()
+                ->where('question->ar', $faq['question']['ar'])
+                ->first();
+
+            if ($existing !== null) {
+                $existing->update([...$faq, 'is_published' => true]);
+            } else {
+                Faq::query()->create([...$faq, 'is_published' => true]);
+            }
         }
     }
 }

@@ -348,11 +348,6 @@ section[id] {
   z-index: 0;
 }
 
-.tiqnia-card-secondary {
-  position: relative;
-  z-index: 1;
-}
-
 .tiqnia-card:has(.tiqnia-card-link:focus-visible) {
   outline: 3px solid var(--color-secondary-dark);
   outline-offset: 2px;

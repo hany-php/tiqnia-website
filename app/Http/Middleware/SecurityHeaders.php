@@ -68,7 +68,7 @@ final class SecurityHeaders
             "img-src 'self' data: blob:",
             "font-src 'self' data:",
             "connect-src 'self' https://challenges.cloudflare.com",
-            "frame-src 'self' https://www.google.com https://maps.google.com https://challenges.cloudflare.com",
+            "frame-src 'self' https://www.google.com https://challenges.cloudflare.com",
             "frame-ancestors 'self'",
             "object-src 'none'",
             "base-uri 'self'",

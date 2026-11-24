@@ -32,6 +32,7 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Collection;
 use LaraZeus\SpatieTranslatable\Resources\Concerns\Translatable;
 use UnitEnum;
 
@@ -159,7 +160,14 @@ class PageResource extends Resource
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    DeleteBulkAction::make()
+                        ->action(static function (Collection $records): void {
+                            foreach ($records as $record) {
+                                if ($record instanceof Page && ! $record->is_system) {
+                                    $record->delete();
+                                }
+                            }
+                        }),
                 ]),
             ]);
     }

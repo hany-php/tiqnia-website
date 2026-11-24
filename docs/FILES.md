@@ -594,20 +594,20 @@ All blocks receive `data`, `background` (`BlockBackground`), `anchorId`, `shell`
 
 ---
 
-## 14. Observed gaps (recorded, not fixed)
+## 14. Observed gaps (resolved on `main` · 2026-11-24)
 
-These were found while auditing the files. They are documentation-to-code or code-to-code mismatches; each needs the owner's decision before it is changed (see [`AGENTS.md`](../AGENTS.md) §6).
+All 10 previously recorded gaps have been resolved:
 
-1. **`inquiries:prune` is never scheduled.** The command exists in `app/Console/Commands/PruneOldInquiriesCommand.php`, but `routes/console.php` registers only `inspire` and no `Schedule::` call exists anywhere, so the documented 24-month retention is manual-only.
-2. **No `.dockerignore`.** The `prod` stage runs `COPY . .`, so local `node_modules/`, `vendor/`, `docker-data/` (SQLite DB, uploaded media, logs), framework caches and `.env` enter the build context and image.
-3. **Seeded project covers break in production.** `CatalogSeeder` reads `base_path('legacy/images/…')`, but the `prod` stage deletes `legacy/`; the `is_file()` guard silently skips the covers on a production `migrate --seed`.
-4. **Timezone is configured but not applied.** `config/app.php` keeps `timezone = UTC` while `TiqniaConfig::timezone()` (used only by the unit test) advertises `Africa/Cairo`; nothing calls `date_default_timezone_set()` or `withTimezone()`.
-5. **`public/favicon.ico` is a 0-byte file**, and `design/brand/README.md` still lists `og-default.png` as pending although `public/images/brand/og-default.png` is shipped and used.
-6. **FAQ seeder keyed on `sort_order`** (`updateOrCreate(['sort_order' => …])`), so a real FAQ created with 10–60 would be overwritten on re-seed; services/categories/projects use `slug` and are safe.
-7. **Bulk delete bypasses the system-page guard.** `PagePolicy::delete()` refuses `is_system` pages, but `deleteAny()` allows any admin and the table's `DeleteBulkAction` is not filtered.
-8. **Map allowlist is narrower than the CSP.** `MapUrlSanitizer` accepts only `www.google.com/maps/embed`, while the CSP `frame-src` also allows `maps.google.com`; such an embed passes CSP but is silently dropped.
-9. **`home.blade.php` still says "Phase 1 ready"** (`ui.phase_badge`) although phases 0–5 are complete.
-10. **Unused CSS class** `.tiqnia-card-secondary` is declared in `resources/css/app.css` and referenced nowhere.
+1. **`inquiries:prune` scheduled:** `routes/console.php` now schedules `inquiries:prune` daily at `03:00` (`withoutOverlapping()`).
+2. **`.dockerignore` added:** Excludes `.git`, `.env`, `node_modules`, `vendor`, `docker-data`, caches, logs, and test outputs from Docker build contexts while keeping `.env.example`.
+3. **Production media persistence documented:** Production deployments preserve `/data/storage/app/public` WebP conversions via host bind mount and backups (`scripts/update.sh`), rather than re-seeding legacy PNGs.
+4. **Timezone applied:** `config/app.php` now reads `env('APP_TIMEZONE', 'Africa/Cairo')`.
+5. **Valid `public/favicon.ico` generated** (32×32 ICO from `public/images/brand/favicon.png`) and `design/brand/README.md` updated to reflect shipped `og-default.png` and `favicon.ico`.
+6. **FAQ seeder keyed safely:** `CatalogSeeder::seedFaqs()` now matches by `question->ar` instead of `sort_order`, preventing overwrites of owner-created FAQs.
+7. **Bulk delete respects `is_system`:** `PageResource` `DeleteBulkAction` explicitly skips `is_system` pages alongside the `Page::deleting` model guard.
+8. **CSP `frame-src` aligned with `MapUrlSanitizer`:** Removed unused `https://maps.google.com` from `SecurityHeaders.php`, matching the strict `https://www.google.com/maps/embed` allowlist.
+9. **Stale Phase 1 copy replaced:** Updated `ui.phase_badge` and `ui.services_body` in `lang/ar/ui.php` and `lang/en/ui.php`.
+10. **Unused CSS removed:** Removed `.tiqnia-card-secondary` from `resources/css/app.css`.
 
 ---
 

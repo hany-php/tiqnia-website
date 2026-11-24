@@ -5,8 +5,14 @@ declare(strict_types=1);
 use Illuminate\Console\Command;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function (): void {
     /** @var Command $this */
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
+
+// Automated PDPL Law 151/2020 24-month inquiry retention pruning.
+Schedule::command('inquiries:prune')
+    ->dailyAt('03:00')
+    ->withoutOverlapping();

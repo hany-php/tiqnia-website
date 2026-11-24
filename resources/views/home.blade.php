@@ -111,8 +111,8 @@
                         rel="noopener noreferrer"
                         class="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-[var(--radius-card)] bg-[var(--color-whatsapp)] hover:bg-[var(--color-whatsapp-hover)] text-white text-sm font-semibold transition-colors"
                     >
+                        <x-ui.whatsapp-icon class="w-4 h-4 shrink-0" />
                         <span>{{ __('ui.whatsapp_cta') }}</span>
-                        <x-ui.material-icon name="open_in_new" class="w-4 h-4 shrink-0" />
                     </a>
                 </div>
             </div>

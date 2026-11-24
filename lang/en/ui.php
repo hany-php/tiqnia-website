@@ -19,14 +19,14 @@ return [
     'toggle_theme_to_light' => 'Switch to light theme',
     'toggle_theme_to_dark' => 'Switch to dark theme',
 
-    'phase_badge' => 'Phase 1 — Settings, Dynamic Theme & Bilingual Shell Ready',
+    'phase_badge' => 'Tiqnia — Integrated Technology Solutions in Tahta & Sohag',
     'headline' => 'Integrated Technology Solutions for Businesses & Homes in Egypt',
-    'subheadline' => 'IT hardware & devices, CCTV surveillance, fire alarm safety, custom software, and digital media — backed by dynamic CMS theme & navigation controls.',
+    'subheadline' => 'IT hardware & devices, CCTV surveillance, fire alarm safety, custom software, and digital marketing — backed by reliable local support.',
 
     'about_heading' => 'About Tiqnia',
     'about_body' => 'Tiqnia delivers reliable hardware, physical security, and modern software systems from Tahta, Sohag — focused on clean execution and responsive local support.',
     'services_heading' => 'Core Services',
-    'services_body' => 'Five specialized tracks spanning infrastructure, security systems, and digital transformation — dedicated service detail pages roll out in upcoming phases.',
+    'services_body' => 'Five specialized tracks spanning infrastructure, security systems, and digital transformation — alongside our online hardware store.',
     'portfolio_heading' => 'Featured Work',
     'portfolio_body' => 'Complete workplace hardware setups, CCTV and safety networks, and tailored business web software delivered for local organizations.',
     'contact_heading' => 'Direct Contact',

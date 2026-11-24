@@ -4,6 +4,22 @@
 
 ---
 
+## [2026-11-24] — Main Branch Hardening & Resolution of Documented Gaps (`docs/FILES.md` §14)
+
+### Security & Infrastructure
+- **Added** [`.dockerignore`](../.dockerignore) to keep `.env`, `docker-data/`, `node_modules/`, `vendor/`, caches, and test artifacts out of Docker production build contexts.
+- **Aligned** CSP `frame-src` in [`app/Http/Middleware/SecurityHeaders.php`](../app/Http/Middleware/SecurityHeaders.php) with `MapUrlSanitizer` (`https://www.google.com` + `https://challenges.cloudflare.com`).
+- **Scheduled** `inquiries:prune` daily at `03:00` (`withoutOverlapping()`) in [`routes/console.php`](../routes/console.php) for automated PDPL Law 151/2020 24-month retention.
+
+### Fixed
+- **Applied** `APP_TIMEZONE` (`Africa/Cairo` default) in [`config/app.php`](../config/app.php).
+- **Protected** `is_system` pages explicitly in [`app/Filament/Resources/PageResource.php`](../app/Filament/Resources/PageResource.php) `DeleteBulkAction`.
+- **Keyed** [`database/seeders/CatalogSeeder.php`](../database/seeders/CatalogSeeder.php) FAQ seeding on `question->ar` instead of `sort_order` so re-seeding never overwrites owner-added FAQs.
+- **Generated** a valid 32×32 [`public/favicon.ico`](../public/favicon.ico) from `public/images/brand/favicon.png` (replacing the 0-byte placeholder) and updated [`design/brand/README.md`](../design/brand/README.md).
+- **Cleaned up** stale Phase 1 copy (`ui.phase_badge`, `ui.services_body`) in [`lang/ar/ui.php`](../lang/ar/ui.php) and [`lang/en/ui.php`](../lang/en/ui.php), removed unused `.tiqnia-card-secondary` from [`resources/css/app.css`](../resources/css/app.css), unified WhatsApp button icons (`<x-ui.whatsapp-icon>`) on `services/show.blade.php` and `home.blade.php`, and marked all §14 gaps resolved in [`docs/FILES.md`](FILES.md).
+
+---
+
 ## [Unreleased] — Phase 7a: Store (catalogue, cart, cash-on-delivery orders)
 
 ### Added

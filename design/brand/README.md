@@ -17,5 +17,6 @@ Source assets extracted from the original static site (`legacy/images/`) and use
 - **Primary Arabic + Latin UI:** `IBM Plex Sans Arabic` (`@fontsource/ibm-plex-sans-arabic`)
 - **Alternative (Admin-selectable):** `Cairo` (`@fontsource-variable/cairo`)
 
-## Pending Assets
-- Vector `.svg` source of the Tiqnia logo and multi-size favicons (`16x16`, `32x32`, `apple-touch-icon`, `og-default.png`) are tracked in `../../docs/OPEN-QUESTIONS.md`.
+## Shipped & Pending Assets
+- **Shipped:** `public/images/brand/logo.png`, `public/images/brand/favicon.png`, `public/favicon.ico` (32×32 ICO), and `public/images/brand/og-default.png` (`1200×630` Open Graph image).
+- **Pending:** Vector `.svg` source of the Tiqnia logo is tracked in `../../docs/OPEN-QUESTIONS.md`.
