@@ -5,52 +5,49 @@ declare(strict_types=1);
 namespace App\Policies\Concerns;
 
 use App\Models\User;
-use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Model;
 
 trait AuthorizesAdminCrud
 {
+    abstract protected function permissionPrefix(): string;
+
     public function viewAny(User $user): bool
     {
-        return $this->isAuthorizedAdmin($user);
+        return $this->allowsPermission($user, 'view');
     }
 
     public function view(User $user, Model $model): bool
     {
-        return $this->isAuthorizedAdmin($user);
+        return $this->allowsPermission($user, 'view');
     }
 
     public function create(User $user): bool
     {
-        return $this->isAuthorizedAdmin($user);
+        return $this->allowsPermission($user, 'create');
     }
 
     public function update(User $user, Model $model): bool
     {
-        return $this->isAuthorizedAdmin($user);
+        return $this->allowsPermission($user, 'update');
     }
 
     public function delete(User $user, Model $model): bool
     {
-        return $this->isAuthorizedAdmin($user);
+        return $this->allowsPermission($user, 'delete');
     }
 
     public function deleteAny(User $user): bool
     {
-        return $this->isAuthorizedAdmin($user);
+        return $this->allowsPermission($user, 'delete');
     }
 
     public function reorder(User $user): bool
     {
-        return $this->isAuthorizedAdmin($user);
+        return $this->allowsPermission($user, 'reorder');
     }
 
-    protected function isAuthorizedAdmin(User $user): bool
+    protected function allowsPermission(User $user, string $action): bool
     {
-        if (! $user->exists) {
-            return false;
-        }
-
-        return $user->canAccessPanel(Filament::getPanel('admin'));
+        return $user->hasPermission($this->permissionPrefix().'.'.$action);
     }
 }

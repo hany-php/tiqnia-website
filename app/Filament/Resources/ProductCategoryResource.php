@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Filament\Resources;
 
 use App\Enums\AdminNavigationGroup;
+use App\Enums\AdminPermission;
 use App\Filament\Pages\ImportStoreInventory;
 use App\Filament\Resources\ProductCategoryResource\Pages\CreateProductCategory;
 use App\Filament\Resources\ProductCategoryResource\Pages\EditProductCategory;
 use App\Filament\Resources\ProductCategoryResource\Pages\ListProductCategories;
 use App\Filament\Support\SortableColumns;
 use App\Models\ProductCategory;
+use App\Models\User;
 use App\Services\ProductCategoryExcelService;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -105,7 +107,8 @@ class ProductCategoryResource extends Resource
                     ->label(__('ui.admin_product_count'))
                     ->counts('products'),
                 ToggleColumn::make('is_active')
-                    ->label(__('ui.admin_is_active')),
+                    ->label(__('ui.admin_is_active'))
+                    ->disabled(static fn (ProductCategory $record): bool => ! (auth()->user()?->can('update', $record) ?? false)),
                 SortableColumns::tableColumn(),
             ])
             ->recordActions([
@@ -121,10 +124,17 @@ class ProductCategoryResource extends Resource
                 Action::make('exportCategories')
                     ->label(__('ui.admin_store_export_categories'))
                     ->icon(Heroicon::OutlinedArrowDownTray)
-                    ->action(static fn (ProductCategoryExcelService $service) => $service->export()),
+                    ->visible(static fn (): bool => auth()->user() instanceof User && auth()->user()->hasPermission(AdminPermission::ProductCategoriesExport))
+                    ->action(static function (ProductCategoryExcelService $service) {
+                        $user = auth()->user();
+                        abort_unless($user instanceof User && $user->hasPermission(AdminPermission::ProductCategoriesExport), 403);
+
+                        return $service->export();
+                    }),
                 Action::make('importCategories')
                     ->label(__('ui.admin_store_import_categories'))
                     ->icon(Heroicon::OutlinedArrowUpTray)
+                    ->visible(static fn (): bool => auth()->user() instanceof User && auth()->user()->hasPermission(AdminPermission::ProductCategoriesImport))
                     ->url(static fn (): string => ImportStoreInventory::getUrl()),
             ]);
     }

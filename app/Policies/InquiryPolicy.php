@@ -11,6 +11,11 @@ class InquiryPolicy
 {
     use AuthorizesAdminCrud;
 
+    protected function permissionPrefix(): string
+    {
+        return 'inquiries';
+    }
+
     public function create(User $user): bool
     {
         return false;

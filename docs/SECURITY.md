@@ -16,9 +16,17 @@
 ## 2. Authentication & Authorization
 
 - **Admin Panel (`/admin`):** Powered by Filament 5 with `auth()` middleware, session regeneration on login, and configurable session lifetime (`120` minutes).
-- **Multi-Factor Authentication (2FA):** Enabled in Filament `AdminPanelProvider` using Filament 5's built-in TOTP app authentication + recovery codes.
+- **Account Activation Gate:** `User::canAccessPanel()` requires `$this->exists && $this->is_active`. Deactivating a user immediately blocks panel entry and fails all authorization policies.
+- **Granular Per-User Permissions (`App\Enums\AdminPermission`, [`ADR-0010`](adr/0010-user-management-and-granular-permissions.md)):**
+  - Every Eloquent model has an explicit default-deny Policy checking the exact permission key (`*.view`, `*.create`, `*.update`, `*.delete`, `*.reorder`, plus `orders.confirm`, `orders.cancel`).
+  - Every Settings page (`ManageGeneralSettings`, `ManageThemeSettings`, `ManageNotificationSettings`, `ManageStoreSettings`), Import/Export hub action (`products.export`, `products.import`, `product_categories.export`, `product_categories.import`), draft page preview (`?preview=1`), and dashboard KPI card in `TiqniaOverviewWidget` enforces the user's exact permissions server-side (hiding unauthorized buttons in UI AND aborting `403` on direct action invocation).
+  - **Anti-Escalation & Lockout Prevention (`UserPolicy` + `UserResource`):**
+    1. Only active super-admins (`is_super_admin = true`) bypass granular checks or can grant/revoke `is_super_admin`.
+    2. A user can never delete or deactivate their own account.
+    3. The last active super-admin can never be deleted, deactivated, or demoted.
+    4. Non-super-admins with `users.update`/`users.delete` cannot view/edit/delete super-admin accounts and cannot grant permissions they do not themselves hold.
+    5. Stored `permissions` JSON arrays are strictly sanitized against `AdminPermission::values()`.
 - **No public registration or passwordless admin entry.** Password reset emails only send to registered admin users via configured SMTP.
-- **Default-Deny Policies:** Every Eloquent model has an explicit Policy registered; non-admin callers receive `403` / `404` on admin operations.
 
 ---
 

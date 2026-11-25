@@ -110,12 +110,13 @@ Rules enforced by tests (`tests/Unit/ArchitectureTest.php`): `declare(strict_typ
 | `app/Enums/NavigationLocation.php` | The three editable navigation regions. | `Header`, `FooterQuick`, `FooterServices`; `label()` (`ui.nav_location_*`), `options()` |
 | `app/Enums/InquiryStatus.php` | Lead workflow states with Filament badge colours. | `New` (warning), `Contacted` (info), `Completed` (success), `Archived` (gray); `getLabel()`, `getColor()`, `options()` |
 | `app/Enums/AdminNavigationGroup.php` | Sidebar grouping for the admin panel. | `Content`, `Catalog`, `Engagement`, `Settings`; `getLabel()` (`ui.admin_nav_group_*`) |
+| `app/Enums/AdminPermission.php` | Closed catalog of 66 granular admin permissions across 13 module groups (CRUD, reorder, export/import, order confirm/cancel, settings, users) + quick role presets. | `values()`, `sanitize()`, `modules()`, `presets()`, `label()` |
 
 ### 4.2 `app/Models/` (9 files)
 
 | File | What it does | Key symbols |
 |---|---|---|
-| `app/Models/User.php` | Admin user for the Filament `admin` panel. | `implements FilamentUser`; `#[Fillable]`, `#[Hidden]` attributes; `canAccessPanel()` always true (any authenticated user is a full admin); `casts()` |
+| `app/Models/User.php` | Admin user for the Filament `admin` panel with activation flag, super-admin flag, and granular allowlisted `permissions`. | `implements FilamentUser, HasAvatar`; `canAccessPanel()` (requires `exists && is_active`); `hasPermission()`, `hasAnyPermission()`, `normalizedPermissions()`, `isLastActiveSuperAdmin()` |
 | `app/Models/Page.php` | CMS page whose `sections` JSON holds the ordered blocks; protects system pages and flushes the shell cache. | `$translatable` incl. `sections`; `booted()` (blocks delete when `is_system`, flushes on save/delete); `ordered()`, `published()`, `publicUrl(string $locale)` |
 | `app/Models/NavigationItem.php` | Menu/footer link; location cast to enum; cache flush on save/delete. | `$translatable = ['label']`; `visible()`, `ordered()`, `forLocation(NavigationLocation)`; `casts()` |
 | `app/Models/Service.php` | Service offering with cover media (WebP) and relations to projects/FAQs. | `HasMedia`; translatable title/descriptions/features/benefits/process_steps/CTA/SEO; `projects()`, `faqs()`; `published()`, `ordered()`; collections `cover`; conversions `thumb` 400×300, `card` 720×480, `hero` 1280×720 (WebP, non-queued); `coverUrl()`, `publicUrl()` |
@@ -129,11 +130,14 @@ Rules enforced by tests (`tests/Unit/ArchitectureTest.php`): `declare(strict_typ
 
 | File | What it does | Key symbols |
 |---|---|---|
-| `app/Policies/Concerns/AuthorizesAdminCrud.php` | Shared default-deny CRUD trait: every ability requires a persisted user that passes `canAccessPanel()`. | `viewAny`, `view`, `create`, `update`, `delete`, `deleteAny`, `reorder`, protected `isAuthorizedAdmin()` |
-| `app/Policies/PagePolicy.php` | Page authorization; single delete refused for `is_system` pages. | `delete()` returns false when `$page->is_system`; `deleteAny()` allows any admin; re-implements `isAuthorizedAdmin()` privately |
-| `app/Policies/InquiryPolicy.php` | Lead authorization; leads can never be created from the panel nor reordered. | `use AuthorizesAdminCrud`; `create()` → false, `reorder()` → false |
-| `app/Policies/NavigationItemPolicy.php` | Navigation link authorization, including `reorder()`. | own `isAuthorizedAdmin()` |
-| `app/Policies/ServicePolicy.php`, `ProjectPolicy.php`, `ProjectCategoryPolicy.php`, `TestimonialPolicy.php`, `FaqPolicy.php` | Catalog/engagement authorization; all abilities = authorized admin. | `use AuthorizesAdminCrud` only |
+| `app/Policies/Concerns/AuthorizesAdminCrud.php` | Shared default-deny granular CRUD trait: maps `viewAny`/`view`/`create`/`update`/`delete`/`deleteAny`/`reorder` to `{prefix}.{action}` via `User::hasPermission()`. | abstract `permissionPrefix()`; `viewAny`, `view`, `create`, `update`, `delete`, `deleteAny`, `reorder` |
+| `app/Policies/PagePolicy.php` | Granular `pages.*` authorization; single delete always refused for `is_system` pages. | `use AuthorizesAdminCrud` (`pages`), `delete()` blocks `is_system` |
+| `app/Policies/InquiryPolicy.php` | Granular `inquiries.*` authorization; panel create and reorder always denied. | `use AuthorizesAdminCrud` (`inquiries`); `create()` → false, `reorder()` → false |
+| `app/Policies/NavigationItemPolicy.php` | Granular `navigation.*` authorization including reorder. | `use AuthorizesAdminCrud` (`navigation`) |
+| `app/Policies/OrderPolicy.php` | Granular `orders.*` authorization including custom `confirm()` and `cancel()` abilities; reorder denied. | `use AuthorizesAdminCrud` (`orders`); `confirm()`, `cancel()`, `reorder()` → false |
+| `app/Policies/OrderItemPolicy.php` | Granular `orders.view`/`orders.update` authorization via parent order; create/delete/reorder always denied. | `use AuthorizesAdminCrud` (`orders`) |
+| `app/Policies/UserPolicy.php` | Granular `users.*` authorization with anti-escalation and lockout guards (no self-delete, no non-super-admin edits on super-admins, no deleting last active super-admin). | `viewAny`, `view`, `create`, `update`, `delete`, `deleteAny`, `reorder()` → false |
+| `app/Policies/ServicePolicy.php`, `ProjectPolicy.php`, `ProjectCategoryPolicy.php`, `TestimonialPolicy.php`, `FaqPolicy.php`, `ProductPolicy.php`, `ProductCategoryPolicy.php` | Granular module-scoped CRUD policies. | `use AuthorizesAdminCrud` with module `permissionPrefix()` |
 
 ### 4.4 `app/Providers/` (2 files)
 
@@ -171,7 +175,8 @@ Rules enforced by tests (`tests/Unit/ArchitectureTest.php`): `declare(strict_typ
 | `app/Filament/Resources/TestimonialResource.php` | Testimonial CRUD. | author/role/rating (1–5)/quote, published + featured toggles, sort order |
 | `app/Filament/Resources/FaqResource.php` | FAQ CRUD, optionally linked to a service. | service select, question/answer, published toggle, sort order |
 | `app/Filament/Resources/NavigationItemResource.php` | Navigation CRUD with location select and URL safety validation. | `SafeUrlValidator::isSafeNavigationUrl()` closure rule; `SelectFilter` on location |
-| `app/Filament/Resources/InquiryResource.php` | Read-and-triage lead inbox: read-only detail section + editable status/notes section; badge counts new leads. | `canCreate()` false; `getNavigationBadge()` (new count), `getNavigationBadgeColor()` = warning |
+| `app/Filament/Resources/InquiryResource.php` | Read-and-triage lead inbox: read-only detail section + editable status/notes section; badge counts new leads (permission-gated). | `canCreate()` false; `getNavigationBadge()` (new count), `getNavigationBadgeColor()` = warning |
+| `app/Filament/Resources/UserResource.php` | Full admin user CRUD with activation toggle, super-admin flag, quick permission presets, per-module `CheckboxList` permission matrix, and anti-escalation sanitization. | `UserResource`, `ListUsers`, `CreateUser`, `EditUser` |
 | `*/Pages/List*.php`, `Create*.php`, `Edit*.php` (23 files) | Thin Filament page classes; see the per-file table below. | `ListRecords` / `CreateRecord` / `EditRecord` |
 
 #### Resource page classes (23)
@@ -382,6 +387,7 @@ Plus framework routes: `GET /up` (health) and the Filament panel under `/admin`.
 | `2026_11_22_000003_create_orders_table.php` | `orders` (reference unique, customer_name/phone, delivery_address, fulfilment, status, subtotal/delivery_fee/total piasters, admin_notes, locale, consent_accepted_at, stock_restored_at) |
 | `2026_11_22_000004_create_order_items_table.php` | `order_items` (order FK cascade, product FK restrict, product_name, product_slug, quantity, unit_price, line_total) |
 | `2026_11_25_000001_add_pos_fields_to_products_table.php` | Adds admin-only `min_stock` (unsigned int nullable) and `track_serial` (boolean default false) to `products` for POS `.xlsx`/`.csv` round-tripping |
+| `2026_11_25_000002_add_access_control_to_users_table.php` | Adds `is_active` (default `true`), `is_super_admin` (default `false`, backfills existing users to `true`), and `permissions` (JSON nullable) to `users` |
 
 ### 8.2 Settings migrations (3)
 

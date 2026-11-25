@@ -2,87 +2,99 @@
     @if (! $review)
         {{-- Unified Import & Export Hub (Products & Categories) --}}
         <div class="tiqnia-ie-grid">
-            {{-- Card 1: Products & Inventory --}}
-            <section class="tiqnia-ie-card">
-                <div class="tiqnia-ie-card-head">
-                    <h2 class="tiqnia-ie-card-title">
-                        {{ __('ui.admin_import_card_products_title') }}
-                    </h2>
-                    <p class="tiqnia-ie-card-desc">
-                        {{ __('ui.admin_import_card_products_desc') }}
-                    </p>
-                </div>
+            @if ($this->canExportProducts() || $this->canImportProducts())
+                {{-- Card 1: Products & Inventory --}}
+                <section class="tiqnia-ie-card">
+                    <div class="tiqnia-ie-card-head">
+                        <h2 class="tiqnia-ie-card-title">
+                            {{ __('ui.admin_import_card_products_title') }}
+                        </h2>
+                        <p class="tiqnia-ie-card-desc">
+                            {{ __('ui.admin_import_card_products_desc') }}
+                        </p>
+                    </div>
 
-                <div class="tiqnia-ie-actions">
-                    <button
-                        type="button"
-                        wire:click="exportProducts"
-                        wire:loading.attr="disabled"
-                        class="tiqnia-ie-btn tiqnia-ie-btn-export"
-                    >
-                        {{ __('ui.admin_import_btn_export_products') }}
-                    </button>
+                    <div class="tiqnia-ie-actions">
+                        @if ($this->canExportProducts())
+                            <button
+                                type="button"
+                                wire:click="exportProducts"
+                                wire:loading.attr="disabled"
+                                class="tiqnia-ie-btn tiqnia-ie-btn-export"
+                            >
+                                {{ __('ui.admin_import_btn_export_products') }}
+                            </button>
+                        @endif
 
-                    <button
-                        type="button"
-                        wire:click="downloadProductsTemplate"
-                        wire:loading.attr="disabled"
-                        class="tiqnia-ie-btn tiqnia-ie-btn-template"
-                    >
-                        {{ __('ui.admin_import_btn_template_products') }}
-                    </button>
+                        <button
+                            type="button"
+                            wire:click="downloadProductsTemplate"
+                            wire:loading.attr="disabled"
+                            class="tiqnia-ie-btn tiqnia-ie-btn-template"
+                        >
+                            {{ __('ui.admin_import_btn_template_products') }}
+                        </button>
 
-                    <button
-                        type="button"
-                        wire:click="mountAction('importProducts')"
-                        wire:loading.attr="disabled"
-                        class="tiqnia-ie-btn tiqnia-ie-btn-import"
-                    >
-                        {{ __('ui.admin_import_btn_upload_products') }}
-                    </button>
-                </div>
-            </section>
+                        @if ($this->canImportProducts())
+                            <button
+                                type="button"
+                                wire:click="mountAction('importProducts')"
+                                wire:loading.attr="disabled"
+                                class="tiqnia-ie-btn tiqnia-ie-btn-import"
+                            >
+                                {{ __('ui.admin_import_btn_upload_products') }}
+                            </button>
+                        @endif
+                    </div>
+                </section>
+            @endif
 
-            {{-- Card 2: Categories --}}
-            <section class="tiqnia-ie-card">
-                <div class="tiqnia-ie-card-head">
-                    <h2 class="tiqnia-ie-card-title">
-                        {{ __('ui.admin_import_card_categories_title') }}
-                    </h2>
-                    <p class="tiqnia-ie-card-desc">
-                        {{ __('ui.admin_import_card_categories_desc') }}
-                    </p>
-                </div>
+            @if ($this->canExportCategories() || $this->canImportCategories())
+                {{-- Card 2: Categories --}}
+                <section class="tiqnia-ie-card">
+                    <div class="tiqnia-ie-card-head">
+                        <h2 class="tiqnia-ie-card-title">
+                            {{ __('ui.admin_import_card_categories_title') }}
+                        </h2>
+                        <p class="tiqnia-ie-card-desc">
+                            {{ __('ui.admin_import_card_categories_desc') }}
+                        </p>
+                    </div>
 
-                <div class="tiqnia-ie-actions">
-                    <button
-                        type="button"
-                        wire:click="exportCategories"
-                        wire:loading.attr="disabled"
-                        class="tiqnia-ie-btn tiqnia-ie-btn-export"
-                    >
-                        {{ __('ui.admin_import_btn_export_categories') }}
-                    </button>
+                    <div class="tiqnia-ie-actions">
+                        @if ($this->canExportCategories())
+                            <button
+                                type="button"
+                                wire:click="exportCategories"
+                                wire:loading.attr="disabled"
+                                class="tiqnia-ie-btn tiqnia-ie-btn-export"
+                            >
+                                {{ __('ui.admin_import_btn_export_categories') }}
+                            </button>
+                        @endif
 
-                    <button
-                        type="button"
-                        wire:click="downloadCategoriesTemplate"
-                        wire:loading.attr="disabled"
-                        class="tiqnia-ie-btn tiqnia-ie-btn-template"
-                    >
-                        {{ __('ui.admin_import_btn_template_categories') }}
-                    </button>
+                        <button
+                            type="button"
+                            wire:click="downloadCategoriesTemplate"
+                            wire:loading.attr="disabled"
+                            class="tiqnia-ie-btn tiqnia-ie-btn-template"
+                        >
+                            {{ __('ui.admin_import_btn_template_categories') }}
+                        </button>
 
-                    <button
-                        type="button"
-                        wire:click="mountAction('importCategories')"
-                        wire:loading.attr="disabled"
-                        class="tiqnia-ie-btn tiqnia-ie-btn-import"
-                    >
-                        {{ __('ui.admin_import_btn_upload_categories') }}
-                    </button>
-                </div>
-            </section>
+                        @if ($this->canImportCategories())
+                            <button
+                                type="button"
+                                wire:click="mountAction('importCategories')"
+                                wire:loading.attr="disabled"
+                                class="tiqnia-ie-btn tiqnia-ie-btn-import"
+                            >
+                                {{ __('ui.admin_import_btn_upload_categories') }}
+                            </button>
+                        @endif
+                    </div>
+                </section>
+            @endif
         </div>
     @else
         @php

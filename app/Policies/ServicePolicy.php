@@ -9,4 +9,9 @@ use App\Policies\Concerns\AuthorizesAdminCrud;
 class ServicePolicy
 {
     use AuthorizesAdminCrud;
+
+    protected function permissionPrefix(): string
+    {
+        return 'services';
+    }
 }

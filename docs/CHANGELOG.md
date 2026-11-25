@@ -4,6 +4,22 @@
 
 ---
 
+## [2026-11-25] — Admin User Management & Granular Per-User Permissions (RBAC)
+
+### Added
+- **Documented** architectural decision in [`docs/adr/0010-user-management-and-granular-permissions.md`](adr/0010-user-management-and-granular-permissions.md) and updated [`docs/DATA-MODEL.md`](DATA-MODEL.md), [`docs/SECURITY.md`](SECURITY.md), [`docs/ROADMAP.md`](ROADMAP.md), [`docs/FILES.md`](FILES.md), and [`README.md`](../README.md) prior to implementation.
+- **Added** migration [`database/migrations/2026_11_25_000002_add_access_control_to_users_table.php`](../database/migrations/2026_11_25_000002_add_access_control_to_users_table.php) adding `is_active`, `is_super_admin` (backfilling existing accounts to `true`), and `permissions` (JSON) to `users`.
+- **Added** closed permission catalog [`app/Enums/AdminPermission.php`](../app/Enums/AdminPermission.php) (66 granular permissions across 13 module groups + 4 quick role presets) and permission helpers on [`app/Models/User.php`](../app/Models/User.php).
+- **Added** [`app/Policies/UserPolicy.php`](../app/Policies/UserPolicy.php) and Filament [`app/Filament/Resources/UserResource.php`](../app/Filament/Resources/UserResource.php) (`ListUsers`, `CreateUser`, `EditUser`) with grouped per-module permission checkboxes, bulk module toggles, quick presets, optional password rotation, self-protection, last-super-admin protection, and anti-escalation guards.
+- **Added** comprehensive Pest authorization and UI tests in [`tests/Feature/UserPermissionsTest.php`](../tests/Feature/UserPermissionsTest.php).
+
+### Changed
+- **Upgraded** [`app/Policies/Concerns/AuthorizesAdminCrud.php`](../app/Policies/Concerns/AuthorizesAdminCrud.php) and all 12 existing Eloquent policies (`PagePolicy`, `NavigationItemPolicy`, `ServicePolicy`, `ProjectPolicy`, `ProjectCategoryPolicy`, `TestimonialPolicy`, `FaqPolicy`, `InquiryPolicy`, `ProductPolicy`, `ProductCategoryPolicy`, `OrderPolicy`, `OrderItemPolicy`) to enforce granular `AdminPermission` keys per action.
+- **Enforced** granular permissions across all Filament settings pages (`ManageGeneralSettings`, `ManageThemeSettings`, `ManageNotificationSettings`, `ManageStoreSettings`), the unified import/export hub (`ImportStoreInventory`), special resource actions (`OrderResource` confirm/cancel, `ProductResource` & `ProductCategoryResource` export/import & inline toggles), `InquiryResource` badge, and `TiqniaOverviewWidget` KPI cards.
+- **Updated** [`database/seeders/DatabaseSeeder.php`](../database/seeders/DatabaseSeeder.php) and [`database/factories/UserFactory.php`](../database/factories/UserFactory.php) (super-admin bootstrap + factory states `withPermissions`, `withoutPermissions`, `inactive`) and bilingual UI keys in [`lang/ar/ui.php`](../lang/ar/ui.php) and [`lang/en/ui.php`](../lang/en/ui.php).
+
+---
+
 ## [2026-11-25] — POS-Compatible Excel/CSV Import & Export Hub with Interactive Diff Preview
 
 ### Added

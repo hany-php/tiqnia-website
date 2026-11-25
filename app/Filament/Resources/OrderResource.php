@@ -261,9 +261,11 @@ class OrderResource extends Resource
                     ->label(__('ui.admin_order_confirm'))
                     ->icon(Heroicon::OutlinedCheck)
                     ->color('success')
-                    ->visible(static fn (Order $record): bool => $record->status === OrderStatus::New)
+                    ->visible(static fn (Order $record): bool => $record->status === OrderStatus::New && (auth()->user()?->can('confirm', $record) ?? false))
                     ->requiresConfirmation()
                     ->action(function (Order $record, OrderPlacementService $placementService): void {
+                        abort_unless(auth()->user()?->can('confirm', $record) ?? false, 403);
+
                         try {
                             $placementService->confirm($record);
                         } catch (LogicException) {
@@ -284,9 +286,11 @@ class OrderResource extends Resource
                     ->label(__('ui.admin_order_cancel'))
                     ->icon(Heroicon::OutlinedXMark)
                     ->color('danger')
-                    ->visible(static fn (Order $record): bool => ! $record->status->isTerminal())
+                    ->visible(static fn (Order $record): bool => ! $record->status->isTerminal() && (auth()->user()?->can('cancel', $record) ?? false))
                     ->requiresConfirmation()
                     ->action(function (Order $record, OrderPlacementService $placementService): void {
+                        abort_unless(auth()->user()?->can('cancel', $record) ?? false, 403);
+
                         try {
                             $placementService->cancel($record);
                         } catch (LogicException) {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Resources;
 
 use App\Enums\AdminNavigationGroup;
+use App\Enums\AdminPermission;
 use App\Filament\Pages\ImportStoreInventory;
 use App\Filament\Resources\ProductResource\Pages\CreateProduct;
 use App\Filament\Resources\ProductResource\Pages\EditProduct;
@@ -12,6 +13,7 @@ use App\Filament\Resources\ProductResource\Pages\ListProducts;
 use App\Filament\Support\SortableColumns;
 use App\Models\Product;
 use App\Models\ProductCategory;
+use App\Models\User;
 use App\Services\StoreInventoryExcelService;
 use App\Settings\StoreSettings;
 use App\Support\Money;
@@ -240,7 +242,8 @@ class ProductResource extends Resource
                     ->label(__('ui.admin_product_is_featured'))
                     ->boolean(),
                 ToggleColumn::make('is_published')
-                    ->label(__('ui.admin_is_published')),
+                    ->label(__('ui.admin_is_published'))
+                    ->disabled(static fn (Product $record): bool => ! (auth()->user()?->can('update', $record) ?? false)),
                 SortableColumns::tableColumn(),
             ])
             ->filters([
@@ -274,10 +277,17 @@ class ProductResource extends Resource
                 Action::make('exportInventory')
                     ->label(__('ui.admin_store_export_inventory'))
                     ->icon(Heroicon::OutlinedArrowDownTray)
-                    ->action(static fn (StoreInventoryExcelService $service) => $service->export()),
+                    ->visible(static fn (): bool => auth()->user() instanceof User && auth()->user()->hasPermission(AdminPermission::ProductsExport))
+                    ->action(static function (StoreInventoryExcelService $service) {
+                        $user = auth()->user();
+                        abort_unless($user instanceof User && $user->hasPermission(AdminPermission::ProductsExport), 403);
+
+                        return $service->export();
+                    }),
                 Action::make('importInventory')
                     ->label(__('ui.admin_store_import_inventory'))
                     ->icon(Heroicon::OutlinedArrowUpTray)
+                    ->visible(static fn (): bool => auth()->user() instanceof User && auth()->user()->hasPermission(AdminPermission::ProductsImport))
                     ->url(static fn (): string => ImportStoreInventory::getUrl()),
             ]);
     }

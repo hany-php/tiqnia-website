@@ -9,4 +9,9 @@ use App\Policies\Concerns\AuthorizesAdminCrud;
 class ProjectCategoryPolicy
 {
     use AuthorizesAdminCrud;
+
+    protected function permissionPrefix(): string
+    {
+        return 'project_categories';
+    }
 }

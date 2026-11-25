@@ -6,50 +6,24 @@ namespace App\Policies;
 
 use App\Models\Page;
 use App\Models\User;
-use Filament\Facades\Filament;
+use App\Policies\Concerns\AuthorizesAdminCrud;
+use Illuminate\Database\Eloquent\Model;
 
 class PagePolicy
 {
-    public function viewAny(User $user): bool
+    use AuthorizesAdminCrud;
+
+    protected function permissionPrefix(): string
     {
-        return $this->isAuthorizedAdmin($user);
+        return 'pages';
     }
 
-    public function view(User $user, Page $page): bool
+    public function delete(User $user, Model $model): bool
     {
-        return $this->isAuthorizedAdmin($user);
-    }
-
-    public function create(User $user): bool
-    {
-        return $this->isAuthorizedAdmin($user);
-    }
-
-    public function update(User $user, Page $page): bool
-    {
-        return $this->isAuthorizedAdmin($user);
-    }
-
-    public function delete(User $user, Page $page): bool
-    {
-        if ($page->is_system) {
+        if ($model instanceof Page && $model->is_system) {
             return false;
         }
 
-        return $this->isAuthorizedAdmin($user);
-    }
-
-    public function deleteAny(User $user): bool
-    {
-        return $this->isAuthorizedAdmin($user);
-    }
-
-    private function isAuthorizedAdmin(User $user): bool
-    {
-        if (! $user->exists) {
-            return false;
-        }
-
-        return $user->canAccessPanel(Filament::getPanel('admin'));
+        return $this->allowsPermission($user, 'delete');
     }
 }

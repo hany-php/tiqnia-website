@@ -17,6 +17,7 @@
 - **منشئ الصفحات (12 قسماً):** بناء وترتيب وإخفاء/إظهار أقسام الصفحات عبر 12 قالباً جاهزاً (المرحلة 2).
 - **الخدمات ومعرض الأعمال:** تغطي مسارات الشركة الخمسة (التجهيزات والكمبيوتر، كاميرات المراقبة، إنذار الحريق، الحلول البرمجية، وإدارة وسائل التواصل الاجتماعي) مع صور WebP تلقائية (المرحلة 3).
 - **التواصل والـ SEO:** صندوق طلبات مع حماية ضد السبام وبريد إشعارات قابل للتعديل (المرحلة 4)، وخرائط موقع ثنائية اللغة وبيانات `LocalBusiness` (المرحلة 5).
+- **إدارة المستخدمين والصلاحيات التفصيلية:** إدارة كاملة لحسابات لوحة التحكم (إضافة، تعديل، تفعيل/تعطيل، حذف) مع مصفوفة صلاحيات دقيقة (66 صلاحية عبر جميع أقسام الموقع والمتجر والإعدادات) للتحكم في المشاهدة والإضافة والتعديل والحذف والترتيب والتصدير/الاستيراد وتأكيد/إلغاء الطلبات والإعدادات لكل مستخدم على حدة ([`ADR-0010`](docs/adr/0010-user-management-and-granular-permissions.md)).
 
 ### 2. البنية التقنية والإصدارات المثبتة
 - **بيئة التشغيل:** `PHP 8.6.0` داخل صورة `dunglas/frankenphp:1.14.0-php8.6-alpine` (خادم Caddy + FrankenPHP على المنفذ الداخلي `8080`).
@@ -118,6 +119,7 @@ It replaces the archived 5-page static HTML site (kept read-only under [`legacy/
 - **12-Section Page Builder (Phase 2):** Build, reorder, toggle visibility, and preview bilingual pages from 12 reusable content blocks.
 - **Services, Portfolio & Media (Phase 3):** Dedicated pages for Tiqnia's 5 core tracks (Hardware & IT, CCTV, Fire Alarms, Software Development, Digital Marketing), filterable portfolio with sample badges, and automated `WebP` conversions.
 - **Leads, Anti-Spam & Local SEO:** Contact form with honeypot, timing check, rate limiting, optional Turnstile, and database inbox (Phase 4), plus bilingual `sitemap.xml`, `LocalBusiness` JSON-LD, and HTTP `301` redirects from legacy URLs (Phase 5).
+- **Admin Users & Granular Permissions:** Full Filament user management (create, edit, activate/deactivate, delete) with 66 granular per-user permissions across every admin resource, setting, and action, quick role presets, and anti-escalation / last-super-admin protection ([`ADR-0010`](docs/adr/0010-user-management-and-granular-permissions.md)).
 
 ### 2. Pinned Stack & Current Status
 - **Runtime:** `PHP 8.6.0` (`dunglas/frankenphp:1.14.0-php8.6-alpine`, internal HTTP port `8080`).

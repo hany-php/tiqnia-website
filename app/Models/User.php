@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\AdminPermission;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasAvatar;
@@ -14,7 +15,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password'])]
+#[Fillable(['name', 'email', 'password', 'is_active', 'is_super_admin', 'permissions'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements FilamentUser, HasAvatar
 {
@@ -23,9 +24,70 @@ class User extends Authenticatable implements FilamentUser, HasAvatar
 
     use Notifiable;
 
+    /**
+     * @var array<string, string>
+     */
+    protected $casts = [
+        'email_verified_at' => 'datetime',
+        'password' => 'hashed',
+        'is_active' => 'boolean',
+        'is_super_admin' => 'boolean',
+        'permissions' => 'array',
+    ];
+
     public function canAccessPanel(Panel $panel): bool
     {
-        return true;
+        return $this->exists && (bool) $this->is_active;
+    }
+
+    public function hasPermission(AdminPermission|string $permission): bool
+    {
+        if (! $this->exists || ! $this->is_active) {
+            return false;
+        }
+
+        if ($this->is_super_admin) {
+            return true;
+        }
+
+        $key = $permission instanceof AdminPermission ? $permission->value : $permission;
+
+        return in_array($key, $this->normalizedPermissions(), true);
+    }
+
+    /**
+     * @param  list<AdminPermission|string>  $permissions
+     */
+    public function hasAnyPermission(array $permissions): bool
+    {
+        foreach ($permissions as $permission) {
+            if ($this->hasPermission($permission)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function normalizedPermissions(): array
+    {
+        return AdminPermission::sanitize($this->permissions);
+    }
+
+    public function isLastActiveSuperAdmin(): bool
+    {
+        if (! $this->exists || ! $this->is_super_admin || ! $this->is_active) {
+            return false;
+        }
+
+        return ! self::query()
+            ->where('is_super_admin', true)
+            ->where('is_active', true)
+            ->whereKeyNot($this->getKey())
+            ->exists();
     }
 
     /**
@@ -44,18 +106,5 @@ class User extends Authenticatable implements FilamentUser, HasAvatar
             .'font-size="28" font-weight="700">'.$safeInitial.'</text></svg>';
 
         return 'data:image/svg+xml;charset=UTF-8,'.rawurlencode($svg);
-    }
-
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
-    protected function casts(): array
-    {
-        return [
-            'email_verified_at' => 'datetime',
-            'password' => 'hashed',
-        ];
     }
 }

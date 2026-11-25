@@ -18,14 +18,24 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        User::query()->firstOrCreate(
+        $admin = User::query()->firstOrCreate(
             ['email' => TiqniaConfig::adminEmail()],
             [
                 'name' => TiqniaConfig::adminName(),
                 'password' => TiqniaConfig::adminPassword(),
                 'email_verified_at' => now(),
+                'is_active' => true,
+                'is_super_admin' => true,
+                'permissions' => [],
             ],
         );
+
+        if (! $admin->is_super_admin || ! $admin->is_active) {
+            $admin->forceFill([
+                'is_active' => true,
+                'is_super_admin' => true,
+            ])->save();
+        }
 
         $this->call([
             NavigationItemSeeder::class,

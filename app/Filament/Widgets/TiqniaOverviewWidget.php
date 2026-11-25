@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Widgets;
 
+use App\Enums\AdminPermission;
 use App\Enums\InquiryStatus;
 use App\Enums\OrderStatus;
 use App\Filament\Resources\InquiryResource;
@@ -18,6 +19,7 @@ use App\Models\Page;
 use App\Models\Product;
 use App\Models\Project;
 use App\Models\Service;
+use App\Models\User;
 use App\Settings\StoreSettings;
 use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\StatsOverviewWidget;
@@ -29,6 +31,20 @@ class TiqniaOverviewWidget extends StatsOverviewWidget
 
     protected ?string $heading = null;
 
+    public static function canView(): bool
+    {
+        $user = auth()->user();
+
+        return $user instanceof User && $user->hasAnyPermission([
+            AdminPermission::OrdersView,
+            AdminPermission::ProductsView,
+            AdminPermission::InquiriesView,
+            AdminPermission::PagesView,
+            AdminPermission::ServicesView,
+            AdminPermission::ProjectsView,
+        ]);
+    }
+
     public function getHeading(): ?string
     {
         return __('ui.admin_dashboard_overview_heading');
@@ -39,57 +55,82 @@ class TiqniaOverviewWidget extends StatsOverviewWidget
      */
     protected function getStats(): array
     {
-        $publishedPages = Page::query()->where('is_published', true)->count();
-        $totalPages = Page::query()->count();
+        $user = auth()->user();
 
-        $publishedServices = Service::query()->published()->count();
+        if (! $user instanceof User) {
+            return [];
+        }
 
-        $publishedProjects = Project::query()->published()->count();
-        $featuredProjects = Project::query()->published()->featured()->count();
+        $stats = [];
 
-        $newInquiries = Inquiry::query()->where('status', InquiryStatus::New->value)->count();
-        $totalInquiries = Inquiry::query()->count();
+        if ($user->hasPermission(AdminPermission::OrdersView)) {
+            $newOrders = Order::query()->where('status', OrderStatus::New->value)->count();
+            $totalOrders = Order::query()->count();
 
-        $newOrders = Order::query()->where('status', OrderStatus::New->value)->count();
-        $totalOrders = Order::query()->count();
-
-        $lowStockThreshold = app(StoreSettings::class)->low_stock_threshold;
-        $lowStockProducts = Product::query()
-            ->whereRaw('stock_quantity <= COALESCE(min_stock, ?)', [$lowStockThreshold])
-            ->count();
-        $publishedProducts = Product::query()->published()->count();
-
-        return [
-            Stat::make(__('ui.admin_stat_orders'), (string) $newOrders)
+            $stats[] = Stat::make(__('ui.admin_stat_orders'), (string) $newOrders)
                 ->description(__('ui.admin_stat_orders_desc', ['total' => $totalOrders]))
                 ->descriptionIcon(Heroicon::OutlinedShoppingCart)
                 ->color($newOrders > 0 ? 'warning' : 'success')
-                ->url(OrderResource::getUrl('index')),
-            Stat::make(__('ui.admin_stat_low_stock'), (string) $lowStockProducts)
+                ->url(OrderResource::getUrl('index'));
+        }
+
+        if ($user->hasPermission(AdminPermission::ProductsView)) {
+            $lowStockThreshold = app(StoreSettings::class)->low_stock_threshold;
+            $lowStockProducts = Product::query()
+                ->whereRaw('stock_quantity <= COALESCE(min_stock, ?)', [$lowStockThreshold])
+                ->count();
+            $publishedProducts = Product::query()->published()->count();
+
+            $stats[] = Stat::make(__('ui.admin_stat_low_stock'), (string) $lowStockProducts)
                 ->description(__('ui.admin_stat_low_stock_desc', ['published' => $publishedProducts, 'threshold' => $lowStockThreshold]))
                 ->descriptionIcon(Heroicon::OutlinedExclamationTriangle)
                 ->color($lowStockProducts > 0 ? 'danger' : 'success')
-                ->url(ProductResource::getUrl('index')),
-            Stat::make(__('ui.admin_stat_inquiries'), (string) $newInquiries)
+                ->url(ProductResource::getUrl('index'));
+        }
+
+        if ($user->hasPermission(AdminPermission::InquiriesView)) {
+            $newInquiries = Inquiry::query()->where('status', InquiryStatus::New->value)->count();
+            $totalInquiries = Inquiry::query()->count();
+
+            $stats[] = Stat::make(__('ui.admin_stat_inquiries'), (string) $newInquiries)
                 ->description(__('ui.admin_stat_inquiries_desc', ['total' => $totalInquiries]))
                 ->descriptionIcon(Heroicon::OutlinedInboxArrowDown)
                 ->color($newInquiries > 0 ? 'warning' : 'success')
-                ->url(InquiryResource::getUrl('index')),
-            Stat::make(__('ui.admin_stat_pages'), (string) $publishedPages)
+                ->url(InquiryResource::getUrl('index'));
+        }
+
+        if ($user->hasPermission(AdminPermission::PagesView)) {
+            $publishedPages = Page::query()->where('is_published', true)->count();
+            $totalPages = Page::query()->count();
+
+            $stats[] = Stat::make(__('ui.admin_stat_pages'), (string) $publishedPages)
                 ->description(__('ui.admin_stat_pages_desc', ['total' => $totalPages]))
                 ->descriptionIcon(Heroicon::OutlinedDocumentText)
                 ->color('primary')
-                ->url(PageResource::getUrl('index')),
-            Stat::make(__('ui.admin_stat_services'), (string) $publishedServices)
+                ->url(PageResource::getUrl('index'));
+        }
+
+        if ($user->hasPermission(AdminPermission::ServicesView)) {
+            $publishedServices = Service::query()->published()->count();
+
+            $stats[] = Stat::make(__('ui.admin_stat_services'), (string) $publishedServices)
                 ->description(__('ui.admin_stat_services_desc'))
                 ->descriptionIcon(Heroicon::OutlinedWrenchScrewdriver)
                 ->color('info')
-                ->url(ServiceResource::getUrl('index')),
-            Stat::make(__('ui.admin_stat_projects'), (string) $publishedProjects)
+                ->url(ServiceResource::getUrl('index'));
+        }
+
+        if ($user->hasPermission(AdminPermission::ProjectsView)) {
+            $publishedProjects = Project::query()->published()->count();
+            $featuredProjects = Project::query()->published()->featured()->count();
+
+            $stats[] = Stat::make(__('ui.admin_stat_projects'), (string) $publishedProjects)
                 ->description(__('ui.admin_stat_projects_desc', ['featured' => $featuredProjects]))
                 ->descriptionIcon(Heroicon::OutlinedBriefcase)
                 ->color('gray')
-                ->url(ProjectResource::getUrl('index')),
-        ];
+                ->url(ProjectResource::getUrl('index'));
+        }
+
+        return $stats;
     }
 }

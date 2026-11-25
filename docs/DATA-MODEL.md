@@ -61,7 +61,17 @@
 ## 3. Core Tables
 
 ### `users`
-Standard Laravel/Filament user table + `is_active` boolean and Filament 2FA secret columns (`app_authentication_secret`, `app_authentication_recovery_codes`).
+| Column | Type | Notes |
+|---|---|---|
+| `id` | primary key | |
+| `name` | string | Admin display name |
+| `email` | string unique | Login identifier |
+| `password` | hashed string | Bcrypt/Argon2id hashed; optional on edit (blank preserves current hash) |
+| `is_active` | boolean, default `true` | Inactive users are immediately denied `/admin` access (`canAccessPanel()` returns `false`) and all policies |
+| `is_super_admin` | boolean, default `false` | Full unrestricted access; existing accounts backfilled to `true` in migration; cannot remove/deactivate the last active super-admin |
+| `permissions` | json, nullable | Allowlisted array of `App\Enums\AdminPermission` string keys (ignored when `is_super_admin = true`) |
+| `email_verified_at` / `remember_token` | nullable | Standard Laravel auth columns |
+| `created_at` / `updated_at` | timestamps | |
 
 ### `pages` (Section-Based Page Builder)
 | Column | Type | Notes |
@@ -239,22 +249,26 @@ Derived, never stored: margin (`sale_price − cost_price`), stock value (`sale_
 
 ---
 
-## 4. Access Matrix (Every Row Must Have Automated Policy/Feature Tests)
+## 4. Access Matrix & Granular Permissions (Every Row Must Have Automated Policy/Feature Tests)
 
-| Resource | Public Visitor (Unauthenticated) | Authenticated Admin (`User` in `/admin`) |
+All admin authorization is **default-deny**. Active super-admins (`is_active = true`, `is_super_admin = true`) automatically pass every check. Non-super-admin active users (`is_active = true`, `is_super_admin = false`) pass only the exact `App\Enums\AdminPermission` keys assigned to their `permissions` JSON column. Inactive users (`is_active = false`) fail every check.
+
+| Resource / Page | Public Visitor (Unauthenticated) | Active Admin (Required `AdminPermission` Keys) |
 |---|---|---|
-| `Page` | **Read only** where `is_published = true` (`404` otherwise) | **CRUD** (cannot delete `is_system = true`) |
-| `Service` | **Read only** where `is_published = true` | **CRUD** |
-| `ProjectCategory` | **Read only** where `is_active = true` | **CRUD** |
-| `Project` | **Read only** where `is_published = true` | **CRUD** |
-| `Testimonial` | **Read only** where `is_published = true` | **CRUD** |
-| `Faq` | **Read only** where `is_published = true` | **CRUD** |
-| `NavigationItem` | **Read only** where `is_visible = true` | **CRUD** |
-| `Inquiry` | **Create only** via rate-limited public POST `/contact` (cannot read/update/delete) | **Read / Update status & notes / Delete** (never exposed via public API) |
-| `ProductCategory` | **Read only** where `is_active = true` (via shop filters) | **CRUD** |
-| `Product` | **Read only** where `is_published = true`, via `publicDto()` (no `cost_price`) | **CRUD** |
-| `Order` | **Create only** via checkout; **Read own order only** with reference + matching phone | **Read / Update / Delete**; **Create** for panel admins only (manual phone / walk-in orders). Confirm changes status only; cancel restores stock once (`stock_restored_at`) |
-| `OrderItem` | **No direct access** | **Read via parent order** (create/delete denied) |
-| `Settings` (General/Theme/Notification/Store) | **Indirect Read** of public fields & CSS tokens only; `recipient_email` and SMTP credentials **never** exposed to public HTML/JSON | **Read & Update** |
-| `User` | **No access** (`401`/`302` to login) | **CRUD** (cannot delete self) |
-| `Media` | **Read only** public collection URLs | **Create / Delete** via Filament resources |
+| `Page` | **Read only** where `is_published = true` (`404` otherwise) | `pages.view` (incl. `?preview=1`), `pages.create`, `pages.update`, `pages.delete` (never `is_system = true`), `pages.reorder` |
+| `NavigationItem` | **Read only** where `is_visible = true` | `navigation.view`, `navigation.create`, `navigation.update`, `navigation.delete`, `navigation.reorder` |
+| `Service` | **Read only** where `is_published = true` | `services.view`, `services.create`, `services.update`, `services.delete`, `services.reorder` |
+| `ProjectCategory` | **Read only** where `is_active = true` | `project_categories.view`, `project_categories.create`, `project_categories.update`, `project_categories.delete`, `project_categories.reorder` |
+| `Project` | **Read only** where `is_published = true` | `projects.view`, `projects.create`, `projects.update`, `projects.delete`, `projects.reorder` |
+| `Testimonial` | **Read only** where `is_published = true` | `testimonials.view`, `testimonials.create`, `testimonials.update`, `testimonials.delete`, `testimonials.reorder` |
+| `Faq` | **Read only** where `is_published = true` | `faqs.view`, `faqs.create`, `faqs.update`, `faqs.delete`, `faqs.reorder` |
+| `Inquiry` | **Create only** via rate-limited public POST `/contact` (cannot read/update/delete) | `inquiries.view`, `inquiries.update`, `inquiries.delete` (panel create/reorder always denied) |
+| `ProductCategory` | **Read only** where `is_active = true` (via shop filters) | `product_categories.view`, `product_categories.create`, `product_categories.update`, `product_categories.delete`, `product_categories.reorder`, `product_categories.export`, `product_categories.import` |
+| `Product` | **Read only** where `is_published = true`, via `publicDto()` (no `cost_price`, `min_stock`, `track_serial`, `internal_note`) | `products.view`, `products.create`, `products.update`, `products.delete`, `products.reorder`, `products.export`, `products.import` |
+| `ImportStoreInventory` (Hub) | **No access** (`302` to login) | Accessible if user has any of `products.export`, `products.import`, `product_categories.export`, `product_categories.import`; each action enforced server-side |
+| `Order` | **Create only** via checkout; **Read own order only** with reference + matching phone | `orders.view`, `orders.create` (manual orders), `orders.update`, `orders.confirm`, `orders.cancel`, `orders.delete` (reorder always denied) |
+| `OrderItem` | **No direct access** | `orders.view` / `orders.update` via parent order (create/delete/reorder always denied) |
+| `Settings` (General / Theme / Notifications / Store) | **Indirect Read** of public fields & CSS tokens only; `recipient_email` and SMTP credentials **never** exposed | `settings.general.manage`, `settings.theme.manage`, `settings.notifications.manage`, `settings.store.manage` |
+| `TiqniaOverviewWidget` | **No access** | Each KPI card renders only when the user has the corresponding module's `.view` permission |
+| `User` | **No access** (`401`/`302` to login) | `users.view`, `users.create`, `users.update`, `users.delete` (cannot delete/deactivate self, cannot modify/delete super-admins unless super-admin, cannot remove last active super-admin, cannot escalate permissions beyond own set) |
+| `Media` | **Read only** public collection URLs | Controlled by parent resource `create`/`update`/`delete` permissions |

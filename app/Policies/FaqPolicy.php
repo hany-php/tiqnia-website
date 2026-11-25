@@ -9,4 +9,9 @@ use App\Policies\Concerns\AuthorizesAdminCrud;
 class FaqPolicy
 {
     use AuthorizesAdminCrud;
+
+    protected function permissionPrefix(): string
+    {
+        return 'faqs';
+    }
 }

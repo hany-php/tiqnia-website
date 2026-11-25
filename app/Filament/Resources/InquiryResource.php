@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Filament\Resources;
 
 use App\Enums\AdminNavigationGroup;
+use App\Enums\AdminPermission;
 use App\Enums\InquiryStatus;
 use App\Filament\Resources\InquiryResource\Pages\EditInquiry;
 use App\Filament\Resources\InquiryResource\Pages\ListInquiries;
 use App\Models\Inquiry;
+use App\Models\User;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
@@ -57,6 +59,12 @@ class InquiryResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
+        $user = auth()->user();
+
+        if (! $user instanceof User || ! $user->hasPermission(AdminPermission::InquiriesView)) {
+            return null;
+        }
+
         $count = Inquiry::query()->where('status', InquiryStatus::New->value)->count();
 
         return $count > 0 ? (string) $count : null;

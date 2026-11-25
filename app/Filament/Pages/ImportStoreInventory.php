@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace App\Filament\Pages;
 
 use App\Enums\AdminNavigationGroup;
-use App\Models\Product;
+use App\Enums\AdminPermission;
+use App\Models\User;
 use App\Services\ProductCategoryExcelService;
 use App\Services\StoreInventoryExcelService;
 use BackedEnum;
@@ -46,7 +47,40 @@ class ImportStoreInventory extends Page
     {
         $user = auth()->user();
 
-        return $user !== null && $user->can('viewAny', Product::class);
+        return $user instanceof User && $user->hasAnyPermission([
+            AdminPermission::ProductsExport,
+            AdminPermission::ProductsImport,
+            AdminPermission::ProductCategoriesExport,
+            AdminPermission::ProductCategoriesImport,
+        ]);
+    }
+
+    public function canExportProducts(): bool
+    {
+        $user = auth()->user();
+
+        return $user instanceof User && $user->hasPermission(AdminPermission::ProductsExport);
+    }
+
+    public function canImportProducts(): bool
+    {
+        $user = auth()->user();
+
+        return $user instanceof User && $user->hasPermission(AdminPermission::ProductsImport);
+    }
+
+    public function canExportCategories(): bool
+    {
+        $user = auth()->user();
+
+        return $user instanceof User && $user->hasPermission(AdminPermission::ProductCategoriesExport);
+    }
+
+    public function canImportCategories(): bool
+    {
+        $user = auth()->user();
+
+        return $user instanceof User && $user->hasPermission(AdminPermission::ProductCategoriesImport);
     }
 
     public static function getNavigationGroup(): string|UnitEnum|null
@@ -71,21 +105,29 @@ class ImportStoreInventory extends Page
 
     public function exportProducts(StoreInventoryExcelService $service): StreamedResponse
     {
+        abort_unless($this->canExportProducts(), 403);
+
         return $service->export();
     }
 
     public function downloadProductsTemplate(StoreInventoryExcelService $service): StreamedResponse
     {
+        abort_unless($this->canImportProducts() || $this->canExportProducts(), 403);
+
         return $service->downloadTemplate();
     }
 
     public function exportCategories(ProductCategoryExcelService $service): StreamedResponse
     {
+        abort_unless($this->canExportCategories(), 403);
+
         return $service->export();
     }
 
     public function downloadCategoriesTemplate(ProductCategoryExcelService $service): StreamedResponse
     {
+        abort_unless($this->canImportCategories() || $this->canExportCategories(), 403);
+
         return $service->downloadTemplate();
     }
 
@@ -119,6 +161,8 @@ class ImportStoreInventory extends Page
         $type = (string) $this->review['type'];
 
         if ($type === 'categories') {
+            abort_unless($this->canImportCategories(), 403);
+
             $result = app(ProductCategoryExcelService::class)->confirm($token, $rowNumbers);
             $this->review = null;
 
@@ -133,6 +177,8 @@ class ImportStoreInventory extends Page
 
             return;
         }
+
+        abort_unless($this->canImportProducts(), 403);
 
         $result = app(StoreInventoryExcelService::class)->confirm($token, $rowNumbers, $publishNew);
         $this->review = null;
@@ -172,6 +218,8 @@ class ImportStoreInventory extends Page
                     ->required(),
             ])
             ->action(function (array $data, StoreInventoryExcelService $service): void {
+                abort_unless($this->canImportProducts(), 403);
+
                 $file = $data['inventory_file'] ?? null;
 
                 if (! $file instanceof TemporaryUploadedFile) {
@@ -213,6 +261,8 @@ class ImportStoreInventory extends Page
                     ->required(),
             ])
             ->action(function (array $data, ProductCategoryExcelService $service): void {
+                abort_unless($this->canImportCategories(), 403);
+
                 $file = $data['categories_file'] ?? null;
 
                 if (! $file instanceof TemporaryUploadedFile) {

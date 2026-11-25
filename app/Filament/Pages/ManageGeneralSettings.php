@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Filament\Pages;
 
 use App\Enums\AdminNavigationGroup;
+use App\Enums\AdminPermission;
+use App\Models\User;
 use App\Services\MapUrlSanitizer;
 use App\Services\SafeUrlValidator;
 use App\Services\SiteShellData;
@@ -34,7 +36,9 @@ class ManageGeneralSettings extends SettingsPage
 
     public static function canAccess(): bool
     {
-        return auth()->check();
+        $user = auth()->user();
+
+        return $user instanceof User && $user->hasPermission(AdminPermission::SettingsGeneralManage);
     }
 
     public static function getNavigationGroup(): string|UnitEnum|null
