@@ -8,6 +8,7 @@ use App\Enums\NavigationLocation;
 use App\Http\Controllers\SitemapController;
 use App\Models\NavigationItem;
 use App\Settings\GeneralSettings;
+use App\Settings\PwaSettings;
 use App\Settings\ThemeSettings;
 use App\Support\SiteShellViewModel;
 use App\Support\TiqniaConfig;
@@ -23,7 +24,9 @@ final class SiteShellData
     public function __construct(
         private readonly GeneralSettings $generalSettings,
         private readonly ThemeSettings $themeSettings,
+        private readonly PwaSettings $pwaSettings,
         private readonly ThemeCssGenerator $themeCssGenerator,
+        private readonly PwaManifestBuilder $pwaManifestBuilder,
         private readonly MapUrlSanitizer $mapUrlSanitizer,
         private readonly SafeUrlValidator $urlValidator,
     ) {}
@@ -122,6 +125,11 @@ final class SiteShellData
             headerLinks: $headerLinks,
             footerQuickLinks: $footerQuickLinks,
             footerServiceLinks: $footerServiceLinks,
+            pwaEnabled: (bool) ($cached['pwaEnabled'] ?? true),
+            pwaShowInstallButton: (bool) ($cached['pwaShowInstallButton'] ?? true),
+            pwaThemeColor: $this->stringValue($cached['pwaThemeColor'] ?? ThemeCssGenerator::DEFAULT_PRIMARY),
+            pwaManifestUrl: $resolvedLocale === 'ar' ? '/manifest.webmanifest' : '/'.$resolvedLocale.'/manifest.webmanifest',
+            pwaShortName: $this->stringValue($cached['pwaShortName'] ?? $cached['companyName']),
         );
     }
 
@@ -169,6 +177,11 @@ final class SiteShellData
             'headerLinks' => $this->resolveNavigationItems(NavigationLocation::Header, $locale),
             'footerQuickLinks' => $this->resolveNavigationItems(NavigationLocation::FooterQuick, $locale),
             'footerServiceLinks' => $this->resolveNavigationItems(NavigationLocation::FooterServices, $locale),
+            'pwaEnabled' => $this->pwaSettings->enabled,
+            'pwaShowInstallButton' => $this->pwaSettings->enabled && $this->pwaSettings->enable_install_button,
+            'pwaThemeColor' => $this->pwaManifestBuilder->resolveThemeColor(),
+            'pwaShortName' => $this->pwaSettings->localizedValue($this->pwaSettings->short_name, $locale)
+                ?: ($companyName !== '' ? $companyName : __('ui.site_name', locale: $locale)),
         ];
     }
 

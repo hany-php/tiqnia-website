@@ -56,6 +56,19 @@
 | `tahta_delivery_fee` | int (piasters) | Default `0` (free until the owner sets a fee) |
 | `low_stock_threshold` | int | Default `3` |
 
+### `PwaSettings` (`group = 'pwa'`)
+| Field | Type | Notes |
+|---|---|---|
+| `enabled` | boolean | Default `true`; disabling returns 404 for manifests, omits manifest `<link>`, and unregisters Service Workers |
+| `app_name` | translatable string | Default: `تقنية للحلول التقنية` / `Tiqnia Technology` |
+| `short_name` | translatable string | Default: `تقنية` / `Tiqnia` (home-screen icon label) |
+| `description` | translatable string | Localized manifest description |
+| `display` | enum string | Allowlisted: `standalone` (default), `minimal-ui`, `browser` |
+| `theme_color` | nullable hex string | Optional `#RRGGBB` override; inherits `ThemeSettings::primary_color` when null |
+| `background_color` | nullable hex string | Optional `#RRGGBB` override; inherits `ThemeSettings::surface_color` when null |
+| `enable_install_button` | boolean | Default `true`; controls subtle mobile-menu & footer install buttons |
+| `enable_admin_pwa` | boolean | Default `true`; enables PWA manifest/SW/topbar install button on `/admin` (never caches admin HTML/Livewire) |
+
 ---
 
 ## 3. Core Tables

@@ -147,6 +147,24 @@
                         </li>
                     @endforeach
                 </ul>
+
+                @if ($shell->pwaShowInstallButton)
+                    <div class="mt-3 pt-3 border-t border-[var(--color-border)]" data-pwa-install-container hidden>
+                        <button
+                            type="button"
+                            data-pwa-install
+                            data-testid="mobile-pwa-install"
+                            data-status-installed="{{ __('ui.pwa_install_success') }}"
+                            data-status-aborted="{{ __('ui.pwa_install_canceled') }}"
+                            data-status-error="{{ __('ui.pwa_install_error') }}"
+                            hidden
+                            class="w-full inline-flex items-center justify-center gap-2 min-h-[44px] px-3.5 rounded-lg border border-[var(--color-primary)]/30 bg-[var(--color-primary)]/5 text-sm font-semibold text-[var(--color-primary)] hover:bg-[var(--color-primary)] hover:text-white transition-colors"
+                        >
+                            <x-ui.material-icon name="download" class="w-4 h-4 shrink-0" />
+                            <span>{{ __('ui.pwa_install_button') }}</span>
+                        </button>
+                    </div>
+                @endif
             </div>
         </nav>
     </div>

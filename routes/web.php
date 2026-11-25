@@ -6,9 +6,11 @@ use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\OfflineController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\PortfolioController;
+use App\Http\Controllers\PwaManifestController;
 use App\Http\Controllers\RobotsController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\ShopController;
@@ -19,6 +21,12 @@ use Spatie\Honeypot\ProtectAgainstSpam;
 
 Route::get('/sitemap.xml', SitemapController::class)->name('seo.sitemap');
 Route::get('/robots.txt', RobotsController::class)->name('seo.robots');
+Route::get('/manifest.webmanifest', [PwaManifestController::class, 'show'])
+    ->defaults('locale', 'ar')
+    ->name('pwa.manifest');
+Route::get('/en/manifest.webmanifest', [PwaManifestController::class, 'show'])
+    ->defaults('locale', 'en')
+    ->name('pwa.manifest.en');
 
 // Permanent 301 redirects for legacy static HTML routes
 $legacyRedirects = [
@@ -95,8 +103,11 @@ $registerPublicRoutes = static function (string $namePrefix): void {
         ->middleware(['throttle:store-checkout'])
         ->name($namePrefix.'store.order.verify');
 
+    Route::get('/offline', OfflineController::class)
+        ->name($namePrefix.'offline');
+
     Route::get('/{slug}', [PageController::class, 'show'])
-        ->where('slug', '^(?!admin$|up$|livewire$|storage$|en$|ar$|shop$|cart$|checkout$|order$)[a-z0-9-]+$')
+        ->where('slug', '^(?!admin$|up$|livewire$|storage$|en$|ar$|shop$|cart$|checkout$|order$|offline$)[a-z0-9-]+$')
         ->name($namePrefix.'page');
 };
 

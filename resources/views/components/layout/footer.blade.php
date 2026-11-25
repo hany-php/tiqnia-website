@@ -24,6 +24,25 @@
                     {{ $shell->tagline }}
                 </p>
 
+                @if ($shell->pwaShowInstallButton)
+                    <div class="pt-1" data-pwa-install-container hidden>
+                        <button
+                            type="button"
+                            data-pwa-install
+                            data-testid="footer-pwa-install"
+                            data-status-installed="{{ __('ui.pwa_install_success') }}"
+                            data-status-aborted="{{ __('ui.pwa_install_canceled') }}"
+                            data-status-error="{{ __('ui.pwa_install_error') }}"
+                            hidden
+                            class="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-lg border border-[var(--color-primary)]/30 bg-[var(--color-primary)]/5 text-sm font-semibold text-[var(--color-primary)] hover:bg-[var(--color-primary)] hover:text-white transition-colors"
+                        >
+                            <x-ui.material-icon name="download" class="w-4 h-4 shrink-0" />
+                            <span>{{ __('ui.pwa_install_button') }}</span>
+                        </button>
+                        <p class="mt-1.5 text-xs text-[var(--color-text-muted)]" role="status" data-pwa-install-status></p>
+                    </div>
+                @endif
+
                 @if (count($shell->socialLinks) > 0)
                     <div class="pt-2" data-testid="footer-social-links">
                         <p class="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-2">

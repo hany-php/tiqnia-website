@@ -4,6 +4,24 @@
 
 ---
 
+## [2026-11-25] — Progressive Web App (PWA) Support & Hand-Crafted Vector Logo
+
+### Added
+- **Crafted** master vector logo [`design/brand/logo.svg`](../design/brand/logo.svg) (copied to [`public/images/brand/logo.svg`](../public/images/brand/logo.svg)) matching the exact Tiqnia emblem curves and brand gradients (`#3E4094 → #1387C1` & `#E61C74 → #F6B2D2`), and regenerated high-DPI transparent [`public/images/brand/logo.png`](../public/images/brand/logo.png) (`512×512`), [`public/images/brand/favicon.png`](../public/images/brand/favicon.png) (`256×256`), multi-size [`public/favicon.ico`](../public/favicon.ico) (`16/32/48px`), and dedicated PWA icons under `public/images/pwa/` (`icon-192.png`, `icon-512.png`, `icon-maskable-192.png`, `icon-maskable-512.png`, `apple-touch-icon.png`).
+- **Added** Spatie settings class [`app/Settings/PwaSettings.php`](../app/Settings/PwaSettings.php), migration [`database/settings/2026_11_25_000105_create_pwa_settings.php`](../database/settings/2026_11_25_000105_create_pwa_settings.php), permission `AdminPermission::SettingsPwaManage` (`settings.pwa.manage`, bringing total granular permissions to 67), and Filament settings page [`app/Filament/Pages/ManagePwaSettings.php`](../app/Filament/Pages/ManagePwaSettings.php) to toggle PWA, install button visibility, `/admin` PWA support, display mode, localized app/short names, descriptions, and optional Hex theme/background colors.
+- **Added** [`app/Services/PwaManifestBuilder.php`](../app/Services/PwaManifestBuilder.php) and [`app/Http/Controllers/PwaManifestController.php`](../app/Http/Controllers/PwaManifestController.php) serving bilingual dynamic manifests at `/manifest.webmanifest` (`ar` RTL) and `/en/manifest.webmanifest` (`en` LTR) with stable `id: "/"`, `scope: "/"`, validated Hex colors, icons, and 3 localized app shortcuts.
+- **Added** [`app/Http/Controllers/OfflineController.php`](../app/Http/Controllers/OfflineController.php) and [`resources/views/offline.blade.php`](../resources/views/offline.blade.php) serving bilingual `noindex` offline fallback pages (`/offline`, `/en/offline`) with direct phone/address details and retry button.
+- **Added** zero-dependency Service Worker [`public/sw.js`](../public/sw.js) with strict safety boundaries (never caches non-GET requests, `/admin`, `/livewire`, `/cart`, `/checkout`, `/order/*`, or `/contact`; Network-Only + offline fallback for admin & sensitive routes; Network-First for public read-only pages; Cache-First for immutable `/build/*` assets; Stale-While-Revalidate for brand/PWA/Filament static assets).
+- **Added** Filament admin panel PWA integration via [`resources/views/filament/pwa-head.blade.php`](../resources/views/filament/pwa-head.blade.php) and [`resources/views/filament/topbar-pwa-install.blade.php`](../resources/views/filament/topbar-pwa-install.blade.php) hooked in [`app/Providers/Filament/AdminPanelProvider.php`](../app/Providers/Filament/AdminPanelProvider.php).
+- **Added** Pest feature & permission tests in [`tests/Feature/PwaTest.php`](../tests/Feature/PwaTest.php) and Playwright/Axe PWA E2E checks in [`tests/e2e/smoke.spec.ts`](../tests/e2e/smoke.spec.ts).
+
+### Changed
+- **Updated** [`app/Support/SiteShellViewModel.php`](../app/Support/SiteShellViewModel.php), [`app/Services/SiteShellData.php`](../app/Services/SiteShellData.php), [`resources/views/layouts/app.blade.php`](../resources/views/layouts/app.blade.php), [`resources/views/components/layout/navbar.blade.php`](../resources/views/components/layout/navbar.blade.php), [`resources/views/components/layout/footer.blade.php`](../resources/views/components/layout/footer.blade.php), [`resources/views/components/ui/material-icon.blade.php`](../resources/views/components/ui/material-icon.blade.php) (`download`, `refresh`, `wifi_off`), and [`resources/js/app.js`](../resources/js/app.js) (`initPwa()` using Web Install API `navigator.install()` with single-use `beforeinstallprompt` fallback and `aria-disabled` focus preservation).
+- **Updated** [`app/Http/Middleware/SecurityHeaders.php`](../app/Http/Middleware/SecurityHeaders.php) (`worker-src 'self'`, `manifest-src 'self'`, and `noindex` on `/offline` & `/en/offline`), [`docker/Caddyfile`](../docker/Caddyfile) (`Cache-Control: no-cache` & `Service-Worker-Allowed: /` on `/sw.js`), [`routes/web.php`](../routes/web.php), [`config/settings.php`](../config/settings.php), [`lang/ar/ui.php`](../lang/ar/ui.php), and [`lang/en/ui.php`](../lang/en/ui.php).
+- **Resolved** open question #7 in [`docs/OPEN-QUESTIONS.md`](OPEN-QUESTIONS.md) (vector `.svg` logo created) and updated [`design/brand/README.md`](../design/brand/README.md), [`docs/DATA-MODEL.md`](DATA-MODEL.md), [`docs/FILES.md`](FILES.md), [`docs/ROADMAP.md`](ROADMAP.md), and [`README.md`](../README.md).
+
+---
+
 ## [2026-11-25] — Admin User Management & Granular Per-User Permissions (RBAC)
 
 ### Added

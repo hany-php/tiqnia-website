@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Tiqnia Logo">
+  <defs>
+    <!-- Primary Indigo to Sky Blue brand gradient -->
+    <linearGradient id="tiqnia-blue-main" x1="18%" y1="8%" x2="78%" y2="92%">
+      <stop offset="0%" stop-color="#3E4094"/>
+      <stop offset="48%" stop-color="#3058A6"/>
+      <stop offset="100%" stop-color="#1387C1"/>
+    </linearGradient>
+
+    <!-- Outer crescent deep indigo to ocean blue gradient -->
+    <linearGradient id="tiqnia-blue-outer" x1="16%" y1="12%" x2="75%" y2="96%">
+      <stop offset="0%" stop-color="#3D4095"/>
+      <stop offset="52%" stop-color="#2D5DA8"/>
+      <stop offset="100%" stop-color="#1486BF"/>
+    </linearGradient>
+
+    <!-- Rose-magenta to soft pink accent ribbon gradient -->
+    <linearGradient id="tiqnia-rose-ribbon" x1="22%" y1="6%" x2="88%" y2="88%">
+      <stop offset="0%" stop-color="#E61C74"/>
+      <stop offset="46%" stop-color="#EC4B92"/>
+      <stop offset="100%" stop-color="#F6B2D2"/>
+    </linearGradient>
+
+    <!-- Floating orb indigo-to-sky gradient -->
+    <linearGradient id="tiqnia-orb-blue" x1="20%" y1="15%" x2="82%" y2="88%">
+      <stop offset="0%" stop-color="#3D4197"/>
+      <stop offset="100%" stop-color="#1585BE"/>
+    </linearGradient>
+
+    <!-- Floating orb rose crescent gradient -->
+    <linearGradient id="tiqnia-orb-rose" x1="0%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#E61C74"/>
+      <stop offset="100%" stop-color="#EE4E96"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Floating orb rose crescent highlight underneath -->
+  <circle cx="313" cy="130" r="57.5" fill="url(#tiqnia-orb-rose)"/>
+  <!-- Floating orb primary blue circle -->
+  <circle cx="313" cy="121" r="57.5" fill="url(#tiqnia-orb-blue)"/>
+
+  <!-- Rose/magenta sweeping accent ribbon behind main wave -->
+  <path
+    d="M 226 35
+       C 192 104, 214 176, 298 218
+       C 360 249, 424 274, 454 314
+       C 474 342, 470 382, 444 405
+       C 430 417, 412 422, 394 416
+       C 424 388, 434 352, 416 322
+       C 386 274, 316 254, 258 220
+       C 186 178, 168 102, 206 38
+       Z"
+    fill="url(#tiqnia-rose-ribbon)"
+  />
+
+  <!-- Main sweeping central wave -->
+  <path
+    d="M 209 37
+       C 178 104, 198 186, 274 228
+       C 332 260, 404 282, 432 326
+       C 454 360, 444 408, 406 436
+       C 384 452, 356 462, 330 465
+       C 333 434, 316 402, 274 374
+       C 226 342, 166 312, 134 256
+       C 102 200, 102 126, 132 76
+       C 150 56, 178 44, 209 37
+       Z"
+    fill="url(#tiqnia-blue-main)"
+  />
+
+  <!-- Outer left crescent wave separated by crisp negative-space channel -->
+  <path
+    d="M 118 96
+       C 90 148, 92 214, 122 266
+       C 154 322, 212 350, 260 382
+       C 298 408, 314 436, 308 466
+       C 296 472, 276 474, 256 474
+       C 146 474, 56 384, 56 266
+       C 56 196, 80 136, 118 96
+       Z"
+    fill="url(#tiqnia-blue-outer)"
+  />
+</svg>

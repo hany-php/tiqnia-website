@@ -399,12 +399,152 @@ function handleLegacyServiceHashes() {
   }
 }
 
+/**
+ * Registers or unregisters the PWA Service Worker, wires offline retry buttons,
+ * and reveals custom install buttons only when the browser supports installation.
+ */
+function initPwa() {
+  const isPwaEnabled = document.documentElement.dataset.pwaEnabled === 'true';
+
+  if ('serviceWorker' in navigator) {
+    if (isPwaEnabled) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {
+          // Service Worker registration failure must never disrupt browsing.
+        });
+      });
+    } else {
+      navigator.serviceWorker.getRegistrations().then((registrations) => {
+        registrations.forEach((registration) => {
+          registration.unregister();
+        });
+      }).catch(() => {});
+    }
+  }
+
+  document.querySelectorAll('[data-pwa-retry]').forEach((button) => {
+    button.addEventListener('click', () => {
+      window.location.reload();
+    });
+  });
+
+  if (!isPwaEnabled) {
+    return;
+  }
+
+  const installButtons = Array.from(document.querySelectorAll('[data-pwa-install]'));
+  const installContainers = Array.from(document.querySelectorAll('[data-pwa-install-container]'));
+  const statusElements = Array.from(document.querySelectorAll('[data-pwa-install-status]'));
+
+  if (installButtons.length === 0) {
+    return;
+  }
+
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches
+    || window.navigator.standalone === true;
+
+  if (isStandalone) {
+    return;
+  }
+
+  const supportsWebInstall = typeof Navigator !== 'undefined'
+    && typeof Navigator.prototype.install === 'function';
+  let deferredInstallPrompt;
+
+  const setInstallVisible = (visible) => {
+    installButtons.forEach((button) => {
+      button.hidden = !visible;
+    });
+    installContainers.forEach((container) => {
+      container.hidden = !visible;
+    });
+  };
+
+  const setInstallDisabled = (disabled) => {
+    installButtons.forEach((button) => {
+      if (disabled) {
+        // Use aria-disabled instead of disabled so activating the button preserves focus.
+        button.setAttribute('aria-disabled', 'true');
+      } else {
+        button.removeAttribute('aria-disabled');
+      }
+    });
+  };
+
+  const setStatus = (message) => {
+    statusElements.forEach((el) => {
+      el.textContent = message;
+    });
+  };
+
+  if (supportsWebInstall) {
+    setInstallVisible(true);
+  }
+
+  window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+
+    if (!supportsWebInstall) {
+      setInstallVisible(true);
+    }
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = undefined;
+    setInstallVisible(false);
+  });
+
+  installButtons.forEach((button) => {
+    button.addEventListener('click', async () => {
+      if (button.getAttribute('aria-disabled') === 'true') {
+        return;
+      }
+
+      setInstallDisabled(true);
+
+      const installedMessage = button.getAttribute('data-status-installed') || '';
+      const abortedMessage = button.getAttribute('data-status-aborted') || '';
+      const errorMessage = button.getAttribute('data-status-error') || '';
+
+      try {
+        if (supportsWebInstall) {
+          // Call directly during click handler to preserve transient user activation.
+          await navigator.install();
+          setStatus(installedMessage);
+          setInstallVisible(false);
+        } else if (deferredInstallPrompt) {
+          // Discard single-use event before awaiting userChoice.
+          const promptEvent = deferredInstallPrompt;
+          deferredInstallPrompt = undefined;
+          await promptEvent.prompt();
+          const { outcome } = await promptEvent.userChoice;
+
+          setStatus(outcome === 'accepted' ? installedMessage : abortedMessage);
+          if (!deferredInstallPrompt) {
+            setInstallVisible(false);
+          }
+        }
+      } catch (error) {
+        if (error && error.name === 'AbortError') {
+          setStatus(abortedMessage);
+        } else {
+          setStatus(errorMessage);
+        }
+      } finally {
+        setInstallDisabled(false);
+      }
+    });
+  });
+}
+
 function bootTiqniaUi() {
   handleLegacyServiceHashes();
   initThemeToggle();
   initMobileMenuPopover();
   initCarousels();
   initAccessibleContactForms();
+  initPwa();
 }
 
 if (document.readyState === 'loading') {

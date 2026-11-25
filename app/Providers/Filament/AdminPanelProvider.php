@@ -53,8 +53,16 @@ class AdminPanelProvider extends PanelProvider
                 'gray' => Color::Slate,
             ])
             ->renderHook(
+                PanelsRenderHook::HEAD_END,
+                static fn (): View => view('filament.pwa-head'),
+            )
+            ->renderHook(
                 PanelsRenderHook::STYLES_AFTER,
                 static fn (): View => view('filament.admin-styles'),
+            )
+            ->renderHook(
+                PanelsRenderHook::USER_MENU_BEFORE,
+                static fn (): View => view('filament.topbar-pwa-install'),
             )
             ->renderHook(
                 PanelsRenderHook::USER_MENU_BEFORE,

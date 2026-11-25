@@ -110,7 +110,7 @@ Rules enforced by tests (`tests/Unit/ArchitectureTest.php`): `declare(strict_typ
 | `app/Enums/NavigationLocation.php` | The three editable navigation regions. | `Header`, `FooterQuick`, `FooterServices`; `label()` (`ui.nav_location_*`), `options()` |
 | `app/Enums/InquiryStatus.php` | Lead workflow states with Filament badge colours. | `New` (warning), `Contacted` (info), `Completed` (success), `Archived` (gray); `getLabel()`, `getColor()`, `options()` |
 | `app/Enums/AdminNavigationGroup.php` | Sidebar grouping for the admin panel. | `Content`, `Catalog`, `Engagement`, `Settings`; `getLabel()` (`ui.admin_nav_group_*`) |
-| `app/Enums/AdminPermission.php` | Closed catalog of 66 granular admin permissions across 13 module groups (CRUD, reorder, export/import, order confirm/cancel, settings, users) + quick role presets. | `values()`, `sanitize()`, `modules()`, `presets()`, `label()` |
+| `app/Enums/AdminPermission.php` | Closed catalog of 67 granular admin permissions across 13 module groups (CRUD, reorder, export/import, order confirm/cancel, settings incl. PWA, users) + quick role presets. | `values()`, `sanitize()`, `modules()`, `presets()`, `label()` |
 
 ### 4.2 `app/Models/` (9 files)
 
@@ -162,6 +162,8 @@ Rules enforced by tests (`tests/Unit/ArchitectureTest.php`): `declare(strict_typ
 | `app/Filament/Pages/ManageGeneralSettings.php` | Edits `GeneralSettings` in three tabs: Identity (company name/tagline/logo/favicon uploads), Contact (phone, WhatsApp, address, hours, sanitized map URL), Social CTA (FAB/mobile-bar toggles, validated social links). | `SettingsPage`; `afterSave()` → `SiteShellData::flushCache()`; `MapUrlSanitizer`, `SafeUrlValidator` |
 | `app/Filament/Pages/ManageThemeSettings.php` | Edits `ThemeSettings`: five `ColorPicker`s (hex-regex required), font and radius selects, dark-mode toggle. | `afterSave()` → cache flush so CSS variables regenerate |
 | `app/Filament/Pages/ManageNotificationSettings.php` | Edits `NotificationSettings`: recipient, CC tags, subject prefix, auto-reply toggle + bilingual subject/body; header action sends a test email. | `getHeaderActions()` → `sendTestEmail`; `TestNotificationMail`; `Notification::make()` |
+| `app/Filament/Pages/ManageStoreSettings.php` | Edits `StoreSettings`: Tahta delivery fee (piasters) and global low-stock alert threshold. | `SettingsPage`; `canAccess()` (`settings.store.manage`); `afterSave()` → cache flush |
+| `app/Filament/Pages/ManagePwaSettings.php` | Edits `PwaSettings`: master toggle, install button visibility, `/admin` PWA toggle, display mode, bilingual app/short names & descriptions, optional Hex theme/background colors. | `SettingsPage`; `canAccess()` (`settings.pwa.manage`); `afterSave()` → cache flush |
 | `app/Filament/Pages/ImportStoreInventory.php` | Unified admin-only Excel/CSV Import & Export Hub for products and categories (export, blank templates, interactive diff preview, selective single-use confirm). | `canAccess()` (`ProductPolicy::viewAny`), `exportProducts`, `downloadProductsTemplate`, `exportCategories`, `downloadCategoriesTemplate`, `importProductsAction`, `importCategoriesAction`, `confirmSelected` |
 
 #### Resources (8 resource classes + 23 page classes)
@@ -229,6 +231,8 @@ All are thin subclasses whose form/table comes from the parent resource; the onl
 | `app/Http/Controllers/ContactController.php` | Contact page (services + FAQs, `?service=` prefill, Turnstile site key) and form submission delegating to the inquiry service. | `show()`, `store()`; flash `contact_success`; `StoreInquiryRequest` |
 | `app/Http/Controllers/SitemapController.php` | Bilingual `/sitemap.xml` with `hreflang` alternates, cached 6 h and versioned by content changes. | `__invoke()`, `CACHE_VERSION_KEY`, `buildXml()`, `Spatie\Sitemap\Sitemap` |
 | `app/Http/Controllers/RobotsController.php` | Dynamic `/robots.txt` disallowing `/admin` and `/livewire`, pointing at the sitemap. | `__invoke()`, `SeoMetaBuilder::resolveOrigin()` |
+| `app/Http/Controllers/PwaManifestController.php` | Serves dynamic bilingual `application/manifest+json` at `/manifest.webmanifest` and `/en/manifest.webmanifest` (returns 404 when PWA disabled). | `show(string $locale)` |
+| `app/Http/Controllers/OfflineController.php` | Serves bilingual `noindex` offline fallback pages (`/offline` and `/en/offline`). | `__invoke(Request)` |
 
 #### Middleware
 
@@ -261,14 +265,17 @@ All are thin subclasses whose form/table comes from the parent resource; the onl
 | `app/Services/SeoMetaBuilder.php` / `SiteShellData::flushCache()` | Cache invalidation contract: `flushCache()` forgets the shell and bumps both sitemap and content versions so all downstream keys rotate. | Called by every content model `saved`/`deleted` hook and every settings `afterSave()` |
 | `app/Services/StoreInventoryExcelService.php` | POS-compatible `.xlsx`/`.csv` inventory export, template download, and two-step diff review + selective transactional confirm (9 POS columns + legacy 9-column auto-detection, auto-creates missing categories). | `HEADERS`, `LEGACY_HEADERS`, `review()`, `confirm()`, `export()`, `downloadTemplate()` |
 | `app/Services/ProductCategoryExcelService.php` | POS-compatible `.xlsx`/`.csv` category export, template download, and two-step diff review + selective transactional confirm (2 POS columns + legacy 5-column auto-detection, safe duplicate skipping). | `HEADERS`, `LEGACY_HEADERS`, `review()`, `confirm()`, `export()`, `downloadTemplate()` |
+| `app/Services/PwaManifestBuilder.php` | Builds validated bilingual W3C Web App Manifest payloads (`id: "/"`, `scope: "/"`, sanitized Hex colors, 4 icons, 3 localized shortcuts). | `ALLOWED_DISPLAY_MODES`, `build()`, `resolveThemeColor()`, `resolveBackgroundColor()` |
 
-### 4.8 `app/Settings/` (3 files)
+### 4.8 `app/Settings/` (5 files)
 
 | File | What it does | Key symbols |
 |---|---|---|
 | `app/Settings/GeneralSettings.php` | `general` group: company name/tagline, phone, WhatsApp, address, hours, map URL, social links, logo/favicon paths, FAB/mobile-bar toggles. | `localizedValue(array, string $locale)` fallback chain; `group()` |
 | `app/Settings/ThemeSettings.php` | `theme` group: five colours, font, radius style, dark-mode toggle. | `group()`; consumed by `ThemeCssGenerator` |
 | `app/Settings/NotificationSettings.php` | `notifications` group: recipient, CC list, subject prefix, auto-reply switch + bilingual copy. | `group()`; consumed by `InquirySubmissionService` and the mailables |
+| `app/Settings/StoreSettings.php` | `store` group: `tahta_delivery_fee` (piasters) and `low_stock_threshold`. | `group()` |
+| `app/Settings/PwaSettings.php` | `pwa` group: activation toggles (`enabled`, `enable_install_button`, `enable_admin_pwa`), `display`, bilingual `app_name`/`short_name`/`description`, optional Hex `theme_color`/`background_color`. | `group()`, `localizedValue()` |
 
 ### 4.9 `app/Support/` (4 files)
 
@@ -396,6 +403,8 @@ Plus framework routes: `GET /up` (health) and the Filament panel under `/admin`.
 | `database/settings/2026_11_21_000101_create_general_settings.php` | Real company data: `تقنية`/`Tiqnia`, phone `01055465603`, WhatsApp `201055465603`, Tahta address, 10:00–22:00 except Friday, FAB + mobile bar on. `up()` only. |
 | `database/settings/2026_11_21_000102_create_theme_settings.php` | Palette `#3D4199` / `#1C84C3` / `#E8458F` / `#F8FAFC` / `#0F172A`, font enum `IbmPlexSansArabic`, radius `Rounded`, dark toggle off. |
 | `database/settings/2026_11_21_000103_create_notification_settings.php` | Recipient from `TiqniaConfig`, empty CC, prefix `[Tiqnia Lead]`, auto-reply on with AR/EN subject and body. |
+| `database/settings/2026_11_24_000104_create_store_settings.php` | Store defaults: `tahta_delivery_fee = 0`, `low_stock_threshold = 3`. |
+| `database/settings/2026_11_25_000105_create_pwa_settings.php` | PWA defaults: enabled on site & `/admin`, `standalone`, bilingual Tiqnia app/short names & descriptions, inheriting theme colors. |
 
 ### 8.3 Seeders and factory (5)
 
@@ -463,6 +472,9 @@ All blocks receive `data`, `background` (`BlockBackground`), `anchorId`, `shell`
 | `resources/views/filament/admin-styles.blade.php` | Render-hook partial that loads the admin stylesheet. | `@vite(['resources/css/filament-admin.css'])` |
 | `resources/views/filament/brand-logo.blade.php` | Custom Filament brand lockup (logo badge + wordmark + subtitle). | `asset('images/brand/logo.png')`; `->brandLogo()` 2.5rem |
 | `resources/views/filament/topbar-theme-switcher.blade.php` | Wraps Filament's native theme switcher next to the user menu. | `x-filament-panels::theme-switcher` |
+| `resources/views/filament/topbar-pwa-install.blade.php` | Compact hidden-by-default Install App icon button in Filament's topbar (`USER_MENU_BEFORE`). | `data-admin-pwa-install` |
+| `resources/views/filament/pwa-head.blade.php` | Injects PWA manifest, `theme-color`, Apple touch icon, and Service Worker registration/install wiring into `/admin` (`HEAD_END`). | respects `PwaSettings::enabled && enable_admin_pwa` |
+| `resources/views/offline.blade.php` | Bilingual offline fallback page with retry button, home link, and cached contact info. | `data-pwa-retry` |
 | `resources/views/filament/pages/import-store-inventory.blade.php` | Review table for Excel store inventory imports (RTL logical classes). | `$review` |
 | `resources/views/filament/pages/import-product-categories.blade.php` | Review table for Excel product-category imports (RTL logical classes). | `$review` |
 
@@ -478,24 +490,28 @@ All blocks receive `data`, `background` (`BlockBackground`), `anchorId`, `shell`
 
 ## 10. `public/`, `design/`, `legacy/` (29 files)
 
-### 10.1 `public/` (6)
+### 10.1 `public/`
 
 | File | What it does |
 |---|---|
 | `public/index.php` | Front controller (maintenance mode, autoload, bootstrap, `handleRequest`). |
 | `public/.htaccess` | Apache/LiteSpeed rewrites + trailing-slash 301s. Unused under FrankenPHP/Caddy. |
-| `public/favicon.ico` | **0-byte placeholder** — real icons are the PNGs below. |
-| `public/images/brand/logo.png` | Served brand logo (PNG, ~32.6 KB, 220×220). |
-| `public/images/brand/favicon.png` | Served favicon (PNG, same source image). |
+| `public/sw.js` | Zero-dependency PWA Service Worker (never caches `/admin`, `/livewire`, `/cart`, `/checkout`, `/order/*`, `/contact`, or non-GET requests; Network-First public pages + offline fallback; Cache-First `/build/*`; SWR static/brand/Filament assets). |
+| `public/favicon.ico` | Multi-size ICO (`16/32/48px`) generated from `design/brand/logo.svg`. |
+| `public/images/brand/logo.svg` | Served hand-crafted vector brand logo (`512×512` viewBox). |
+| `public/images/brand/logo.png` | High-DPI transparent brand logo (`512×512` PNG). |
+| `public/images/brand/favicon.png` | High-DPI transparent favicon (`256×256` PNG). |
 | `public/images/brand/og-default.png` | Default Open Graph image (`1200×630`, ~165 KB) — fallback in `SeoMetaBuilder`. |
+| `public/images/pwa/*.png` | Generated PWA icon set: `icon-192.png`, `icon-512.png`, `icon-maskable-192.png`, `icon-maskable-512.png`, `apple-touch-icon.png` (`180×180`). |
 
-### 10.2 `design/brand/` (3)
+### 10.2 `design/brand/` (4)
 
 | File | What it does |
 |---|---|
-| `design/brand/README.md` | Brand baseline: approved palette (`#3D4199`, `#1C84C3`, `#E8458F`), the two permitted fonts, asset inventory, and the still-missing vector logo / icon set (tracked in `OPEN-QUESTIONS.md`). |
-| `design/brand/logo.png` | Source logo PNG (220×220). |
-| `design/brand/favicon.png` | Source favicon PNG (same 220×220 file — not a real icon set). |
+| `design/brand/README.md` | Brand baseline: approved palette (`#3D4199`, `#1C84C3`, `#E8458F`), permitted fonts, vector logo & PWA icon inventory. |
+| `design/brand/logo.svg` | Master hand-crafted vector Tiqnia emblem (`512×512`). |
+| `design/brand/logo.png` | High-DPI transparent logo PNG (`512×512`). |
+| `design/brand/favicon.png` | High-DPI transparent favicon PNG (`256×256`). |
 
 ### 10.3 `legacy/` (20) — read-only archive
 
@@ -545,7 +561,9 @@ All blocks receive `data`, `background` (`BlockBackground`), `anchorId`, `shell`
 | `tests/Feature/StoreTest.php` | Storefront catalog, cart, checkout anti-spam/totals, atomic stock lifecycle, manual admin orders, policies, Product JSON-LD, sitemap, noindex headers. | 17 |
 | `tests/Feature/StoreInventoryExcelServiceTest.php` | Excel inventory review/confirm, bad-row isolation, translation preservation, `.xlsx` export. | 4 |
 | `tests/Feature/ProductCategoryExcelServiceTest.php` | Excel product-category review/confirm, validation/duplicate checks, optional-field preservation, `.xlsx` export round-trip, Filament actions & policy gating. | 6 |
-| `tests/e2e/smoke.spec.ts` | Playwright + Axe in 4 projects (375×812 and 1440×900 × ar/en): shell rendering, mobile menu/action bar, a11y (wcag2a/aa), image weight < 1 MB, contact submission + Mailpit, 301s, sitemap/robots, CSP headers, JSON-LD, legacy hash redirect. | 8 |
+| `tests/Feature/UserPermissionsTest.php` | Granular 67-permission catalog sanitization, default-deny enforcement, per-action isolation, Filament `UserResource` CRUD, and anti-escalation / last-super-admin guards. | 5 |
+| `tests/Feature/PwaTest.php` | Dynamic bilingual manifests, color/display sanitization, public & Filament `/admin` PWA rendering + disable toggle, `noindex` offline pages, and `ManagePwaSettings` permission & save flow. | 4 |
+| `tests/e2e/smoke.spec.ts` | Playwright + Axe in 4 projects (375×812 and 1440×900 × ar/en): shell rendering, mobile menu/action bar, a11y (wcag2a/aa), image weight < 1 MB, contact submission + Mailpit, 301s, sitemap/robots, CSP headers, JSON-LD, legacy hash redirect, store flows, and PWA manifest/icons/SW/offline/admin checks. | 10 |
 
 ### 11.2 Scripts (3)
 

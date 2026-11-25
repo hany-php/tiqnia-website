@@ -457,3 +457,52 @@ test.describe('Phase 7a Store Catalogue, Cart, Checkout & A11y', () => {
     expect(errors).toEqual([]);
   });
 });
+
+test.describe('Progressive Web App (PWA) Manifest, Icons, Service Worker & Offline Fallback', () => {
+  test('Manifest, icons, sw.js headers, offline pages, and admin PWA metadata pass with zero a11y issues', async ({ page, request }) => {
+    const errors = await attachErrorListeners(page);
+
+    for (const [manifestUrl, expectedLang, expectedDir] of [
+      ['/manifest.webmanifest', 'ar', 'rtl'],
+      ['/en/manifest.webmanifest', 'en', 'ltr'],
+    ] as const) {
+      const res = await request.get(manifestUrl);
+      expect(res.status()).toBe(200);
+      expect(res.headers()['content-type']).toContain('application/manifest+json');
+      const manifest = await res.json();
+      expect(manifest.id).toBe('/');
+      expect(manifest.scope).toBe('/');
+      expect(manifest.lang).toBe(expectedLang);
+      expect(manifest.dir).toBe(expectedDir);
+      expect(manifest.icons.length).toBeGreaterThanOrEqual(4);
+
+      for (const icon of manifest.icons) {
+        const iconRes = await request.get(icon.src);
+        expect(iconRes.status()).toBe(200);
+        expect(iconRes.headers()['content-type']).toContain('image/png');
+      }
+    }
+
+    const swRes = await request.get('/sw.js');
+    expect(swRes.status()).toBe(200);
+    expect(swRes.headers()['cache-control']).toContain('no-cache');
+
+    for (const [offlineUrl, expectedDir] of [
+      ['/offline', 'rtl'],
+      ['/en/offline', 'ltr'],
+    ] as const) {
+      const res = await page.goto(offlineUrl);
+      expect(res?.status()).toBe(200);
+      expect(res?.headers()['x-robots-tag']).toContain('noindex');
+      await expect(page.locator('html')).toHaveAttribute('dir', expectedDir);
+      await expect(page.locator('h1')).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+      await assertAxeClean(page);
+    }
+
+    await page.goto('/admin/login');
+    await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/manifest.webmanifest');
+
+    expect(errors).toEqual([]);
+  });
+});

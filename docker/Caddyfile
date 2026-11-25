@@ -22,6 +22,12 @@
 	@brandImages path /images/*
 	header @brandImages Cache-Control "public, max-age=604800"
 
+	@serviceWorker path /sw.js
+	header @serviceWorker {
+		Cache-Control "no-cache, no-store, must-revalidate"
+		Service-Worker-Allowed "/"
+	}
+
 	handle_path /storage/* {
 		root * /data/storage/app/public
 		route {

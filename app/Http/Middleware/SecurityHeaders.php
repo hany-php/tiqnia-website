@@ -41,6 +41,8 @@ final class SecurityHeaders
             'en/checkout',
             'order/*',
             'en/order/*',
+            'offline',
+            'en/offline',
         );
 
         if (
@@ -68,6 +70,8 @@ final class SecurityHeaders
             "img-src 'self' data: blob:",
             "font-src 'self' data:",
             "connect-src 'self' https://challenges.cloudflare.com",
+            "worker-src 'self'",
+            "manifest-src 'self'",
             "frame-src 'self' https://www.google.com https://challenges.cloudflare.com",
             "frame-ancestors 'self'",
             "object-src 'none'",

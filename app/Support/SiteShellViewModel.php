@@ -35,5 +35,10 @@ final readonly class SiteShellViewModel
         public array $headerLinks,
         public array $footerQuickLinks,
         public array $footerServiceLinks,
+        public bool $pwaEnabled = true,
+        public bool $pwaShowInstallButton = true,
+        public string $pwaThemeColor = '#3D4199',
+        public string $pwaManifestUrl = '/manifest.webmanifest',
+        public string $pwaShortName = 'تقنية',
     ) {}
 }

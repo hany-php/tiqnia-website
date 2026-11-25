@@ -91,6 +91,7 @@ enum AdminPermission: string
     case SettingsThemeManage = 'settings.theme.manage';
     case SettingsNotificationsManage = 'settings.notifications.manage';
     case SettingsStoreManage = 'settings.store.manage';
+    case SettingsPwaManage = 'settings.pwa.manage';
 
     // Access Control — Users
     case UsersView = 'users.view';
@@ -262,6 +263,7 @@ enum AdminPermission: string
                     self::SettingsThemeManage,
                     self::SettingsNotificationsManage,
                     self::SettingsStoreManage,
+                    self::SettingsPwaManage,
                 ],
             ],
             'users' => [
@@ -398,6 +400,7 @@ enum AdminPermission: string
             self::SettingsThemeManage => __('ui.admin_theme_settings_nav'),
             self::SettingsNotificationsManage => __('ui.admin_notification_settings_nav'),
             self::SettingsStoreManage => __('ui.admin_store_settings_nav'),
+            self::SettingsPwaManage => __('ui.admin_pwa_settings_nav'),
             default => $this->actionLabel(),
         };
     }
