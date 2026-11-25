@@ -16,6 +16,8 @@
 
 /* Brand & Surface Design Tokens */
 :root {
+  scroll-padding-top: 5.5rem;
+  scroll-padding-bottom: 5.5rem;
   --color-accent: #e8458f;
   --color-accent-border: #fbcfe8;
   --color-accent-text: #9d174d;

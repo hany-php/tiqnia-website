@@ -6,42 +6,34 @@ namespace App\Services;
 
 use App\Models\Product;
 use App\Models\ProductCategory;
+use App\Settings\StoreSettings;
 use App\Support\Money;
+use App\Support\SpreadsheetFileReader;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use PhpOffice\PhpSpreadsheet\IOFactory;
+use InvalidArgumentException;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
-use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Symfony\Component\HttpFoundation\StreamedResponse;
-
-// Target path in repo: app/Services/StoreInventoryExcelService.php
-//
-// Dependency: phpoffice/phpspreadsheet ^5.12 (installed 22 Nov 2026,
-// approved by Hany; see docs/STACK.md + ADR-0009). No CSV fallback is
-// needed — his file is .xlsx.
-//
-// Column map — EXACTLY the current inventory file (verified header,
-// product.template___1.xlsx, 21 Nov 2026), in this order:
-//   الاسم | باركود | سعر البيع (جنيه) | التكلفة (جنيه) |
-//   هامش الربح (جنيه) | فئة نقطة البيع | الكمية في اليد |
-//   قيمة المخزون بسعر البيع (جنيه) | ملاحظة
-// Extra columns after these nine are allowed and ignored (reported).
-// Derived columns (هامش الربح، قيمة المخزون) are NEVER trusted:
-// they are recomputed and a mismatch is a warning, not an error.
-// Cost and margin are admin-only and never appear in public output.
-//
-// Flow: review() parses and validates WITHOUT writing anything, stores
-// the review in Cache for 30 minutes under a single-use token, and
-// returns it for the admin to read. confirm($token) applies ONLY the
-// valid rows inside one DB transaction (all-or-nothing). Invalid rows
-// are excluded and listed with their reasons; they never break stock.
 
 final class StoreInventoryExcelService
 {
-    /** Exact header cells, in order (0-based column index). */
+    /** Primary POS-compatible header cells, in order. */
     public const HEADERS = [
+        'الكود / SKU',
+        'اسم المنتج',
+        'التصنيف',
+        'سعر البيع',
+        'التكلفة',
+        'الكمية',
+        'الحد الأدنى',
+        'متتبع بالسيريال (0/1)',
+        'ملاحظات',
+    ];
+
+    /** Legacy 9-column store header cells (auto-detected on import for backward compatibility). */
+    public const LEGACY_HEADERS = [
         'الاسم',
         'باركود',
         'سعر البيع (جنيه)',
@@ -53,46 +45,146 @@ final class StoreInventoryExcelService
         'ملاحظة',
     ];
 
-    private const MAX_BYTES = 5 * 1024 * 1024; // 5 MB, same as SECURITY.md uploads.
+    /**
+     * Header aliases for POS format matching (normalized lowercase).
+     *
+     * @var array<string, list<string>>
+     */
+    private const POS_HEADER_ALIASES = [
+        'sku' => ['الكود / sku', 'الكود/sku', 'الكود', 'sku', 'باركود', 'barcode'],
+        'name' => ['اسم المنتج', 'الاسم', 'product name', 'name'],
+        'category' => ['التصنيف', 'الفئة', 'التصنيف / الفئة', 'فئة نقطة البيع', 'category'],
+        'sale_price' => ['سعر البيع', 'السعر', 'سعر البيع (جنيه)', 'sale price', 'price'],
+        'cost_price' => ['التكلفة', 'سعر التكلفة', 'التكلفة (جنيه)', 'cost', 'cost price'],
+        'quantity' => ['الكمية', 'الكمية في اليد', 'المخزون', 'quantity', 'stock'],
+        'min_stock' => ['الحد الأدنى', 'الحد الادنى', 'حد التنبيه', 'min stock'],
+        'track_serial' => ['متتبع بالسيريال (0/1)', 'متتبع بالسيريال', 'السيريال', 'سيريال', 'track serial', 'serial'],
+        'note' => ['ملاحظات', 'ملاحظة', 'notes', 'note'],
+    ];
 
     private const REVIEW_TTL_MINUTES = 30;
 
     /**
-     * @return array{token: string, fileName: string, totalRows: int, toUpdate: int, toCreate: int, skipped: int, rows: list<array{row: int, action: string, name: string, barcode: ?string, category: ?string, salePriceEgp: ?float, costPriceEgp: ?float, quantity: ?int, errors: list<string>, warnings: list<string>}>}
+     * Parses, validates, and diffs an uploaded .xlsx or .csv file without writing to the database.
+     *
+     * @return array{
+     *     type: string,
+     *     format: string,
+     *     token: string,
+     *     fileName: string,
+     *     totalRows: int,
+     *     newCount: int,
+     *     modifiedCount: int,
+     *     unchangedCount: int,
+     *     errorCount: int,
+     *     toUpdate: int,
+     *     toCreate: int,
+     *     skipped: int,
+     *     rows: list<array{
+     *         row: int,
+     *         status: string,
+     *         action: string,
+     *         productId: ?int,
+     *         name: string,
+     *         barcode: ?string,
+     *         category: ?string,
+     *         categoryIsNew: bool,
+     *         salePriceEgp: ?float,
+     *         costPriceEgp: ?float,
+     *         quantity: ?int,
+     *         minStock: ?int,
+     *         trackSerial: ?bool,
+     *         note: ?string,
+     *         changes: list<array{field: string, labelKey: string, from: string, to: string}>,
+     *         errors: list<string>,
+     *         warnings: list<string>
+     *     }>
+     * }
      */
     public function review(UploadedFile $file): array
     {
-        $this->assertValidFile($file);
+        SpreadsheetFileReader::assertValidFile($file, 'inventory file');
 
-        $rows = $this->readRows($file);
-        $reviewRows = [];
-        $toUpdate = 0;
-        $toCreate = 0;
-        $skipped = 0;
+        ['format' => $format, 'columnMap' => $columnMap, 'rows' => $rawRows] = $this->extractRows($file);
 
-        foreach ($rows as $index => $raw) {
-            // +2: row 1 is the header, $index is 0-based.
-            $rowNumber = $index + 2;
-            $parsed = $this->parseRow($raw, $rowNumber);
+        $defaultMinStock = app(StoreSettings::class)->low_stock_threshold;
 
-            if ($parsed['action'] === 'update') {
-                $toUpdate++;
-            } elseif ($parsed['action'] === 'create') {
-                $toCreate++;
-            } else {
-                $skipped++;
+        /** @var array<string, ProductCategory> $categoriesByAr */
+        $categoriesByAr = [];
+
+        foreach (ProductCategory::query()->get() as $category) {
+            $arName = trim((string) $category->getTranslation('name', 'ar', false));
+            if ($arName !== '') {
+                $categoriesByAr[$arName] = $category;
             }
+        }
+
+        /** @var array<string, Product> $productsByBarcodeExact */
+        $productsByBarcodeExact = [];
+        /** @var array<string, Product> $productsByBarcodeLower */
+        $productsByBarcodeLower = [];
+        /** @var array<string, Product> $productsByNameAr */
+        $productsByNameAr = [];
+
+        foreach (Product::query()->with('category')->get() as $product) {
+            $barcode = trim((string) $product->barcode);
+            if ($barcode !== '') {
+                $productsByBarcodeExact[$barcode] ??= $product;
+                $productsByBarcodeLower[mb_strtolower($barcode)] ??= $product;
+            }
+
+            $arName = trim((string) $product->getTranslation('name', 'ar', false));
+            if ($arName !== '') {
+                $productsByNameAr[$arName] ??= $product;
+            }
+        }
+
+        $reviewRows = [];
+        $newCount = 0;
+        $modifiedCount = 0;
+        $unchangedCount = 0;
+        $errorCount = 0;
+
+        /** @var array<string, int> $seenSkus */
+        $seenSkus = [];
+
+        foreach ($rawRows as $entry) {
+            $parsed = $this->parseRow(
+                raw: $entry['cells'],
+                rowNumber: $entry['rowNumber'],
+                format: $format,
+                columnMap: $columnMap,
+                defaultMinStock: $defaultMinStock,
+                categoriesByAr: $categoriesByAr,
+                productsByBarcodeExact: $productsByBarcodeExact,
+                productsByBarcodeLower: $productsByBarcodeLower,
+                productsByNameAr: $productsByNameAr,
+                seenSkus: $seenSkus,
+            );
+
+            match ($parsed['status']) {
+                'new' => $newCount++,
+                'modified' => $modifiedCount++,
+                'unchanged' => $unchangedCount++,
+                default => $errorCount++,
+            };
 
             $reviewRows[] = $parsed;
         }
 
         $review = [
+            'type' => 'products',
+            'format' => $format,
             'token' => (string) Str::uuid(),
             'fileName' => $file->getClientOriginalName(),
-            'totalRows' => count($rows),
-            'toUpdate' => $toUpdate,
-            'toCreate' => $toCreate,
-            'skipped' => $skipped,
+            'totalRows' => count($reviewRows),
+            'newCount' => $newCount,
+            'modifiedCount' => $modifiedCount,
+            'unchangedCount' => $unchangedCount,
+            'errorCount' => $errorCount,
+            'toCreate' => $newCount,
+            'toUpdate' => $modifiedCount,
+            'skipped' => $errorCount,
             'rows' => $reviewRows,
         ];
 
@@ -102,42 +194,100 @@ final class StoreInventoryExcelService
     }
 
     /**
-     * Applies a previously reviewed import. Returns the applied counts.
+     * Applies a previously reviewed import (all new/modified rows by default, or only $selectedRows).
      * The token is single-use: it is forgotten even when nothing is applied.
      *
-     * @return array{updated: int, created: int}
+     * @param  list<int>|null  $selectedRows
+     * @return array{updated: int, created: int, categoriesCreated: int}
      */
-    public function confirm(string $token): array
+    public function confirm(string $token, ?array $selectedRows = null, bool $publishNew = false): array
     {
         $review = Cache::pull($this->cacheKey($token));
 
         if (! is_array($review) || ! isset($review['rows']) || ! is_array($review['rows'])) {
-            return ['updated' => 0, 'created' => 0];
+            return ['updated' => 0, 'created' => 0, 'categoriesCreated' => 0];
         }
 
+        $selectedLookup = $selectedRows !== null
+            ? array_fill_keys(array_map(static fn (mixed $v): int => (int) $v, $selectedRows), true)
+            : null;
+
+        $format = is_string($review['format'] ?? null) ? $review['format'] : 'pos';
         $updated = 0;
         $created = 0;
+        $categoriesCreated = 0;
 
-        DB::transaction(function () use ($review, &$updated, &$created): void {
+        DB::transaction(function () use (
+            $review,
+            $selectedLookup,
+            $publishNew,
+            $format,
+            &$updated,
+            &$created,
+            &$categoriesCreated,
+        ): void {
+            /** @var array<string, ProductCategory> $categoryCache */
+            $categoryCache = [];
+
+            foreach (ProductCategory::query()->get() as $existingCategory) {
+                $ar = trim((string) $existingCategory->getTranslation('name', 'ar', false));
+                if ($ar !== '') {
+                    $categoryCache[$ar] = $existingCategory;
+                }
+            }
+
             /** @var array<int, array<string, mixed>> $rows */
             $rows = $review['rows'];
 
             foreach ($rows as $row) {
-                if ($row['action'] === 'skip' || $row['errors'] !== []) {
+                if (($row['errors'] ?? []) !== []) {
                     continue;
                 }
 
-                $category = ProductCategory::query()
-                    ->where('name->ar', $row['category'])
-                    ->first();
+                $rowNumber = (int) ($row['row'] ?? 0);
+                $status = (string) ($row['status'] ?? 'error');
 
-                if ($category === null) {
-                    continue; // Defensive: review() already flags this as an error.
+                if ($selectedLookup !== null) {
+                    if (! isset($selectedLookup[$rowNumber])) {
+                        continue;
+                    }
+                } elseif (! in_array($status, ['new', 'modified'], true)) {
+                    continue;
+                }
+
+                $categoryName = is_string($row['category'] ?? null) ? trim($row['category']) : '';
+                $category = null;
+
+                if ($categoryName !== '') {
+                    if (isset($categoryCache[$categoryName])) {
+                        $category = $categoryCache[$categoryName];
+                    } else {
+                        $category = ProductCategory::query()->create([
+                            'slug' => $this->newCategorySlug($categoryName),
+                            'name' => ['ar' => $categoryName],
+                            'sort_order' => 0,
+                            'is_active' => true,
+                        ]);
+                        $categoryCache[$categoryName] = $category;
+                        $categoriesCreated++;
+                    }
+                }
+
+                $product = null;
+
+                if (is_int($row['productId'] ?? null)) {
+                    $product = Product::query()->find($row['productId']);
+                }
+
+                // Also resolve SKU created earlier in the same import batch.
+                $barcode = is_string($row['barcode'] ?? null) && $row['barcode'] !== '' ? $row['barcode'] : null;
+
+                if ($product === null && $barcode !== null) {
+                    $product = Product::query()->where('barcode', $barcode)->first();
                 }
 
                 $attributes = [
-                    'product_category_id' => $category->id,
-                    'barcode' => $row['barcode'],
+                    'barcode' => $barcode,
                     'sale_price' => Money::toPiasters((float) $row['salePriceEgp']),
                     'cost_price' => $row['costPriceEgp'] === null
                         ? null
@@ -146,147 +296,258 @@ final class StoreInventoryExcelService
                     'internal_note' => $row['note'],
                 ];
 
-                if ($row['action'] === 'update' && is_int($row['productId'])) {
-                    $product = Product::query()->find($row['productId']);
+                if ($category !== null) {
+                    $attributes['product_category_id'] = $category->id;
+                }
 
-                    if ($product !== null) {
-                        $product->forceFill($attributes);
-                        $product->setTranslation('name', 'ar', (string) $row['name']);
-                        $product->save();
-                        $updated++;
+                if ($format === 'pos') {
+                    if (is_int($row['minStock'] ?? null)) {
+                        $attributes['min_stock'] = $row['minStock'];
                     }
+
+                    if (is_bool($row['trackSerial'] ?? null)) {
+                        $attributes['track_serial'] = $row['trackSerial'];
+                    }
+                }
+
+                if ($product !== null) {
+                    $product->forceFill($attributes);
+                    $product->setTranslation('name', 'ar', (string) $row['name']);
+                    $product->save();
+                    $updated++;
 
                     continue;
                 }
 
+                if ($category === null) {
+                    continue;
+                }
+
                 Product::query()->create(array_merge($attributes, [
-                    'slug' => $this->newSlug((string) $row['name'], $row['barcode']),
-                    'name' => ['ar' => $row['name']],
-                    'is_published' => false, // New imports start unpublished (Hany reviews first).
+                    'product_category_id' => $category->id,
+                    'slug' => $this->newProductSlug((string) $row['name'], $barcode),
+                    'name' => ['ar' => (string) $row['name']],
+                    'min_stock' => is_int($row['minStock'] ?? null) ? $row['minStock'] : null,
+                    'track_serial' => is_bool($row['trackSerial'] ?? null) ? $row['trackSerial'] : false,
+                    'is_published' => $publishNew,
                     'sort_order' => 0,
                 ]));
                 $created++;
             }
         });
 
-        return ['updated' => $updated, 'created' => $created];
+        SiteShellData::flushCache();
+
+        return [
+            'updated' => $updated,
+            'created' => $created,
+            'categoriesCreated' => $categoriesCreated,
+        ];
     }
 
-    /** Streams the current stock as .xlsx with the same nine columns. */
+    /** Streams all products as .xlsx matching the POS 9-column schema. */
     public function export(): StreamedResponse
     {
         $spreadsheet = new Spreadsheet;
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->fromArray([self::HEADERS], null, 'A1');
 
+        $defaultMinStock = app(StoreSettings::class)->low_stock_threshold;
         $rowNumber = 2;
 
-        Product::query()->with('category')->ordered()->chunk(200, function ($products) use ($sheet, &$rowNumber): void {
+        Product::query()->with('category')->ordered()->chunk(200, function ($products) use ($sheet, &$rowNumber, $defaultMinStock): void {
             foreach ($products as $product) {
                 $saleEgp = Money::toEgp($product->sale_price);
                 $costEgp = $product->cost_price === null ? null : Money::toEgp($product->cost_price);
 
                 $sheet->fromArray([[
+                    $product->barcode ?? '',
                     $product->getTranslation('name', 'ar', true),
-                    $product->barcode,
+                    $product->category?->getTranslation('name', 'ar', true) ?? '',
                     $saleEgp,
                     $costEgp,
-                    $costEgp === null ? null : round($saleEgp - $costEgp, 2),
-                    $product->category?->getTranslation('name', 'ar', true),
                     $product->stock_quantity,
-                    round($saleEgp * $product->stock_quantity, 2),
-                    $product->internal_note,
-                ]], null, 'A'.$rowNumber);
+                    $product->effectiveMinStock($defaultMinStock),
+                    $product->track_serial ? 1 : 0,
+                    $product->internal_note ?? '',
+                ]], null, 'A'.$rowNumber, true);
                 $rowNumber++;
             }
         });
 
-        $fileName = 'tiqnia-inventory-'.now()->format('Y-m-d').'.xlsx';
+        $fileName = 'products-'.now()->format('Y-m-d').'.xlsx';
 
-        return response()->streamDownload(function () use ($spreadsheet): void {
-            (new Xlsx($spreadsheet))->save('php://output');
-        }, $fileName, [
-            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        ]);
+        return SpreadsheetFileReader::streamXlsx($spreadsheet, $fileName, count(self::HEADERS));
     }
 
-    private function assertValidFile(UploadedFile $file): void
+    /** Streams a ready-to-fill POS-compatible products .xlsx template with one sample row. */
+    public function downloadTemplate(): StreamedResponse
     {
-        if (! $file->isValid()
-            || $file->getSize() === false
-            || $file->getSize() > self::MAX_BYTES
-            || ! in_array(strtolower((string) $file->getClientOriginalExtension()), ['xlsx'], true)
-        ) {
-            throw new \InvalidArgumentException('Invalid inventory file. Only .xlsx up to 5 MB is accepted.');
-        }
+        $spreadsheet = new Spreadsheet;
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->fromArray([
+            self::HEADERS,
+            ['SKU-1001', 'شاحن سريع 65 واط', 'إكسسوارات', 450, 300, 15, 3, 0, 'صنف تجريبي'],
+        ], null, 'A1', true);
+
+        return SpreadsheetFileReader::streamXlsx($spreadsheet, 'products-template.xlsx', count(self::HEADERS));
     }
 
     /**
-     * @return list<array<int, mixed>>
+     * @return array{
+     *     format: string,
+     *     columnMap: array<string, int>,
+     *     rows: list<array{rowNumber: int, cells: array<int, mixed>}>
+     * }
      */
-    private function readRows(UploadedFile $file): array
+    private function extractRows(UploadedFile $file): array
     {
-        $path = $file->getRealPath();
-
-        if ($path === false) {
-            return [];
-        }
-
-        $spreadsheet = IOFactory::load($path);
-        $sheet = $spreadsheet->getActiveSheet();
-        $all = $sheet->toArray(null, true, true, false);
+        $all = SpreadsheetFileReader::readAllRows($file);
 
         if ($all === []) {
-            throw new \InvalidArgumentException('The file is empty.');
+            throw new InvalidArgumentException('The file is empty.');
         }
 
-        $header = array_map(static fn ($value): string => trim((string) $value), array_slice($all[0], 0, count(self::HEADERS)));
+        $rawHeader = $all[0];
+        $normalizedHeader = array_map(
+            static fn (mixed $v): string => SpreadsheetFileReader::normalizeHeader($v),
+            $rawHeader,
+        );
 
-        if ($header !== self::HEADERS) {
-            throw new \InvalidArgumentException('Header row does not match the inventory template (9 columns, same order).');
+        $normalizedLegacy = array_map(
+            static fn (string $v): string => SpreadsheetFileReader::normalizeHeader($v),
+            self::LEGACY_HEADERS,
+        );
+
+        $format = 'pos';
+        $columnMap = [];
+
+        if (array_slice($normalizedHeader, 0, count($normalizedLegacy)) === $normalizedLegacy) {
+            $format = 'legacy';
+            $columnMap = [
+                'name' => 0,
+                'sku' => 1,
+                'sale_price' => 2,
+                'cost_price' => 3,
+                'margin' => 4,
+                'category' => 5,
+                'quantity' => 6,
+                'stock_value' => 7,
+                'note' => 8,
+            ];
+        } else {
+            foreach ($normalizedHeader as $index => $cell) {
+                if ($cell === '') {
+                    continue;
+                }
+
+                foreach (self::POS_HEADER_ALIASES as $field => $aliases) {
+                    if (! isset($columnMap[$field]) && in_array($cell, $aliases, true)) {
+                        $columnMap[$field] = $index;
+                        break;
+                    }
+                }
+            }
+
+            if (! isset($columnMap['name'], $columnMap['sale_price'], $columnMap['quantity'])) {
+                throw new InvalidArgumentException(
+                    'Header row does not match the products template (expected columns: الكود / SKU, اسم المنتج, التصنيف, سعر البيع, التكلفة, الكمية, الحد الأدنى, متتبع بالسيريال (0/1), ملاحظات).'
+                );
+            }
         }
 
         $rows = [];
 
-        foreach (array_slice($all, 1) as $rawRow) {
-            $cells = array_slice($rawRow, 0, count(self::HEADERS));
+        foreach (array_slice($all, 1) as $offset => $rawRow) {
+            $hasContent = false;
 
-            // Skip fully empty rows.
-            if (array_filter(array_map(static fn ($v): string => trim((string) $v), $cells)) === []) {
+            foreach ($rawRow as $cell) {
+                if (trim((string) $cell) !== '') {
+                    $hasContent = true;
+                    break;
+                }
+            }
+
+            if (! $hasContent) {
                 continue;
             }
 
-            $rows[] = $cells;
+            $rows[] = [
+                'rowNumber' => $offset + 2,
+                'cells' => $rawRow,
+            ];
         }
 
-        return $rows;
+        return [
+            'format' => $format,
+            'columnMap' => $columnMap,
+            'rows' => $rows,
+        ];
     }
 
     /**
      * @param  array<int, mixed>  $raw
-     * @return array{row: int, action: string, productId: ?int, name: string, barcode: ?string, category: ?string, salePriceEgp: ?float, costPriceEgp: ?float, quantity: ?int, note: ?string, errors: list<string>, warnings: list<string>}
+     * @param  array<string, int>  $columnMap
+     * @param  array<string, ProductCategory>  $categoriesByAr
+     * @param  array<string, Product>  $productsByBarcodeExact
+     * @param  array<string, Product>  $productsByBarcodeLower
+     * @param  array<string, Product>  $productsByNameAr
+     * @param  array<string, int>  $seenSkus
+     * @return array{
+     *     row: int,
+     *     status: string,
+     *     action: string,
+     *     productId: ?int,
+     *     name: string,
+     *     barcode: ?string,
+     *     category: ?string,
+     *     categoryIsNew: bool,
+     *     salePriceEgp: ?float,
+     *     costPriceEgp: ?float,
+     *     quantity: ?int,
+     *     minStock: ?int,
+     *     trackSerial: ?bool,
+     *     note: ?string,
+     *     changes: list<array{field: string, labelKey: string, from: string, to: string}>,
+     *     errors: list<string>,
+     *     warnings: list<string>
+     * }
      */
-    private function parseRow(array $raw, int $rowNumber): array
-    {
+    private function parseRow(
+        array $raw,
+        int $rowNumber,
+        string $format,
+        array $columnMap,
+        int $defaultMinStock,
+        array $categoriesByAr,
+        array $productsByBarcodeExact,
+        array $productsByBarcodeLower,
+        array $productsByNameAr,
+        array &$seenSkus,
+    ): array {
         $errors = [];
         $warnings = [];
 
-        $name = trim((string) ($raw[0] ?? ''));
-        $barcode = trim((string) ($raw[1] ?? ''));
-        $sale = $this->toFloat($raw[2] ?? null);
-        $cost = $this->toFloat($raw[3] ?? null);
-        $margin = $this->toFloat($raw[4] ?? null);
-        $categoryName = trim((string) ($raw[5] ?? ''));
-        $quantity = $this->toInt($raw[6] ?? null);
-        $stockValue = $this->toFloat($raw[7] ?? null);
-        $note = trim((string) ($raw[8] ?? ''));
+        $cell = static fn (string $field): mixed => isset($columnMap[$field]) ? ($raw[$columnMap[$field]] ?? null) : null;
+
+        $barcode = trim((string) ($cell('sku') ?? ''));
+        $name = trim((string) ($cell('name') ?? ''));
+        $categoryName = trim((string) ($cell('category') ?? ''));
+        $sale = $this->toFloat($cell('sale_price'));
+        $cost = $this->toFloat($cell('cost_price'));
+        $quantity = $this->toInt($cell('quantity'));
+        $minStock = $format === 'pos' ? $this->parseNonNegativeInt($cell('min_stock'), $errors, 'Minimum stock must be a whole number >= 0.') : null;
+        $trackSerial = $format === 'pos' ? $this->parseSerialFlag($cell('track_serial'), $errors) : null;
+        $note = trim((string) ($cell('note') ?? ''));
 
         if ($name === '') {
             $errors[] = 'Missing product name.';
+        } elseif (mb_strlen($name) > 200) {
+            $errors[] = 'Product name is too long (max 200).';
         }
 
-        if (mb_strlen($name) > 200) {
-            $errors[] = 'Product name is too long (max 200).';
+        if (mb_strlen($barcode) > 100) {
+            $errors[] = 'SKU / barcode is too long (max 100).';
         }
 
         if ($sale === null || $sale < 0) {
@@ -297,110 +558,359 @@ final class StoreInventoryExcelService
             $errors[] = 'Cost must be a number >= 0.';
         }
 
-        if ($cost !== null && $sale !== null && $margin !== null
-            && abs($margin - ($sale - $cost)) > 0.01
-        ) {
-            $warnings[] = 'Margin does not match sale price minus cost; it will be recomputed.';
-        }
-
-        $category = null;
-
-        if ($categoryName === '') {
-            $errors[] = 'Missing POS category.';
-        } else {
-            $category = ProductCategory::query()->where('name->ar', $categoryName)->first();
-
-            if ($category === null) {
-                $errors[] = "Unknown POS category: {$categoryName}. Create it in the panel first.";
-            }
-        }
-
         if ($quantity === null) {
             $errors[] = 'Quantity must be a whole number.';
         } elseif ($quantity < 0) {
-            $warnings[] = 'Negative stock quantity (matches the current file).';
+            $warnings[] = 'Negative stock quantity.';
         }
 
-        if ($stockValue !== null && $sale !== null && $quantity !== null
-            && abs($stockValue - ($sale * $quantity)) > 0.01
-        ) {
-            $warnings[] = 'Stock value does not match sale price x quantity; it will be recomputed.';
+        if (mb_strlen($note) > 500) {
+            $errors[] = 'Note is too long (max 500).';
         }
 
+        if ($format === 'legacy') {
+            $margin = $this->toFloat($cell('margin'));
+            $stockValue = $this->toFloat($cell('stock_value'));
+
+            if ($cost !== null && $sale !== null && $margin !== null
+                && abs($margin - ($sale - $cost)) > 0.01
+            ) {
+                $warnings[] = 'Margin does not match sale price minus cost; it will be recomputed.';
+            }
+
+            if ($stockValue !== null && $sale !== null && $quantity !== null
+                && abs($stockValue - ($sale * $quantity)) > 0.01
+            ) {
+                $warnings[] = 'Stock value does not match sale price x quantity; it will be recomputed.';
+            }
+        }
+
+        $existing = $this->findExistingProduct(
+            barcode: $barcode,
+            name: $name,
+            productsByBarcodeExact: $productsByBarcodeExact,
+            productsByBarcodeLower: $productsByBarcodeLower,
+            productsByNameAr: $productsByNameAr,
+        );
+
+        $categoryIsNew = false;
+
+        if ($categoryName === '') {
+            if ($existing === null) {
+                $errors[] = 'Missing category.';
+            }
+        } elseif (mb_strlen($categoryName) > 160) {
+            $errors[] = 'Category name is too long (max 160).';
+        } elseif (! isset($categoriesByAr[$categoryName])) {
+            $categoryIsNew = true;
+            $warnings[] = "New category will be created automatically: {$categoryName}";
+        }
+
+        if ($barcode !== '') {
+            $skuKey = mb_strtolower($barcode);
+            if (isset($seenSkus[$skuKey])) {
+                $warnings[] = "Duplicate SKU in file (same as row {$seenSkus[$skuKey]}).";
+            } else {
+                $seenSkus[$skuKey] = $rowNumber;
+            }
+        }
+
+        $status = 'error';
         $action = 'skip';
         $productId = null;
+        $changes = [];
 
         if ($errors === []) {
-            $existing = null;
-
-            if ($barcode !== '') {
-                $existing = Product::query()->where('barcode', $barcode)->first();
-            }
-
-            if ($existing === null) {
-                $existing = Product::query()->where('name->ar', $name)->first();
-            }
-
             if ($existing !== null) {
-                $action = 'update';
                 $productId = $existing->id;
+                $changes = $this->diffProduct(
+                    existing: $existing,
+                    format: $format,
+                    defaultMinStock: $defaultMinStock,
+                    name: $name,
+                    barcode: $barcode !== '' ? $barcode : null,
+                    categoryName: $categoryName !== '' ? $categoryName : null,
+                    salePriceEgp: (float) $sale,
+                    costPriceEgp: $cost,
+                    quantity: (int) $quantity,
+                    minStock: $minStock,
+                    trackSerial: $trackSerial,
+                    note: $note !== '' ? $note : null,
+                );
+
+                if ($changes === []) {
+                    $status = 'unchanged';
+                    $action = 'unchanged';
+                } else {
+                    $status = 'modified';
+                    $action = 'update';
+                }
             } else {
+                $status = 'new';
                 $action = 'create';
             }
         }
 
         return [
             'row' => $rowNumber,
+            'status' => $status,
             'action' => $action,
             'productId' => $productId,
             'name' => $name,
             'barcode' => $barcode !== '' ? $barcode : null,
             'category' => $categoryName !== '' ? $categoryName : null,
+            'categoryIsNew' => $categoryIsNew,
             'salePriceEgp' => $sale,
             'costPriceEgp' => $cost,
             'quantity' => $quantity,
+            'minStock' => $minStock,
+            'trackSerial' => $trackSerial,
             'note' => $note !== '' ? $note : null,
+            'changes' => $changes,
             'errors' => $errors,
             'warnings' => $warnings,
         ];
     }
 
-    private function toFloat(mixed $value): ?float
-    {
-        if ($value === null || $value === '') {
-            return null;
+    /**
+     * @param  array<string, Product>  $productsByBarcodeExact
+     * @param  array<string, Product>  $productsByBarcodeLower
+     * @param  array<string, Product>  $productsByNameAr
+     */
+    private function findExistingProduct(
+        string $barcode,
+        string $name,
+        array $productsByBarcodeExact,
+        array $productsByBarcodeLower,
+        array $productsByNameAr,
+    ): ?Product {
+        if ($barcode !== '') {
+            if (isset($productsByBarcodeExact[$barcode])) {
+                return $productsByBarcodeExact[$barcode];
+            }
+
+            $lower = mb_strtolower($barcode);
+            if (isset($productsByBarcodeLower[$lower])) {
+                return $productsByBarcodeLower[$lower];
+            }
         }
 
-        if (is_numeric($value)) {
-            return (float) $value;
-        }
+        if ($name !== '' && isset($productsByNameAr[$name])) {
+            $candidate = $productsByNameAr[$name];
+            $existingBarcode = trim((string) $candidate->barcode);
 
-        return null;
-    }
-
-    private function toInt(mixed $value): ?int
-    {
-        if ($value === null || $value === '') {
-            return null;
-        }
-
-        if (is_numeric($value) && (float) $value === (float) (int) $value) {
-            return (int) $value;
+            // Only fall back to Arabic name match if incoming SKU is blank OR existing record has no conflicting SKU.
+            if ($barcode === '' || $existingBarcode === '' || mb_strtolower($existingBarcode) === mb_strtolower($barcode)) {
+                return $candidate;
+            }
         }
 
         return null;
     }
 
     /**
-     * Arabic product names do not slugify to Latin characters, so the
-     * barcode (usually Latin/digits) is tried first, then the name,
-     * then a generic fallback. The admin can edit the slug afterwards.
+     * @return list<array{field: string, labelKey: string, from: string, to: string}>
      */
-    private function newSlug(string $name, mixed $barcode): string
+    private function diffProduct(
+        Product $existing,
+        string $format,
+        int $defaultMinStock,
+        string $name,
+        ?string $barcode,
+        ?string $categoryName,
+        float $salePriceEgp,
+        ?float $costPriceEgp,
+        int $quantity,
+        ?int $minStock,
+        ?bool $trackSerial,
+        ?string $note,
+    ): array {
+        $changes = [];
+
+        $currentName = trim((string) $existing->getTranslation('name', 'ar', false));
+        if ($currentName !== $name) {
+            $changes[] = [
+                'field' => 'name',
+                'labelKey' => 'ui.admin_item_title',
+                'from' => $currentName !== '' ? $currentName : '—',
+                'to' => $name,
+            ];
+        }
+
+        $currentBarcode = trim((string) $existing->barcode);
+        $incomingBarcode = $barcode ?? '';
+        if ($currentBarcode !== $incomingBarcode) {
+            $changes[] = [
+                'field' => 'barcode',
+                'labelKey' => 'ui.admin_product_sku',
+                'from' => $currentBarcode !== '' ? $currentBarcode : '—',
+                'to' => $incomingBarcode !== '' ? $incomingBarcode : '—',
+            ];
+        }
+
+        $currentCategory = trim((string) $existing->category?->getTranslation('name', 'ar', false));
+        if ($categoryName !== null && $currentCategory !== $categoryName) {
+            $changes[] = [
+                'field' => 'category',
+                'labelKey' => 'ui.admin_product_category',
+                'from' => $currentCategory !== '' ? $currentCategory : '—',
+                'to' => $categoryName,
+            ];
+        }
+
+        $incomingSalePiasters = Money::toPiasters($salePriceEgp);
+        if ($existing->sale_price !== $incomingSalePiasters) {
+            $changes[] = [
+                'field' => 'sale_price',
+                'labelKey' => 'ui.admin_product_sale_price',
+                'from' => $this->formatNumber(Money::toEgp($existing->sale_price)),
+                'to' => $this->formatNumber($salePriceEgp),
+            ];
+        }
+
+        $incomingCostPiasters = $costPriceEgp === null ? null : Money::toPiasters($costPriceEgp);
+        if ($existing->cost_price !== $incomingCostPiasters) {
+            $changes[] = [
+                'field' => 'cost_price',
+                'labelKey' => 'ui.admin_product_cost_price',
+                'from' => $existing->cost_price === null ? '—' : $this->formatNumber(Money::toEgp($existing->cost_price)),
+                'to' => $costPriceEgp === null ? '—' : $this->formatNumber($costPriceEgp),
+            ];
+        }
+
+        if ($existing->stock_quantity !== $quantity) {
+            $changes[] = [
+                'field' => 'stock_quantity',
+                'labelKey' => 'ui.admin_product_quantity_short',
+                'from' => (string) $existing->stock_quantity,
+                'to' => (string) $quantity,
+            ];
+        }
+
+        if ($format === 'pos') {
+            if ($minStock !== null && $existing->effectiveMinStock($defaultMinStock) !== $minStock) {
+                $changes[] = [
+                    'field' => 'min_stock',
+                    'labelKey' => 'ui.admin_product_min_stock',
+                    'from' => (string) $existing->effectiveMinStock($defaultMinStock),
+                    'to' => (string) $minStock,
+                ];
+            }
+
+            if ($trackSerial !== null && (bool) $existing->track_serial !== $trackSerial) {
+                $changes[] = [
+                    'field' => 'track_serial',
+                    'labelKey' => 'ui.admin_product_track_serial_short',
+                    'from' => $existing->track_serial ? '1' : '0',
+                    'to' => $trackSerial ? '1' : '0',
+                ];
+            }
+        }
+
+        $currentNote = trim((string) $existing->internal_note);
+        $incomingNote = $note ?? '';
+        if ($currentNote !== $incomingNote) {
+            $changes[] = [
+                'field' => 'internal_note',
+                'labelKey' => 'ui.admin_import_col_notes',
+                'from' => $currentNote !== '' ? $currentNote : '—',
+                'to' => $incomingNote !== '' ? $incomingNote : '—',
+            ];
+        }
+
+        return $changes;
+    }
+
+    private function formatNumber(float $value): string
+    {
+        $formatted = number_format($value, 2, '.', '');
+
+        return rtrim(rtrim($formatted, '0'), '.');
+    }
+
+    private function toFloat(mixed $value): ?float
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        if (is_int($value) || is_float($value)) {
+            return (float) $value;
+        }
+
+        $text = str_replace(',', '', trim((string) $value));
+
+        if ($text === '' || ! is_numeric($text)) {
+            return null;
+        }
+
+        return (float) $text;
+    }
+
+    private function toInt(mixed $value): ?int
+    {
+        $float = $this->toFloat($value);
+
+        if ($float === null || $float !== (float) (int) $float) {
+            return null;
+        }
+
+        return (int) $float;
+    }
+
+    /**
+     * @param  list<string>  $errors
+     */
+    private function parseNonNegativeInt(mixed $value, array &$errors, string $errorMessage): ?int
+    {
+        if ($value === null || trim((string) $value) === '') {
+            return null;
+        }
+
+        $int = $this->toInt($value);
+
+        if ($int === null || $int < 0) {
+            $errors[] = $errorMessage;
+
+            return null;
+        }
+
+        return $int;
+    }
+
+    /**
+     * @param  list<string>  $errors
+     */
+    private function parseSerialFlag(mixed $value, array &$errors): ?bool
+    {
+        if ($value === null || trim((string) $value) === '') {
+            return null;
+        }
+
+        if (is_bool($value)) {
+            return $value;
+        }
+
+        $normalized = mb_strtolower(trim((string) $value));
+
+        if (in_array($normalized, ['1', 'true', 'yes', 'y', 'نعم'], true)) {
+            return true;
+        }
+
+        if (in_array($normalized, ['0', 'false', 'no', 'n', 'لا'], true)) {
+            return false;
+        }
+
+        $errors[] = 'Serial tracking must be 0 or 1.';
+
+        return null;
+    }
+
+    private function newProductSlug(string $name, ?string $barcode): string
     {
         $slug = '';
 
-        if (is_string($barcode) && $barcode !== '') {
+        if ($barcode !== null && $barcode !== '') {
             $slug = Str::slug($barcode);
         }
 
@@ -412,15 +922,36 @@ final class StoreInventoryExcelService
             $slug = 'product';
         }
 
-        $base = $slug;
+        $base = substr($slug, 0, 90);
+        $candidate = $base;
         $i = 2;
 
-        while (Product::query()->where('slug', $slug)->exists()) {
-            $slug = $base.'-'.$i;
+        while (Product::query()->where('slug', $candidate)->exists()) {
+            $candidate = $base.'-'.$i;
             $i++;
         }
 
-        return $slug;
+        return $candidate;
+    }
+
+    private function newCategorySlug(string $nameAr): string
+    {
+        $slug = Str::slug($nameAr);
+
+        if ($slug === '') {
+            $slug = 'category';
+        }
+
+        $base = substr($slug, 0, 90);
+        $candidate = $base;
+        $i = 2;
+
+        while (ProductCategory::query()->where('slug', $candidate)->exists()) {
+            $candidate = $base.'-'.$i;
+            $i++;
+        }
+
+        return $candidate;
     }
 
     private function cacheKey(string $token): string

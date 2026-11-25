@@ -54,7 +54,9 @@ class TiqniaOverviewWidget extends StatsOverviewWidget
         $totalOrders = Order::query()->count();
 
         $lowStockThreshold = app(StoreSettings::class)->low_stock_threshold;
-        $lowStockProducts = Product::query()->where('stock_quantity', '<=', $lowStockThreshold)->count();
+        $lowStockProducts = Product::query()
+            ->whereRaw('stock_quantity <= COALESCE(min_stock, ?)', [$lowStockThreshold])
+            ->count();
         $publishedProducts = Product::query()->published()->count();
 
         return [

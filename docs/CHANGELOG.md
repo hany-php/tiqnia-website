@@ -4,6 +4,32 @@
 
 ---
 
+## [2026-11-25] — POS-Compatible Excel/CSV Import & Export Hub with Interactive Diff Preview
+
+### Added
+- **Added** migration [`database/migrations/2026_11_25_000001_add_pos_fields_to_products_table.php`](../database/migrations/2026_11_25_000001_add_pos_fields_to_products_table.php) adding admin-only `min_stock` (nullable unsigned int) and `track_serial` (boolean, default `false`) to `products`, exposed in [`app/Filament/Resources/ProductResource.php`](../app/Filament/Resources/ProductResource.php) and respected by [`app/Filament/Widgets/TiqniaOverviewWidget.php`](../app/Filament/Widgets/TiqniaOverviewWidget.php) low-stock checks (never exposed via `Product::publicDto()`).
+- **Added** [`app/Support/SpreadsheetFileReader.php`](../app/Support/SpreadsheetFileReader.php) supporting both `.xlsx` and `.csv` uploads (UTF-8 BOM stripping, Windows-1256 Arabic fallback, auto delimiter detection) and styled RTL `.xlsx` streaming exports.
+- **Added** downloadable blank `.xlsx` templates (`products-template.xlsx`, `categories-template.xlsx`) matching the POS format (`الكود / SKU, اسم المنتج, التصنيف, سعر البيع, التكلفة, الكمية, الحد الأدنى, متتبع بالسيريال (0/1), ملاحظات` and `اسم التصنيف, عدد المنتجات`).
+
+### Changed
+- **Upgraded** [`app/Services/StoreInventoryExcelService.php`](../app/Services/StoreInventoryExcelService.php) and [`app/Services/ProductCategoryExcelService.php`](../app/Services/ProductCategoryExcelService.php) to:
+  - Export and accept the POS `.xlsx` / `.csv` formats natively while keeping automatic backward compatibility with the previous 9-column inventory and 5-column category `.xlsx` templates.
+  - Auto-create missing categories during product imports (`categoriesCreated` count) and safely skip duplicate categories.
+  - Classify every uploaded row into 4 states (`new`, `modified`, `unchanged`, `error`) with field-by-field diffs (`from` → `to`), and support selective row confirmation (`confirm($token, $selectedRows, $publishNew)`).
+- **Unified** [`app/Filament/Pages/ImportStoreInventory.php`](../app/Filament/Pages/ImportStoreInventory.php) and [`resources/views/filament/pages/import-store-inventory.blade.php`](../resources/views/filament/pages/import-store-inventory.blade.php) into a single two-card Import & Export Hub (Products + Categories) with an interactive Alpine-powered preview & diff comparison table (status filter pills, live search, row checkboxes, `Select new & modified` / `Select all valid` / `Clear selection`, optional publish-new toggle, and selective confirmation), styled in [`resources/css/filament-admin.css`](../resources/css/filament-admin.css).
+- **Updated** [`app/Filament/Resources/ProductCategoryResource.php`](../app/Filament/Resources/ProductCategoryResource.php) to link directly to the unified `ImportStoreInventory` hub, updated bilingual keys in [`lang/ar/ui.php`](../lang/ar/ui.php) and [`lang/en/ui.php`](../lang/en/ui.php), and expanded Pest tests in [`tests/Feature/StoreInventoryExcelServiceTest.php`](../tests/Feature/StoreInventoryExcelServiceTest.php) and [`tests/Feature/ProductCategoryExcelServiceTest.php`](../tests/Feature/ProductCategoryExcelServiceTest.php).
+
+### Removed
+- **Removed** superseded standalone page [`app/Filament/Pages/ImportProductCategories.php`](../app/Filament/Pages/ImportProductCategories.php) and view [`resources/views/filament/pages/import-product-categories.blade.php`](../resources/views/filament/pages/import-product-categories.blade.php) (now unified inside `ImportStoreInventory`).
+
+### Security
+- **Patched** transitive dependency `league/csv` (`9.29.0` → `9.29.1`) in [`composer.lock`](../composer.lock) resolving advisory `GHSA-m9j4-54gj-jvf8` (`composer audit` now reports `0` advisories).
+
+### Fixed
+- **Added** `scroll-padding-top: 5.5rem` and `scroll-padding-bottom: 5.5rem` on `:root` in [`resources/css/app.css`](../resources/css/app.css) so mobile scroll-into-view and focus targets on `/shop` and other pages never sit behind the sticky header or fixed mobile action bar.
+
+---
+
 ## [2026-11-24] — Product Categories Excel Export & Import
 
 ### Added

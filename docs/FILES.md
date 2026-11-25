@@ -158,8 +158,7 @@ Rules enforced by tests (`tests/Unit/ArchitectureTest.php`): `declare(strict_typ
 | `app/Filament/Pages/ManageGeneralSettings.php` | Edits `GeneralSettings` in three tabs: Identity (company name/tagline/logo/favicon uploads), Contact (phone, WhatsApp, address, hours, sanitized map URL), Social CTA (FAB/mobile-bar toggles, validated social links). | `SettingsPage`; `afterSave()` → `SiteShellData::flushCache()`; `MapUrlSanitizer`, `SafeUrlValidator` |
 | `app/Filament/Pages/ManageThemeSettings.php` | Edits `ThemeSettings`: five `ColorPicker`s (hex-regex required), font and radius selects, dark-mode toggle. | `afterSave()` → cache flush so CSS variables regenerate |
 | `app/Filament/Pages/ManageNotificationSettings.php` | Edits `NotificationSettings`: recipient, CC tags, subject prefix, auto-reply toggle + bilingual subject/body; header action sends a test email. | `getHeaderActions()` → `sendTestEmail`; `TestNotificationMail`; `Notification::make()` |
-| `app/Filament/Pages/ImportStoreInventory.php` | Admin-only Excel inventory import page (review report + single-use confirm). | `canAccess()` (`ProductPolicy::viewAny`), `reviewImport`, `confirmImport` |
-| `app/Filament/Pages/ImportProductCategories.php` | Admin-only Excel product-categories import page (export template + review report + single-use confirm). | `canAccess()` (`ProductCategoryPolicy::viewAny`), `exportCategories`, `reviewImport`, `confirmImport` |
+| `app/Filament/Pages/ImportStoreInventory.php` | Unified admin-only Excel/CSV Import & Export Hub for products and categories (export, blank templates, interactive diff preview, selective single-use confirm). | `canAccess()` (`ProductPolicy::viewAny`), `exportProducts`, `downloadProductsTemplate`, `exportCategories`, `downloadCategoriesTemplate`, `importProductsAction`, `importCategoriesAction`, `confirmSelected` |
 
 #### Resources (8 resource classes + 23 page classes)
 
@@ -255,8 +254,8 @@ All are thin subclasses whose form/table comes from the parent resource; the onl
 | `app/Services/SeoMetaBuilder.php` | Builds titles, descriptions, canonical, ar/en/x-default alternates, Open Graph/Twitter values and JSON-LD script strings. | `build()`, `resolveOrigin()`; `DEFAULT_OG_IMAGE_PATH = /images/brand/og-default.png` (1200×630); title precedence SEO title → `page | company` → `company | tagline` |
 | `app/Services/SiteShellData.php` | Builds (and caches 30 min per locale) the shared shell: nav links with `isCurrent`, locale switcher URL, `tel:`/`wa.me` hrefs, sanitized map, logo/favicon, theme CSS, social links. | `build()`, contentVersion(), flushCache(), resolvePayload(), resolveNavigationItems(); keys `tiqnia.site_shell.{locale}`, `tiqnia.content.version` |
 | `app/Services/SeoMetaBuilder.php` / `SiteShellData::flushCache()` | Cache invalidation contract: `flushCache()` forgets the shell and bumps both sitemap and content versions so all downstream keys rotate. | Called by every content model `saved`/`deleted` hook and every settings `afterSave()` |
-| `app/Services/StoreInventoryExcelService.php` | `.xlsx` inventory export and two-step review/confirm import (9 columns, single-use cache token, transactional apply). | `HEADERS`, `review()`, `confirm()`, `export()` |
-| `app/Services/ProductCategoryExcelService.php` | `.xlsx` product-category export and two-step review/confirm import (5 columns, bilingual names, slug auto-generation, duplicate detection). | `HEADERS`, `review()`, `confirm()`, `export()` |
+| `app/Services/StoreInventoryExcelService.php` | POS-compatible `.xlsx`/`.csv` inventory export, template download, and two-step diff review + selective transactional confirm (9 POS columns + legacy 9-column auto-detection, auto-creates missing categories). | `HEADERS`, `LEGACY_HEADERS`, `review()`, `confirm()`, `export()`, `downloadTemplate()` |
+| `app/Services/ProductCategoryExcelService.php` | POS-compatible `.xlsx`/`.csv` category export, template download, and two-step diff review + selective transactional confirm (2 POS columns + legacy 5-column auto-detection, safe duplicate skipping). | `HEADERS`, `LEGACY_HEADERS`, `review()`, `confirm()`, `export()`, `downloadTemplate()` |
 
 ### 4.8 `app/Settings/` (3 files)
 
@@ -274,6 +273,7 @@ All are thin subclasses whose form/table comes from the parent resource; the onl
 | `app/Support/SiteShellViewModel.php` | Immutable DTO for the layout shell (identity, contact links, social links, nav groups, theme CSS, locale switch, toggles). | 24 promoted readonly properties; built by `SiteShellData::build()` |
 | `app/Support/PageViewModel.php` | Immutable DTO for one rendered page: identity, SEO overrides, preview state, normalized sections. | `slug`, `title`, `seoTitle`, `seoDescription`, `isPublished`, `isPreview`, `sections[]` (`type`, `view`, `background`, `anchorId`, `data`) |
 | `app/Support/SeoViewModel.php` | Immutable DTO for all meta/OG values and pre-encoded JSON-LD scripts. | canonical/alternates/`og*` fields, `jsonLdScripts[]` |
+| `app/Support/SpreadsheetFileReader.php` | Shared `.xlsx`/`.csv` reader (UTF-8 BOM stripping, Windows-1256 fallback, auto delimiter detection) and styled RTL `.xlsx` export streamer. | `assertValidFile()`, `readAllRows()`, `normalizeHeader()`, `streamXlsx()` |
 
 ### 4.10 `app/Mail/` (3 files)
 
@@ -377,6 +377,11 @@ Plus framework routes: `GET /up` (health) and the Filament panel under `/admin`.
 | `2026_11_21_000009_create_testimonials_table.php` | `testimonials` (author_name/role json, quote json, rating 1–5, is_featured, is_published, sort_order) |
 | `2026_11_21_000010_create_faqs_table.php` | `faqs` (service FK nullOnDelete, question/answer json, is_published, sort_order) |
 | `2026_11_21_000011_create_inquiries_table.php` | `inquiries` (name 120, phone 30, email 150 null, service_slug 80 null, message, locale, status default `new`, admin_notes, email_sent_at, consent_accepted_at NOT NULL; indexes on status+created_at, created_at) |
+| `2026_11_22_000001_create_product_categories_table.php` | `product_categories` (slug unique, name json, sort_order, is_active) |
+| `2026_11_22_000002_create_products_table.php` | `products` (category FK restrict, slug unique, barcode indexed, name/description json, sale_price/cost_price piasters, stock_quantity signed, internal_note, is_featured, is_published, sort_order) |
+| `2026_11_22_000003_create_orders_table.php` | `orders` (reference unique, customer_name/phone, delivery_address, fulfilment, status, subtotal/delivery_fee/total piasters, admin_notes, locale, consent_accepted_at, stock_restored_at) |
+| `2026_11_22_000004_create_order_items_table.php` | `order_items` (order FK cascade, product FK restrict, product_name, product_slug, quantity, unit_price, line_total) |
+| `2026_11_25_000001_add_pos_fields_to_products_table.php` | Adds admin-only `min_stock` (unsigned int nullable) and `track_serial` (boolean default false) to `products` for POS `.xlsx`/`.csv` round-tripping |
 
 ### 8.2 Settings migrations (3)
 

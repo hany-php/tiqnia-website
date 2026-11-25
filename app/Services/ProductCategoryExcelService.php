@@ -5,20 +5,25 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\ProductCategory;
+use App\Support\SpreadsheetFileReader;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
-use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
-use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class ProductCategoryExcelService
 {
-    /** Exact header cells, in order (0-based column index). */
+    /** Primary POS-compatible header cells, in order. */
     public const HEADERS = [
+        'اسم التصنيف',
+        'عدد المنتجات',
+    ];
+
+    /** Legacy 5-column header cells (auto-detected on import for backward compatibility). */
+    public const LEGACY_HEADERS = [
         'الاسم بالعربية',
         'الاسم بالإنجليزية',
         'الرابط (Slug)',
@@ -26,22 +31,35 @@ final class ProductCategoryExcelService
         'مفعل',
     ];
 
-    private const MAX_BYTES = 5 * 1024 * 1024; // 5 MB, same as SECURITY.md uploads.
+    /**
+     * @var array<string, list<string>>
+     */
+    private const POS_HEADER_ALIASES = [
+        'name_ar' => ['اسم التصنيف', 'التصنيف', 'اسم الفئة', 'الفئة', 'category', 'category name'],
+        'products_count' => ['عدد المنتجات', 'المنتجات', 'products count', 'count'],
+    ];
 
     private const REVIEW_TTL_MINUTES = 30;
 
     /**
-     * Parses and validates an uploaded .xlsx file without writing to the database.
+     * Parses, validates, and diffs an uploaded .xlsx or .csv file without writing to the database.
      *
      * @return array{
+     *     type: string,
+     *     format: string,
      *     token: string,
      *     fileName: string,
      *     totalRows: int,
+     *     newCount: int,
+     *     modifiedCount: int,
+     *     unchangedCount: int,
+     *     errorCount: int,
      *     toUpdate: int,
      *     toCreate: int,
      *     skipped: int,
      *     rows: list<array{
      *         row: int,
+     *         status: string,
      *         action: string,
      *         categoryId: ?int,
      *         nameAr: string,
@@ -49,6 +67,8 @@ final class ProductCategoryExcelService
      *         slug: ?string,
      *         sortOrder: ?int,
      *         isActive: ?bool,
+     *         productsCount: ?int,
+     *         changes: list<array{field: string, labelKey: string, from: string, to: string}>,
      *         errors: list<string>,
      *         warnings: list<string>
      *     }>
@@ -56,42 +76,69 @@ final class ProductCategoryExcelService
      */
     public function review(UploadedFile $file): array
     {
-        $this->assertValidFile($file);
+        SpreadsheetFileReader::assertValidFile($file, 'categories file');
 
-        $rows = $this->readRows($file);
+        ['format' => $format, 'columnMap' => $columnMap, 'rows' => $rawRows] = $this->extractRows($file);
+
+        /** @var array<string, ProductCategory> $bySlug */
+        $bySlug = [];
+        /** @var array<string, ProductCategory> $byNameAr */
+        $byNameAr = [];
+
+        foreach (ProductCategory::query()->withCount('products')->get() as $category) {
+            $bySlug[$category->slug] = $category;
+            $ar = trim((string) $category->getTranslation('name', 'ar', false));
+            if ($ar !== '') {
+                $byNameAr[$ar] = $category;
+            }
+        }
+
         $reviewRows = [];
-        $toUpdate = 0;
-        $toCreate = 0;
-        $skipped = 0;
+        $newCount = 0;
+        $modifiedCount = 0;
+        $unchangedCount = 0;
+        $errorCount = 0;
 
         /** @var array<string, bool> $seenSlugs */
         $seenSlugs = [];
         /** @var array<string, bool> $seenArabicNames */
         $seenArabicNames = [];
 
-        foreach ($rows as $index => $raw) {
-            // +2: row 1 is the header, $index is 0-based.
-            $rowNumber = $index + 2;
-            $parsed = $this->parseRow($raw, $rowNumber, $seenSlugs, $seenArabicNames);
+        foreach ($rawRows as $entry) {
+            $parsed = $this->parseRow(
+                raw: $entry['cells'],
+                rowNumber: $entry['rowNumber'],
+                format: $format,
+                columnMap: $columnMap,
+                bySlug: $bySlug,
+                byNameAr: $byNameAr,
+                seenSlugs: $seenSlugs,
+                seenArabicNames: $seenArabicNames,
+            );
 
-            if ($parsed['action'] === 'update') {
-                $toUpdate++;
-            } elseif ($parsed['action'] === 'create') {
-                $toCreate++;
-            } else {
-                $skipped++;
-            }
+            match ($parsed['status']) {
+                'new' => $newCount++,
+                'modified' => $modifiedCount++,
+                'unchanged' => $unchangedCount++,
+                default => $errorCount++,
+            };
 
             $reviewRows[] = $parsed;
         }
 
         $review = [
+            'type' => 'categories',
+            'format' => $format,
             'token' => (string) Str::uuid(),
             'fileName' => $file->getClientOriginalName(),
-            'totalRows' => count($rows),
-            'toUpdate' => $toUpdate,
-            'toCreate' => $toCreate,
-            'skipped' => $skipped,
+            'totalRows' => count($reviewRows),
+            'newCount' => $newCount,
+            'modifiedCount' => $modifiedCount,
+            'unchangedCount' => $unchangedCount,
+            'errorCount' => $errorCount,
+            'toCreate' => $newCount,
+            'toUpdate' => $modifiedCount,
+            'skipped' => $errorCount,
             'rows' => $reviewRows,
         ];
 
@@ -104,9 +151,10 @@ final class ProductCategoryExcelService
      * Applies a previously reviewed import in a single transaction.
      * The token is single-use and forgotten even when nothing is applied.
      *
+     * @param  list<int>|null  $selectedRows
      * @return array{updated: int, created: int}
      */
-    public function confirm(string $token): array
+    public function confirm(string $token, ?array $selectedRows = null): array
     {
         $review = Cache::pull($this->cacheKey($token));
 
@@ -114,28 +162,52 @@ final class ProductCategoryExcelService
             return ['updated' => 0, 'created' => 0];
         }
 
+        $selectedLookup = $selectedRows !== null
+            ? array_fill_keys(array_map(static fn (mixed $v): int => (int) $v, $selectedRows), true)
+            : null;
+
         $updated = 0;
         $created = 0;
 
-        DB::transaction(function () use ($review, &$updated, &$created): void {
+        DB::transaction(function () use ($review, $selectedLookup, &$updated, &$created): void {
             /** @var array<int, array<string, mixed>> $rows */
             $rows = $review['rows'];
 
             foreach ($rows as $row) {
-                if ($row['action'] === 'skip' || $row['errors'] !== []) {
+                if (($row['errors'] ?? []) !== []) {
+                    continue;
+                }
+
+                $rowNumber = (int) ($row['row'] ?? 0);
+                $status = (string) ($row['status'] ?? 'error');
+
+                if ($selectedLookup !== null) {
+                    if (! isset($selectedLookup[$rowNumber])) {
+                        continue;
+                    }
+                } elseif (! in_array($status, ['new', 'modified'], true)) {
                     continue;
                 }
 
                 $nameAr = (string) $row['nameAr'];
-                $nameEn = is_string($row['nameEn']) && $row['nameEn'] !== '' ? $row['nameEn'] : null;
-                $slug = is_string($row['slug']) && $row['slug'] !== '' ? $row['slug'] : null;
-                $sortOrder = is_int($row['sortOrder']) ? $row['sortOrder'] : null;
-                $isActive = is_bool($row['isActive']) ? $row['isActive'] : null;
+                $nameEn = is_string($row['nameEn'] ?? null) && $row['nameEn'] !== '' ? $row['nameEn'] : null;
+                $slug = is_string($row['slug'] ?? null) && $row['slug'] !== '' ? $row['slug'] : null;
+                $sortOrder = is_int($row['sortOrder'] ?? null) ? $row['sortOrder'] : null;
+                $isActive = is_bool($row['isActive'] ?? null) ? $row['isActive'] : null;
 
-                if ($row['action'] === 'update' && is_int($row['categoryId'])) {
+                $category = null;
+
+                if (is_int($row['categoryId'] ?? null)) {
                     $category = ProductCategory::query()->find($row['categoryId']);
+                }
 
-                    if ($category === null) {
+                if ($category === null) {
+                    $category = ProductCategory::query()->where('name->ar', $nameAr)->first();
+                }
+
+                if ($category !== null) {
+                    // If nothing changed in POS format, skip redundant updates cleanly.
+                    if ($status === 'unchanged' && $nameEn === null && $slug === null && $sortOrder === null && $isActive === null) {
                         continue;
                     }
 
@@ -190,10 +262,12 @@ final class ProductCategoryExcelService
             }
         });
 
+        SiteShellData::flushCache();
+
         return ['updated' => $updated, 'created' => $created];
     }
 
-    /** Streams all product categories as an .xlsx file matching HEADERS. */
+    /** Streams all product categories as an .xlsx file matching POS HEADERS. */
     public function export(): StreamedResponse
     {
         $spreadsheet = new Spreadsheet;
@@ -202,90 +276,132 @@ final class ProductCategoryExcelService
 
         $rowNumber = 2;
 
-        ProductCategory::query()->ordered()->chunk(200, function ($categories) use ($sheet, &$rowNumber): void {
+        ProductCategory::query()->withCount('products')->ordered()->chunk(200, function ($categories) use ($sheet, &$rowNumber): void {
             foreach ($categories as $category) {
-                $nameEn = trim((string) $category->getTranslation('name', 'en', false));
-
                 $sheet->fromArray([[
                     $category->getTranslation('name', 'ar', true),
-                    $nameEn !== '' ? $nameEn : null,
-                    $category->slug,
-                    $category->sort_order,
-                    $category->is_active ? 'نعم' : 'لا',
-                ]], null, 'A'.$rowNumber);
+                    (int) $category->products_count,
+                ]], null, 'A'.$rowNumber, true);
                 $rowNumber++;
             }
         });
 
-        $fileName = 'tiqnia-product-categories-'.now()->format('Y-m-d').'.xlsx';
+        $fileName = 'categories-'.now()->format('Y-m-d').'.xlsx';
 
-        return response()->streamDownload(function () use ($spreadsheet): void {
-            (new Xlsx($spreadsheet))->save('php://output');
-        }, $fileName, [
-            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        ]);
+        return SpreadsheetFileReader::streamXlsx($spreadsheet, $fileName, count(self::HEADERS));
     }
 
-    private function assertValidFile(UploadedFile $file): void
+    /** Streams a ready-to-fill POS-compatible categories .xlsx template with one sample row. */
+    public function downloadTemplate(): StreamedResponse
     {
-        if (! $file->isValid()
-            || $file->getSize() === false
-            || $file->getSize() > self::MAX_BYTES
-            || ! in_array(strtolower((string) $file->getClientOriginalExtension()), ['xlsx'], true)
-        ) {
-            throw new InvalidArgumentException('Invalid categories file. Only .xlsx up to 5 MB is accepted.');
-        }
+        $spreadsheet = new Spreadsheet;
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->fromArray([
+            self::HEADERS,
+            ['إكسسوارات الهواتف', 0],
+        ], null, 'A1', true);
+
+        return SpreadsheetFileReader::streamXlsx($spreadsheet, 'categories-template.xlsx', count(self::HEADERS));
     }
 
     /**
-     * @return list<array<int, mixed>>
+     * @return array{
+     *     format: string,
+     *     columnMap: array<string, int>,
+     *     rows: list<array{rowNumber: int, cells: array<int, mixed>}>
+     * }
      */
-    private function readRows(UploadedFile $file): array
+    private function extractRows(UploadedFile $file): array
     {
-        $path = $file->getRealPath();
-
-        if ($path === false) {
-            return [];
-        }
-
-        $spreadsheet = IOFactory::load($path);
-        $sheet = $spreadsheet->getActiveSheet();
-        $all = $sheet->toArray(null, true, true, false);
+        $all = SpreadsheetFileReader::readAllRows($file);
 
         if ($all === []) {
             throw new InvalidArgumentException('The file is empty.');
         }
 
-        $header = array_map(
-            static fn ($value): string => trim((string) $value),
-            array_slice($all[0], 0, count(self::HEADERS)),
+        $rawHeader = $all[0];
+        $normalizedHeader = array_map(
+            static fn (mixed $v): string => SpreadsheetFileReader::normalizeHeader($v),
+            $rawHeader,
         );
 
-        if ($header !== self::HEADERS) {
-            throw new InvalidArgumentException('Header row does not match the categories template (5 columns, same order).');
+        $normalizedLegacy = array_map(
+            static fn (string $v): string => SpreadsheetFileReader::normalizeHeader($v),
+            self::LEGACY_HEADERS,
+        );
+
+        $format = 'pos';
+        $columnMap = [];
+
+        if (array_slice($normalizedHeader, 0, count($normalizedLegacy)) === $normalizedLegacy) {
+            $format = 'legacy';
+            $columnMap = [
+                'name_ar' => 0,
+                'name_en' => 1,
+                'slug' => 2,
+                'sort_order' => 3,
+                'is_active' => 4,
+            ];
+        } else {
+            foreach ($normalizedHeader as $index => $cell) {
+                if ($cell === '') {
+                    continue;
+                }
+
+                foreach (self::POS_HEADER_ALIASES as $field => $aliases) {
+                    if (! isset($columnMap[$field]) && in_array($cell, $aliases, true)) {
+                        $columnMap[$field] = $index;
+                        break;
+                    }
+                }
+            }
+
+            if (! isset($columnMap['name_ar'])) {
+                throw new InvalidArgumentException(
+                    'Header row does not match the categories template (expected column: اسم التصنيف).'
+                );
+            }
         }
 
         $rows = [];
 
-        foreach (array_slice($all, 1) as $rawRow) {
-            $cells = array_slice($rawRow, 0, count(self::HEADERS));
+        foreach (array_slice($all, 1) as $offset => $rawRow) {
+            $hasContent = false;
 
-            if (array_filter(array_map(static fn ($v): string => trim((string) $v), $cells)) === []) {
+            foreach ($rawRow as $cell) {
+                if (trim((string) $cell) !== '') {
+                    $hasContent = true;
+                    break;
+                }
+            }
+
+            if (! $hasContent) {
                 continue;
             }
 
-            $rows[] = $cells;
+            $rows[] = [
+                'rowNumber' => $offset + 2,
+                'cells' => $rawRow,
+            ];
         }
 
-        return $rows;
+        return [
+            'format' => $format,
+            'columnMap' => $columnMap,
+            'rows' => $rows,
+        ];
     }
 
     /**
      * @param  array<int, mixed>  $raw
+     * @param  array<string, int>  $columnMap
+     * @param  array<string, ProductCategory>  $bySlug
+     * @param  array<string, ProductCategory>  $byNameAr
      * @param  array<string, bool>  $seenSlugs
      * @param  array<string, bool>  $seenArabicNames
      * @return array{
      *     row: int,
+     *     status: string,
      *     action: string,
      *     categoryId: ?int,
      *     nameAr: string,
@@ -293,20 +409,34 @@ final class ProductCategoryExcelService
      *     slug: ?string,
      *     sortOrder: ?int,
      *     isActive: ?bool,
+     *     productsCount: ?int,
+     *     changes: list<array{field: string, labelKey: string, from: string, to: string}>,
      *     errors: list<string>,
      *     warnings: list<string>
      * }
      */
-    private function parseRow(array $raw, int $rowNumber, array &$seenSlugs, array &$seenArabicNames): array
-    {
+    private function parseRow(
+        array $raw,
+        int $rowNumber,
+        string $format,
+        array $columnMap,
+        array $bySlug,
+        array $byNameAr,
+        array &$seenSlugs,
+        array &$seenArabicNames,
+    ): array {
         $errors = [];
         $warnings = [];
 
-        $nameAr = trim((string) ($raw[0] ?? ''));
-        $nameEn = trim((string) ($raw[1] ?? ''));
-        $slug = strtolower(trim((string) ($raw[2] ?? '')));
-        $rawSortOrder = $raw[3] ?? null;
-        $rawIsActive = $raw[4] ?? null;
+        $cell = static fn (string $field): mixed => isset($columnMap[$field]) ? ($raw[$columnMap[$field]] ?? null) : null;
+
+        $nameAr = trim((string) ($cell('name_ar') ?? ''));
+        $nameEn = $format === 'legacy' ? trim((string) ($cell('name_en') ?? '')) : '';
+        $slug = $format === 'legacy' ? strtolower(trim((string) ($cell('slug') ?? ''))) : '';
+        $sortOrder = $format === 'legacy' ? $this->parseSortOrder($cell('sort_order'), $errors) : null;
+        $isActive = $format === 'legacy' ? $this->parseBoolean($cell('is_active'), $errors) : null;
+        $productsCountRaw = $cell('products_count');
+        $productsCount = is_numeric($productsCountRaw) ? (int) $productsCountRaw : null;
 
         if ($nameAr === '') {
             $errors[] = 'Missing Arabic category name.';
@@ -326,42 +456,63 @@ final class ProductCategoryExcelService
             }
         }
 
-        $sortOrder = $this->parseSortOrder($rawSortOrder, $errors);
-        $isActive = $this->parseBoolean($rawIsActive, $errors);
+        if ($format === 'legacy') {
+            if ($slug !== '' && isset($seenSlugs[$slug])) {
+                $errors[] = "Duplicate slug in file: {$slug}.";
+            }
 
-        if ($slug !== '' && isset($seenSlugs[$slug])) {
-            $errors[] = "Duplicate slug in file: {$slug}.";
+            if ($nameAr !== '' && isset($seenArabicNames[$nameAr])) {
+                $errors[] = "Duplicate Arabic category name in file: {$nameAr}.";
+            }
         }
 
-        if ($nameAr !== '' && isset($seenArabicNames[$nameAr])) {
-            $errors[] = "Duplicate Arabic category name in file: {$nameAr}.";
-        }
-
+        $status = 'error';
         $action = 'skip';
         $categoryId = null;
+        $changes = [];
 
         if ($errors === []) {
             $existing = null;
 
-            if ($slug !== '') {
-                $existing = ProductCategory::query()->where('slug', $slug)->first();
+            if ($slug !== '' && isset($bySlug[$slug])) {
+                $existing = $bySlug[$slug];
             }
 
-            if ($existing === null) {
-                $existing = ProductCategory::query()->where('name->ar', $nameAr)->first();
+            if ($existing === null && isset($byNameAr[$nameAr])) {
+                $existing = $byNameAr[$nameAr];
             }
 
-            if ($existing !== null) {
-                $action = 'update';
+            if ($format === 'pos' && isset($seenArabicNames[$nameAr])) {
+                // Duplicate in POS file — safely skipped.
+                $status = 'unchanged';
+                $action = 'unchanged';
+                $categoryId = $existing?->id;
+                $warnings[] = 'Duplicate category in file — will be skipped safely.';
+            } elseif ($existing !== null) {
                 $categoryId = $existing->id;
+                $productsCount ??= (int) ($existing->products_count ?? 0);
 
-                if ($slug !== '' && $slug !== $existing->slug) {
-                    $warnings[] = "Slug will be updated from {$existing->slug} to {$slug}.";
+                $changes = $this->diffCategory(
+                    existing: $existing,
+                    nameAr: $nameAr,
+                    nameEn: $nameEn !== '' ? $nameEn : null,
+                    slug: $slug !== '' ? $slug : null,
+                    sortOrder: $sortOrder,
+                    isActive: $isActive,
+                );
+
+                if ($changes === []) {
+                    $status = 'unchanged';
+                    $action = 'unchanged';
+                } else {
+                    $status = 'modified';
+                    $action = 'update';
                 }
             } else {
+                $status = 'new';
                 $action = 'create';
 
-                if ($slug === '') {
+                if ($format === 'legacy' && $slug === '') {
                     $warnings[] = 'Slug is empty and will be generated automatically.';
                 }
             }
@@ -375,6 +526,7 @@ final class ProductCategoryExcelService
 
         return [
             'row' => $rowNumber,
+            'status' => $status,
             'action' => $action,
             'categoryId' => $categoryId,
             'nameAr' => $nameAr,
@@ -382,9 +534,76 @@ final class ProductCategoryExcelService
             'slug' => $slug !== '' ? $slug : null,
             'sortOrder' => $sortOrder,
             'isActive' => $isActive,
+            'productsCount' => $productsCount,
+            'changes' => $changes,
             'errors' => $errors,
             'warnings' => $warnings,
         ];
+    }
+
+    /**
+     * @return list<array{field: string, labelKey: string, from: string, to: string}>
+     */
+    private function diffCategory(
+        ProductCategory $existing,
+        string $nameAr,
+        ?string $nameEn,
+        ?string $slug,
+        ?int $sortOrder,
+        ?bool $isActive,
+    ): array {
+        $changes = [];
+
+        $currentAr = trim((string) $existing->getTranslation('name', 'ar', false));
+        if ($currentAr !== $nameAr) {
+            $changes[] = [
+                'field' => 'name_ar',
+                'labelKey' => 'ui.admin_category_col_name_ar',
+                'from' => $currentAr !== '' ? $currentAr : '—',
+                'to' => $nameAr,
+            ];
+        }
+
+        if ($nameEn !== null) {
+            $currentEn = trim((string) $existing->getTranslation('name', 'en', false));
+            if ($currentEn !== $nameEn) {
+                $changes[] = [
+                    'field' => 'name_en',
+                    'labelKey' => 'ui.admin_category_col_name_en',
+                    'from' => $currentEn !== '' ? $currentEn : '—',
+                    'to' => $nameEn,
+                ];
+            }
+        }
+
+        if ($slug !== null && $slug !== $existing->slug) {
+            $changes[] = [
+                'field' => 'slug',
+                'labelKey' => 'ui.admin_page_slug',
+                'from' => $existing->slug,
+                'to' => $slug,
+            ];
+        }
+
+        if ($sortOrder !== null && $existing->sort_order !== $sortOrder) {
+            $changes[] = [
+                'field' => 'sort_order',
+                'labelKey' => 'ui.admin_category_col_sort_order',
+                'from' => (string) $existing->sort_order,
+                'to' => (string) $sortOrder,
+            ];
+        }
+
+        if ($isActive !== null && $existing->is_active !== $isActive) {
+            $changes[] = [
+                'field' => 'is_active',
+                'labelKey' => 'ui.admin_is_active',
+                'from' => $existing->is_active ? '1' : '0',
+                'to' => $isActive ? '1' : '0',
+            ];
+        }
+
+        return $changes;
     }
 
     /**

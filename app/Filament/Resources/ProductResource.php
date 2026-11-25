@@ -158,10 +158,21 @@ class ProductResource extends Resource
                                             ->numeric()
                                             ->integer()
                                             ->default(0),
+                                        TextInput::make('min_stock')
+                                            ->label(__('ui.admin_product_min_stock'))
+                                            ->helperText(__('ui.admin_product_min_stock_helper'))
+                                            ->numeric()
+                                            ->integer()
+                                            ->minValue(0)
+                                            ->nullable(),
+                                        Toggle::make('track_serial')
+                                            ->label(__('ui.admin_product_track_serial'))
+                                            ->default(false),
                                         Textarea::make('internal_note')
                                             ->label(__('ui.admin_product_internal_note'))
                                             ->rows(2)
-                                            ->maxLength(500),
+                                            ->maxLength(500)
+                                            ->columnSpanFull(),
                                     ]),
                             ]),
                         Tab::make(__('ui.admin_tab_product_media'))
@@ -211,14 +222,14 @@ class ProductResource extends Resource
                 TextColumn::make('stock_quantity')
                     ->label(__('ui.admin_product_stock'))
                     ->badge()
-                    ->color(static function ($state): string {
+                    ->color(static function ($state, Product $record): string {
                         $quantity = (int) $state;
 
                         if ($quantity <= 0) {
                             return 'danger';
                         }
 
-                        if ($quantity <= app(StoreSettings::class)->low_stock_threshold) {
+                        if ($quantity <= $record->effectiveMinStock(app(StoreSettings::class)->low_stock_threshold)) {
                             return 'warning';
                         }
 

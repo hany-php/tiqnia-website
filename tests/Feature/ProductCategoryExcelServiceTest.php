@@ -2,8 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Filament\Pages\ImportProductCategories;
+use App\Filament\Pages\ImportStoreInventory;
 use App\Filament\Resources\ProductCategoryResource\Pages\ListProductCategories;
+use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\User;
 use App\Services\ProductCategoryExcelService;
@@ -37,71 +38,73 @@ function productCategoriesExcelFile(array $rows, ?array $headers = null): Upload
     return new UploadedFile($path, 'categories.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
 }
 
-it('reviews a category import without saving anything', function (): void {
-    $this->seed(DatabaseSeeder::class);
-    $service = app(ProductCategoryExcelService::class);
+function productCategoriesCsvFile(string $csvContent): UploadedFile
+{
+    $path = sys_get_temp_dir().'/test-categories-'.uniqid().'.csv';
+    file_put_contents($path, "\xEF\xBB\xBF".$csvContent);
 
-    $file = productCategoriesExcelFile([
-        ['كاميرات مراقبة', 'CCTV Cameras', 'cctv-cameras', 10, 'نعم'],
+    return new UploadedFile($path, 'categories.csv', 'text/csv', null, true);
+}
+
+it('reviews and imports POS CSV categories, skipping existing duplicates safely', function (): void {
+    $this->seed(DatabaseSeeder::class);
+
+    ProductCategory::query()->create([
+        'slug' => 'cameras',
+        'name' => ['ar' => 'كاميرات', 'en' => 'Cameras'],
+        'sort_order' => 0,
+        'is_active' => true,
     ]);
 
-    $review = $service->review($file);
-
-    expect($review['toCreate'])->toBe(1)
-        ->and($review['toUpdate'])->toBe(0)
-        ->and($review['skipped'])->toBe(0)
-        ->and(ProductCategory::query()->count())->toBe(0);
-});
-
-it('skips invalid rows and imports only valid categories once on confirmation', function (): void {
-    $this->seed(DatabaseSeeder::class);
     $service = app(ProductCategoryExcelService::class);
-
-    $file = productCategoriesExcelFile([
-        ['كاميرات مراقبة', 'CCTV Cameras', 'cctv-cameras', 10, 'نعم'],
-        ['أجهزة تسجيل', 'DVR Recorders', '', 20, 'لا'],
-        ['', 'No Arabic', 'no-arabic', 30, 'نعم'], // Missing Arabic name -> error.
-        ['هاردات', 'Hard Drives', 'Bad Slug!', 40, 'نعم'], // Invalid slug -> error.
-        ['كابلات', 'Cables', 'cables', -5, 'نعم'], // Negative sort order -> error.
-        ['إكسسوارات', 'Accessories', 'accessories', 50, 'maybe'], // Invalid boolean -> error.
-        ['كاميرات مكررة', 'Dup Slug', 'cctv-cameras', 60, 'نعم'], // Duplicate slug in file -> error.
+    $csv = implode("\n", [
+        'اسم التصنيف,عدد المنتجات',
+        'إكسسوارات الهواتف,0',
+        'كاميرات,12',
+        'إكسسوارات الهواتف,0', // Duplicate in same file -> safely skipped.
     ]);
 
-    $review = $service->review($file);
+    $review = $service->review(productCategoriesCsvFile($csv));
 
-    expect($review['toCreate'])->toBe(2)
-        ->and($review['skipped'])->toBe(5)
-        ->and($review['rows'][1]['warnings'])->not->toBe([])
-        ->and($review['rows'][2]['errors'])->not->toBe([])
-        ->and($review['rows'][3]['errors'])->not->toBe([])
-        ->and($review['rows'][4]['errors'])->not->toBe([])
-        ->and($review['rows'][5]['errors'])->not->toBe([])
-        ->and($review['rows'][6]['errors'])->not->toBe([]);
+    expect($review['type'])->toBe('categories')
+        ->and($review['format'])->toBe('pos')
+        ->and($review['newCount'])->toBe(1)
+        ->and($review['modifiedCount'])->toBe(0)
+        ->and($review['unchangedCount'])->toBe(2)
+        ->and($review['errorCount'])->toBe(0)
+        ->and(ProductCategory::query()->count())->toBe(1);
 
     $result = $service->confirm($review['token']);
 
-    expect($result)->toBe(['updated' => 0, 'created' => 2])
-        ->and(ProductCategory::query()->count())->toBe(2);
-
-    $cctv = ProductCategory::query()->where('slug', 'cctv-cameras')->first();
-    $dvr = ProductCategory::query()->where('slug', 'dvr-recorders')->first();
-
-    expect($cctv)->not->toBeNull()
-        ->and($cctv->getTranslation('name', 'ar', false))->toBe('كاميرات مراقبة')
-        ->and($cctv->getTranslation('name', 'en', false))->toBe('CCTV Cameras')
-        ->and($cctv->sort_order)->toBe(10)
-        ->and($cctv->is_active)->toBeTrue();
-
-    expect($dvr)->not->toBeNull()
-        ->and($dvr->getTranslation('name', 'ar', false))->toBe('أجهزة تسجيل')
-        ->and($dvr->sort_order)->toBe(20)
-        ->and($dvr->is_active)->toBeFalse();
+    expect($result)->toBe(['updated' => 0, 'created' => 1])
+        ->and(ProductCategory::query()->count())->toBe(2)
+        ->and(ProductCategory::query()->where('name->ar', 'إكسسوارات الهواتف')->exists())->toBeTrue();
 
     // Token is single-use.
     expect($service->confirm($review['token']))->toBe(['updated' => 0, 'created' => 0]);
 });
 
-it('updates existing categories by slug or Arabic name while preserving omitted optional fields', function (): void {
+it('supports selective row confirmation for categories', function (): void {
+    $this->seed(DatabaseSeeder::class);
+    $service = app(ProductCategoryExcelService::class);
+
+    $file = productCategoriesExcelFile([
+        ['كارت مموري SDC', 4],
+        ['اكسسورات كمبيوتر منوعة', 15],
+    ]);
+
+    $review = $service->review($file);
+    expect($review['newCount'])->toBe(2);
+
+    // Import ONLY row 3.
+    $result = $service->confirm($review['token'], [3]);
+
+    expect($result)->toBe(['updated' => 0, 'created' => 1])
+        ->and(ProductCategory::query()->where('name->ar', 'اكسسورات كمبيوتر منوعة')->exists())->toBeTrue()
+        ->and(ProductCategory::query()->where('name->ar', 'كارت مموري SDC')->exists())->toBeFalse();
+});
+
+it('remains backward compatible with the legacy 5-column categories xlsx format and diffs changes', function (): void {
     $this->seed(DatabaseSeeder::class);
 
     $bySlug = ProductCategory::query()->create([
@@ -111,31 +114,32 @@ it('updates existing categories by slug or Arabic name while preserving omitted 
         'is_active' => true,
     ]);
 
-    $byName = ProductCategory::query()->create([
+    $unchanged = ProductCategory::query()->create([
         'slug' => 'laptops',
         'name' => ['ar' => 'لابتوبات', 'en' => 'Laptops'],
         'sort_order' => 25,
-        'is_active' => false,
+        'is_active' => true,
     ]);
 
     $service = app(ProductCategoryExcelService::class);
 
     $file = productCategoriesExcelFile([
-        // Matched by slug: Arabic name updated, blank optional fields preserved.
-        ['كاميرات مراقبة', '', 'cameras', '', ''],
-        // Matched by Arabic name: English name, sort_order, and active updated.
-        ['لابتوبات', 'Business Laptops', '', 5, 'نعم'],
-    ]);
+        ['كاميرات مراقبة', '', 'cameras', '', ''], // Modified nameAr, preserves omitted optional fields.
+        ['لابتوبات', 'Laptops', 'laptops', 25, 'نعم'], // Identical -> unchanged.
+        ['أجهزة تسجيل', 'DVR Recorders', '', 20, 'لا'], // New.
+        ['', 'No Arabic', 'no-arabic', 30, 'نعم'], // Error.
+    ], ProductCategoryExcelService::LEGACY_HEADERS);
 
     $review = $service->review($file);
 
-    expect($review['toUpdate'])->toBe(2)
-        ->and($review['toCreate'])->toBe(0)
-        ->and($review['skipped'])->toBe(0);
+    expect($review['format'])->toBe('legacy')
+        ->and($review['modifiedCount'])->toBe(1)
+        ->and($review['unchangedCount'])->toBe(1)
+        ->and($review['newCount'])->toBe(1)
+        ->and($review['errorCount'])->toBe(1);
 
     $result = $service->confirm($review['token']);
-
-    expect($result)->toBe(['updated' => 2, 'created' => 0]);
+    expect($result)->toBe(['updated' => 1, 'created' => 1]);
 
     $bySlug->refresh();
     expect($bySlug->getTranslation('name', 'ar', false))->toBe('كاميرات مراقبة')
@@ -143,11 +147,7 @@ it('updates existing categories by slug or Arabic name while preserving omitted 
         ->and($bySlug->sort_order)->toBe(15)
         ->and($bySlug->is_active)->toBeTrue();
 
-    $byName->refresh();
-    expect($byName->slug)->toBe('laptops')
-        ->and($byName->getTranslation('name', 'en', false))->toBe('Business Laptops')
-        ->and($byName->sort_order)->toBe(5)
-        ->and($byName->is_active)->toBeTrue();
+    expect($unchanged->fresh()->slug)->toBe('laptops');
 });
 
 it('rejects files with invalid headers or unsupported extensions', function (): void {
@@ -156,85 +156,94 @@ it('rejects files with invalid headers or unsupported extensions', function (): 
 
     $badHeaderFile = productCategoriesExcelFile([
         ['كاميرات', 'Cameras'],
-    ], ['اسم', 'انجليزي', 'رابط', 'ترتيب', 'نشط']);
+    ], ['عمود غير معروف', 'عمود تاني']);
 
     expect(fn () => $service->review($badHeaderFile))
         ->toThrow(InvalidArgumentException::class, 'Header row does not match');
 
-    $csvPath = sys_get_temp_dir().'/test-categories-'.uniqid().'.csv';
-    file_put_contents($csvPath, "a,b,c\n1,2,3\n");
-    $csvFile = new UploadedFile($csvPath, 'categories.csv', 'text/csv', null, true);
+    $pdfPath = sys_get_temp_dir().'/test-categories-'.uniqid().'.pdf';
+    file_put_contents($pdfPath, '%PDF-1.4 fake');
+    $pdfFile = new UploadedFile($pdfPath, 'categories.pdf', 'application/pdf', null, true);
 
-    expect(fn () => $service->review($csvFile))
-        ->toThrow(InvalidArgumentException::class, 'Only .xlsx up to 5 MB');
+    expect(fn () => $service->review($pdfFile))
+        ->toThrow(InvalidArgumentException::class, 'Only .xlsx or .csv up to 5 MB');
 });
 
-it('exports categories as valid .xlsx with the exact five columns and round-trips cleanly', function (): void {
+it('exports categories in POS 2-column format, downloads template, and round-trips cleanly', function (): void {
     $this->seed(DatabaseSeeder::class);
 
-    ProductCategory::query()->create([
+    $cameras = ProductCategory::query()->create([
         'slug' => 'cameras',
         'name' => ['ar' => 'كاميرات', 'en' => 'Cameras'],
         'sort_order' => 10,
         'is_active' => true,
     ]);
 
+    Product::query()->create([
+        'product_category_id' => $cameras->id,
+        'slug' => 'cam-1',
+        'name' => ['ar' => 'كاميرا 1'],
+        'sale_price' => 10000,
+        'stock_quantity' => 5,
+        'is_published' => true,
+    ]);
+
     ProductCategory::query()->create([
         'slug' => 'accessories',
         'name' => ['ar' => 'إكسسوارات'],
         'sort_order' => 20,
-        'is_active' => false,
+        'is_active' => true,
     ]);
 
     $service = app(ProductCategoryExcelService::class);
     $response = $service->export();
 
     expect($response->getStatusCode())->toBe(200)
-        ->and($response->headers->get('Content-Disposition'))->toContain('tiqnia-product-categories-')
+        ->and($response->headers->get('Content-Disposition'))->toContain('categories-')
         ->and($response->headers->get('Content-Disposition'))->toContain('.xlsx');
 
     ob_start();
     $response->sendContent();
-    $binary = ob_get_clean();
+    $binary = (string) ob_get_clean();
 
     $tmpPath = sys_get_temp_dir().'/exported-categories-'.uniqid().'.xlsx';
-    file_put_contents($tmpPath, (string) $binary);
+    file_put_contents($tmpPath, $binary);
 
     $rows = IOFactory::load($tmpPath)->getActiveSheet()->toArray(null, true, false, false);
 
     expect($rows[0])->toBe(ProductCategoryExcelService::HEADERS)
-        ->and($rows[1])->toBe(['كاميرات', 'Cameras', 'cameras', 10, 'نعم'])
-        ->and($rows[2])->toBe(['إكسسوارات', null, 'accessories', 20, 'لا']);
+        ->and($rows[1])->toBe(['كاميرات', 1])
+        ->and($rows[2])->toBe(['إكسسوارات', 0]);
 
-    // Re-importing the exported file cleanly matches both categories as updates.
+    // Re-importing the exported file classifies both categories as unchanged.
     $uploaded = new UploadedFile($tmpPath, 'exported.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
     $review = $service->review($uploaded);
 
-    expect($review['toUpdate'])->toBe(2)
-        ->and($review['toCreate'])->toBe(0)
-        ->and($review['skipped'])->toBe(0);
+    expect($review['unchangedCount'])->toBe(2)
+        ->and($review['newCount'])->toBe(0)
+        ->and($review['modifiedCount'])->toBe(0)
+        ->and($review['errorCount'])->toBe(0);
+
+    // Blank template downloads cleanly.
+    $templateResponse = $service->downloadTemplate();
+    expect($templateResponse->getStatusCode())->toBe(200)
+        ->and($templateResponse->headers->get('Content-Disposition'))->toContain('categories-template.xlsx');
 });
 
-it('enforces authorization and exposes export and import actions in Filament', function (): void {
+it('enforces authorization and links ListProductCategories to the unified import hub', function (): void {
     $this->seed(DatabaseSeeder::class);
 
-    expect(ImportProductCategories::canAccess())->toBeFalse();
+    expect(ImportStoreInventory::canAccess())->toBeFalse();
     $this->get('/admin/product-categories')->assertRedirect('/admin/login');
-    $this->get('/admin/import-product-categories')->assertRedirect('/admin/login');
+    $this->get('/admin/import-store-inventory')->assertRedirect('/admin/login');
 
     $admin = User::factory()->create();
     $this->actingAs($admin);
 
-    expect(ImportProductCategories::canAccess())->toBeTrue();
+    expect(ImportStoreInventory::canAccess())->toBeTrue();
 
     Livewire::test(ListProductCategories::class)
         ->assertOk()
         ->assertTableHeaderActionsExistInOrder(['exportCategories', 'importCategories'])
-        ->assertTableActionHasUrl('importCategories', ImportProductCategories::getUrl());
-
-    Livewire::test(ImportProductCategories::class)
-        ->assertOk()
-        ->assertActionExists('exportCategories')
-        ->assertActionExists('reviewImport')
-        ->assertActionHidden('confirmImport');
+        ->assertTableActionHasUrl('importCategories', ImportStoreInventory::getUrl());
 });

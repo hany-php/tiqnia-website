@@ -33,6 +33,8 @@ use Spatie\Translatable\HasTranslations;
     'sale_price',
     'cost_price',
     'stock_quantity',
+    'min_stock',
+    'track_serial',
     'internal_note',
     'is_featured',
     'is_published',
@@ -69,6 +71,8 @@ class Product extends Model implements HasMedia
             'sale_price' => 'integer', // Piasters.
             'cost_price' => 'integer', // Piasters. Admin-only.
             'stock_quantity' => 'integer',
+            'min_stock' => 'integer', // Admin-only POS threshold.
+            'track_serial' => 'boolean', // Admin-only POS serial tracking flag.
             'is_featured' => 'boolean',
             'is_published' => 'boolean',
             'sort_order' => 'integer',
@@ -176,9 +180,16 @@ class Product extends Model implements HasMedia
         return $this->stock_quantity <= 0;
     }
 
+    public function effectiveMinStock(int $defaultThreshold): int
+    {
+        return $this->min_stock ?? $defaultThreshold;
+    }
+
     public function isLowStock(int $threshold): bool
     {
-        return $this->stock_quantity > 0 && $this->stock_quantity <= $threshold;
+        $effectiveThreshold = $this->effectiveMinStock($threshold);
+
+        return $this->stock_quantity > 0 && $this->stock_quantity <= $effectiveThreshold;
     }
 
     /**
