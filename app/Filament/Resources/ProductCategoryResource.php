@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Resources;
 
 use App\Enums\AdminNavigationGroup;
-use App\Filament\Pages\ImportProductCategories;
+use App\Filament\Pages\ImportStoreInventory;
 use App\Filament\Resources\ProductCategoryResource\Pages\CreateProductCategory;
 use App\Filament\Resources\ProductCategoryResource\Pages\EditProductCategory;
 use App\Filament\Resources\ProductCategoryResource\Pages\ListProductCategories;
@@ -125,7 +125,7 @@ class ProductCategoryResource extends Resource
                 Action::make('importCategories')
                     ->label(__('ui.admin_store_import_categories'))
                     ->icon(Heroicon::OutlinedArrowUpTray)
-                    ->url(static fn (): string => ImportProductCategories::getUrl()),
+                    ->url(static fn (): string => ImportStoreInventory::getUrl()),
             ]);
     }
 

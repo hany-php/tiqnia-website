@@ -6,6 +6,7 @@ namespace App\Filament\Pages;
 
 use App\Enums\AdminNavigationGroup;
 use App\Models\Product;
+use App\Services\ProductCategoryExcelService;
 use App\Services\StoreInventoryExcelService;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -16,18 +17,30 @@ use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\Support\Htmlable;
 use InvalidArgumentException;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use UnitEnum;
 
 class ImportStoreInventory extends Page
 {
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArrowUpTray;
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTableCells;
 
     protected static ?int $navigationSort = 23;
 
     protected string $view = 'filament.pages.import-store-inventory';
 
-    /** @var array<string, mixed>|null The review returned by review(). */
+    /** @var array<string, mixed>|null The review returned by either products or categories service. */
     public ?array $review = null;
+
+    /**
+     * @var list<string>
+     */
+    private const ACCEPTED_SPREADSHEET_TYPES = [
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'text/csv',
+        'text/plain',
+        'application/csv',
+        'application/vnd.ms-excel',
+    ];
 
     public static function canAccess(): bool
     {
@@ -43,76 +56,211 @@ class ImportStoreInventory extends Page
 
     public static function getNavigationLabel(): string
     {
-        return __('ui.admin_store_import_inventory');
+        return __('ui.admin_import_hub_nav');
     }
 
     public function getTitle(): string|Htmlable
     {
-        return __('ui.admin_store_import_inventory');
+        return __('ui.admin_import_hub_title');
     }
 
-    protected function getHeaderActions(): array
+    public function getSubheading(): string|Htmlable|null
     {
-        return [
-            Action::make('reviewImport')
-                ->label(__('ui.admin_import_review_action'))
-                ->icon(Heroicon::OutlinedDocumentMagnifyingGlass)
-                ->schema([
-                    FileUpload::make('inventory_file')
-                        ->label(__('ui.admin_import_file_label'))
-                        ->acceptedFileTypes([
-                            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                        ])
-                        ->maxSize(5120)
-                        ->storeFiles(false)
-                        ->required(),
-                ])
-                ->action(function (array $data, StoreInventoryExcelService $service): void {
-                    $file = $data['inventory_file'] ?? null;
+        return __('ui.admin_import_hub_subtitle');
+    }
 
-                    if (! $file instanceof TemporaryUploadedFile) {
-                        Notification::make()
-                            ->title(__('ui.admin_import_no_file_title'))
-                            ->body(__('ui.admin_import_no_file_body'))
-                            ->danger()
-                            ->send();
+    public function exportProducts(StoreInventoryExcelService $service): StreamedResponse
+    {
+        return $service->export();
+    }
 
-                        return;
-                    }
+    public function downloadProductsTemplate(StoreInventoryExcelService $service): StreamedResponse
+    {
+        return $service->downloadTemplate();
+    }
 
-                    try {
-                        $this->review = $service->review($file);
-                    } catch (InvalidArgumentException $exception) {
-                        Notification::make()
-                            ->title(__('ui.admin_import_rejected_title'))
-                            ->body($exception->getMessage())
-                            ->danger()
-                            ->send();
-                    }
-                }),
-            Action::make('confirmImport')
-                ->label(__('ui.admin_import_confirm_action'))
-                ->icon(Heroicon::OutlinedCheck)
-                ->color('success')
-                ->requiresConfirmation()
-                ->visible(fn (): bool => $this->review !== null)
-                ->action(function (StoreInventoryExcelService $service): void {
-                    if ($this->review === null || ! isset($this->review['token'])) {
-                        return;
-                    }
+    public function exportCategories(ProductCategoryExcelService $service): StreamedResponse
+    {
+        return $service->export();
+    }
 
-                    $result = $service->confirm((string) $this->review['token']);
-                    $this->review = null;
+    public function downloadCategoriesTemplate(ProductCategoryExcelService $service): StreamedResponse
+    {
+        return $service->downloadTemplate();
+    }
 
+    public function cancelReview(): void
+    {
+        $this->review = null;
+    }
+
+    /**
+     * @param  array<int, int|string>  $selectedRows
+     */
+    public function confirmSelected(array $selectedRows, bool $publishNew = false): void
+    {
+        if ($this->review === null || ! isset($this->review['token'], $this->review['type'])) {
+            return;
+        }
+
+        $rowNumbers = array_values(array_unique(array_map(static fn (mixed $v): int => (int) $v, $selectedRows)));
+
+        if ($rowNumbers === []) {
+            Notification::make()
+                ->title(__('ui.admin_import_none_selected_title'))
+                ->body(__('ui.admin_import_none_selected_body'))
+                ->warning()
+                ->send();
+
+            return;
+        }
+
+        $token = (string) $this->review['token'];
+        $type = (string) $this->review['type'];
+
+        if ($type === 'categories') {
+            $result = app(ProductCategoryExcelService::class)->confirm($token, $rowNumbers);
+            $this->review = null;
+
+            Notification::make()
+                ->title(__('ui.admin_import_applied_title'))
+                ->body(__('ui.admin_category_import_applied_body', [
+                    'updated' => $result['updated'],
+                    'created' => $result['created'],
+                ]))
+                ->success()
+                ->send();
+
+            return;
+        }
+
+        $result = app(StoreInventoryExcelService::class)->confirm($token, $rowNumbers, $publishNew);
+        $this->review = null;
+
+        $body = $result['categoriesCreated'] > 0
+            ? __('ui.admin_import_applied_products_with_categories', [
+                'updated' => $result['updated'],
+                'created' => $result['created'],
+                'categories' => $result['categoriesCreated'],
+            ])
+            : __('ui.admin_import_applied_body', [
+                'updated' => $result['updated'],
+                'created' => $result['created'],
+            ]);
+
+        Notification::make()
+            ->title(__('ui.admin_import_applied_title'))
+            ->body($body)
+            ->success()
+            ->send();
+    }
+
+    public function importProductsAction(): Action
+    {
+        return Action::make('importProducts')
+            ->label(__('ui.admin_import_btn_upload_products'))
+            ->modalHeading(__('ui.admin_import_btn_upload_products'))
+            ->modalSubmitActionLabel(__('ui.admin_import_review_action'))
+            ->icon(Heroicon::OutlinedArrowUpTray)
+            ->color('warning')
+            ->schema([
+                FileUpload::make('inventory_file')
+                    ->label(__('ui.admin_import_file_label'))
+                    ->acceptedFileTypes(self::ACCEPTED_SPREADSHEET_TYPES)
+                    ->maxSize(5120)
+                    ->storeFiles(false)
+                    ->required(),
+            ])
+            ->action(function (array $data, StoreInventoryExcelService $service): void {
+                $file = $data['inventory_file'] ?? null;
+
+                if (! $file instanceof TemporaryUploadedFile) {
                     Notification::make()
-                        ->title(__('ui.admin_import_applied_title'))
-                        ->body(__('ui.admin_import_applied_body', [
-                            'updated' => $result['updated'],
-                            'created' => $result['created'],
-                        ]))
-                        ->success()
+                        ->title(__('ui.admin_import_no_file_title'))
+                        ->body(__('ui.admin_import_no_file_body'))
+                        ->danger()
                         ->send();
-                }),
-        ];
+
+                    return;
+                }
+
+                try {
+                    $this->review = $this->translateReviewChanges($service->review($file));
+                } catch (InvalidArgumentException $exception) {
+                    Notification::make()
+                        ->title(__('ui.admin_import_rejected_title'))
+                        ->body($exception->getMessage())
+                        ->danger()
+                        ->send();
+                }
+            });
+    }
+
+    public function importCategoriesAction(): Action
+    {
+        return Action::make('importCategories')
+            ->label(__('ui.admin_import_btn_upload_categories'))
+            ->modalHeading(__('ui.admin_import_btn_upload_categories'))
+            ->modalSubmitActionLabel(__('ui.admin_import_review_action'))
+            ->icon(Heroicon::OutlinedArrowUpTray)
+            ->color('warning')
+            ->schema([
+                FileUpload::make('categories_file')
+                    ->label(__('ui.admin_category_import_file_label'))
+                    ->acceptedFileTypes(self::ACCEPTED_SPREADSHEET_TYPES)
+                    ->maxSize(5120)
+                    ->storeFiles(false)
+                    ->required(),
+            ])
+            ->action(function (array $data, ProductCategoryExcelService $service): void {
+                $file = $data['categories_file'] ?? null;
+
+                if (! $file instanceof TemporaryUploadedFile) {
+                    Notification::make()
+                        ->title(__('ui.admin_import_no_file_title'))
+                        ->body(__('ui.admin_category_import_no_file_body'))
+                        ->danger()
+                        ->send();
+
+                    return;
+                }
+
+                try {
+                    $this->review = $this->translateReviewChanges($service->review($file));
+                } catch (InvalidArgumentException $exception) {
+                    Notification::make()
+                        ->title(__('ui.admin_import_rejected_title'))
+                        ->body($exception->getMessage())
+                        ->danger()
+                        ->send();
+                }
+            });
+    }
+
+    /**
+     * Resolves translation keys inside row diffs once so Alpine renders localized labels cleanly.
+     *
+     * @param  array<string, mixed>  $review
+     * @return array<string, mixed>
+     */
+    private function translateReviewChanges(array $review): array
+    {
+        if (! isset($review['rows']) || ! is_array($review['rows'])) {
+            return $review;
+        }
+
+        foreach ($review['rows'] as $index => $row) {
+            if (! is_array($row) || ! isset($row['changes']) || ! is_array($row['changes'])) {
+                continue;
+            }
+
+            foreach ($row['changes'] as $changeIndex => $change) {
+                if (is_array($change) && isset($change['labelKey']) && is_string($change['labelKey'])) {
+                    $review['rows'][$index]['changes'][$changeIndex]['label'] = __($change['labelKey']);
+                }
+            }
+        }
+
+        return $review;
     }
 }

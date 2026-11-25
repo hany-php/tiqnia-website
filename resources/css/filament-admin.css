@@ -190,3 +190,537 @@ tr.fi-sortable-ghost {
   appearance: none;
   background-image: none;
 }
+
+/* ==========================================================================
+   Store Import & Export Hub + Interactive Diff Preview (RTL & LTR Safe)
+   ========================================================================== */
+.tiqnia-ie-grid {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+
+@media (min-width: 1024px) {
+  .tiqnia-ie-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.tiqnia-ie-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 1.75rem;
+  border-radius: 1.125rem;
+  border: 1px solid var(--tiqnia-admin-border);
+  background-color: var(--tiqnia-admin-surface);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+}
+
+.tiqnia-ie-card-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.tiqnia-ie-card-title {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--tiqnia-admin-ink);
+  margin: 0;
+}
+
+.tiqnia-ie-card-desc {
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--tiqnia-admin-muted);
+  margin: 0;
+}
+
+.tiqnia-ie-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.tiqnia-ie-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 2.875rem;
+  padding: 0.625rem 1.25rem;
+  border-radius: 0.875rem;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background-color 150ms ease, border-color 150ms ease, opacity 150ms ease, transform 100ms ease;
+}
+
+.tiqnia-ie-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.tiqnia-ie-btn-export {
+  background-color: #058a5e;
+  color: #ffffff;
+}
+
+.tiqnia-ie-btn-export:hover:not(:disabled) {
+  background-color: #04744f;
+}
+
+.tiqnia-ie-btn-template {
+  background-color: var(--tiqnia-admin-surface);
+  color: var(--tiqnia-admin-ink);
+  border-color: var(--tiqnia-admin-border);
+}
+
+.tiqnia-ie-btn-template:hover:not(:disabled) {
+  background-color: var(--tiqnia-admin-bg);
+}
+
+.tiqnia-ie-btn-import {
+  background-color: #d97706;
+  color: #ffffff;
+}
+
+.tiqnia-ie-btn-import:hover:not(:disabled) {
+  background-color: #b45309;
+}
+
+/* Diff Preview Shell */
+.tiqnia-diff-shell {
+  display: flex;
+  flex-direction: column;
+  border-radius: 1.125rem;
+  border: 1px solid var(--tiqnia-admin-border);
+  background-color: var(--tiqnia-admin-surface);
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+  overflow: hidden;
+}
+
+.tiqnia-diff-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid var(--tiqnia-admin-border);
+}
+
+.tiqnia-diff-header-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.875rem;
+  min-width: 0;
+}
+
+.tiqnia-diff-header-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex-shrink: 0;
+  border-radius: 0.75rem;
+  background-color: var(--tiqnia-admin-primary-soft);
+  color: var(--tiqnia-admin-primary);
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.tiqnia-diff-title {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: var(--tiqnia-admin-ink);
+  margin: 0;
+}
+
+.tiqnia-diff-subtitle {
+  font-size: 0.8125rem;
+  color: var(--tiqnia-admin-muted);
+  margin: 0.25rem 0 0;
+  word-break: break-word;
+}
+
+.tiqnia-diff-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex-shrink: 0;
+  border-radius: 0.625rem;
+  border: 1px solid var(--tiqnia-admin-border);
+  background-color: transparent;
+  color: var(--tiqnia-admin-muted);
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.tiqnia-diff-close:hover {
+  background-color: var(--tiqnia-admin-bg);
+  color: var(--tiqnia-admin-ink);
+}
+
+/* Filter Pills */
+.tiqnia-diff-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.875rem 1.5rem;
+  border-bottom: 1px solid var(--tiqnia-admin-border);
+}
+
+.tiqnia-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.375rem 0.875rem;
+  border-radius: 9999px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: opacity 150ms ease, box-shadow 150ms ease;
+}
+
+.tiqnia-pill-all {
+  background-color: #e2e8f0;
+  color: #0f172a;
+}
+
+.tiqnia-pill-all.is-active {
+  background-color: #0f172a;
+  color: #ffffff;
+}
+
+:root.dark .tiqnia-pill-all {
+  background-color: #1e293b;
+  color: #e2e8f0;
+}
+
+:root.dark .tiqnia-pill-all.is-active {
+  background-color: #f1f5f9;
+  color: #0f172a;
+}
+
+.tiqnia-pill-new {
+  background-color: #ecfdf5;
+  color: #047857;
+  border-color: #a7f3d0;
+}
+
+.tiqnia-pill-new.is-active {
+  background-color: #047857;
+  color: #ffffff;
+}
+
+.tiqnia-pill-modified {
+  background-color: #fffbeb;
+  color: #b45309;
+  border-color: #fde68a;
+}
+
+.tiqnia-pill-modified.is-active {
+  background-color: #b45309;
+  color: #ffffff;
+}
+
+.tiqnia-pill-unchanged {
+  background-color: #f1f5f9;
+  color: #334155;
+  border-color: #cbd5e1;
+}
+
+.tiqnia-pill-unchanged.is-active {
+  background-color: #334155;
+  color: #ffffff;
+}
+
+.tiqnia-pill-error {
+  background-color: #fef2f2;
+  color: #b91c1c;
+  border-color: #fecaca;
+}
+
+.tiqnia-pill-error.is-active {
+  background-color: #b91c1c;
+  color: #ffffff;
+}
+
+/* Search & Bulk Selection Toolbar */
+.tiqnia-diff-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.875rem 1.5rem;
+  background-color: var(--tiqnia-admin-bg);
+  border-bottom: 1px solid var(--tiqnia-admin-border);
+}
+
+.tiqnia-diff-search-wrap {
+  flex: 1 1 16rem;
+  max-width: 24rem;
+}
+
+.tiqnia-diff-search {
+  width: 100%;
+  min-height: 2.375rem;
+  padding: 0.375rem 0.875rem;
+  border-radius: 0.625rem;
+  border: 1px solid var(--tiqnia-admin-border);
+  background-color: var(--tiqnia-admin-surface);
+  color: var(--tiqnia-admin-ink);
+  font-size: 0.875rem;
+}
+
+.tiqnia-diff-bulk-btns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.tiqnia-diff-tool-btn {
+  padding: 0.4375rem 0.875rem;
+  border-radius: 0.625rem;
+  border: 1px solid var(--tiqnia-admin-border);
+  background-color: var(--tiqnia-admin-surface);
+  color: var(--tiqnia-admin-ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tiqnia-diff-tool-btn:hover {
+  background-color: var(--tiqnia-admin-bg);
+}
+
+.tiqnia-diff-tool-primary {
+  background-color: var(--tiqnia-admin-primary-soft);
+  border-color: var(--tiqnia-admin-primary);
+  color: var(--tiqnia-admin-primary);
+}
+
+/* Comparison Table */
+.tiqnia-diff-table-wrap {
+  width: 100%;
+  max-height: 30rem;
+  overflow: auto;
+}
+
+.tiqnia-diff-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+  text-align: start;
+}
+
+.tiqnia-diff-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background-color: var(--tiqnia-admin-bg);
+  color: var(--tiqnia-admin-ink);
+  font-weight: 700;
+  padding: 0.75rem 0.75rem;
+  border-bottom: 1px solid var(--tiqnia-admin-border);
+  white-space: nowrap;
+  text-align: start;
+}
+
+.tiqnia-diff-table tbody td {
+  padding: 0.6875rem 0.75rem;
+  border-bottom: 1px solid var(--tiqnia-admin-border);
+  color: var(--tiqnia-admin-ink);
+  vertical-align: middle;
+}
+
+.tiqnia-diff-table tbody tr.tiqnia-row-unchanged td {
+  color: var(--tiqnia-admin-muted);
+}
+
+.tiqnia-diff-table tbody tr.tiqnia-row-error {
+  background-color: rgba(239, 68, 68, 0.05);
+}
+
+.tiqnia-diff-table tbody tr.tiqnia-row-modified {
+  background-color: rgba(245, 158, 11, 0.05);
+}
+
+.tiqnia-diff-table tbody tr.tiqnia-row-new {
+  background-color: rgba(16, 185, 129, 0.05);
+}
+
+.tiqnia-col-check {
+  width: 2.5rem;
+  text-align: center;
+}
+
+.tiqnia-num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tiqnia-sku {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.tiqnia-name {
+  font-weight: 600;
+  min-width: 11rem;
+}
+
+.tiqnia-col-diff {
+  min-width: 15rem;
+}
+
+.tiqnia-status-badge {
+  display: inline-block;
+  padding: 0.1875rem 0.625rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.tiqnia-badge-new {
+  background-color: #d1fae5;
+  color: #065f46;
+}
+
+.tiqnia-badge-modified {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+
+.tiqnia-badge-unchanged {
+  background-color: #e2e8f0;
+  color: #334155;
+}
+
+.tiqnia-badge-error {
+  background-color: #fee2e2;
+  color: #991b1b;
+}
+
+.tiqnia-diff-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.tiqnia-diff-muted {
+  color: var(--tiqnia-admin-muted);
+}
+
+.tiqnia-diff-new {
+  color: #047857;
+  font-weight: 600;
+}
+
+.tiqnia-diff-auto-cat {
+  display: inline-block;
+  width: fit-content;
+  padding: 0.125rem 0.5rem;
+  border-radius: 0.375rem;
+  background-color: #ecfdf5;
+  color: #065f46;
+  font-size: 0.75rem;
+}
+
+.tiqnia-diff-chip {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: 0.375rem;
+  background-color: #fffbeb;
+  color: #78350f;
+  font-size: 0.75rem;
+}
+
+.tiqnia-diff-from {
+  text-decoration: line-through;
+  opacity: 0.75;
+}
+
+.tiqnia-diff-to {
+  font-weight: 700;
+}
+
+.tiqnia-diff-error {
+  color: #b91c1c;
+  font-weight: 600;
+}
+
+.tiqnia-diff-warning {
+  color: #b45309;
+  font-size: 0.75rem;
+}
+
+.tiqnia-diff-empty {
+  text-align: center;
+  padding: 2.5rem 1rem !important;
+  color: var(--tiqnia-admin-muted);
+}
+
+/* Sticky Footer */
+.tiqnia-diff-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.5rem;
+  background-color: var(--tiqnia-admin-bg);
+  border-top: 1px solid var(--tiqnia-admin-border);
+}
+
+.tiqnia-diff-footer-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.tiqnia-diff-summary {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--tiqnia-admin-ink);
+}
+
+.tiqnia-diff-publish-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+  color: var(--tiqnia-admin-muted);
+  cursor: pointer;
+}
+
+.tiqnia-diff-footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.tiqnia-diff-cancel-btn,
+.tiqnia-diff-confirm-btn {
+  width: auto;
+  min-height: 2.5rem;
+  padding-inline: 1.25rem;
+  font-size: 0.875rem;
+}

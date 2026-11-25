@@ -194,7 +194,9 @@ Each block shares common controls: `is_visible` (boolean), `background` (`defaul
 | `sale_price` | unsigned int | **Piasters** (EGP × 100). Public. |
 | `cost_price` | unsigned int, nullable | **Piasters. Admin-only — never public.** |
 | `stock_quantity` | int, default 0 | Signed (file contains negatives) |
-| `internal_note` | string, nullable | From Excel "ملاحظة". Admin-only. |
+| `min_stock` | unsigned int, nullable | Per-product low-stock threshold (POS `الحد الأدنى`). Admin-only; falls back to `StoreSettings::$low_stock_threshold` when null. |
+| `track_serial` | boolean, default false | POS serial-number tracking flag (`متتبع بالسيريال (0/1)`). Admin-only — never public. |
+| `internal_note` | string, nullable | From Excel "ملاحظات" / "ملاحظة". Admin-only. |
 | `is_featured` | boolean, default false | |
 | `is_published` | boolean, default true | |
 | `sort_order` | unsigned int, default 0 | |
