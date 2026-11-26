@@ -840,3 +840,60 @@ tr.fi-sortable-ghost {
   flex-shrink: 0;
   color: currentColor;
 }
+
+/* ZIP Image Import Side-by-Side Visual Comparison */
+.tiqnia-diff-img-compare {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.tiqnia-diff-thumb-col {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.tiqnia-diff-thumb {
+  display: block;
+  width: 4rem;
+  height: 3rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--tiqnia-admin-border);
+  object-fit: cover;
+  background-color: var(--tiqnia-admin-bg);
+}
+
+.tiqnia-diff-thumb-new {
+  border-color: #10b981;
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.16);
+}
+
+.tiqnia-diff-thumb-empty {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 4rem;
+  height: 3rem;
+  border-radius: 0.5rem;
+  border: 1px dashed var(--tiqnia-admin-border);
+  background-color: var(--tiqnia-admin-bg);
+  color: var(--tiqnia-admin-muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-align: center;
+  padding: 0.125rem;
+}
+
+.tiqnia-diff-thumb-caption {
+  font-size: 0.6875rem;
+  color: var(--tiqnia-admin-muted);
+  white-space: nowrap;
+}
+
+.tiqnia-diff-arrow {
+  color: var(--tiqnia-admin-muted);
+  font-weight: 700;
+  font-size: 0.9375rem;
+}

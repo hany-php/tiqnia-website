@@ -357,6 +357,121 @@ it('separates primary cover and gallery images without duplication and renders a
     Livewire::test(ListProducts::class)
         ->assertOk()
         ->assertSee('title="'.__('ui.admin_visual_status_own').'"', false);
+
+    // Public product detail renders in-page interactive gallery + native <dialog> lightbox (never target="_blank" image links).
+    $this->get('/shop/hp-laserjet-pro')
+        ->assertOk()
+        ->assertSee('data-product-gallery', false)
+        ->assertSee('data-gallery-thumb="0"', false)
+        ->assertSee('data-gallery-thumb="1"', false)
+        ->assertSee('data-gallery-thumb="2"', false)
+        ->assertSee('id="product-gallery-lightbox"', false)
+        ->assertSee('closedby="any"', false)
+        ->assertSee('data-gallery-prev', false)
+        ->assertSee('data-gallery-next', false);
+});
+
+it('stages ZIP product and category images for visual comparison preview, commits only selected rows, and cleans up staging', function (): void {
+    Storage::fake('public');
+    $this->seed(DatabaseSeeder::class);
+
+    $catWithCover = ProductCategory::query()->create([
+        'slug' => 'cameras-cat',
+        'name' => ['ar' => 'كاميرات', 'en' => 'Cameras'],
+        'sort_order' => 0,
+        'is_active' => true,
+    ]);
+    $catWithoutCover = ProductCategory::query()->create([
+        'slug' => 'routers-cat',
+        'name' => ['ar' => 'راوترات', 'en' => 'Routers'],
+        'sort_order' => 1,
+        'is_active' => true,
+    ]);
+
+    $png = tinyValidPngBytes();
+    $existingCatImg = tempnam(sys_get_temp_dir(), 'cat-exist-').'.png';
+    file_put_contents($existingCatImg, $png);
+    $catWithCover->addMedia($existingCatImg)->toMediaCollection('cover', 'public');
+
+    $prodExisting = Product::query()->create([
+        'product_category_id' => $catWithCover->id,
+        'slug' => 'prod-existing',
+        'barcode' => 'SKU-EXIST',
+        'name' => ['ar' => 'منتج له صورة', 'en' => 'Existing Photo Product'],
+        'sale_price' => 10000,
+        'stock_quantity' => 5,
+        'is_published' => true,
+    ]);
+    $existingProdImg = tempnam(sys_get_temp_dir(), 'prod-exist-').'.png';
+    file_put_contents($existingProdImg, $png);
+    $prodExisting->addMedia($existingProdImg)->toMediaCollection('cover', 'public');
+
+    $prodNew = Product::query()->create([
+        'product_category_id' => $catWithoutCover->id,
+        'slug' => 'prod-new',
+        'barcode' => 'SKU-NEW',
+        'name' => ['ar' => 'منتج بدون صورة', 'en' => 'New Photo Product'],
+        'sale_price' => 20000,
+        'stock_quantity' => 5,
+        'is_published' => true,
+    ]);
+
+    $service = app(StoreMediaZipService::class);
+
+    // 1. Product ZIP review classifies new vs existing vs error without mutating DB yet.
+    $productZip = buildUploadedZip([
+        'SKU-EXIST.png' => $png,
+        'SKU-NEW.png' => $png,
+        'UNKNOWN-404.png' => $png,
+    ], 'products-review.zip');
+
+    $review = $service->reviewProductImages($productZip);
+    expect($review['type'])->toBe('product_images')
+        ->and($review['rows'])->toHaveCount(3)
+        ->and($prodNew->fresh()->getFirstMedia('cover'))->toBeNull();
+
+    $byFile = collect($review['rows'])->keyBy('fileName');
+    expect($byFile['SKU-NEW.png']['status'])->toBe('new')
+        ->and($byFile['SKU-NEW.png']['currentThumb'])->toBeNull()
+        ->and($byFile['SKU-NEW.png']['newPreview'])->toStartWith('data:image/jpeg;base64,')
+        ->and($byFile['SKU-EXIST.png']['status'])->toBe('modified')
+        ->and($byFile['SKU-EXIST.png']['currentThumb'])->not->toBeNull()
+        ->and($byFile['SKU-EXIST.png']['currentCount'])->toBe(1)
+        ->and($byFile['UNKNOWN-404.png']['status'])->toBe('error');
+
+    // Confirm ONLY SKU-NEW.png -> SKU-NEW gets cover, SKU-EXIST keeps only its 1 original cover.
+    $report = $service->confirmReviewedImport($review['token'], [$byFile['SKU-NEW.png']['row']], replaceExisting: false);
+    expect($report['matchedRecords'])->toBe(1)
+        ->and($report['importedImages'])->toBe(1)
+        ->and($prodNew->fresh()->getFirstMedia('cover'))->not->toBeNull()
+        ->and($prodExisting->fresh()->getMedia('images')->count())->toBe(0);
+
+    // Single-use token is invalidated after confirm.
+    expect(fn () => $service->confirmReviewedImport($review['token'], [$byFile['SKU-NEW.png']['row']]))
+        ->toThrow(InvalidArgumentException::class);
+
+    // 2. Category ZIP review + selective confirm + cancel cleanup.
+    $categoryZip = buildUploadedZip([
+        'cameras-cat.png' => $png,
+        'routers-cat.png' => $png,
+    ], 'categories-review.zip');
+
+    $catReview = $service->reviewCategoryImages($categoryZip);
+    $catByFile = collect($catReview['rows'])->keyBy('fileName');
+    expect($catByFile['cameras-cat.png']['status'])->toBe('modified')
+        ->and($catByFile['routers-cat.png']['status'])->toBe('new');
+
+    $catReport = $service->confirmReviewedImport($catReview['token'], [$catByFile['routers-cat.png']['row']]);
+    expect($catReport['importedImages'])->toBe(1)
+        ->and($catWithoutCover->fresh()->getFirstMedia('cover'))->not->toBeNull();
+
+    // Cancel review cleans up staging directory cleanly.
+    $cancelZip = buildUploadedZip(['routers-cat.png' => $png], 'cancel-test.zip');
+    $cancelReview = $service->reviewCategoryImages($cancelZip);
+    $stagePath = storage_path('app/private/zip-reviews/'.$cancelReview['token']);
+    expect(is_dir($stagePath))->toBeTrue();
+    $service->cancelReviewedImport($cancelReview['token']);
+    expect(is_dir($stagePath))->toBeFalse();
 });
 
 it('applies ManageStoreSettings storefront controls dynamically and clears cart via POST /cart/clear', function (): void {

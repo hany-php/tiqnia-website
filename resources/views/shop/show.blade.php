@@ -46,31 +46,197 @@
             @endif
 
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-start">
-                {{-- Product Visual / Placeholder + Gallery --}}
+                {{-- Product Visual / Interactive In-Page Gallery & Lightbox --}}
+                @php
+                    $slides = $mediaSlides ?? [];
+                    $slideCount = count($slides);
+                @endphp
                 <div>
-                    <x-shop.product-visual :product="$product" variant="hero" :placeholder-style="$placeholderStyle" />
-
-                    @if (! empty($gallery ?? []))
-                        <div class="grid grid-cols-3 sm:grid-cols-4 gap-3 mt-4" aria-label="{{ __('ui.store_gallery_heading') }}">
-                            @foreach ($gallery as $index => $image)
-                                <a
-                                    href="{{ $image['full'] }}"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    class="block overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] hover:border-[var(--color-primary)] transition-colors"
+                    @if ($slideCount > 0)
+                        <div data-product-gallery data-testid="product-gallery">
+                            <div class="group relative w-full aspect-[16/10] sm:aspect-[4/3] lg:aspect-[16/11] overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)]">
+                                <button
+                                    type="button"
+                                    data-gallery-open-lightbox
+                                    data-testid="product-gallery-zoom-trigger"
+                                    aria-label="{{ __('ui.store_gallery_zoom') }}"
+                                    class="block h-full w-full cursor-zoom-in text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]"
                                 >
                                     <img
-                                        src="{{ $image['thumb'] }}"
-                                        alt="{{ $product['name'] }} ({{ $index + 2 }})"
-                                        width="400"
-                                        height="300"
-                                        loading="lazy"
+                                        src="{{ $slides[0]['full'] }}"
+                                        alt="{{ $slides[0]['alt'] }}"
+                                        width="1280"
+                                        height="800"
+                                        fetchpriority="high"
                                         decoding="async"
-                                        class="w-full aspect-[4/3] object-cover"
+                                        data-gallery-main-img
+                                        data-testid="product-gallery-main-img"
+                                        class="h-full w-full object-contain bg-[var(--color-surface)] transition-transform duration-300 group-hover:scale-[1.02] motion-reduce:transform-none"
                                     >
-                                </a>
-                            @endforeach
+                                </button>
+
+                                <span
+                                    aria-hidden="true"
+                                    class="pointer-events-none absolute top-3 end-3 inline-flex items-center gap-1.5 rounded-full border border-[var(--color-border)] bg-[var(--color-surface-card)]/90 px-3 py-1.5 text-xs font-semibold text-[var(--color-text)] shadow-xs backdrop-blur-xs"
+                                >
+                                    <x-ui.material-icon name="zoom_in" class="w-4 h-4 text-[var(--color-primary)]" />
+                                    <span>{{ __('ui.store_gallery_zoom') }}</span>
+                                </span>
+
+                                @if ($slideCount > 1)
+                                    <button
+                                        type="button"
+                                        data-gallery-prev
+                                        data-testid="product-gallery-prev"
+                                        aria-label="{{ __('ui.store_gallery_prev') }}"
+                                        class="absolute top-1/2 start-3 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface-card)]/90 text-[var(--color-text)] shadow-sm backdrop-blur-xs hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] transition-colors"
+                                    >
+                                        <x-ui.material-icon name="chevron_left" class="w-6 h-6" />
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        data-gallery-next
+                                        data-testid="product-gallery-next"
+                                        aria-label="{{ __('ui.store_gallery_next') }}"
+                                        class="absolute top-1/2 end-3 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface-card)]/90 text-[var(--color-text)] shadow-sm backdrop-blur-xs hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] transition-colors"
+                                    >
+                                        <x-ui.material-icon name="chevron_right" class="w-6 h-6" />
+                                    </button>
+
+                                    <span
+                                        data-gallery-counter
+                                        dir="ltr"
+                                        class="pointer-events-none absolute bottom-3 end-3 rounded-full bg-slate-900/75 px-3 py-1 text-xs font-bold text-white backdrop-blur-xs"
+                                    >
+                                        1 / {{ $slideCount }}
+                                    </span>
+                                @endif
+                            </div>
+
+                            @if ($slideCount > 1)
+                                <div
+                                    class="grid grid-cols-4 sm:grid-cols-5 gap-2.5 mt-3.5"
+                                    role="group"
+                                    aria-label="{{ __('ui.store_gallery_heading') }}"
+                                >
+                                    @foreach ($slides as $index => $slide)
+                                        <button
+                                            type="button"
+                                            data-gallery-thumb="{{ $index }}"
+                                            data-gallery-full="{{ $slide['full'] }}"
+                                            data-gallery-alt="{{ $slide['alt'] }}"
+                                            data-testid="product-gallery-thumb-{{ $index }}"
+                                            aria-pressed="{{ $index === 0 ? 'true' : 'false' }}"
+                                            aria-label="{{ __('ui.store_gallery_view_image', ['number' => $index + 1, 'total' => $slideCount]) }}"
+                                            class="tiqnia-gallery-thumb block overflow-hidden rounded-xl border-2 border-[var(--color-border)] bg-[var(--color-surface)] p-0 transition-all hover:border-[var(--color-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]"
+                                        >
+                                            <img
+                                                src="{{ $slide['thumb'] }}"
+                                                alt=""
+                                                width="400"
+                                                height="300"
+                                                loading="lazy"
+                                                decoding="async"
+                                                class="w-full aspect-[4/3] object-cover block"
+                                            >
+                                        </button>
+                                    @endforeach
+                                </div>
+                            @endif
+
+                            {{-- Native Fullscreen Lightbox Dialog (Stays in Page — Never Opens a New Tab) --}}
+                            <dialog
+                                id="product-gallery-lightbox"
+                                closedby="any"
+                                aria-label="{{ __('ui.store_gallery_lightbox_label') }}"
+                                data-gallery-lightbox
+                                data-testid="product-gallery-lightbox"
+                                class="tiqnia-lightbox-dialog"
+                            >
+                                <div class="flex h-full flex-col">
+                                    <div class="flex items-center justify-between gap-4 border-b border-white/15 px-4 py-3 text-white">
+                                        <div class="flex items-center gap-3 min-w-0">
+                                            <span class="truncate text-sm sm:text-base font-bold">{{ $product['name'] }}</span>
+                                            @if ($slideCount > 1)
+                                                <span
+                                                    data-gallery-lightbox-counter
+                                                    dir="ltr"
+                                                    class="shrink-0 rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-bold text-white"
+                                                >
+                                                    1 / {{ $slideCount }}
+                                                </span>
+                                            @endif
+                                        </div>
+                                        <button
+                                            type="button"
+                                            data-gallery-lightbox-close
+                                            data-testid="product-gallery-lightbox-close"
+                                            autofocus
+                                            aria-label="{{ __('ui.store_gallery_close') }}"
+                                            class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25 transition-colors"
+                                        >
+                                            <x-ui.material-icon name="close" class="w-6 h-6" />
+                                        </button>
+                                    </div>
+
+                                    <div class="relative flex flex-1 items-center justify-center overflow-hidden p-4 sm:p-8" data-gallery-swipe-stage>
+                                        <img
+                                            src="{{ $slides[0]['full'] }}"
+                                            alt="{{ $slides[0]['alt'] }}"
+                                            data-gallery-lightbox-img
+                                            data-testid="product-gallery-lightbox-img"
+                                            class="max-h-[72vh] max-w-full rounded-xl object-contain shadow-2xl select-none"
+                                        >
+
+                                        @if ($slideCount > 1)
+                                            <button
+                                                type="button"
+                                                data-gallery-prev
+                                                aria-label="{{ __('ui.store_gallery_prev') }}"
+                                                class="absolute top-1/2 start-3 sm:start-5 -translate-y-1/2 inline-flex h-12 w-12 items-center justify-center rounded-full bg-slate-900/75 text-white border border-white/20 hover:bg-slate-800 transition-colors"
+                                            >
+                                                <x-ui.material-icon name="chevron_left" class="w-7 h-7" />
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                data-gallery-next
+                                                aria-label="{{ __('ui.store_gallery_next') }}"
+                                                class="absolute top-1/2 end-3 sm:end-5 -translate-y-1/2 inline-flex h-12 w-12 items-center justify-center rounded-full bg-slate-900/75 text-white border border-white/20 hover:bg-slate-800 transition-colors"
+                                            >
+                                                <x-ui.material-icon name="chevron_right" class="w-7 h-7" />
+                                            </button>
+                                        @endif
+                                    </div>
+
+                                    @if ($slideCount > 1)
+                                        <div class="flex items-center justify-center gap-2 overflow-x-auto border-t border-white/15 px-4 py-3">
+                                            @foreach ($slides as $index => $slide)
+                                                <button
+                                                    type="button"
+                                                    data-gallery-thumb="{{ $index }}"
+                                                    aria-pressed="{{ $index === 0 ? 'true' : 'false' }}"
+                                                    aria-label="{{ __('ui.store_gallery_view_image', ['number' => $index + 1, 'total' => $slideCount]) }}"
+                                                    class="tiqnia-gallery-thumb h-14 w-20 shrink-0 overflow-hidden rounded-lg border-2 border-white/25 bg-slate-900 p-0 opacity-75 transition-all hover:opacity-100"
+                                                >
+                                                    <img
+                                                        src="{{ $slide['thumb'] }}"
+                                                        alt=""
+                                                        width="160"
+                                                        height="120"
+                                                        loading="lazy"
+                                                        class="h-full w-full object-cover block"
+                                                    >
+                                                </button>
+                                            @endforeach
+                                        </div>
+                                    @endif
+                                </div>
+                            </dialog>
                         </div>
+                    @else
+                        <x-shop.product-visual :product="$product" variant="hero" :placeholder-style="$placeholderStyle" />
                     @endif
                 </div>
 

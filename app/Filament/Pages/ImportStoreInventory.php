@@ -149,6 +149,14 @@ class ImportStoreInventory extends Page
 
     public function cancelReview(): void
     {
+        if (
+            is_array($this->review)
+            && isset($this->review['token'], $this->review['type'])
+            && in_array($this->review['type'], ['product_images', 'category_images'], true)
+        ) {
+            app(StoreMediaZipService::class)->cancelReviewedImport((string) $this->review['token']);
+        }
+
         $this->review = null;
     }
 
@@ -199,7 +207,16 @@ class ImportStoreInventory extends Page
                 }
 
                 try {
-                    $report = $service->importProductImages($file, (bool) ($data['replace_existing'] ?? false));
+                    $replaceExisting = (bool) ($data['replace_existing'] ?? false);
+
+                    if (! $replaceExisting) {
+                        $this->zipReport = null;
+                        $this->review = $service->reviewProductImages($file);
+
+                        return;
+                    }
+
+                    $report = $service->importProductImages($file, true);
                     $this->zipReport = $report;
 
                     Notification::make()
@@ -236,6 +253,9 @@ class ImportStoreInventory extends Page
                     ->maxSize(51200)
                     ->storeFiles(false)
                     ->required(),
+                Toggle::make('replace_existing')
+                    ->label(__('ui.admin_import_zip_replace_categories_toggle'))
+                    ->default(false),
             ])
             ->action(function (array $data, StoreMediaZipService $service): void {
                 abort_unless($this->canImportCategories(), 403);
@@ -253,6 +273,15 @@ class ImportStoreInventory extends Page
                 }
 
                 try {
+                    $replaceExisting = (bool) ($data['replace_existing'] ?? false);
+
+                    if (! $replaceExisting) {
+                        $this->zipReport = null;
+                        $this->review = $service->reviewCategoryImages($file);
+
+                        return;
+                    }
+
                     $report = $service->importCategoryImages($file);
                     $this->zipReport = $report;
 
@@ -298,6 +327,39 @@ class ImportStoreInventory extends Page
 
         $token = (string) $this->review['token'];
         $type = (string) $this->review['type'];
+
+        if (in_array($type, ['product_images', 'category_images'], true)) {
+            abort_unless($type === 'product_images' ? $this->canImportProducts() : $this->canImportCategories(), 403);
+
+            try {
+                $report = app(StoreMediaZipService::class)->confirmReviewedImport($token, $rowNumbers, $publishNew);
+                $this->review = null;
+                $this->zipReport = $report;
+
+                $summaryKey = $type === 'category_images'
+                    ? 'ui.admin_import_zip_categories_summary'
+                    : 'ui.admin_import_zip_products_summary';
+
+                Notification::make()
+                    ->title(__('ui.admin_import_zip_applied_title'))
+                    ->body(__($summaryKey, [
+                        'images' => $report['importedImages'],
+                        'records' => $report['matchedRecords'],
+                        'skipped' => count($report['skipped']),
+                    ]))
+                    ->success()
+                    ->send();
+            } catch (InvalidArgumentException $exception) {
+                $this->review = null;
+                Notification::make()
+                    ->title(__('ui.admin_import_rejected_title'))
+                    ->body($exception->getMessage())
+                    ->danger()
+                    ->send();
+            }
+
+            return;
+        }
 
         if ($type === 'categories') {
             abort_unless($this->canImportCategories(), 403);

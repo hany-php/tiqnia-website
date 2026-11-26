@@ -562,6 +562,43 @@ section[id] {
   overscroll-behavior: contain;
 }
 
+/* Interactive Product Gallery Thumbnails & Native Modal Lightbox */
+.tiqnia-gallery-thumb[aria-pressed='true'] {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 25%, transparent);
+  opacity: 1;
+}
+
+.tiqnia-lightbox-dialog {
+  background-color: #0b1120;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: var(--radius-card);
+  box-shadow: 0 25px 60px -15px rgb(0 0 0 / 0.65);
+  color: #ffffff;
+  height: min(92vh, 52rem);
+  margin: auto;
+  max-height: 92dvh;
+  max-width: min(72rem, calc(100vw - 1.5rem));
+  padding: 0;
+  width: 100%;
+}
+
+.tiqnia-lightbox-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.tiqnia-lightbox-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+.tiqnia-lightbox-dialog::backdrop {
+  backdrop-filter: blur(4px);
+  background-color: rgb(2 6 23 / 0.82);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .tiqnia-filter-drawer {
     opacity: 0;

@@ -262,6 +262,22 @@ final class ShopController extends Controller
         );
 
         $gallery = $product->galleryImages();
+        $mediaSlides = [];
+        $ownHeroCover = $product->coverUrl('hero');
+        if ($ownHeroCover !== null) {
+            $mediaSlides[] = [
+                'thumb' => $product->coverUrl('thumb') ?? $ownHeroCover,
+                'full' => $ownHeroCover,
+                'alt' => $dto['name'],
+            ];
+        }
+        foreach ($gallery as $index => $galleryImage) {
+            $mediaSlides[] = [
+                'thumb' => $galleryImage['thumb'],
+                'full' => $galleryImage['full'],
+                'alt' => $dto['name'].' ('.($index + 2).')',
+            ];
+        }
 
         $relatedProducts = $storeSettings->show_related_products
             ? Product::query()
@@ -319,6 +335,7 @@ final class ShopController extends Controller
             'locale' => $locale,
             'product' => $dto,
             'gallery' => $gallery,
+            'mediaSlides' => $mediaSlides,
             'relatedProducts' => $relatedProducts,
             'storefront' => $this->buildStorefrontConfig($storeSettings),
             'loadMaterialSymbolsFont' => MaterialSymbolCatalog::needsFontForIcons($usedIcons),

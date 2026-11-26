@@ -7,6 +7,9 @@ namespace App\Services;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use ZipArchive;
@@ -35,6 +38,10 @@ final class StoreMediaZipService
     private const MAX_TOTAL_UNCOMPRESSED_BYTES = 125_829_120; // 120 MB
 
     private const MAX_IMAGES_PER_PRODUCT = 8;
+
+    private const REVIEW_CACHE_PREFIX = 'tiqnia.store_zip_review.';
+
+    private const REVIEW_TTL_MINUTES = 30;
 
     /** @var array<string, string> */
     private const ALLOWED_MIME_TO_EXT = [
@@ -235,6 +242,427 @@ final class StoreMediaZipService
             'importedImages' => $importedImages,
             'skipped' => $skipped,
         ];
+    }
+
+    /**
+     * Stages a product images ZIP archive for interactive side-by-side preview & selective confirmation.
+     *
+     * @return array<string, mixed>
+     */
+    public function reviewProductImages(UploadedFile $zipFile): array
+    {
+        if (function_exists('set_time_limit')) {
+            @set_time_limit(300);
+        }
+
+        $this->pruneStaleStagingDirs();
+        $entries = $this->extractSafeImages($zipFile, 'products');
+
+        /** @var array<string, Product> $byExactSku */
+        $byExactSku = [];
+        /** @var array<string, Product> $byNormalizedSku */
+        $byNormalizedSku = [];
+        /** @var array<string, Product> $bySlug */
+        $bySlug = [];
+
+        foreach (Product::query()->with('media')->get() as $product) {
+            $bySlug[strtolower($product->slug)] = $product;
+
+            $sku = trim((string) $product->barcode);
+            if ($sku !== '') {
+                $byExactSku[mb_strtolower($sku)] ??= $product;
+                $norm = $this->normalizeIdentifier($sku);
+                if ($norm !== '') {
+                    $byNormalizedSku[$norm] ??= $product;
+                }
+            }
+        }
+
+        $token = (string) Str::uuid();
+        $stageDir = $this->stagingDirectory($token);
+        File::ensureDirectoryExists($stageDir);
+
+        $locale = app()->getLocale();
+        $rows = [];
+        /** @var array<int, array{recordId: int, stagedPath: string, originalName: string, extension: string}> $stagedItems */
+        $stagedItems = [];
+        $rowNumber = 0;
+
+        try {
+            foreach ($entries['files'] as $entry) {
+                $rowNumber++;
+                $stem = $this->stripGallerySuffix($entry['stem']);
+                $product = $this->matchProduct($stem, $byExactSku, $byNormalizedSku, $bySlug);
+                $previewUri = $this->createPreviewDataUri($entry['tempPath']);
+
+                if ($product === null) {
+                    @unlink($entry['tempPath']);
+                    $rows[] = [
+                        'row' => $rowNumber,
+                        'status' => 'error',
+                        'fileName' => $entry['originalName'],
+                        'identifier' => $stem,
+                        'targetName' => '—',
+                        'currentThumb' => null,
+                        'currentCount' => 0,
+                        'newPreview' => $previewUri,
+                        'errors' => [__('ui.admin_import_zip_no_matching_product')],
+                    ];
+
+                    continue;
+                }
+
+                $stagedPath = $stageDir.DIRECTORY_SEPARATOR.'img-'.$rowNumber.'.'.$entry['extension'];
+                if (! @rename($entry['tempPath'], $stagedPath)) {
+                    @copy($entry['tempPath'], $stagedPath);
+                    @unlink($entry['tempPath']);
+                }
+
+                $coverMedia = $product->getFirstMedia('cover');
+                $galleryCount = $product->getMedia('images')->count();
+                $existingCount = ($coverMedia !== null ? 1 : 0) + $galleryCount;
+                $status = $existingCount > 0 ? 'modified' : 'new';
+
+                $stagedItems[$rowNumber] = [
+                    'recordId' => $product->id,
+                    'stagedPath' => $stagedPath,
+                    'originalName' => $entry['originalName'],
+                    'extension' => $entry['extension'],
+                ];
+
+                $rows[] = [
+                    'row' => $rowNumber,
+                    'status' => $status,
+                    'fileName' => $entry['originalName'],
+                    'identifier' => $product->barcode !== null && trim($product->barcode) !== '' ? trim($product->barcode) : $product->slug,
+                    'targetName' => (string) $product->getTranslation('name', $locale, true),
+                    'currentThumb' => $product->coverUrl('thumb'),
+                    'currentCount' => $existingCount,
+                    'newPreview' => $previewUri,
+                    'errors' => [],
+                ];
+            }
+
+            foreach ($entries['skipped'] as $skippedItem) {
+                $rowNumber++;
+                $rows[] = [
+                    'row' => $rowNumber,
+                    'status' => 'error',
+                    'fileName' => $skippedItem['file'],
+                    'identifier' => '—',
+                    'targetName' => '—',
+                    'currentThumb' => null,
+                    'currentCount' => 0,
+                    'newPreview' => null,
+                    'errors' => [$skippedItem['reason']],
+                ];
+            }
+        } catch (\Throwable $exception) {
+            $this->cleanupTempFiles($entries['files']);
+            File::deleteDirectory($stageDir);
+
+            throw $exception;
+        }
+
+        Cache::put(
+            self::REVIEW_CACHE_PREFIX.$token,
+            [
+                'target' => 'products',
+                'stageDir' => $stageDir,
+                'items' => $stagedItems,
+            ],
+            now()->addMinutes(self::REVIEW_TTL_MINUTES),
+        );
+
+        return [
+            'type' => 'product_images',
+            'token' => $token,
+            'fileName' => $zipFile->getClientOriginalName(),
+            'rows' => $rows,
+        ];
+    }
+
+    /**
+     * Stages a category images ZIP archive for interactive side-by-side preview & selective confirmation.
+     *
+     * @return array<string, mixed>
+     */
+    public function reviewCategoryImages(UploadedFile $zipFile): array
+    {
+        if (function_exists('set_time_limit')) {
+            @set_time_limit(300);
+        }
+
+        $this->pruneStaleStagingDirs();
+        $entries = $this->extractSafeImages($zipFile, 'categories');
+
+        /** @var array<string, ProductCategory> $bySlug */
+        $bySlug = [];
+        /** @var array<string, ProductCategory> $byName */
+        $byName = [];
+
+        foreach (ProductCategory::query()->with('media')->get() as $category) {
+            $bySlug[strtolower($category->slug)] = $category;
+
+            $arName = mb_strtolower(trim((string) $category->getTranslation('name', 'ar', false)));
+            if ($arName !== '') {
+                $byName[$arName] = $category;
+            }
+
+            $enName = mb_strtolower(trim((string) $category->getTranslation('name', 'en', false)));
+            if ($enName !== '') {
+                $byName[$enName] = $category;
+            }
+        }
+
+        $token = (string) Str::uuid();
+        $stageDir = $this->stagingDirectory($token);
+        File::ensureDirectoryExists($stageDir);
+
+        $locale = app()->getLocale();
+        $rows = [];
+        /** @var array<int, array{recordId: int, stagedPath: string, originalName: string, extension: string}> $stagedItems */
+        $stagedItems = [];
+        $rowNumber = 0;
+
+        try {
+            foreach ($entries['files'] as $entry) {
+                $rowNumber++;
+                $rawLower = mb_strtolower(trim($entry['stem']));
+                $norm = $this->normalizeIdentifier($entry['stem']);
+
+                $category = $bySlug[$rawLower]
+                    ?? ($norm !== '' ? ($bySlug[$norm] ?? null) : null)
+                    ?? $byName[$rawLower]
+                    ?? null;
+
+                $previewUri = $this->createPreviewDataUri($entry['tempPath']);
+
+                if ($category === null) {
+                    @unlink($entry['tempPath']);
+                    $rows[] = [
+                        'row' => $rowNumber,
+                        'status' => 'error',
+                        'fileName' => $entry['originalName'],
+                        'identifier' => $entry['stem'],
+                        'targetName' => '—',
+                        'currentThumb' => null,
+                        'currentCount' => 0,
+                        'newPreview' => $previewUri,
+                        'errors' => [__('ui.admin_import_zip_no_matching_category')],
+                    ];
+
+                    continue;
+                }
+
+                $stagedPath = $stageDir.DIRECTORY_SEPARATOR.'img-'.$rowNumber.'.'.$entry['extension'];
+                if (! @rename($entry['tempPath'], $stagedPath)) {
+                    @copy($entry['tempPath'], $stagedPath);
+                    @unlink($entry['tempPath']);
+                }
+
+                $hasExisting = $category->getFirstMedia('cover') !== null;
+
+                $stagedItems[$rowNumber] = [
+                    'recordId' => $category->id,
+                    'stagedPath' => $stagedPath,
+                    'originalName' => $entry['originalName'],
+                    'extension' => $entry['extension'],
+                ];
+
+                $rows[] = [
+                    'row' => $rowNumber,
+                    'status' => $hasExisting ? 'modified' : 'new',
+                    'fileName' => $entry['originalName'],
+                    'identifier' => $category->slug,
+                    'targetName' => (string) $category->getTranslation('name', $locale, true),
+                    'currentThumb' => $category->coverUrl('thumb'),
+                    'currentCount' => $hasExisting ? 1 : 0,
+                    'newPreview' => $previewUri,
+                    'errors' => [],
+                ];
+            }
+
+            foreach ($entries['skipped'] as $skippedItem) {
+                $rowNumber++;
+                $rows[] = [
+                    'row' => $rowNumber,
+                    'status' => 'error',
+                    'fileName' => $skippedItem['file'],
+                    'identifier' => '—',
+                    'targetName' => '—',
+                    'currentThumb' => null,
+                    'currentCount' => 0,
+                    'newPreview' => null,
+                    'errors' => [$skippedItem['reason']],
+                ];
+            }
+        } catch (\Throwable $exception) {
+            $this->cleanupTempFiles($entries['files']);
+            File::deleteDirectory($stageDir);
+
+            throw $exception;
+        }
+
+        Cache::put(
+            self::REVIEW_CACHE_PREFIX.$token,
+            [
+                'target' => 'categories',
+                'stageDir' => $stageDir,
+                'items' => $stagedItems,
+            ],
+            now()->addMinutes(self::REVIEW_TTL_MINUTES),
+        );
+
+        return [
+            'type' => 'category_images',
+            'token' => $token,
+            'fileName' => $zipFile->getClientOriginalName(),
+            'rows' => $rows,
+        ];
+    }
+
+    /**
+     * Commits only the user-selected staged images from a previously reviewed ZIP archive.
+     *
+     * @param  list<int>  $selectedRows
+     * @return array{
+     *     target: string,
+     *     matchedRecords: int,
+     *     importedImages: int,
+     *     skipped: list<array{file: string, reason: string}>
+     * }
+     */
+    public function confirmReviewedImport(string $token, array $selectedRows, bool $replaceExisting = false): array
+    {
+        if (function_exists('set_time_limit')) {
+            @set_time_limit(300);
+        }
+
+        /** @var array{target: string, stageDir: string, items: array<int, array{recordId: int, stagedPath: string, originalName: string, extension: string}>}|null $payload */
+        $payload = Cache::pull(self::REVIEW_CACHE_PREFIX.$token);
+
+        if (! is_array($payload)) {
+            throw new InvalidArgumentException('The image import review session expired. Please upload the ZIP archive again.');
+        }
+
+        $target = $payload['target'];
+        $stageDir = $payload['stageDir'];
+        $items = $payload['items'];
+        $selectedSet = array_fill_keys($selectedRows, true);
+
+        $matchedRecordIds = [];
+        $clearedProductIds = [];
+        $importedImages = 0;
+        $skipped = [];
+
+        try {
+            if ($target === 'products') {
+                $productsById = Product::query()
+                    ->with('media')
+                    ->whereIn('id', array_values(array_unique(array_map(static fn (array $item): int => $item['recordId'], $items))))
+                    ->get()
+                    ->keyBy('id');
+
+                foreach ($items as $rowNum => $item) {
+                    if (! isset($selectedSet[$rowNum]) || ! is_file($item['stagedPath'])) {
+                        continue;
+                    }
+
+                    $product = $productsById->get($item['recordId']);
+                    if (! $product instanceof Product) {
+                        continue;
+                    }
+
+                    if ($replaceExisting && ! isset($clearedProductIds[$product->id])) {
+                        $product->clearMediaCollection('cover');
+                        $product->clearMediaCollection('images');
+                        $clearedProductIds[$product->id] = true;
+                    }
+
+                    $hasCover = $product->getFirstMedia('cover') !== null;
+
+                    if (! $hasCover) {
+                        $safeName = $this->safeFilename($product->slug.'-cover', $item['extension']);
+                        $product->addMedia($item['stagedPath'])
+                            ->usingFileName($safeName)
+                            ->toMediaCollection('cover', 'public');
+                    } else {
+                        $currentCount = $product->getMedia('images')->count();
+                        if ($currentCount >= self::MAX_IMAGES_PER_PRODUCT) {
+                            $skipped[] = [
+                                'file' => $item['originalName'],
+                                'reason' => 'Product already reached the maximum of '.self::MAX_IMAGES_PER_PRODUCT.' gallery images.',
+                            ];
+
+                            continue;
+                        }
+
+                        $safeName = $this->safeFilename($product->slug.'-'.($currentCount + 1), $item['extension']);
+                        $product->addMedia($item['stagedPath'])
+                            ->usingFileName($safeName)
+                            ->toMediaCollection('images', 'public');
+                    }
+
+                    $product->unsetRelation('media');
+                    $matchedRecordIds[$product->id] = true;
+                    $importedImages++;
+                }
+            } else {
+                $categoriesById = ProductCategory::query()
+                    ->with('media')
+                    ->whereIn('id', array_values(array_unique(array_map(static fn (array $item): int => $item['recordId'], $items))))
+                    ->get()
+                    ->keyBy('id');
+
+                foreach ($items as $rowNum => $item) {
+                    if (! isset($selectedSet[$rowNum]) || ! is_file($item['stagedPath'])) {
+                        continue;
+                    }
+
+                    $category = $categoriesById->get($item['recordId']);
+                    if (! $category instanceof ProductCategory) {
+                        continue;
+                    }
+
+                    $safeName = $this->safeFilename($category->slug, $item['extension']);
+                    $category->addMedia($item['stagedPath'])
+                        ->usingFileName($safeName)
+                        ->toMediaCollection('cover', 'public');
+
+                    $matchedRecordIds[$category->id] = true;
+                    $importedImages++;
+                }
+            }
+        } finally {
+            if (is_dir($stageDir)) {
+                File::deleteDirectory($stageDir);
+            }
+        }
+
+        if ($importedImages > 0) {
+            SiteShellData::flushCache();
+        }
+
+        return [
+            'target' => $target,
+            'matchedRecords' => count($matchedRecordIds),
+            'importedImages' => $importedImages,
+            'skipped' => $skipped,
+        ];
+    }
+
+    public function cancelReviewedImport(string $token): void
+    {
+        /** @var array{stageDir?: string}|null $payload */
+        $payload = Cache::pull(self::REVIEW_CACHE_PREFIX.$token);
+        $stageDir = is_array($payload) && is_string($payload['stageDir'] ?? null)
+            ? $payload['stageDir']
+            : $this->stagingDirectory($token);
+
+        if (is_dir($stageDir)) {
+            File::deleteDirectory($stageDir);
+        }
     }
 
     /**
@@ -562,5 +990,66 @@ final class StoreMediaZipService
                 @unlink($entry['tempPath']);
             }
         }
+    }
+
+    private function stagingDirectory(string $token): string
+    {
+        $safeToken = preg_replace('/[^a-zA-Z0-9-]/', '', $token) ?: 'session';
+
+        return storage_path('app/private/zip-reviews/'.$safeToken);
+    }
+
+    private function pruneStaleStagingDirs(): void
+    {
+        $baseDir = storage_path('app/private/zip-reviews');
+        if (! is_dir($baseDir)) {
+            return;
+        }
+
+        $cutoff = time() - 7200;
+        foreach (File::directories($baseDir) as $dir) {
+            $mtime = @filemtime($dir);
+            if ($mtime !== false && $mtime < $cutoff) {
+                File::deleteDirectory($dir);
+            }
+        }
+    }
+
+    private function createPreviewDataUri(string $filePath): ?string
+    {
+        $raw = @file_get_contents($filePath);
+        if (! is_string($raw) || $raw === '' || ! function_exists('imagecreatefromstring')) {
+            return null;
+        }
+
+        $source = @imagecreatefromstring($raw);
+        if ($source === false) {
+            return null;
+        }
+
+        $srcW = imagesx($source);
+        $srcH = imagesy($source);
+
+        $targetW = 120;
+        $targetH = 90;
+        $scale = min($targetW / $srcW, $targetH / $srcH, 1.0);
+        $newW = max(1, (int) round($srcW * $scale));
+        $newH = max(1, (int) round($srcH * $scale));
+
+        $thumb = imagecreatetruecolor($newW, $newH);
+        $white = imagecolorallocate($thumb, 255, 255, 255);
+        if ($white !== false) {
+            imagefill($thumb, 0, 0, $white);
+        }
+        imagecopyresampled($thumb, $source, 0, 0, 0, 0, $newW, $newH, $srcW, $srcH);
+
+        ob_start();
+        imagejpeg($thumb, null, 72);
+        $bytes = (string) ob_get_clean();
+
+        imagedestroy($thumb);
+        imagedestroy($source);
+
+        return $bytes !== '' ? 'data:image/jpeg;base64,'.base64_encode($bytes) : null;
     }
 }

@@ -192,11 +192,17 @@
         @endif
     @else
         @php
-            $isProducts = ($review['type'] ?? 'products') === 'products';
-            $isLegacyCategories = ! $isProducts && ($review['format'] ?? 'pos') === 'legacy';
-            $reviewTitle = $isProducts
-                ? __('ui.admin_import_preview_products_title')
-                : __('ui.admin_import_preview_categories_title');
+            $reviewType = (string) ($review['type'] ?? 'products');
+            $isImageReview = in_array($reviewType, ['product_images', 'category_images'], true);
+            $isProductImages = $reviewType === 'product_images';
+            $isProducts = $reviewType === 'products';
+            $isLegacyCategories = $reviewType === 'categories' && ($review['format'] ?? 'pos') === 'legacy';
+            $reviewTitle = match ($reviewType) {
+                'product_images' => __('ui.admin_import_preview_product_images_title'),
+                'category_images' => __('ui.admin_import_preview_category_images_title'),
+                'categories' => __('ui.admin_import_preview_categories_title'),
+                default => __('ui.admin_import_preview_products_title'),
+            };
             $reviewSubtitle = __('ui.admin_import_preview_subtitle', ['file' => $review['fileName'] ?? '']);
         @endphp
 
@@ -205,12 +211,17 @@
             wire:key="import-review-{{ $review['token'] }}"
             x-data="{
                 rows: @js($review['rows'] ?? []),
+                isImageReview: @js($isImageReview),
                 filter: 'all',
                 search: '',
                 selected: [],
                 publishNew: false,
                 init() {
-                    this.selectNewAndModified();
+                    if (this.isImageReview) {
+                        this.selectNewOnly();
+                    } else {
+                        this.selectNewAndModified();
+                    }
                 },
                 get counts() {
                     return {
@@ -238,6 +249,9 @@
                             r.slug ?? '',
                             r.category ?? '',
                             r.note ?? '',
+                            r.fileName ?? '',
+                            r.identifier ?? '',
+                            r.targetName ?? '',
                             String(r.row ?? ''),
                         ].join(' ').toLowerCase();
                         return haystack.includes(q);
@@ -280,6 +294,11 @@
                         const merged = new Set([...this.selected, ...validIds]);
                         this.selected = Array.from(merged);
                     }
+                },
+                selectNewOnly() {
+                    this.selected = this.rows
+                        .filter(r => r.status === 'new')
+                        .map(r => r.row);
                 },
                 selectNewAndModified() {
                     this.selected = this.rows
@@ -335,7 +354,7 @@
                     @click="filter = 'new'"
                     :class="filter === 'new' ? 'tiqnia-pill tiqnia-pill-new is-active' : 'tiqnia-pill tiqnia-pill-new'"
                 >
-                    <span>{{ __('ui.admin_import_filter_new') }}</span>
+                    <span>{{ $isImageReview ? __('ui.admin_import_zip_filter_no_image') : __('ui.admin_import_filter_new') }}</span>
                     (<span x-text="counts.new"></span>)
                 </button>
                 <button
@@ -343,17 +362,19 @@
                     @click="filter = 'modified'"
                     :class="filter === 'modified' ? 'tiqnia-pill tiqnia-pill-modified is-active' : 'tiqnia-pill tiqnia-pill-modified'"
                 >
-                    <span>{{ __('ui.admin_import_filter_modified') }}</span>
+                    <span>{{ $isImageReview ? __('ui.admin_import_zip_filter_has_image') : __('ui.admin_import_filter_modified') }}</span>
                     (<span x-text="counts.modified"></span>)
                 </button>
-                <button
-                    type="button"
-                    @click="filter = 'unchanged'"
-                    :class="filter === 'unchanged' ? 'tiqnia-pill tiqnia-pill-unchanged is-active' : 'tiqnia-pill tiqnia-pill-unchanged'"
-                >
-                    <span>{{ __('ui.admin_import_filter_unchanged') }}</span>
-                    (<span x-text="counts.unchanged"></span>)
-                </button>
+                @if (! $isImageReview)
+                    <button
+                        type="button"
+                        @click="filter = 'unchanged'"
+                        :class="filter === 'unchanged' ? 'tiqnia-pill tiqnia-pill-unchanged is-active' : 'tiqnia-pill tiqnia-pill-unchanged'"
+                    >
+                        <span>{{ __('ui.admin_import_filter_unchanged') }}</span>
+                        (<span x-text="counts.unchanged"></span>)
+                    </button>
+                @endif
                 <button
                     type="button"
                     @click="filter = 'error'"
@@ -376,9 +397,15 @@
                 </div>
 
                 <div class="tiqnia-diff-bulk-btns">
-                    <button type="button" @click="selectNewAndModified()" class="tiqnia-diff-tool-btn tiqnia-diff-tool-primary">
-                        {{ __('ui.admin_import_select_new_modified') }}
-                    </button>
+                    @if ($isImageReview)
+                        <button type="button" @click="selectNewOnly()" class="tiqnia-diff-tool-btn tiqnia-diff-tool-primary">
+                            {{ __('ui.admin_import_zip_select_new_only') }}
+                        </button>
+                    @else
+                        <button type="button" @click="selectNewAndModified()" class="tiqnia-diff-tool-btn tiqnia-diff-tool-primary">
+                            {{ __('ui.admin_import_select_new_modified') }}
+                        </button>
+                    @endif
                     <button type="button" @click="selectAllValid()" class="tiqnia-diff-tool-btn">
                         {{ __('ui.admin_import_select_all_valid') }}
                     </button>
@@ -403,26 +430,34 @@
                             </th>
                             <th>{{ __('ui.admin_import_col_row') }}</th>
                             <th>{{ __('ui.admin_import_col_status') }}</th>
-                            <th>{{ __('ui.admin_import_col_diff') }}</th>
 
-                            @if ($isProducts)
-                                <th>{{ __('ui.admin_product_sku') }}</th>
-                                <th>{{ __('ui.admin_item_title') }}</th>
-                                <th>{{ __('ui.admin_product_category') }}</th>
-                                <th>{{ __('ui.admin_product_sale_price') }}</th>
-                                <th>{{ __('ui.admin_product_cost_price') }}</th>
-                                <th>{{ __('ui.admin_product_quantity_short') }}</th>
-                                <th>{{ __('ui.admin_product_min_stock_short') }}</th>
-                                <th>{{ __('ui.admin_product_track_serial_short') }}</th>
-                                <th>{{ __('ui.admin_import_col_notes') }}</th>
+                            @if ($isImageReview)
+                                <th>{{ __('ui.admin_import_zip_col_compare') }}</th>
+                                <th>{{ __('ui.admin_import_zip_col_file') }}</th>
+                                <th>{{ $isProductImages ? __('ui.admin_product_sku') : __('ui.admin_page_slug') }}</th>
+                                <th>{{ $isProductImages ? __('ui.admin_product_singular') : __('ui.admin_product_category_singular') }}</th>
                             @else
-                                <th>{{ __('ui.admin_category_col_name_ar') }}</th>
-                                <th>{{ __('ui.admin_product_count') }}</th>
-                                @if ($isLegacyCategories)
-                                    <th>{{ __('ui.admin_category_col_name_en') }}</th>
-                                    <th>{{ __('ui.admin_page_slug') }}</th>
-                                    <th>{{ __('ui.admin_category_col_sort_order') }}</th>
-                                    <th>{{ __('ui.admin_is_active') }}</th>
+                                <th>{{ __('ui.admin_import_col_diff') }}</th>
+
+                                @if ($isProducts)
+                                    <th>{{ __('ui.admin_product_sku') }}</th>
+                                    <th>{{ __('ui.admin_item_title') }}</th>
+                                    <th>{{ __('ui.admin_product_category') }}</th>
+                                    <th>{{ __('ui.admin_product_sale_price') }}</th>
+                                    <th>{{ __('ui.admin_product_cost_price') }}</th>
+                                    <th>{{ __('ui.admin_product_quantity_short') }}</th>
+                                    <th>{{ __('ui.admin_product_min_stock_short') }}</th>
+                                    <th>{{ __('ui.admin_product_track_serial_short') }}</th>
+                                    <th>{{ __('ui.admin_import_col_notes') }}</th>
+                                @else
+                                    <th>{{ __('ui.admin_category_col_name_ar') }}</th>
+                                    <th>{{ __('ui.admin_product_count') }}</th>
+                                    @if ($isLegacyCategories)
+                                        <th>{{ __('ui.admin_category_col_name_en') }}</th>
+                                        <th>{{ __('ui.admin_page_slug') }}</th>
+                                        <th>{{ __('ui.admin_category_col_sort_order') }}</th>
+                                        <th>{{ __('ui.admin_is_active') }}</th>
+                                    @endif
                                 @endif
                             @endif
                         </tr>
@@ -431,7 +466,7 @@
                     <tbody>
                         <template x-if="filteredRows.length === 0">
                             <tr>
-                                <td colspan="{{ $isProducts ? 13 : ($isLegacyCategories ? 10 : 6) }}" class="tiqnia-diff-empty">
+                                <td colspan="{{ $isImageReview ? 7 : ($isProducts ? 13 : ($isLegacyCategories ? 10 : 6)) }}" class="tiqnia-diff-empty">
                                     {{ __('ui.admin_import_empty_filter') }}
                                 </td>
                             </tr>
@@ -461,82 +496,126 @@
                                         class="tiqnia-status-badge"
                                         :class="'tiqnia-badge-' + row.status"
                                         x-text="row.status === 'new'
-                                            ? @js(__('ui.admin_import_status_new'))
+                                            ? @js($isImageReview ? __('ui.admin_import_zip_status_new') : __('ui.admin_import_status_new'))
                                             : (row.status === 'modified'
-                                                ? @js(__('ui.admin_import_status_modified'))
+                                                ? @js($isImageReview ? __('ui.admin_import_zip_status_existing') : __('ui.admin_import_status_modified'))
                                                 : (row.status === 'unchanged'
                                                     ? @js(__('ui.admin_import_status_unchanged'))
                                                     : @js(__('ui.admin_import_status_error'))))"
                                     ></span>
                                 </td>
-                                <td class="tiqnia-col-diff">
-                                    <template x-if="row.status === 'error'">
-                                        <div class="tiqnia-diff-list">
-                                            <template x-for="(err, i) in row.errors" :key="'err-' + i">
-                                                <span class="tiqnia-diff-error" x-text="err"></span>
-                                            </template>
-                                        </div>
-                                    </template>
 
-                                    <template x-if="row.status === 'unchanged'">
-                                        <div class="tiqnia-diff-list">
-                                            <span class="tiqnia-diff-muted">{{ __('ui.admin_import_diff_unchanged') }}</span>
-                                            <template x-for="(warn, i) in row.warnings" :key="'warn-u-' + i">
-                                                <span class="tiqnia-diff-warning" x-text="warn"></span>
-                                            </template>
-                                        </div>
-                                    </template>
+                                @if ($isImageReview)
+                                    <td class="tiqnia-col-diff">
+                                        <template x-if="row.status === 'error'">
+                                            <div class="tiqnia-diff-img-compare">
+                                                <template x-if="row.newPreview">
+                                                    <img :src="row.newPreview" alt="" class="tiqnia-diff-thumb" width="64" height="48">
+                                                </template>
+                                                <div class="tiqnia-diff-list">
+                                                    <template x-for="(err, i) in row.errors" :key="'err-' + i">
+                                                        <span class="tiqnia-diff-error" x-text="err"></span>
+                                                    </template>
+                                                </div>
+                                            </div>
+                                        </template>
 
-                                    <template x-if="row.status === 'new'">
-                                        <div class="tiqnia-diff-list">
-                                            <span class="tiqnia-diff-new">
-                                                {{ $isProducts ? __('ui.admin_import_diff_new_product') : __('ui.admin_import_diff_new_category') }}
-                                            </span>
-                                            <template x-if="row.categoryIsNew">
-                                                <span class="tiqnia-diff-auto-cat">
-                                                    {{ __('ui.admin_import_auto_category_badge') }}: <strong x-text="row.category"></strong>
-                                                </span>
-                                            </template>
-                                        </div>
-                                    </template>
+                                        <template x-if="row.status !== 'error'">
+                                            <div class="tiqnia-diff-img-compare">
+                                                <div class="tiqnia-diff-thumb-col">
+                                                    <template x-if="row.currentThumb">
+                                                        <img :src="row.currentThumb" alt="" class="tiqnia-diff-thumb" width="64" height="48">
+                                                    </template>
+                                                    <template x-if="!row.currentThumb">
+                                                        <span class="tiqnia-diff-thumb-empty">{{ __('ui.admin_import_zip_no_current') }}</span>
+                                                    </template>
+                                                    <span class="tiqnia-diff-thumb-caption" x-text="row.currentCount > 0 ? (@js(__('ui.admin_import_zip_current_count')) + ' (' + row.currentCount + ')') : @js(__('ui.admin_import_zip_current_label'))"></span>
+                                                </div>
 
-                                    <template x-if="row.status === 'modified'">
-                                        <div class="tiqnia-diff-list">
-                                            <template x-for="(chg, i) in row.changes" :key="'chg-' + i">
-                                                <span class="tiqnia-diff-chip">
-                                                    <strong x-text="chg.label ?? chg.field"></strong>:
-                                                    <span class="tiqnia-diff-from" x-text="chg.from"></span>
-                                                    <span aria-hidden="true">←</span>
-                                                    <span class="tiqnia-diff-to" x-text="chg.to"></span>
-                                                </span>
-                                            </template>
-                                            <template x-if="row.categoryIsNew">
-                                                <span class="tiqnia-diff-auto-cat">
-                                                    {{ __('ui.admin_import_auto_category_badge') }}: <strong x-text="row.category"></strong>
-                                                </span>
-                                            </template>
-                                        </div>
-                                    </template>
-                                </td>
+                                                <span class="tiqnia-diff-arrow" aria-hidden="true">→</span>
 
-                                @if ($isProducts)
-                                    <td dir="ltr" class="tiqnia-sku" x-text="row.barcode ?? '—'"></td>
-                                    <td class="tiqnia-name" x-text="row.name || '—'"></td>
-                                    <td x-text="row.category ?? '—'"></td>
-                                    <td class="tiqnia-num" x-text="row.salePriceEgp ?? '—'"></td>
-                                    <td class="tiqnia-num" x-text="row.costPriceEgp ?? '—'"></td>
-                                    <td class="tiqnia-num" x-text="row.quantity ?? '—'"></td>
-                                    <td class="tiqnia-num" x-text="row.minStock ?? '—'"></td>
-                                    <td class="tiqnia-num" x-text="row.trackSerial === null ? '—' : (row.trackSerial ? '1' : '0')"></td>
-                                    <td x-text="row.note ?? '—'"></td>
+                                                <div class="tiqnia-diff-thumb-col">
+                                                    <template x-if="row.newPreview">
+                                                        <img :src="row.newPreview" alt="" class="tiqnia-diff-thumb tiqnia-diff-thumb-new" width="64" height="48">
+                                                    </template>
+                                                    <span class="tiqnia-diff-thumb-caption">{{ __('ui.admin_import_zip_new_label') }}</span>
+                                                </div>
+                                            </div>
+                                        </template>
+                                    </td>
+                                    <td dir="ltr" class="tiqnia-sku" x-text="row.fileName ?? '—'"></td>
+                                    <td dir="ltr" class="tiqnia-sku" x-text="row.identifier ?? '—'"></td>
+                                    <td class="tiqnia-name" x-text="row.targetName || '—'"></td>
                                 @else
-                                    <td class="tiqnia-name" x-text="row.nameAr || '—'"></td>
-                                    <td class="tiqnia-num" x-text="row.productsCount ?? '—'"></td>
-                                    @if ($isLegacyCategories)
-                                        <td dir="ltr" x-text="row.nameEn ?? '—'"></td>
-                                        <td dir="ltr" x-text="row.slug ?? '—'"></td>
-                                        <td class="tiqnia-num" x-text="row.sortOrder ?? '—'"></td>
-                                        <td x-text="row.isActive === null ? '—' : (row.isActive ? @js(__('ui.admin_category_yes')) : @js(__('ui.admin_category_no')))"></td>
+                                    <td class="tiqnia-col-diff">
+                                        <template x-if="row.status === 'error'">
+                                            <div class="tiqnia-diff-list">
+                                                <template x-for="(err, i) in row.errors" :key="'err-' + i">
+                                                    <span class="tiqnia-diff-error" x-text="err"></span>
+                                                </template>
+                                            </div>
+                                        </template>
+
+                                        <template x-if="row.status === 'unchanged'">
+                                            <div class="tiqnia-diff-list">
+                                                <span class="tiqnia-diff-muted">{{ __('ui.admin_import_diff_unchanged') }}</span>
+                                                <template x-for="(warn, i) in row.warnings" :key="'warn-u-' + i">
+                                                    <span class="tiqnia-diff-warning" x-text="warn"></span>
+                                                </template>
+                                            </div>
+                                        </template>
+
+                                        <template x-if="row.status === 'new'">
+                                            <div class="tiqnia-diff-list">
+                                                <span class="tiqnia-diff-new">
+                                                    {{ $isProducts ? __('ui.admin_import_diff_new_product') : __('ui.admin_import_diff_new_category') }}
+                                                </span>
+                                                <template x-if="row.categoryIsNew">
+                                                    <span class="tiqnia-diff-auto-cat">
+                                                        {{ __('ui.admin_import_auto_category_badge') }}: <strong x-text="row.category"></strong>
+                                                    </span>
+                                                </template>
+                                            </div>
+                                        </template>
+
+                                        <template x-if="row.status === 'modified'">
+                                            <div class="tiqnia-diff-list">
+                                                <template x-for="(chg, i) in row.changes" :key="'chg-' + i">
+                                                    <span class="tiqnia-diff-chip">
+                                                        <strong x-text="chg.label ?? chg.field"></strong>:
+                                                        <span class="tiqnia-diff-from" x-text="chg.from"></span>
+                                                        <span aria-hidden="true">←</span>
+                                                        <span class="tiqnia-diff-to" x-text="chg.to"></span>
+                                                    </span>
+                                                </template>
+                                                <template x-if="row.categoryIsNew">
+                                                    <span class="tiqnia-diff-auto-cat">
+                                                        {{ __('ui.admin_import_auto_category_badge') }}: <strong x-text="row.category"></strong>
+                                                    </span>
+                                                </template>
+                                            </div>
+                                        </template>
+                                    </td>
+
+                                    @if ($isProducts)
+                                        <td dir="ltr" class="tiqnia-sku" x-text="row.barcode ?? '—'"></td>
+                                        <td class="tiqnia-name" x-text="row.name || '—'"></td>
+                                        <td x-text="row.category ?? '—'"></td>
+                                        <td class="tiqnia-num" x-text="row.salePriceEgp ?? '—'"></td>
+                                        <td class="tiqnia-num" x-text="row.costPriceEgp ?? '—'"></td>
+                                        <td class="tiqnia-num" x-text="row.quantity ?? '—'"></td>
+                                        <td class="tiqnia-num" x-text="row.minStock ?? '—'"></td>
+                                        <td class="tiqnia-num" x-text="row.trackSerial === null ? '—' : (row.trackSerial ? '1' : '0')"></td>
+                                        <td x-text="row.note ?? '—'"></td>
+                                    @else
+                                        <td class="tiqnia-name" x-text="row.nameAr || '—'"></td>
+                                        <td class="tiqnia-num" x-text="row.productsCount ?? '—'"></td>
+                                        @if ($isLegacyCategories)
+                                            <td dir="ltr" x-text="row.nameEn ?? '—'"></td>
+                                            <td dir="ltr" x-text="row.slug ?? '—'"></td>
+                                            <td class="tiqnia-num" x-text="row.sortOrder ?? '—'"></td>
+                                            <td x-text="row.isActive === null ? '—' : (row.isActive ? @js(__('ui.admin_category_yes')) : @js(__('ui.admin_category_no')))"></td>
+                                        @endif
                                     @endif
                                 @endif
                             </tr>
@@ -552,15 +631,19 @@
                         {{ __('ui.admin_import_footer_summary_prefix') }}
                         <strong x-text="selectedStats.total"></strong>
                         {{ __('ui.admin_import_footer_summary_items') }}
-                        (<span>{{ __('ui.admin_import_status_new') }}: <strong x-text="selectedStats.new"></strong></span>
-                        | <span>{{ __('ui.admin_import_status_modified') }}: <strong x-text="selectedStats.modified"></strong></span>
-                        | <span>{{ __('ui.admin_import_status_unchanged') }}: <strong x-text="selectedStats.unchanged"></strong></span>)
+                        (<span>{{ $isImageReview ? __('ui.admin_import_zip_status_new') : __('ui.admin_import_status_new') }}: <strong x-text="selectedStats.new"></strong></span>
+                        | <span>{{ $isImageReview ? __('ui.admin_import_zip_status_existing') : __('ui.admin_import_status_modified') }}: <strong x-text="selectedStats.modified"></strong></span>@if (! $isImageReview) | <span>{{ __('ui.admin_import_status_unchanged') }}: <strong x-text="selectedStats.unchanged"></strong></span>@endif)
                     </p>
 
                     @if ($isProducts)
                         <label class="tiqnia-diff-publish-toggle" x-show="counts.new > 0">
                             <input type="checkbox" x-model="publishNew" />
                             <span>{{ __('ui.admin_import_publish_new_toggle') }}</span>
+                        </label>
+                    @elseif ($isProductImages)
+                        <label class="tiqnia-diff-publish-toggle" x-show="selectedStats.modified > 0">
+                            <input type="checkbox" x-model="publishNew" />
+                            <span>{{ __('ui.admin_import_zip_replace_selected_toggle') }}</span>
                         </label>
                     @endif
                 </div>

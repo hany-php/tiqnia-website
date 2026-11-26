@@ -97,6 +97,7 @@ final class MaterialSymbolCatalog
         'qr_code_scanner' => true,
         'build' => true,
         'shopping_bag' => true,
+        'zoom_in' => true,
     ];
 
     /**

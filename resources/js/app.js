@@ -879,6 +879,173 @@ function initCartInteractions() {
   }
 }
 
+/**
+ * Wires interactive in-page product gallery thumbnail switching, prev/next
+ * navigation, keyboard arrows, swipe gestures, and the native <dialog> lightbox.
+ */
+function initProductGallery() {
+  document.querySelectorAll('[data-product-gallery]').forEach((root) => {
+    const mainImg = root.querySelector('[data-gallery-main-img]');
+    const lightbox = root.querySelector('[data-gallery-lightbox]');
+    const lightboxImg = root.querySelector('[data-gallery-lightbox-img]');
+    const openBtn = root.querySelector('[data-gallery-open-lightbox]');
+    const closeBtn = root.querySelector('[data-gallery-lightbox-close]');
+    const counters = Array.from(root.querySelectorAll('[data-gallery-counter], [data-gallery-lightbox-counter]'));
+    const allThumbs = Array.from(root.querySelectorAll('[data-gallery-thumb]'));
+
+    if (!mainImg) {
+      return;
+    }
+
+    const slideMap = new Map();
+    allThumbs.forEach((btn) => {
+      const idx = Number.parseInt(btn.getAttribute('data-gallery-thumb') || '-1', 10);
+      const full = btn.getAttribute('data-gallery-full');
+      if (idx >= 0 && full && !slideMap.has(idx)) {
+        slideMap.set(idx, {
+          full,
+          alt: btn.getAttribute('data-gallery-alt') || mainImg.alt || '',
+        });
+      }
+    });
+
+    const slides = slideMap.size > 0
+      ? Array.from(slideMap.entries()).sort((a, b) => a[0] - b[0]).map(([, item]) => item)
+      : [{ full: mainImg.src, alt: mainImg.alt || '' }];
+
+    let activeIndex = 0;
+
+    const showSlide = (nextIndex) => {
+      if (slides.length === 0) {
+        return;
+      }
+
+      activeIndex = ((nextIndex % slides.length) + slides.length) % slides.length;
+      const slide = slides[activeIndex];
+
+      mainImg.src = slide.full;
+      mainImg.alt = slide.alt;
+
+      if (lightboxImg) {
+        lightboxImg.src = slide.full;
+        lightboxImg.alt = slide.alt;
+      }
+
+      counters.forEach((el) => {
+        el.textContent = `${activeIndex + 1} / ${slides.length}`;
+      });
+
+      allThumbs.forEach((btn) => {
+        const idx = Number.parseInt(btn.getAttribute('data-gallery-thumb') || '-1', 10);
+        btn.setAttribute('aria-pressed', idx === activeIndex ? 'true' : 'false');
+      });
+    };
+
+    allThumbs.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number.parseInt(btn.getAttribute('data-gallery-thumb') || '0', 10);
+        showSlide(idx);
+      });
+    });
+
+    root.querySelectorAll('[data-gallery-prev]').forEach((btn) => {
+      btn.addEventListener('click', () => showSlide(activeIndex - 1));
+    });
+
+    root.querySelectorAll('[data-gallery-next]').forEach((btn) => {
+      btn.addEventListener('click', () => showSlide(activeIndex + 1));
+    });
+
+    if (!lightbox || typeof lightbox.showModal !== 'function') {
+      return;
+    }
+
+    if (openBtn) {
+      openBtn.addEventListener('click', () => {
+        showSlide(activeIndex);
+        if (!lightbox.open) {
+          lightbox.showModal();
+        }
+      });
+    }
+
+    if (closeBtn) {
+      closeBtn.addEventListener('click', () => {
+        if (lightbox.open) {
+          lightbox.close();
+        }
+      });
+    }
+
+    // Keyboard navigation while lightbox is open (respects RTL/LTR reading direction).
+    lightbox.addEventListener('keydown', (event) => {
+      if (!lightbox.open || slides.length < 2) {
+        return;
+      }
+
+      const isRtl = document.documentElement.dir === 'rtl';
+      if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        showSlide(isRtl ? activeIndex - 1 : activeIndex + 1);
+      } else if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        showSlide(isRtl ? activeIndex + 1 : activeIndex - 1);
+      }
+    });
+
+    // Touch / pointer swipe inside the lightbox stage.
+    const swipeStage = lightbox.querySelector('[data-gallery-swipe-stage]');
+    if (swipeStage && slides.length > 1) {
+      let startX = null;
+      swipeStage.addEventListener('pointerdown', (event) => {
+        if (event.target.closest('button')) {
+          return;
+        }
+        startX = event.clientX;
+      });
+      swipeStage.addEventListener('pointerup', (event) => {
+        if (startX === null) {
+          return;
+        }
+        const deltaX = event.clientX - startX;
+        startX = null;
+        if (Math.abs(deltaX) < 45) {
+          return;
+        }
+        const isRtl = document.documentElement.dir === 'rtl';
+        if (deltaX > 0) {
+          showSlide(isRtl ? activeIndex + 1 : activeIndex - 1);
+        } else {
+          showSlide(isRtl ? activeIndex - 1 : activeIndex + 1);
+        }
+      });
+    }
+
+    // Safari fallback for <dialog closedby="any"> light-dismiss via pointer coordinates.
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      const isOutside = (event) => {
+        const rect = lightbox.getBoundingClientRect();
+        return (
+          event.clientX < rect.left
+          || event.clientX > rect.right
+          || event.clientY < rect.top
+          || event.clientY > rect.bottom
+        );
+      };
+
+      let pressedOutside = false;
+      lightbox.addEventListener('pointerdown', (event) => {
+        pressedOutside = isOutside(event);
+      });
+      lightbox.addEventListener('pointerup', (event) => {
+        if (pressedOutside && isOutside(event) && lightbox.open) {
+          lightbox.close();
+        }
+      });
+    }
+  });
+}
+
 function bootTiqniaUi() {
   handleLegacyServiceHashes();
   initThemeToggle();
@@ -887,6 +1054,7 @@ function bootTiqniaUi() {
   initAccessibleContactForms();
   initPwa();
   initShopStorefront();
+  initProductGallery();
   initCartInteractions();
 }
 
