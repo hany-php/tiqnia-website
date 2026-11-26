@@ -20,8 +20,9 @@ RUN apk add --no-cache \
 COPY --from=composer:2.11.2 /usr/bin/composer /usr/bin/composer
 
 RUN { \
-    echo "upload_max_filesize=10M"; \
-    echo "post_max_size=12M"; \
+    echo "upload_max_filesize=55M"; \
+    echo "post_max_size=64M"; \
+    echo "max_execution_time=180"; \
     echo "memory_limit=256M"; \
     echo "expose_php=Off"; \
     echo "opcache.enable=1"; \

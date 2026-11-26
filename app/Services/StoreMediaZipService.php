@@ -55,7 +55,11 @@ final class StoreMediaZipService
      */
     public function importProductImages(UploadedFile $zipFile, bool $replaceExisting = false): array
     {
-        $entries = $this->extractSafeImages($zipFile);
+        if (function_exists('set_time_limit')) {
+            @set_time_limit(300);
+        }
+
+        $entries = $this->extractSafeImages($zipFile, 'products');
 
         /** @var array<string, Product> $byExactSku */
         $byExactSku = [];
@@ -160,7 +164,11 @@ final class StoreMediaZipService
      */
     public function importCategoryImages(UploadedFile $zipFile): array
     {
-        $entries = $this->extractSafeImages($zipFile);
+        if (function_exists('set_time_limit')) {
+            @set_time_limit(300);
+        }
+
+        $entries = $this->extractSafeImages($zipFile, 'categories');
 
         /** @var array<string, ProductCategory> $bySlug */
         $bySlug = [];
@@ -326,7 +334,7 @@ final class StoreMediaZipService
      *     skipped: list<array{file: string, reason: string}>
      * }
      */
-    private function extractSafeImages(UploadedFile $zipFile): array
+    private function extractSafeImages(UploadedFile $zipFile, ?string $preferredFolder = null): array
     {
         $extension = strtolower($zipFile->getClientOriginalExtension());
         if ($extension !== 'zip') {
@@ -348,6 +356,27 @@ final class StoreMediaZipService
 
         try {
             $numFiles = $zip->numFiles;
+            $otherFolder = match ($preferredFolder) {
+                'products' => 'categories',
+                'categories' => 'products',
+                default => null,
+            };
+
+            $hasPreferredFolder = false;
+            if ($preferredFolder !== null) {
+                for ($i = 0; $i < $numFiles; $i++) {
+                    $stat = $zip->statIndex($i);
+                    if (! is_array($stat)) {
+                        continue;
+                    }
+
+                    $normPath = ltrim(str_replace('\\', '/', $stat['name']), '/');
+                    if (str_starts_with(strtolower($normPath), $preferredFolder.'/')) {
+                        $hasPreferredFolder = true;
+                        break;
+                    }
+                }
+            }
 
             for ($i = 0; $i < $numFiles; $i++) {
                 $stat = $zip->statIndex($i);
@@ -362,6 +391,13 @@ final class StoreMediaZipService
 
                 // Skip macOS metadata folders and hidden system files silently.
                 if (str_contains($entryName, '__MACOSX/') || str_starts_with(basename($entryName), '.')) {
+                    continue;
+                }
+
+                // When re-importing a full exported archive containing both products/ and categories/,
+                // silently ignore the sibling folder so product & category imports never collide.
+                $normalizedEntry = ltrim(str_replace('\\', '/', $entryName), '/');
+                if ($hasPreferredFolder && $otherFolder !== null && str_starts_with(strtolower($normalizedEntry), $otherFolder.'/')) {
                     continue;
                 }
 

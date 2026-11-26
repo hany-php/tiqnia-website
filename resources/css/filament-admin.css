@@ -758,3 +758,85 @@ tr.fi-sortable-ghost {
   font-size: 0.75rem;
   color: var(--tiqnia-admin-muted);
 }
+
+/* Admin Product & Category Table Visual Preview Cell */
+.tiqnia-admin-visual-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding-block: 0.25rem;
+}
+
+.tiqnia-admin-visual-box {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.5rem;
+  height: 2.5rem;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 0.5rem;
+  border: 1px solid var(--tiqnia-admin-border);
+  background-color: var(--tiqnia-admin-bg);
+}
+
+.tiqnia-admin-visual-box--own {
+  border-color: rgba(16, 185, 129, 0.7);
+}
+
+.tiqnia-admin-visual-box--category {
+  border-color: rgba(14, 165, 233, 0.7);
+}
+
+.tiqnia-admin-visual-box--icon {
+  border-style: dashed;
+  border-color: rgba(61, 65, 153, 0.5);
+  background-color: var(--tiqnia-admin-primary-soft);
+  color: var(--tiqnia-admin-primary);
+}
+
+:root.dark .tiqnia-admin-visual-box--icon {
+  border-color: rgba(129, 140, 248, 0.45);
+}
+
+.tiqnia-admin-visual-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.tiqnia-admin-visual-dot {
+  position: absolute;
+  bottom: 0.1875rem;
+  inset-inline-end: 0.1875rem;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 9999px;
+  border: 2px solid #ffffff;
+}
+
+:root.dark .tiqnia-admin-visual-dot {
+  border-color: #0f172a;
+}
+
+.tiqnia-admin-visual-dot--own {
+  background-color: #10b981;
+}
+
+.tiqnia-admin-visual-dot--category {
+  background-color: #0ea5e9;
+}
+
+.tiqnia-admin-visual-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  font-size: 1.5rem;
+  line-height: 1;
+  flex-shrink: 0;
+  color: currentColor;
+}

@@ -204,6 +204,33 @@ it('imports product and category images from ZIP by SKU/slug, blocks spoofed fil
     expect(implode('|', $entryNames))
         ->toContain('products/DELL-6540.')
         ->toContain('categories/laptops.');
+
+    // Re-importing a full exported archive (containing both products/ and categories/ folders)
+    // imports only the matching folder without spurious skipped errors or cross-folder collisions.
+    $exportedZipFile = buildUploadedZip([
+        'README.txt' => 'guide',
+        'products/DELL-6540.png' => $png,
+        'categories/laptops.png' => $png,
+    ], 'tiqnia-store-images-export.zip');
+
+    $reimportProducts = $service->importProductImages($exportedZipFile, replaceExisting: true);
+    expect($reimportProducts['matchedRecords'])->toBe(1)
+        ->and($reimportProducts['importedImages'])->toBe(1)
+        ->and($reimportProducts['skipped'])->toBe([]);
+
+    $exportedZipFile2 = buildUploadedZip([
+        'README.txt' => 'guide',
+        'products/DELL-6540.png' => $png,
+        'categories/laptops.png' => $png,
+    ], 'tiqnia-store-images-export.zip');
+
+    $reimportCategories = $service->importCategoryImages($exportedZipFile2);
+    expect($reimportCategories['matchedRecords'])->toBe(1)
+        ->and($reimportCategories['importedImages'])->toBe(1)
+        ->and($reimportCategories['skipped'])->toBe([]);
+
+    // Livewire temporary upload config allows 50 MB+ ZIP archives (55 MB cap).
+    expect(config('livewire.temporary_file_upload.rules'))->toContain('max:56320');
 });
 
 it('supports optional placeholder_icon column in Excel/CSV imports without breaking POS compatibility', function (): void {
@@ -295,15 +322,19 @@ it('separates primary cover and gallery images without duplication and renders a
     $admin = User::factory()->create();
     $this->actingAs($admin);
 
-    // Admin tables render fallback Material icon visual preview with tooltip only (no visible text label).
+    // Admin tables render fallback Material icon visual preview with explicit admin CSS classes and tooltip only.
     Livewire::test(ListProductCategories::class)
         ->assertOk()
         ->assertSee('طابعات')
+        ->assertSee('tiqnia-admin-visual-box--icon', false)
+        ->assertSee('tiqnia-admin-visual-icon', false)
         ->assertSee('title="'.__('ui.admin_visual_status_icon').'"', false);
 
     Livewire::test(ListProducts::class)
         ->assertOk()
         ->assertSee('طابعة اتش بي ليزر')
+        ->assertSee('tiqnia-admin-visual-box--icon', false)
+        ->assertSee('tiqnia-admin-visual-icon', false)
         ->assertSee('title="'.__('ui.admin_visual_status_icon').'"', false);
 
     // Upload 1 primary cover + 2 gallery images.

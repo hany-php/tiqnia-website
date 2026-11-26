@@ -352,7 +352,8 @@ Plus framework routes: `GET /up` (health) and the Filament panel under `/admin`.
 | `config/laravellocalization.php` | `mcamara/laravel-localization` settings. | Trimmed to `ar` + `en`; `hideDefaultLocaleInURL` true; ignores `admin`, `livewire`, `up`, `skipped`. |
 | `config/media-library.php` | `spatie/laravel-medialibrary`. | Disk `public`, max 8 MB, GD + WebP generator, non-queued conversions, lazy loading, responsive images on. |
 | `config/honeypot.php` | `spatie/laravel-honeypot`. | Field `company_website`, 3-second minimum fill, custom `HoneypotSpamResponder`. |
-| `config/settings.php` | `spatie/laravel-settings`. | Registers exactly the three settings classes; migrations in `database/settings`; cache disabled. |
+| `config/settings.php` | `spatie/laravel-settings`. | Registers all settings classes; migrations in `database/settings`; cache disabled. |
+| `config/livewire.php` | `livewire/livewire` runtime config. | Raises `temporary_file_upload.rules` to `['required', 'file', 'max:56320']` (55 MB) and `max_upload_time` to `10` min for 50 MB bulk store ZIP uploads. |
 | `config/app.php` | Framework defaults. | **Stock** — `timezone` remains `'UTC'`, `locale` env default `en`. |
 | `config/auth.php` | Guard/provider definitions. | Stock; `web` guard with `App\Models\User` (used by Filament login). |
 | `config/cache.php` | Cache stores. | Stock; all 30-minute DTO caches use the configured store. |

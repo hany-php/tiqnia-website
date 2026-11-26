@@ -42,6 +42,7 @@ class ImportStoreInventory extends Page
      */
     private const ACCEPTED_ZIP_TYPES = [
         'application/zip',
+        'application/x-zip',
         'application/x-zip-compressed',
         'multipart/x-zip',
         'application/octet-stream',
