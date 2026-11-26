@@ -88,6 +88,8 @@ $registerPublicRoutes = static function (string $namePrefix): void {
         ->name($namePrefix.'store.cart.update');
     Route::post('/cart/remove', [CartController::class, 'remove'])
         ->name($namePrefix.'store.cart.remove');
+    Route::post('/cart/clear', [CartController::class, 'clear'])
+        ->name($namePrefix.'store.cart.clear');
 
     Route::get('/checkout', [CheckoutController::class, 'show'])
         ->name($namePrefix.'store.checkout');

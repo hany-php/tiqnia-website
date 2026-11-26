@@ -95,7 +95,101 @@
                     </div>
                 </section>
             @endif
+
+            @if ($this->canExportProducts() || $this->canImportProducts() || $this->canExportCategories() || $this->canImportCategories())
+                {{-- Card 3: Bulk Product & Category Images (ZIP) --}}
+                <section class="tiqnia-ie-card">
+                    <div class="tiqnia-ie-card-head">
+                        <h2 class="tiqnia-ie-card-title">
+                            {{ __('ui.admin_import_card_media_title') }}
+                        </h2>
+                        <p class="tiqnia-ie-card-desc">
+                            {{ __('ui.admin_import_card_media_desc') }}
+                        </p>
+                    </div>
+
+                    <div class="tiqnia-ie-actions">
+                        @if ($this->canExportProducts() || $this->canExportCategories())
+                            <button
+                                type="button"
+                                wire:click="exportImagesZip"
+                                wire:loading.attr="disabled"
+                                class="tiqnia-ie-btn tiqnia-ie-btn-export"
+                            >
+                                {{ __('ui.admin_import_btn_export_images_zip') }}
+                            </button>
+                        @endif
+
+                        @if ($this->canImportProducts())
+                            <button
+                                type="button"
+                                wire:click="mountAction('importProductImages')"
+                                wire:loading.attr="disabled"
+                                class="tiqnia-ie-btn tiqnia-ie-btn-import"
+                            >
+                                {{ __('ui.admin_import_btn_upload_product_images') }}
+                            </button>
+                        @endif
+
+                        @if ($this->canImportCategories())
+                            <button
+                                type="button"
+                                wire:click="mountAction('importCategoryImages')"
+                                wire:loading.attr="disabled"
+                                class="tiqnia-ie-btn tiqnia-ie-btn-template"
+                            >
+                                {{ __('ui.admin_import_btn_upload_category_images') }}
+                            </button>
+                        @endif
+                    </div>
+                </section>
+            @endif
         </div>
+
+        @if ($zipReport !== null)
+            <section class="tiqnia-ie-card mt-6">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="tiqnia-ie-card-title">{{ __('ui.admin_import_zip_report_heading') }}</h2>
+                        <p class="tiqnia-ie-card-desc">
+                            @if ($zipReport['target'] === 'categories')
+                                {{ __('ui.admin_import_zip_categories_summary', [
+                                    'images' => $zipReport['importedImages'],
+                                    'records' => $zipReport['matchedRecords'],
+                                    'skipped' => count($zipReport['skipped']),
+                                ]) }}
+                            @else
+                                {{ __('ui.admin_import_zip_products_summary', [
+                                    'images' => $zipReport['importedImages'],
+                                    'records' => $zipReport['matchedRecords'],
+                                    'skipped' => count($zipReport['skipped']),
+                                ]) }}
+                            @endif
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        wire:click="dismissZipReport"
+                        class="tiqnia-ie-btn tiqnia-ie-btn-template"
+                    >
+                        {{ __('ui.admin_import_zip_dismiss') }}
+                    </button>
+                </div>
+
+                @if ($zipReport['skipped'] !== [])
+                    <div class="mt-4">
+                        <p class="text-sm font-semibold mb-2">{{ __('ui.admin_import_zip_skipped_heading') }}</p>
+                        <ul class="space-y-1 text-xs">
+                            @foreach ($zipReport['skipped'] as $item)
+                                <li>
+                                    <code dir="ltr">{{ $item['file'] }}</code> — {{ $item['reason'] }}
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+            </section>
+        @endif
     @else
         @php
             $isProducts = ($review['type'] ?? 'products') === 'products';

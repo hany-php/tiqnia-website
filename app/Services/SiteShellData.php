@@ -9,6 +9,7 @@ use App\Http\Controllers\SitemapController;
 use App\Models\NavigationItem;
 use App\Settings\GeneralSettings;
 use App\Settings\PwaSettings;
+use App\Settings\StoreSettings;
 use App\Settings\ThemeSettings;
 use App\Support\SiteShellViewModel;
 use App\Support\TiqniaConfig;
@@ -25,6 +26,7 @@ final class SiteShellData
         private readonly GeneralSettings $generalSettings,
         private readonly ThemeSettings $themeSettings,
         private readonly PwaSettings $pwaSettings,
+        private readonly StoreSettings $storeSettings,
         private readonly ThemeCssGenerator $themeCssGenerator,
         private readonly PwaManifestBuilder $pwaManifestBuilder,
         private readonly MapUrlSanitizer $mapUrlSanitizer,
@@ -130,6 +132,7 @@ final class SiteShellData
             pwaThemeColor: $this->stringValue($cached['pwaThemeColor'] ?? ThemeCssGenerator::DEFAULT_PRIMARY),
             pwaManifestUrl: $resolvedLocale === 'ar' ? '/manifest.webmanifest' : '/'.$resolvedLocale.'/manifest.webmanifest',
             pwaShortName: $this->stringValue($cached['pwaShortName'] ?? $cached['companyName']),
+            storeCartEnabled: (bool) ($cached['storeCartEnabled'] ?? true),
         );
     }
 
@@ -182,6 +185,7 @@ final class SiteShellData
             'pwaThemeColor' => $this->pwaManifestBuilder->resolveThemeColor(),
             'pwaShortName' => $this->pwaSettings->localizedValue($this->pwaSettings->short_name, $locale)
                 ?: ($companyName !== '' ? $companyName : __('ui.site_name', locale: $locale)),
+            'storeCartEnabled' => $this->storeSettings->enable_cart,
         ];
     }
 

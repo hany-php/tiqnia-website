@@ -189,6 +189,7 @@ class ManageGeneralSettings extends SettingsPage
                                     ])
                                     ->columns(3)
                                     ->default([])
+                                    ->reorderableWithButtons()
                                     ->collapsible(),
                             ]),
                     ])

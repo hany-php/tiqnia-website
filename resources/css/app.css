@@ -359,6 +359,237 @@ section[id] {
   outline: none;
 }
 
+/* Product Cards: keep interactive controls above the stretched card link */
+.tiqnia-product-card {
+  container-type: inline-size;
+}
+
+.tiqnia-price-text {
+  color: var(--color-primary);
+}
+
+:root:has(> head > meta[name='color-scheme'][content='dark']) .tiqnia-price-text {
+  color: var(--color-secondary-dark);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:has(> head > meta[name='color-scheme'][content='light dark']) .tiqnia-price-text {
+    color: var(--color-secondary-dark);
+  }
+}
+
+.tiqnia-product-card:has(a.tiqnia-card-link) a:not(.tiqnia-card-link),
+.tiqnia-product-card:has(a.tiqnia-card-link) button,
+.tiqnia-product-card:has(a.tiqnia-card-link) input,
+.tiqnia-product-card:has(a.tiqnia-card-link) select {
+  position: relative;
+  z-index: 1;
+}
+
+/* Storefront Hero Ambient Glow */
+.tiqnia-store-hero-glow {
+  background-image:
+    radial-gradient(circle at 20% 20%, rgb(255 255 255 / 0.16), transparent 45%),
+    radial-gradient(circle at 80% 80%, color-mix(in srgb, var(--color-accent) 32%, transparent), transparent 48%);
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+}
+
+/* Category Discovery Strip */
+.tiqnia-category-strip {
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+
+.tiqnia-category-strip > a {
+  scroll-snap-align: start;
+}
+
+[data-shop-live-region='results'][aria-busy='true'] {
+  opacity: 0.6;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+
+/* Category-Aware Product Placeholder Artwork (Theme & Dark-Mode Adaptive) */
+.tiqnia-product-placeholder {
+  background-color: var(--color-surface);
+  background-image: radial-gradient(
+    circle at 50% 35%,
+    color-mix(in srgb, var(--color-primary) 16%, var(--color-surface)) 0%,
+    color-mix(in srgb, var(--color-secondary) 8%, var(--color-surface)) 58%,
+    var(--color-surface) 100%
+  );
+}
+
+.tiqnia-placeholder-tone-secondary {
+  background-image: radial-gradient(
+    circle at 50% 35%,
+    color-mix(in srgb, var(--color-secondary) 18%, var(--color-surface)) 0%,
+    color-mix(in srgb, var(--color-primary) 9%, var(--color-surface)) 58%,
+    var(--color-surface) 100%
+  );
+}
+
+.tiqnia-placeholder-tone-accent {
+  background-image: radial-gradient(
+    circle at 50% 35%,
+    color-mix(in srgb, var(--color-accent) 16%, var(--color-surface)) 0%,
+    color-mix(in srgb, var(--color-primary) 10%, var(--color-surface)) 58%,
+    var(--color-surface) 100%
+  );
+}
+
+.tiqnia-placeholder-grid {
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--color-text-muted) 22%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 16px 16px;
+  inset: 0;
+  opacity: 0.45;
+  pointer-events: none;
+  position: absolute;
+}
+
+.tiqnia-svg-fill-soft {
+  fill: color-mix(in srgb, var(--color-primary) 16%, var(--color-surface-card));
+}
+
+.tiqnia-svg-fill-mid {
+  fill: color-mix(in srgb, var(--color-secondary) 24%, var(--color-surface-card));
+}
+
+.tiqnia-svg-fill-card {
+  fill: var(--color-surface-card);
+}
+
+.tiqnia-svg-fill-main {
+  fill: var(--color-primary);
+}
+
+.tiqnia-svg-fill-accent {
+  fill: var(--color-secondary);
+}
+
+.tiqnia-svg-fill-rose {
+  fill: var(--color-accent);
+}
+
+.tiqnia-svg-stroke-main {
+  stroke: var(--color-primary);
+}
+
+.tiqnia-svg-stroke-accent {
+  stroke: var(--color-secondary);
+}
+
+:root:has(> head > meta[name='color-scheme'][content='dark']) .tiqnia-svg-stroke-main {
+  stroke: #a5b4fc;
+}
+
+:root:has(> head > meta[name='color-scheme'][content='dark']) .tiqnia-svg-fill-main {
+  fill: #a5b4fc;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:has(> head > meta[name='color-scheme'][content='light dark']) .tiqnia-svg-stroke-main {
+    stroke: #a5b4fc;
+  }
+
+  :root:has(> head > meta[name='color-scheme'][content='light dark']) .tiqnia-svg-fill-main {
+    fill: #a5b4fc;
+  }
+}
+
+/* Native Modal Filter Drawer (Mobile < lg) */
+.tiqnia-filter-drawer {
+  background-color: var(--color-surface);
+  block-size: 100dvh;
+  border: 0;
+  border-inline-end: 1px solid var(--color-border);
+  box-shadow: 0 25px 50px -12px rgb(15 23 42 / 0.35);
+  color: var(--color-text);
+  inline-size: min(23rem, 90vw);
+  inset-block: 0;
+  inset-inline-end: auto;
+  inset-inline-start: 0;
+  margin: 0;
+  max-block-size: 100dvh;
+  max-inline-size: 90vw;
+  padding: 0;
+}
+
+.tiqnia-filter-drawer[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.tiqnia-filter-drawer:modal {
+  overscroll-behavior: contain;
+}
+
+.tiqnia-filter-drawer::backdrop {
+  backdrop-filter: blur(2px);
+  background-color: rgb(15 23 42 / 0.5);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Native Confirmation Modal Dialog (Cart Clear) */
+.tiqnia-confirm-dialog {
+  background-color: var(--color-surface-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  box-shadow: 0 25px 50px -12px rgb(15 23 42 / 0.35);
+  color: var(--color-text);
+  margin: auto;
+  max-inline-size: min(26rem, calc(100vw - 2rem));
+  padding: 0;
+  width: 100%;
+}
+
+.tiqnia-confirm-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+.tiqnia-confirm-dialog::backdrop {
+  backdrop-filter: blur(2px);
+  background-color: rgb(15 23 42 / 0.5);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tiqnia-filter-drawer {
+    opacity: 0;
+    transition:
+      opacity 0.2s ease,
+      transform 0.22s ease,
+      display 0.22s ease,
+      overlay 0.22s ease;
+    transition-behavior: allow-discrete;
+  }
+
+  .tiqnia-filter-drawer[open] {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  @starting-style {
+    .tiqnia-filter-drawer[open] {
+      opacity: 0;
+      transform: translateX(-1.5rem);
+    }
+
+    html[dir='rtl'] .tiqnia-filter-drawer[open] {
+      transform: translateX(1.5rem);
+    }
+  }
+}
+
 /* Contact Form Validation After Interaction (:user-invalid / :user-valid) */
 .tiqnia-form-control {
   font-size: max(1rem, 1em);

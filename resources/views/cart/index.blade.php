@@ -2,20 +2,69 @@
     'seo' => $seo ?? null,
     'title' => __('ui.store_cart_title').' | '.$shell->companyName,
     'description' => __('ui.store_cart_subtitle'),
+    'loadMaterialSymbolsFont' => $loadMaterialSymbolsFont ?? false,
 ])
 
 @section('content')
-    <section class="w-full py-12 md:py-16">
-        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-            <h1 class="text-3xl font-bold text-[var(--color-text)] mb-8">{{ __('ui.store_cart_title') }}</h1>
+    @php
+        $shopUrl = url($locale === 'en' ? '/en/shop' : '/shop');
+        $checkoutUrl = url($locale === 'en' ? '/en/checkout' : '/checkout');
+        $cartClearUrl = url($locale === 'en' ? '/en/cart/clear' : '/cart/clear');
+    @endphp
+
+    <section class="w-full py-10 md:py-14">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-1.5 text-sm text-[var(--color-text-muted)] mb-5">
+                <a href="{{ url($locale === 'en' ? '/en' : '/') }}" class="hover:text-[var(--color-primary)]">{{ __('ui.breadcrumb_home') }}</a>
+                <span aria-hidden="true">/</span>
+                <a href="{{ $shopUrl }}" class="hover:text-[var(--color-primary)]">{{ __('ui.store_page_title') }}</a>
+                <span aria-hidden="true">/</span>
+                <span class="text-[var(--color-text)] font-medium" aria-current="page">{{ __('ui.store_cart_title') }}</span>
+            </nav>
+
+            <div class="mb-7 flex flex-wrap items-center justify-between gap-4">
+                <div class="flex flex-wrap items-center gap-3">
+                    <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[var(--color-text)]">
+                        {{ __('ui.store_cart_title') }}
+                    </h1>
+                    @if ($lines !== [])
+                        <span class="inline-flex items-center rounded-full bg-[var(--color-primary)]/10 border border-[var(--color-primary)]/25 px-3 py-1 text-xs sm:text-sm font-bold text-[var(--color-text)]">
+                            {{ __('ui.store_cart_items_badge', ['count' => $itemCount]) }}
+                        </span>
+                    @endif
+                </div>
+
+                @if ($lines !== [])
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <a
+                            href="{{ $shopUrl }}"
+                            class="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] hover:border-[var(--color-primary)] px-4 py-2 text-sm font-semibold text-[var(--color-text)] transition-colors"
+                        >
+                            <x-ui.material-icon name="arrow_back" class="w-4 h-4" />
+                            <span>{{ __('ui.store_continue_shopping') }}</span>
+                        </a>
+
+                        <button
+                            type="button"
+                            data-cart-clear-open
+                            data-testid="cart-clear-trigger"
+                            class="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[var(--color-error-border)] bg-[var(--color-error-bg)] hover:bg-[var(--color-error)] hover:text-white px-4 py-2 text-sm font-semibold text-[var(--color-error)] transition-colors"
+                        >
+                            <x-ui.material-icon name="delete_sweep" class="w-4 h-4" />
+                            <span>{{ __('ui.store_cart_clear_all') }}</span>
+                        </button>
+                    </div>
+                @endif
+            </div>
 
             @if (session('cart_success'))
                 <div
                     role="status"
                     aria-live="polite"
-                    class="mb-6 rounded-xl border border-[var(--color-success-border)] bg-[var(--color-success-bg)] px-4 py-3.5 text-sm font-semibold text-[var(--color-success)]"
+                    class="mb-6 flex items-center gap-2.5 rounded-xl border border-[var(--color-success-border)] bg-[var(--color-success-bg)] px-4 py-3.5 text-sm font-semibold text-[var(--color-success)]"
                 >
-                    {{ session('cart_success') }}
+                    <x-ui.material-icon name="check_circle" class="w-5 h-5" />
+                    <span>{{ session('cart_success') }}</span>
                 </div>
             @endif
 
@@ -29,94 +78,249 @@
             @endif
 
             @if ($lines === [])
-                <p class="text-[var(--color-text-muted)] py-8">{{ __('ui.store_cart_empty') }}</p>
-                <a
-                    href="{{ url($locale === 'en' ? '/en/shop' : '/shop') }}"
-                    class="inline-flex items-center justify-center min-h-[48px] rounded-[var(--radius-card)] bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] px-6 py-2.5 font-semibold text-white transition-colors"
-                >
-                    {{ __('ui.store_continue_shopping') }}
-                </a>
+                <div class="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] px-6 py-16 text-center shadow-xs">
+                    <div class="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-primary)]">
+                        <x-ui.material-icon name="shopping_cart" class="w-10 h-10" />
+                    </div>
+                    <h2 class="text-xl sm:text-2xl font-bold text-[var(--color-text)] mb-2">
+                        {{ __('ui.store_cart_empty') }}
+                    </h2>
+                    <p class="mx-auto max-w-md text-sm sm:text-base text-[var(--color-text-muted)] mb-7">
+                        {{ __('ui.store_cart_empty_hint') }}
+                    </p>
+                    <a
+                        href="{{ $shopUrl }}"
+                        class="inline-flex items-center justify-center gap-2 min-h-[48px] rounded-[var(--radius-card)] bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] px-7 py-3 font-bold text-white transition-colors"
+                    >
+                        <x-ui.material-icon name="storefront" class="w-5 h-5" />
+                        <span>{{ __('ui.store_continue_shopping') }}</span>
+                    </a>
+                </div>
             @else
-                <div class="space-y-4">
-                    @foreach ($lines as $line)
-                        <article class="flex flex-wrap sm:flex-nowrap gap-4 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] p-4">
-                            @if ($line['cover'] !== null)
-                                <a href="{{ $line['url'] }}" class="shrink-0">
-                                    <img
-                                        src="{{ $line['cover'] }}"
-                                        alt="{{ $line['name'] }}"
-                                        width="400"
-                                        height="300"
-                                        loading="lazy"
-                                        decoding="async"
-                                        class="w-24 h-20 object-cover rounded-[var(--radius-card)] bg-[var(--color-surface)]"
-                                    >
+                <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-8 items-start">
+                    {{-- Cart Items List --}}
+                    <div class="space-y-4">
+                        @foreach ($lines as $line)
+                            <article class="flex flex-col sm:flex-row gap-4 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] p-4 sm:p-5 shadow-xs transition-colors hover:border-[var(--color-secondary)]">
+                                <a href="{{ $line['url'] }}" aria-label="{{ $line['name'] }}" class="block w-full sm:w-32 shrink-0 overflow-hidden rounded-xl">
+                                    <x-shop.product-visual
+                                        :product="$line"
+                                        variant="thumb"
+                                        :placeholder-style="$placeholderStyle ?? 'illustrated'"
+                                    />
+                                </a>
+
+                                <div class="flex flex-1 flex-col justify-between gap-3 min-w-0">
+                                    <div class="flex flex-wrap items-start justify-between gap-2">
+                                        <div class="min-w-0">
+                                            @if ($line['categoryName'] !== '')
+                                                <p class="text-xs font-medium text-[var(--color-text-muted)] mb-1">
+                                                    {{ $line['categoryName'] }}
+                                                    @if ($line['sku'] !== null)
+                                                        <span class="mx-1" aria-hidden="true">·</span>
+                                                        <code dir="ltr" class="font-mono text-[11px]">{{ $line['sku'] }}</code>
+                                                    @endif
+                                                </p>
+                                            @endif
+
+                                            <h2 class="text-base sm:text-lg font-bold text-[var(--color-text)] leading-snug">
+                                                <a href="{{ $line['url'] }}" class="hover:text-[var(--color-primary)] transition-colors">
+                                                    {{ $line['name'] }}
+                                                </a>
+                                            </h2>
+
+                                            <p class="mt-1 text-sm text-[var(--color-text-muted)]">
+                                                {{ __('ui.store_cart_unit_price') }}: <strong class="text-[var(--color-text)]">{{ $line['formattedUnitPrice'] }}</strong>
+                                            </p>
+
+                                            @if (! $line['inStock'])
+                                                <p class="mt-1 inline-flex items-center gap-1 rounded-full border border-[var(--color-error-border)] bg-[var(--color-error-bg)] px-2.5 py-0.5 text-xs font-semibold text-[var(--color-error)]">
+                                                    {{ __('ui.store_cart_out_of_stock') }}
+                                                </p>
+                                            @endif
+                                        </div>
+
+                                        <p class="tiqnia-price-text text-lg sm:text-xl font-extrabold whitespace-nowrap">
+                                            {{ $line['formattedLineTotal'] }}
+                                        </p>
+                                    </div>
+
+                                    <div class="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-border)] pt-3">
+                                        <form method="POST" action="{{ url($locale === 'en' ? '/en/cart/update' : '/cart/update') }}" class="flex items-center gap-2" data-cart-qty-form>
+                                            @csrf
+                                            <input type="hidden" name="product_id" value="{{ $line['product']->id }}">
+                                            <label class="sr-only" for="qty-{{ $line['product']->id }}">{{ __('ui.store_quantity') }}</label>
+                                            <div class="inline-flex items-center overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]">
+                                                <button
+                                                    type="button"
+                                                    data-qty-step="-1"
+                                                    aria-label="{{ __('ui.store_cart_decrease_qty') }}"
+                                                    class="inline-flex h-10 w-10 items-center justify-center text-[var(--color-text)] hover:bg-[var(--color-surface-card)] transition-colors"
+                                                >
+                                                    <x-ui.material-icon name="remove" class="w-4 h-4" />
+                                                </button>
+                                                <input
+                                                    type="number"
+                                                    id="qty-{{ $line['product']->id }}"
+                                                    name="quantity"
+                                                    value="{{ $line['quantity'] }}"
+                                                    min="0"
+                                                    max="{{ $line['maxQuantity'] }}"
+                                                    class="h-10 w-14 border-0 bg-transparent text-center text-sm font-bold text-[var(--color-text)] focus:outline-none"
+                                                >
+                                                <button
+                                                    type="button"
+                                                    data-qty-step="1"
+                                                    aria-label="{{ __('ui.store_cart_increase_qty') }}"
+                                                    class="inline-flex h-10 w-10 items-center justify-center text-[var(--color-text)] hover:bg-[var(--color-surface-card)] transition-colors"
+                                                >
+                                                    <x-ui.material-icon name="add" class="w-4 h-4" />
+                                                </button>
+                                            </div>
+                                            <button
+                                                type="submit"
+                                                class="min-h-[40px] rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] hover:border-[var(--color-primary)] px-3 py-1.5 text-xs sm:text-sm font-semibold text-[var(--color-text)] transition-colors"
+                                            >
+                                                {{ __('ui.store_update') }}
+                                            </button>
+                                        </form>
+
+                                        <form method="POST" action="{{ url($locale === 'en' ? '/en/cart/remove' : '/cart/remove') }}">
+                                            @csrf
+                                            <input type="hidden" name="product_id" value="{{ $line['product']->id }}">
+                                            <button
+                                                type="submit"
+                                                class="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs sm:text-sm font-semibold text-[var(--color-error)] hover:bg-[var(--color-error-bg)] transition-colors"
+                                            >
+                                                <x-ui.material-icon name="delete" class="w-4 h-4" />
+                                                <span>{{ __('ui.store_remove') }}</span>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </article>
+                        @endforeach
+
+                        <noscript>
+                            <form method="POST" action="{{ $cartClearUrl }}" class="pt-2">
+                                @csrf
+                                <button
+                                    type="submit"
+                                    class="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[var(--color-error-border)] bg-[var(--color-error-bg)] px-4 py-2 text-sm font-semibold text-[var(--color-error)]"
+                                >
+                                    {{ __('ui.store_cart_clear_all') }}
+                                </button>
+                            </form>
+                        </noscript>
+                    </div>
+
+                    {{-- Sticky Order Summary Card --}}
+                    <aside class="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] p-6 shadow-xs lg:sticky lg:top-24">
+                        <h2 class="text-lg font-extrabold text-[var(--color-text)] pb-4 border-b border-[var(--color-border)]">
+                            {{ __('ui.store_order_summary') }}
+                        </h2>
+
+                        <dl class="mt-4 space-y-3 text-sm">
+                            <div class="flex items-center justify-between gap-2 text-[var(--color-text-muted)]">
+                                <dt>{{ __('ui.store_cart_items_count_label') }}</dt>
+                                <dd class="font-semibold text-[var(--color-text)]">{{ $itemCount }}</dd>
+                            </div>
+                            <div class="flex items-center justify-between gap-2 text-[var(--color-text-muted)]">
+                                <dt>{{ __('ui.store_subtotal') }}</dt>
+                                <dd class="font-semibold text-[var(--color-text)]">{{ $formattedSubtotal }}</dd>
+                            </div>
+                            <div class="flex items-center justify-between gap-2 text-[var(--color-text-muted)]">
+                                <dt>{{ __('ui.store_delivery_fee') }} ({{ __('ui.fulfilment_tahta_delivery') }})</dt>
+                                <dd class="font-semibold text-[var(--color-success)]">{{ $formattedDeliveryFee }}</dd>
+                            </div>
+                            <div class="flex items-center justify-between gap-2 border-t border-[var(--color-border)] pt-3 text-base">
+                                <dt class="font-bold text-[var(--color-text)]">{{ __('ui.store_total') }}</dt>
+                                <dd class="tiqnia-price-text text-xl font-extrabold">{{ $formattedEstimatedTotal }}</dd>
+                            </div>
+                        </dl>
+
+                        <div class="mt-6 flex flex-col gap-3">
+                            <a
+                                href="{{ $checkoutUrl }}"
+                                class="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[var(--radius-card)] bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] px-6 py-3 font-bold text-white transition-colors"
+                            >
+                                <x-ui.material-icon name="check_circle" class="w-5 h-5" />
+                                <span>{{ __('ui.store_go_to_checkout') }}</span>
+                            </a>
+
+                            @if (! empty($whatsappUrl ?? ''))
+                                <a
+                                    href="{{ $whatsappUrl }}"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[var(--radius-card)] bg-[var(--color-whatsapp)] hover:bg-[var(--color-whatsapp-hover)] px-6 py-3 font-bold text-white transition-colors"
+                                >
+                                    <x-ui.whatsapp-icon class="w-5 h-5" />
+                                    <span>{{ __('ui.store_whatsapp_button') }}</span>
                                 </a>
                             @endif
-                            <div class="flex-1 min-w-0">
-                                <h2 class="font-bold text-[var(--color-text)]">
-                                    <a href="{{ $line['url'] }}" class="hover:text-[var(--color-primary)]">{{ $line['name'] }}</a>
-                                </h2>
-                                <p class="text-sm text-[var(--color-text-muted)]">{{ $line['formattedUnitPrice'] }}</p>
-                                @if (! $line['inStock'])
-                                    <p class="text-xs font-semibold text-[var(--color-error)]">{{ __('ui.store_cart_out_of_stock') }}</p>
-                                @endif
-                                <div class="flex flex-wrap items-center gap-3 mt-2">
-                                    <form method="POST" action="{{ url($locale === 'en' ? '/en/cart/update' : '/cart/update') }}" class="flex items-center gap-2">
-                                        @csrf
-                                        <input type="hidden" name="product_id" value="{{ $line['product']->id }}">
-                                        <label class="sr-only" for="qty-{{ $line['product']->id }}">{{ __('ui.store_quantity') }}</label>
-                                        <input
-                                            type="number"
-                                            id="qty-{{ $line['product']->id }}"
-                                            name="quantity"
-                                            value="{{ $line['quantity'] }}"
-                                            min="0"
-                                            max="99"
-                                            class="w-20 min-h-[44px] rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] px-2 py-1.5 text-center text-[var(--color-text)]"
-                                        >
-                                        <button type="submit" class="min-h-[44px] px-2 text-sm font-semibold text-[var(--color-primary)] hover:underline">
-                                            {{ __('ui.store_update') }}
-                                        </button>
-                                    </form>
-                                    <form method="POST" action="{{ url($locale === 'en' ? '/en/cart/remove' : '/cart/remove') }}">
-                                        @csrf
-                                        <input type="hidden" name="product_id" value="{{ $line['product']->id }}">
-                                        <button type="submit" class="min-h-[44px] px-2 text-sm font-semibold text-[var(--color-error)] hover:underline">
-                                            {{ __('ui.store_remove') }}
-                                        </button>
-                                    </form>
-                                </div>
-                            </div>
-                            <p class="font-bold text-[var(--color-text)] whitespace-nowrap">{{ $line['formattedLineTotal'] }}</p>
-                        </article>
-                    @endforeach
+                        </div>
+
+                        <ul class="mt-5 space-y-2 border-t border-[var(--color-border)] pt-4 text-xs text-[var(--color-text-muted)]">
+                            <li class="flex items-center gap-2">
+                                <x-ui.material-icon name="payments" class="w-4 h-4 text-[var(--color-secondary-dark)]" />
+                                <span>{{ __('ui.store_trust_cod') }}</span>
+                            </li>
+                            <li class="flex items-center gap-2">
+                                <x-ui.material-icon name="local_shipping" class="w-4 h-4 text-[var(--color-secondary-dark)]" />
+                                <span>{{ __('ui.store_trust_delivery') }}</span>
+                            </li>
+                            <li class="flex items-center gap-2">
+                                <x-ui.material-icon name="verified" class="w-4 h-4 text-[var(--color-secondary-dark)]" />
+                                <span>{{ __('ui.store_trust_support') }}</span>
+                            </li>
+                        </ul>
+                    </aside>
                 </div>
 
-                <div class="flex items-center justify-between border-t border-[var(--color-border)] mt-8 pt-6">
-                    <span class="text-lg font-bold text-[var(--color-text)]">{{ __('ui.store_subtotal') }}</span>
-                    <span class="text-xl font-bold text-[var(--color-primary)]">{{ $formattedSubtotal }}</span>
-                </div>
-
-                <div class="flex flex-col sm:flex-row gap-3 mt-6">
-                    <a
-                        href="{{ url($locale === 'en' ? '/en/checkout' : '/checkout') }}"
-                        class="flex-1 inline-flex items-center justify-center min-h-[48px] text-center rounded-[var(--radius-card)] bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] px-6 py-3 font-semibold text-white transition-colors"
-                    >
-                        {{ __('ui.store_go_to_checkout') }}
-                    </a>
-                    @if (! empty($whatsappUrl ?? ''))
-                        <a
-                            href="{{ $whatsappUrl }}"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="inline-flex items-center justify-center gap-2 min-h-[48px] rounded-[var(--radius-card)] bg-[var(--color-whatsapp)] hover:bg-[var(--color-whatsapp-hover)] px-6 py-3 font-semibold text-white transition-colors"
-                        >
-                            <x-ui.whatsapp-icon class="w-5 h-5" />
-                            <span>{{ __('ui.store_whatsapp_button') }}</span>
-                        </a>
-                    @endif
-                </div>
+                {{-- Native Confirmation Modal Dialog for Clearing the Entire Cart --}}
+                <dialog
+                    id="cart-clear-dialog"
+                    closedby="any"
+                    aria-labelledby="cart-clear-dialog-title"
+                    data-testid="cart-clear-dialog"
+                    class="tiqnia-confirm-dialog"
+                >
+                    <div class="p-6">
+                        <div class="mb-4 flex items-center gap-3">
+                            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--color-error-bg)] text-[var(--color-error)]">
+                                <x-ui.material-icon name="delete_sweep" class="w-6 h-6" />
+                            </span>
+                            <h2 id="cart-clear-dialog-title" class="text-lg font-bold text-[var(--color-text)]">
+                                {{ __('ui.store_cart_clear_confirm_title') }}
+                            </h2>
+                        </div>
+                        <p class="text-sm text-[var(--color-text-muted)] leading-relaxed mb-6">
+                            {{ __('ui.store_cart_clear_confirm_body') }}
+                        </p>
+                        <div class="flex flex-wrap items-center justify-end gap-3">
+                            <button
+                                type="button"
+                                data-cart-clear-cancel
+                                autofocus
+                                class="min-h-[44px] rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] hover:border-[var(--color-primary)] px-4 py-2 text-sm font-semibold text-[var(--color-text)] transition-colors"
+                            >
+                                {{ __('ui.store_cart_clear_cancel') }}
+                            </button>
+                            <form method="POST" action="{{ $cartClearUrl }}">
+                                @csrf
+                                <button
+                                    type="submit"
+                                    data-testid="cart-clear-confirm-btn"
+                                    class="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[var(--color-error)] hover:opacity-90 px-4 py-2 text-sm font-bold text-white transition-opacity"
+                                >
+                                    <x-ui.material-icon name="delete_sweep" class="w-4 h-4" />
+                                    <span>{{ __('ui.store_cart_clear_confirm_btn') }}</span>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </dialog>
             @endif
         </div>
     </section>

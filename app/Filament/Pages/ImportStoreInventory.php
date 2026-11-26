@@ -9,9 +9,11 @@ use App\Enums\AdminPermission;
 use App\Models\User;
 use App\Services\ProductCategoryExcelService;
 use App\Services\StoreInventoryExcelService;
+use App\Services\StoreMediaZipService;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
@@ -31,6 +33,19 @@ class ImportStoreInventory extends Page
 
     /** @var array<string, mixed>|null The review returned by either products or categories service. */
     public ?array $review = null;
+
+    /** @var array{target: string, matchedRecords: int, importedImages: int, skipped: list<array{file: string, reason: string}>}|null */
+    public ?array $zipReport = null;
+
+    /**
+     * @var list<string>
+     */
+    private const ACCEPTED_ZIP_TYPES = [
+        'application/zip',
+        'application/x-zip-compressed',
+        'multipart/x-zip',
+        'application/octet-stream',
+    ];
 
     /**
      * @var list<string>
@@ -134,6 +149,129 @@ class ImportStoreInventory extends Page
     public function cancelReview(): void
     {
         $this->review = null;
+    }
+
+    public function dismissZipReport(): void
+    {
+        $this->zipReport = null;
+    }
+
+    public function exportImagesZip(StoreMediaZipService $service): StreamedResponse
+    {
+        abort_unless($this->canExportProducts() || $this->canExportCategories(), 403);
+
+        return $service->exportAllImages();
+    }
+
+    public function importProductImagesAction(): Action
+    {
+        return Action::make('importProductImages')
+            ->label(__('ui.admin_import_btn_upload_product_images'))
+            ->modalHeading(__('ui.admin_import_btn_upload_product_images'))
+            ->modalSubmitActionLabel(__('ui.admin_import_zip_submit'))
+            ->icon(Heroicon::OutlinedPhoto)
+            ->color('warning')
+            ->schema([
+                FileUpload::make('images_zip')
+                    ->label(__('ui.admin_import_zip_file_label'))
+                    ->acceptedFileTypes(self::ACCEPTED_ZIP_TYPES)
+                    ->maxSize(51200)
+                    ->storeFiles(false)
+                    ->required(),
+                Toggle::make('replace_existing')
+                    ->label(__('ui.admin_import_zip_replace_toggle'))
+                    ->default(false),
+            ])
+            ->action(function (array $data, StoreMediaZipService $service): void {
+                abort_unless($this->canImportProducts(), 403);
+
+                $file = $data['images_zip'] ?? null;
+
+                if (! $file instanceof TemporaryUploadedFile) {
+                    Notification::make()
+                        ->title(__('ui.admin_import_no_file_title'))
+                        ->body(__('ui.admin_import_no_file_body'))
+                        ->danger()
+                        ->send();
+
+                    return;
+                }
+
+                try {
+                    $report = $service->importProductImages($file, (bool) ($data['replace_existing'] ?? false));
+                    $this->zipReport = $report;
+
+                    Notification::make()
+                        ->title(__('ui.admin_import_zip_applied_title'))
+                        ->body(__('ui.admin_import_zip_products_summary', [
+                            'images' => $report['importedImages'],
+                            'records' => $report['matchedRecords'],
+                            'skipped' => count($report['skipped']),
+                        ]))
+                        ->success()
+                        ->send();
+                } catch (InvalidArgumentException $exception) {
+                    Notification::make()
+                        ->title(__('ui.admin_import_rejected_title'))
+                        ->body($exception->getMessage())
+                        ->danger()
+                        ->send();
+                }
+            });
+    }
+
+    public function importCategoryImagesAction(): Action
+    {
+        return Action::make('importCategoryImages')
+            ->label(__('ui.admin_import_btn_upload_category_images'))
+            ->modalHeading(__('ui.admin_import_btn_upload_category_images'))
+            ->modalSubmitActionLabel(__('ui.admin_import_zip_submit'))
+            ->icon(Heroicon::OutlinedPhoto)
+            ->color('warning')
+            ->schema([
+                FileUpload::make('images_zip')
+                    ->label(__('ui.admin_import_zip_file_label'))
+                    ->acceptedFileTypes(self::ACCEPTED_ZIP_TYPES)
+                    ->maxSize(51200)
+                    ->storeFiles(false)
+                    ->required(),
+            ])
+            ->action(function (array $data, StoreMediaZipService $service): void {
+                abort_unless($this->canImportCategories(), 403);
+
+                $file = $data['images_zip'] ?? null;
+
+                if (! $file instanceof TemporaryUploadedFile) {
+                    Notification::make()
+                        ->title(__('ui.admin_import_no_file_title'))
+                        ->body(__('ui.admin_category_import_no_file_body'))
+                        ->danger()
+                        ->send();
+
+                    return;
+                }
+
+                try {
+                    $report = $service->importCategoryImages($file);
+                    $this->zipReport = $report;
+
+                    Notification::make()
+                        ->title(__('ui.admin_import_zip_applied_title'))
+                        ->body(__('ui.admin_import_zip_categories_summary', [
+                            'images' => $report['importedImages'],
+                            'records' => $report['matchedRecords'],
+                            'skipped' => count($report['skipped']),
+                        ]))
+                        ->success()
+                        ->send();
+                } catch (InvalidArgumentException $exception) {
+                    Notification::make()
+                        ->title(__('ui.admin_import_rejected_title'))
+                        ->body($exception->getMessage())
+                        ->danger()
+                        ->send();
+                }
+            });
     }
 
     /**

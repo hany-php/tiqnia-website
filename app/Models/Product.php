@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Services\ProductPlaceholderResolver;
 use App\Services\SiteShellData;
+use App\Services\StoreCatalogFilterService;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -37,6 +39,7 @@ use Spatie\Translatable\HasTranslations;
     'track_serial',
     'internal_note',
     'is_featured',
+    'placeholder_icon',
     'is_published',
     'sort_order',
 ])]
@@ -116,7 +119,8 @@ class Product extends Model implements HasMedia
 
     public function registerMediaCollections(): void
     {
-        // Multiple images per product (unlike Service::cover which is singleFile).
+        // Dedicated single primary cover image + multi-image gallery collection.
+        $this->addMediaCollection('cover')->singleFile();
         $this->addMediaCollection('images');
     }
 
@@ -143,7 +147,7 @@ class Product extends Model implements HasMedia
 
     public function coverUrl(string $conversion = 'card'): ?string
     {
-        $media = $this->getFirstMedia('images');
+        $media = $this->getFirstMedia('cover') ?? $this->getFirstMedia('images');
 
         if ($media === null) {
             return null;
@@ -156,6 +160,34 @@ class Product extends Model implements HasMedia
         $path = parse_url($url, PHP_URL_PATH);
 
         return is_string($path) && $path !== '' ? $path : $url;
+    }
+
+    /**
+     * Returns additional gallery images without duplicating the primary cover.
+     *
+     * @return list<array{thumb: string, full: string}>
+     */
+    public function galleryImages(): array
+    {
+        $hasDedicatedCover = $this->getFirstMedia('cover') !== null;
+        $collection = $this->getMedia('images');
+        $items = $hasDedicatedCover ? $collection : $collection->skip(1);
+
+        return $items
+            ->map(static function (Media $media): array {
+                $thumbUrl = $media->hasGeneratedConversion('thumb') ? $media->getUrl('thumb') : $media->getUrl();
+                $heroUrl = $media->hasGeneratedConversion('hero') ? $media->getUrl('hero') : $media->getUrl();
+
+                $thumbPath = parse_url($thumbUrl, PHP_URL_PATH);
+                $heroPath = parse_url($heroUrl, PHP_URL_PATH);
+
+                return [
+                    'thumb' => is_string($thumbPath) && $thumbPath !== '' ? $thumbPath : $thumbUrl,
+                    'full' => is_string($heroPath) && $heroPath !== '' ? $heroPath : $heroUrl,
+                ];
+            })
+            ->values()
+            ->all();
     }
 
     public function publicUrl(string $locale = 'ar'): string
@@ -193,26 +225,91 @@ class Product extends Model implements HasMedia
     }
 
     /**
+     * Resolves the best available public cover image URL following priority:
+     * 1. Product's own uploaded image
+     * 2. Category's default uploaded cover image
+     * 3. Null (triggers category-aware Material/SVG placeholder artwork)
+     *
+     * @return array{url: ?string, isCategoryFallback: bool}
+     */
+    public function resolvedCover(string $conversion = 'card'): array
+    {
+        $ownCover = $this->coverUrl($conversion);
+
+        if ($ownCover !== null) {
+            return [
+                'url' => $ownCover,
+                'isCategoryFallback' => false,
+            ];
+        }
+
+        $categoryCover = $this->category?->coverUrl($conversion);
+
+        if ($categoryCover !== null) {
+            return [
+                'url' => $categoryCover,
+                'isCategoryFallback' => true,
+            ];
+        }
+
+        return [
+            'url' => null,
+            'isCategoryFallback' => false,
+        ];
+    }
+
+    /**
      * The ONLY product data a public controller may pass to a view.
      * cost_price is intentionally absent.
      *
-     * @return array{id: int, slug: string, name: string, description: string, salePrice: int, formattedSalePrice: string, stockQuantity: int, inStock: bool, lowStock: bool, cover: ?string, url: string, categoryName: string, whatsappUrl: string}
+     * @return array{
+     *     id: int,
+     *     slug: string,
+     *     sku: ?string,
+     *     name: string,
+     *     description: string,
+     *     salePrice: int,
+     *     hasPrice: bool,
+     *     formattedSalePrice: string,
+     *     stockQuantity: int,
+     *     inStock: bool,
+     *     lowStock: bool,
+     *     isFeatured: bool,
+     *     cover: ?string,
+     *     coverIsCategoryFallback: bool,
+     *     url: string,
+     *     categorySlug: string,
+     *     categoryName: string,
+     *     brand: ?array{slug: string, badge: string, label: string},
+     *     placeholder: array{archetype: string, icon: string, tone: string},
+     *     whatsappUrl: string
+     * }
      */
-    public function publicDto(string $locale, int $lowStockThreshold, string $whatsappUrl): array
+    public function publicDto(string $locale, int $lowStockThreshold, string $whatsappUrl, string $coverConversion = 'card'): array
     {
+        $sku = $this->barcode !== null && trim($this->barcode) !== '' ? trim($this->barcode) : null;
+        $resolvedCover = $this->resolvedCover($coverConversion);
+
         return [
             'id' => $this->id,
             'slug' => $this->slug,
+            'sku' => $sku,
             'name' => (string) $this->getTranslation('name', $locale, true),
             'description' => (string) $this->getTranslation('description', $locale, true),
             'salePrice' => $this->sale_price,
+            'hasPrice' => $this->sale_price > 0,
             'formattedSalePrice' => $this->formattedSalePrice($locale),
             'stockQuantity' => $this->stock_quantity,
             'inStock' => ! $this->isOutOfStock(),
             'lowStock' => $this->isLowStock($lowStockThreshold),
-            'cover' => $this->coverUrl('card'),
+            'isFeatured' => (bool) $this->is_featured,
+            'cover' => $resolvedCover['url'],
+            'coverIsCategoryFallback' => $resolvedCover['isCategoryFallback'],
             'url' => $this->publicUrl($locale),
+            'categorySlug' => (string) ($this->category->slug ?? ''),
             'categoryName' => (string) $this->category?->getTranslation('name', $locale, true),
+            'brand' => app(StoreCatalogFilterService::class)->detectBrandForProduct($this, $locale),
+            'placeholder' => app(ProductPlaceholderResolver::class)->forProduct($this),
             'whatsappUrl' => $whatsappUrl,
         ];
     }

@@ -8,15 +8,17 @@ use App\Http\Requests\UpdateCartRequest;
 use App\Models\Product;
 use App\Services\CartService;
 use App\Services\JsonLdBuilder;
+use App\Services\MaterialSymbolCatalog;
+use App\Services\ProductPlaceholderResolver;
 use App\Services\SeoMetaBuilder;
 use App\Services\SiteShellData;
 use App\Services\WhatsAppLinkBuilder;
+use App\Settings\StoreSettings;
 use App\Support\Money;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
-// Target path in repo: app/Http/Controllers/CartController.php
 // Thin controller: HTTP binding + responses only. Totals come from
 // CartService::subtotal(), which re-prices from the database.
 
@@ -29,6 +31,8 @@ final class CartController extends Controller
         JsonLdBuilder $jsonLdBuilder,
         WhatsAppLinkBuilder $whatsapp,
         CartService $cart,
+        StoreSettings $storeSettings,
+        ProductPlaceholderResolver $placeholderResolver,
     ): View {
         $locale = $this->resolveLocale();
         $shell = $siteShellData->build($locale, $request->getPathInfo());
@@ -36,18 +40,38 @@ final class CartController extends Controller
         $homeUrl = $origin.($locale === 'en' ? '/en' : '/');
         $shopUrl = $origin.($locale === 'en' ? '/en/shop' : '/shop');
 
-        $lines = array_map(static fn (array $line): array => [
-            'product' => $line['product'],
-            'name' => (string) $line['product']->getTranslation('name', $locale, true),
-            'cover' => $line['product']->coverUrl('thumb'),
-            'url' => $line['product']->publicUrl($locale),
-            'quantity' => $line['quantity'],
-            'unitPrice' => $line['unitPrice'],
-            'formattedUnitPrice' => Money::format($line['unitPrice'], $locale),
-            'lineTotal' => $line['lineTotal'],
-            'formattedLineTotal' => Money::format($line['lineTotal'], $locale),
-            'inStock' => $line['product']->stock_quantity >= $line['quantity'],
-        ], $cart->pricedLines());
+        $pricedLines = $cart->pricedLines();
+
+        $lines = array_map(static function (array $line) use ($locale, $placeholderResolver): array {
+            /** @var Product $product */
+            $product = $line['product'];
+            $resolvedCover = $product->resolvedCover('thumb');
+
+            return [
+                'product' => $product,
+                'name' => (string) $product->getTranslation('name', $locale, true),
+                'categoryName' => (string) $product->category?->getTranslation('name', $locale, true),
+                'sku' => $product->barcode !== null && trim($product->barcode) !== '' ? trim($product->barcode) : null,
+                'cover' => $resolvedCover['url'],
+                'coverIsCategoryFallback' => $resolvedCover['isCategoryFallback'],
+                'placeholder' => $placeholderResolver->forProduct($product),
+                'url' => $product->publicUrl($locale),
+                'quantity' => $line['quantity'],
+                'maxQuantity' => min(99, max(1, $product->stock_quantity)),
+                'unitPrice' => $line['unitPrice'],
+                'formattedUnitPrice' => Money::format($line['unitPrice'], $locale),
+                'lineTotal' => $line['lineTotal'],
+                'formattedLineTotal' => Money::format($line['lineTotal'], $locale),
+                'inStock' => $product->stock_quantity >= $line['quantity'],
+            ];
+        }, $pricedLines);
+
+        $subtotal = $cart->subtotal();
+        $itemCount = array_sum(array_map(static fn (array $l): int => $l['quantity'], $lines));
+        $deliveryFee = max(0, $storeSettings->tahta_delivery_fee);
+        $formattedDeliveryFee = $deliveryFee === 0
+            ? (string) __('ui.store_delivery_free', locale: $locale)
+            : Money::format($deliveryFee, $locale);
 
         $seo = $seoMetaBuilder->build(
             shell: $shell,
@@ -66,13 +90,23 @@ final class CartController extends Controller
             ],
         );
 
+        $usedIcons = array_map(static fn (array $l): string => $l['placeholder']['icon'], $lines);
+
         return view('cart.index', [
             'shell' => $shell,
             'locale' => $locale,
             'lines' => $lines,
-            'subtotal' => $cart->subtotal(),
-            'formattedSubtotal' => Money::format($cart->subtotal(), $locale),
-            'whatsappUrl' => $whatsapp->build((string) __('ui.store_whatsapp_cart_message', locale: $locale)),
+            'itemCount' => $itemCount,
+            'subtotal' => $subtotal,
+            'formattedSubtotal' => Money::format($subtotal, $locale),
+            'deliveryFee' => $deliveryFee,
+            'formattedDeliveryFee' => $formattedDeliveryFee,
+            'formattedEstimatedTotal' => Money::format($subtotal + $deliveryFee, $locale),
+            'placeholderStyle' => $storeSettings->resolvedPlaceholderStyle(),
+            'loadMaterialSymbolsFont' => MaterialSymbolCatalog::needsFontForIcons($usedIcons),
+            'whatsappUrl' => $storeSettings->enable_whatsapp_inquiry
+                ? $whatsapp->build((string) __('ui.store_whatsapp_cart_message', locale: $locale))
+                : '',
             'seo' => $seo,
         ]);
     }
@@ -123,6 +157,17 @@ final class CartController extends Controller
     {
         $cart->remove((int) $request->input('product_id'));
 
-        return redirect()->back();
+        return redirect()
+            ->back()
+            ->with('cart_success', __('ui.store_cart_item_removed'));
+    }
+
+    public function clear(CartService $cart): RedirectResponse
+    {
+        $cart->clear();
+
+        return redirect()
+            ->route($this->resolveLocale() === 'en' ? 'public.en.store.cart' : 'public.store.cart')
+            ->with('cart_success', __('ui.store_cart_cleared'));
     }
 }

@@ -14,10 +14,12 @@ use App\Filament\Support\SortableColumns;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\User;
+use App\Services\ProductPlaceholderResolver;
 use App\Services\StoreInventoryExcelService;
 use App\Settings\StoreSettings;
 use App\Support\Money;
 use BackedEnum;
+use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
@@ -35,12 +37,13 @@ use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
-use Filament\Tables\Columns\SpatieMediaLibraryImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use LaraZeus\SpatieTranslatable\Resources\Concerns\Translatable;
 use UnitEnum;
 
@@ -84,6 +87,11 @@ class ProductResource extends Resource
     public static function getPluralModelLabel(): string
     {
         return __('ui.admin_products_label');
+    }
+
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()->with(['media', 'category.media']);
     }
 
     public static function form(Schema $schema): Schema
@@ -179,10 +187,46 @@ class ProductResource extends Resource
                             ]),
                         Tab::make(__('ui.admin_tab_product_media'))
                             ->schema([
-                                Section::make()
+                                Section::make(__('ui.admin_product_cover_section'))
+                                    ->description(__('ui.admin_product_cover_section_desc'))
+                                    ->columns(2)
+                                    ->schema([
+                                        SpatieMediaLibraryFileUpload::make('cover')
+                                            ->label(__('ui.admin_product_cover_image'))
+                                            ->helperText(__('ui.admin_product_cover_image_helper'))
+                                            ->collection('cover')
+                                            ->disk('public')
+                                            ->visibility('public')
+                                            ->image()
+                                            ->acceptedFileTypes(['image/png', 'image/jpeg', 'image/webp'])
+                                            ->maxSize(5120),
+                                        Select::make('placeholder_icon')
+                                            ->label(__('ui.admin_placeholder_icon_label'))
+                                            ->helperText(__('ui.admin_product_placeholder_icon_helper'))
+                                            ->options(static fn (): array => ProductPlaceholderResolver::richOptions())
+                                            ->getSearchResultsUsing(static fn (string $search): array => ProductPlaceholderResolver::searchRichOptions($search))
+                                            ->getOptionLabelUsing(static fn ($value): ?string => is_string($value) ? ProductPlaceholderResolver::richLabelFor($value) : null)
+                                            ->allowHtml()
+                                            ->placeholder(__('ui.admin_placeholder_icon_auto_product'))
+                                            ->searchable()
+                                            ->nullable()
+                                            ->rule(static function (): Closure {
+                                                return static function (string $attribute, mixed $value, Closure $fail): void {
+                                                    if ($value === null || trim((string) $value) === '') {
+                                                        return;
+                                                    }
+
+                                                    if (! ProductPlaceholderResolver::isValidArchetype((string) $value)) {
+                                                        $fail(__('ui.admin_placeholder_icon_invalid'));
+                                                    }
+                                                };
+                                            }),
+                                    ]),
+                                Section::make(__('ui.admin_product_gallery_section'))
+                                    ->description(__('ui.admin_product_gallery_section_desc'))
                                     ->schema([
                                         SpatieMediaLibraryFileUpload::make('images')
-                                            ->label(__('ui.admin_product_images'))
+                                            ->label(__('ui.admin_product_gallery_images'))
                                             ->collection('images')
                                             ->disk('public')
                                             ->visibility('public')
@@ -203,10 +247,9 @@ class ProductResource extends Resource
     {
         return SortableColumns::configureTable($table)
             ->columns([
-                SpatieMediaLibraryImageColumn::make('images')
+                ViewColumn::make('visual_preview')
                     ->label(__('ui.admin_block_image'))
-                    ->collection('images')
-                    ->conversion('thumb'),
+                    ->view('filament.tables.columns.store-visual-cell'),
                 TextColumn::make('name')
                     ->label(__('ui.admin_item_title'))
                     ->searchable(),
@@ -258,6 +301,14 @@ class ProductResource extends Resource
                         ->all()),
                 TernaryFilter::make('is_published')
                     ->label(__('ui.admin_is_published')),
+                TernaryFilter::make('has_image')
+                    ->label(__('ui.admin_filter_has_image'))
+                    ->trueLabel(__('ui.admin_filter_with_image'))
+                    ->falseLabel(__('ui.admin_filter_without_image'))
+                    ->queries(
+                        true: static fn (Builder $query): Builder => $query->whereHas('media'),
+                        false: static fn (Builder $query): Builder => $query->whereDoesntHave('media'),
+                    ),
             ])
             ->recordActions([
                 Action::make('viewPublic')

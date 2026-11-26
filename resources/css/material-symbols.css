@@ -1,0 +1,28 @@
+@import 'material-symbols/outlined.css';
+
+/* Self-hosted Google Material Symbols Outlined — loaded on-demand only when an extended symbol is used. */
+@font-face {
+  font-family: 'Material Symbols Outlined';
+  font-style: normal;
+  font-weight: 100 700;
+  font-display: swap;
+  src: url('material-symbols/material-symbols-outlined.woff2') format('woff2');
+}
+
+.tiqnia-ms-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  font-size: 1.25rem;
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  vertical-align: middle;
+}
+
+.tiqnia-ms-glyph.w-3\.5 { font-size: 0.875rem; }
+.tiqnia-ms-glyph.w-4 { font-size: 1rem; }
+.tiqnia-ms-glyph.w-5 { font-size: 1.25rem; }
+.tiqnia-ms-glyph.w-6 { font-size: 1.5rem; }
+.tiqnia-ms-glyph.w-8 { font-size: 2rem; }
+.tiqnia-ms-glyph.w-10 { font-size: 2.5rem; }
+.tiqnia-ms-glyph.w-14 { font-size: 3.5rem; }

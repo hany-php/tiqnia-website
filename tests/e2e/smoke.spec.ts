@@ -403,11 +403,40 @@ test.describe('Phase 7a Store Catalogue, Cart, Checkout & A11y', () => {
   test('Store pages (/shop, /en/shop, product, /cart, /checkout) work cleanly with zero overflow or a11y issues', async ({ page }) => {
     const errors = await attachErrorListeners(page);
 
-    // 1. Arabic RTL /shop
+    // 1. Arabic RTL /shop + category-aware placeholders + filter drawer/controls
     const arShopRes = await page.goto('/shop');
     expect(arShopRes?.status()).toBe(200);
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
     await expect(page.locator('h1')).toBeVisible();
+    await expect(page.getByTestId('shop-results-count')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+    await assertAxeClean(page);
+
+    // Verify mobile filter modal drawer opens, toggles filter instantly, and closes via Escape
+    const viewportWidth = page.viewportSize()?.width ?? 1440;
+    if (viewportWidth < 1024) {
+      const filterTrigger = page.getByTestId('shop-mobile-filter-trigger');
+      const filterDrawer = page.getByTestId('shop-filter-drawer');
+      await expect(filterTrigger).toBeVisible();
+      await filterTrigger.click();
+      await expect(filterDrawer).toBeVisible();
+      await expect(filterDrawer).toHaveCSS('opacity', '1');
+      await assertAxeClean(page);
+      await page.locator('#mobile-in-stock').check();
+      await expect(page).toHaveURL(/in_stock=1/);
+      await page.keyboard.press('Escape');
+      await expect(filterDrawer).toBeHidden();
+    } else {
+      // Desktop: toggling in-stock applies immediately without clicking any submit button
+      await page.locator('#desktop-in-stock').check();
+      await expect(page).toHaveURL(/in_stock=1/);
+      await expect(page.getByTestId('shop-active-filters')).toBeVisible();
+    }
+
+    // Verify brand + model query filtering and active filter chip display
+    const filteredShopRes = await page.goto('/shop?brand=dahua&in_stock=1');
+    expect(filteredShopRes?.status()).toBe(200);
+    await expect(page.getByTestId('shop-active-filters')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
     await assertAxeClean(page);
 
@@ -419,19 +448,21 @@ test.describe('Phase 7a Store Catalogue, Cart, Checkout & A11y', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
     await assertAxeClean(page);
 
-    // 3. Open first product detail & test cart + checkout form when published products exist
-    await page.goto('/shop');
-    const firstAddBtn = page.locator('article form button[type="submit"]').first();
-    if ((await firstAddBtn.count()) > 0) {
-      const firstProductLink = page.locator('article h2 a').first();
-      await firstProductLink.click();
+    // 3. Open first in-stock purchasable product detail & test cart + checkout form when available
+    await page.goto('/shop?in_stock=1');
+    const purchasableCard = page
+      .locator('article')
+      .filter({ has: page.locator('form[action$="/cart/add"] button[type="submit"]') })
+      .first();
+    if ((await purchasableCard.count()) > 0) {
+      await purchasableCard.locator('h2 a').first().click();
       await expect(page).toHaveURL(/\/shop\/[a-z0-9-]+$/);
       await expect(page.locator('h1')).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
       await assertAxeClean(page);
 
       // Add to cart -> /cart
-      await page.locator('form[action$="/cart/add"] button[type="submit"]').click();
+      await page.locator('form[action$="/cart/add"] button[type="submit"]').first().click();
       await expect(page).toHaveURL(/\/cart$/);
       await expect(page.getByTestId('navbar-cart-count')).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
@@ -444,9 +475,24 @@ test.describe('Phase 7a Store Catalogue, Cart, Checkout & A11y', () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
       await assertAxeClean(page);
 
-      // Clean up cart session
+      // Test Clear Entire Cart native <dialog> confirmation modal + clean up cart session
       await page.goto('/cart');
-      await page.locator('form[action$="/cart/remove"] button[type="submit"]').first().click();
+      const clearTrigger = page.getByTestId('cart-clear-trigger');
+      const clearDialog = page.getByTestId('cart-clear-dialog');
+      await expect(clearTrigger).toBeVisible();
+      await clearTrigger.click();
+      await expect(clearDialog).toBeVisible();
+      await assertAxeClean(page);
+      await page.keyboard.press('Escape');
+      await expect(clearDialog).toBeHidden();
+
+      await clearTrigger.click();
+      await expect(clearDialog).toBeVisible();
+      await page.getByTestId('cart-clear-confirm-btn').click();
+      await expect(page).toHaveURL(/\/cart$/);
+      await expect(clearTrigger).toHaveCount(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+      await assertAxeClean(page);
     } else {
       const cartRes = await page.goto('/cart');
       expect(cartRes?.status()).toBe(200);

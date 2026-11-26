@@ -1,4 +1,4 @@
-@props(['shell', 'seo' => null, 'title' => null, 'description' => null])
+@props(['shell', 'seo' => null, 'title' => null, 'description' => null, 'loadMaterialSymbolsFont' => false])
 @php
     $resolvedTitle = $seo?->title ?? $title ?? $shell->companyName.' | '.$shell->tagline;
     $resolvedDescription = $seo?->description ?? $description ?? $shell->tagline;
@@ -73,6 +73,9 @@
         </script>
     @endif
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @if (! empty($loadMaterialSymbolsFont))
+        @vite(['resources/css/material-symbols.css'])
+    @endif
     <style>{!! $shell->themeCss !!}</style>
     @if ($seo)
         @foreach ($seo->jsonLdScripts as $jsonLdScript)

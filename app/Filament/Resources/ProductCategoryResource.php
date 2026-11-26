@@ -14,12 +14,16 @@ use App\Filament\Support\SortableColumns;
 use App\Models\ProductCategory;
 use App\Models\User;
 use App\Services\ProductCategoryExcelService;
+use App\Services\ProductPlaceholderResolver;
 use BackedEnum;
+use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
@@ -28,14 +32,12 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
+use Filament\Tables\Columns\ViewColumn;
+use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use LaraZeus\SpatieTranslatable\Resources\Concerns\Translatable;
 use UnitEnum;
-
-// Target path in repo: app/Filament/Resources/ProductCategoryResource.php
-// Pattern copied from App\Filament\Resources\ProjectCategoryResource
-// (same shape: name/slug/sort/is_active). The Excel import matches the
-// POS category name against these categories (Arabic name).
 
 class ProductCategoryResource extends Resource
 {
@@ -45,8 +47,6 @@ class ProductCategoryResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTag;
 
-    // TODO (verify at build time): confirm against the existing resources'
-    // navigationSort values. Only ProjectResource (15) was verified.
     protected static ?int $navigationSort = 21;
 
     public static function getNavigationGroup(): string|UnitEnum|null
@@ -67,6 +67,11 @@ class ProductCategoryResource extends Resource
     public static function getPluralModelLabel(): string
     {
         return __('ui.admin_product_categories_label');
+    }
+
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()->with('media');
     }
 
     public static function form(Schema $schema): Schema
@@ -91,6 +96,41 @@ class ProductCategoryResource extends Resource
                             ->default(true),
                         SortableColumns::formInput(),
                     ]),
+                Section::make(__('ui.admin_category_visual_section'))
+                    ->description(__('ui.admin_category_visual_section_desc'))
+                    ->columns(2)
+                    ->schema([
+                        SpatieMediaLibraryFileUpload::make('cover')
+                            ->label(__('ui.admin_category_cover_image'))
+                            ->helperText(__('ui.admin_category_cover_image_helper'))
+                            ->collection('cover')
+                            ->disk('public')
+                            ->visibility('public')
+                            ->image()
+                            ->acceptedFileTypes(['image/png', 'image/jpeg', 'image/webp'])
+                            ->maxSize(5120),
+                        Select::make('placeholder_icon')
+                            ->label(__('ui.admin_placeholder_icon_label'))
+                            ->helperText(__('ui.admin_category_placeholder_icon_helper'))
+                            ->options(static fn (): array => ProductPlaceholderResolver::richOptions())
+                            ->getSearchResultsUsing(static fn (string $search): array => ProductPlaceholderResolver::searchRichOptions($search))
+                            ->getOptionLabelUsing(static fn ($value): ?string => is_string($value) ? ProductPlaceholderResolver::richLabelFor($value) : null)
+                            ->allowHtml()
+                            ->placeholder(__('ui.admin_placeholder_icon_auto'))
+                            ->searchable()
+                            ->nullable()
+                            ->rule(static function (): Closure {
+                                return static function (string $attribute, mixed $value, Closure $fail): void {
+                                    if ($value === null || trim((string) $value) === '') {
+                                        return;
+                                    }
+
+                                    if (! ProductPlaceholderResolver::isValidArchetype((string) $value)) {
+                                        $fail(__('ui.admin_placeholder_icon_invalid'));
+                                    }
+                                };
+                            }),
+                    ]),
             ]);
     }
 
@@ -98,11 +138,19 @@ class ProductCategoryResource extends Resource
     {
         return SortableColumns::configureTable($table)
             ->columns([
+                ViewColumn::make('visual_preview')
+                    ->label(__('ui.admin_block_image'))
+                    ->view('filament.tables.columns.store-visual-cell'),
                 TextColumn::make('name')
                     ->label(__('ui.admin_item_title'))
                     ->searchable(),
                 TextColumn::make('slug')
                     ->label(__('ui.admin_page_slug')),
+                TextColumn::make('placeholder_icon')
+                    ->label(__('ui.admin_placeholder_icon_short'))
+                    ->badge()
+                    ->color(static fn (?string $state): string => $state !== null && $state !== '' ? 'info' : 'gray')
+                    ->formatStateUsing(static fn (?string $state): string => ProductPlaceholderResolver::labelFor($state) ?? __('ui.admin_placeholder_icon_auto_short')),
                 TextColumn::make('products_count')
                     ->label(__('ui.admin_product_count'))
                     ->counts('products'),
@@ -110,6 +158,16 @@ class ProductCategoryResource extends Resource
                     ->label(__('ui.admin_is_active'))
                     ->disabled(static fn (ProductCategory $record): bool => ! (auth()->user()?->can('update', $record) ?? false)),
                 SortableColumns::tableColumn(),
+            ])
+            ->filters([
+                TernaryFilter::make('has_image')
+                    ->label(__('ui.admin_filter_has_image'))
+                    ->trueLabel(__('ui.admin_filter_with_image'))
+                    ->falseLabel(__('ui.admin_filter_without_image'))
+                    ->queries(
+                        true: static fn (Builder $query): Builder => $query->whereHas('media'),
+                        false: static fn (Builder $query): Builder => $query->whereDoesntHave('media'),
+                    ),
             ])
             ->recordActions([
                 EditAction::make(),

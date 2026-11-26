@@ -5,20 +5,18 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Models\Product;
-use App\Models\ProductCategory;
 use App\Services\JsonLdBuilder;
+use App\Services\MaterialSymbolCatalog;
+use App\Services\ProductPlaceholderResolver;
 use App\Services\SeoMetaBuilder;
 use App\Services\SiteShellData;
+use App\Services\StoreCatalogFilterService;
 use App\Services\WhatsAppLinkBuilder;
 use App\Settings\StoreSettings;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 
-// Target path in repo: app/Http/Controllers/ShopController.php
-// Pattern copied from App\Http\Controllers\ServiceController (index/show,
-// 30-minute cached DTOs keyed by content version + locale, SeoMetaBuilder
-// + JsonLdBuilder, resolveLocale(), view('shop.index' | 'shop.show')).
 // Only published products are ever listed or shown; anything else is 404.
 // The public DTO never contains cost_price (see Product::publicDto).
 
@@ -31,98 +29,181 @@ final class ShopController extends Controller
         JsonLdBuilder $jsonLdBuilder,
         WhatsAppLinkBuilder $whatsapp,
         StoreSettings $storeSettings,
+        StoreCatalogFilterService $filterService,
+        ProductPlaceholderResolver $placeholderResolver,
     ): View {
         $locale = $this->resolveLocale();
         $shell = $siteShellData->build($locale, $request->getPathInfo());
         $origin = $seoMetaBuilder->resolveOrigin();
         $homeUrl = $origin.($locale === 'en' ? '/en' : '/');
-        $shopUrl = $origin.($locale === 'en' ? '/en/shop' : '/shop');
+        $shopBasePath = $locale === 'en' ? '/en/shop' : '/shop';
+        $shopUrl = $origin.$shopBasePath;
+        $shopBaseUrl = url($shopBasePath);
 
-        $categorySlug = $request->query('category');
-        $search = is_string($request->query('q')) ? trim((string) $request->query('q')) : '';
-        $sort = in_array($request->query('sort'), ['price_asc', 'price_desc', 'newest'], true)
-            ? (string) $request->query('sort')
-            : 'default';
-
-        $categorySlug = is_string($categorySlug) && preg_match('/^[a-z0-9-]+$/', $categorySlug) === 1
-            ? $categorySlug
-            : null;
-
-        /** @var list<array{slug: string, name: string}> $categories */
-        $categories = Cache::remember(
-            'tiqnia.store_categories_dto.v'.SiteShellData::contentVersion().'.'.$locale,
-            now()->addMinutes(30),
-            static fn (): array => ProductCategory::query()
-                ->active()
-                ->ordered()
-                ->get()
-                ->map(static fn (ProductCategory $category): array => [
-                    'slug' => $category->slug,
-                    'name' => (string) $category->getTranslation('name', $locale, true),
-                ])
-                ->values()
-                ->all(),
+        $filters = $filterService->parseFilters($request, $storeSettings->resolvedDefaultSort());
+        $analysis = $filterService->analyze(
+            $filters,
+            $locale,
+            $shopBaseUrl,
+            $placeholderResolver,
+            $storeSettings->hide_empty_categories,
         );
 
-        $escapedSearch = $search !== ''
-            ? str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search)
-            : '';
+        $matchingIds = $analysis['matchingIds'];
 
         $products = Product::query()
             ->published()
-            ->with('media', 'category')
-            ->when($categorySlug !== null, static fn ($query) => $query->whereHas(
-                'category',
-                static fn ($q) => $q->where('slug', $categorySlug),
-            ))
-            ->when($escapedSearch !== '', static fn ($query) => $query->where(
-                static fn ($nested) => $nested
-                    ->where('name->ar', 'like', '%'.$escapedSearch.'%')
-                    ->orWhere('name->en', 'like', '%'.$escapedSearch.'%'),
-            ))
-            ->when($sort === 'price_asc', static fn ($query) => $query->orderBy('sale_price'))
-            ->when($sort === 'price_desc', static fn ($query) => $query->orderByDesc('sale_price'))
-            ->when($sort === 'newest', static fn ($query) => $query->orderByDesc('created_at'))
-            ->when($sort === 'default', static fn ($query) => $query->ordered())
-            ->paginate(24)
+            ->with('media', 'category.media')
+            ->when(
+                $matchingIds === [],
+                static fn ($query) => $query->whereRaw('1 = 0'),
+                static fn ($query) => $query->whereIn('id', $matchingIds),
+            )
+            ->when($filters['sort'] === 'price_asc', static fn ($query) => $query->orderBy('sale_price')->orderBy('id'))
+            ->when($filters['sort'] === 'price_desc', static fn ($query) => $query->orderByDesc('sale_price')->orderBy('id'))
+            ->when($filters['sort'] === 'newest', static fn ($query) => $query->orderByDesc('created_at')->orderByDesc('id'))
+            ->when(
+                $filters['sort'] === 'name_asc',
+                static fn ($query) => $query->orderBy($locale === 'en' ? 'name->en' : 'name->ar')->orderBy('id'),
+            )
+            ->when(
+                $filters['sort'] === 'default',
+                static fn ($query) => $query->orderByDesc('is_featured')->ordered(),
+            )
+            ->paginate($storeSettings->resolvedPerPage())
             ->withQueryString();
 
         $items = $products->getCollection()->map(
             fn (Product $product): array => $product->publicDto(
                 $locale,
                 $storeSettings->low_stock_threshold,
-                $whatsapp->forProduct(
-                    (string) $product->getTranslation('name', $locale, true),
-                    $origin.$product->publicUrl($locale),
-                    $locale,
-                ),
+                $storeSettings->enable_whatsapp_inquiry
+                    ? $whatsapp->forProduct(
+                        (string) $product->getTranslation('name', $locale, true),
+                        $origin.$product->publicUrl($locale),
+                        $locale,
+                    )
+                    : '',
             ),
         )->all();
 
+        $heroTitle = $storeSettings->localizedValue(
+            $storeSettings->hero_title,
+            $locale,
+            (string) __('ui.store_page_title', locale: $locale),
+        );
+        $heroSubtitle = $storeSettings->localizedValue(
+            $storeSettings->hero_subtitle,
+            $locale,
+            (string) __('ui.store_page_subtitle', locale: $locale),
+        );
+        $heroBadge = $storeSettings->localizedValue(
+            $storeSettings->hero_badge,
+            $locale,
+            (string) __('ui.store_hero_badge', locale: $locale),
+        );
+
         $seo = $seoMetaBuilder->build(
             shell: $shell,
-            canonicalPath: $locale === 'en' ? '/en/shop' : '/shop',
+            canonicalPath: $shopBasePath,
             baseUrl: $origin,
-            pageTitle: (string) __('ui.store_page_title', locale: $locale),
-            description: (string) __('ui.store_page_subtitle', locale: $locale),
+            pageTitle: $heroTitle,
+            description: $heroSubtitle,
             jsonLdSchemas: [
                 $jsonLdBuilder->localBusiness($shell, $origin, $locale),
                 $jsonLdBuilder->breadcrumbList([
                     ['name' => (string) __('ui.breadcrumb_home', locale: $locale), 'url' => $homeUrl],
-                    ['name' => (string) __('ui.store_page_title', locale: $locale), 'url' => $shopUrl],
+                    ['name' => $heroTitle, 'url' => $shopUrl],
                 ]),
             ],
+        );
+
+        $rawPresets = $storeSettings->price_presets !== []
+            ? $storeSettings->price_presets
+            : StoreSettings::defaultPricePresets();
+
+        $pricePresets = [];
+        foreach ($rawPresets as $preset) {
+            $label = trim((string) ($locale === 'en' ? ($preset['label_en'] ?? '') : ($preset['label_ar'] ?? '')));
+            if ($label === '') {
+                $label = trim((string) ($preset['label_ar'] ?? $preset['label_en'] ?? ''));
+            }
+            if ($label === '') {
+                continue;
+            }
+
+            $min = isset($preset['min_egp']) && is_numeric($preset['min_egp']) ? max(0, (int) $preset['min_egp']) : null;
+            $max = isset($preset['max_egp']) && is_numeric($preset['max_egp']) ? max(0, (int) $preset['max_egp']) : null;
+
+            $pricePresets[] = [
+                'label' => $label,
+                'min' => $min,
+                'max' => $max,
+                'active' => $filters['min_price'] === $min && $filters['max_price'] === $max,
+                'url' => $filterService->buildUrl($shopBaseUrl, $filters, ['min_price' => $min, 'max_price' => $max]),
+            ];
+        }
+
+        $rawTrustBadges = $storeSettings->trust_badges !== []
+            ? $storeSettings->trust_badges
+            : StoreSettings::defaultTrustBadges();
+
+        $trustBadges = [];
+        foreach ($rawTrustBadges as $badge) {
+            $label = trim((string) ($locale === 'en' ? ($badge['label_en'] ?? '') : ($badge['label_ar'] ?? '')));
+            if ($label === '') {
+                $label = trim((string) ($badge['label_ar'] ?? $badge['label_en'] ?? ''));
+            }
+            if ($label === '') {
+                continue;
+            }
+
+            $trustBadges[] = [
+                'icon' => is_string($badge['icon'] ?? null) && $badge['icon'] !== '' ? $badge['icon'] : 'check_circle',
+                'label' => $label,
+            ];
+        }
+
+        $filterBlocks = $storeSettings->activeFilterBlocks();
+        $showFilters = $storeSettings->show_filters_sidebar && $filterBlocks !== [];
+
+        $storefront = $this->buildStorefrontConfig($storeSettings, [
+            'heroBadge' => $heroBadge,
+            'heroTitle' => $heroTitle,
+            'heroSubtitle' => $heroSubtitle,
+            'trustBadges' => $trustBadges,
+            'filterBlocks' => $filterBlocks,
+            'showFilters' => $showFilters,
+        ]);
+
+        $usedIcons = array_merge(
+            array_map(static fn (array $c): string => (string) $c['icon'], $analysis['categories']),
+            array_map(static fn (array $b): string => (string) $b['icon'], $trustBadges),
+            array_map(static fn (array $p): string => $p['placeholder']['icon'], $items),
         );
 
         return view('shop.index', [
             'shell' => $shell,
             'locale' => $locale,
-            'categories' => $categories,
+            'shopBaseUrl' => $shopBaseUrl,
+            'storefront' => $storefront,
+            'loadMaterialSymbolsFont' => MaterialSymbolCatalog::needsFontForIcons($usedIcons),
+            'categories' => $analysis['categories'],
+            'brands' => $analysis['brands'],
+            'quickSpecs' => $analysis['quickSpecs'],
+            'priceBounds' => $analysis['priceBounds'],
+            'pricePresets' => $pricePresets,
+            'totalPublished' => $analysis['totalPublished'],
+            'totalMatching' => $products->total(),
+            'activeFilterCount' => $analysis['activeFilterCount'],
+            'activeChips' => $analysis['activeChips'],
+            'filters' => $filters,
+            'filterService' => $filterService,
             'products' => $items,
             'paginator' => $products,
-            'selectedCategory' => $categorySlug,
-            'search' => $search,
-            'sort' => $sort,
+            'selectedCategory' => $filters['category'],
+            'search' => $filters['q'],
+            'sort' => $filters['sort'],
             'seo' => $seo,
         ]);
     }
@@ -156,42 +237,57 @@ final class ShopController extends Controller
 
         $product = Product::query()
             ->published()
-            ->with('media', 'category')
+            ->with('media', 'category.media')
             ->where('slug', $slug)
             ->firstOrFail();
 
         $shell = $siteShellData->build($locale, $request->getPathInfo());
         $origin = $seoMetaBuilder->resolveOrigin();
         $homeUrl = $origin.($locale === 'en' ? '/en' : '/');
-        $shopUrl = $origin.($locale === 'en' ? '/en/shop' : '/shop');
+        $shopBasePath = $locale === 'en' ? '/en/shop' : '/shop';
+        $shopUrl = $origin.$shopBasePath;
         $productUrl = $origin.$product->publicUrl($locale);
 
         $dto = $product->publicDto(
             $locale,
             $storeSettings->low_stock_threshold,
-            $whatsapp->forProduct(
-                (string) $product->getTranslation('name', $locale, true),
-                $productUrl,
-                $locale,
-            ),
+            $storeSettings->enable_whatsapp_inquiry
+                ? $whatsapp->forProduct(
+                    (string) $product->getTranslation('name', $locale, true),
+                    $productUrl,
+                    $locale,
+                )
+                : '',
+            'hero',
         );
 
-        $gallery = $product->getMedia('images')
-            ->skip(1)
-            ->map(static function ($media): array {
-                $thumbUrl = $media->hasGeneratedConversion('thumb') ? $media->getUrl('thumb') : $media->getUrl();
-                $heroUrl = $media->hasGeneratedConversion('hero') ? $media->getUrl('hero') : $media->getUrl();
+        $gallery = $product->galleryImages();
 
-                $thumbPath = parse_url($thumbUrl, PHP_URL_PATH);
-                $heroPath = parse_url($heroUrl, PHP_URL_PATH);
-
-                return [
-                    'thumb' => is_string($thumbPath) && $thumbPath !== '' ? $thumbPath : $thumbUrl,
-                    'full' => is_string($heroPath) && $heroPath !== '' ? $heroPath : $heroUrl,
-                ];
-            })
-            ->values()
-            ->all();
+        $relatedProducts = $storeSettings->show_related_products
+            ? Product::query()
+                ->published()
+                ->with('media', 'category.media')
+                ->where('product_category_id', $product->product_category_id)
+                ->where('id', '!=', $product->id)
+                ->orderByDesc('is_featured')
+                ->ordered()
+                ->limit(4)
+                ->get()
+                ->map(
+                    fn (Product $related): array => $related->publicDto(
+                        $locale,
+                        $storeSettings->low_stock_threshold,
+                        $storeSettings->enable_whatsapp_inquiry
+                            ? $whatsapp->forProduct(
+                                (string) $related->getTranslation('name', $locale, true),
+                                $origin.$related->publicUrl($locale),
+                                $locale,
+                            )
+                            : '',
+                    ),
+                )
+                ->all()
+            : [];
 
         $seo = $seoMetaBuilder->build(
             shell: $shell,
@@ -213,12 +309,45 @@ final class ShopController extends Controller
             ],
         );
 
+        $usedIcons = array_merge(
+            [$dto['placeholder']['icon']],
+            array_map(static fn (array $p): string => $p['placeholder']['icon'], $relatedProducts),
+        );
+
         return view('shop.show', [
             'shell' => $shell,
             'locale' => $locale,
             'product' => $dto,
             'gallery' => $gallery,
+            'relatedProducts' => $relatedProducts,
+            'storefront' => $this->buildStorefrontConfig($storeSettings),
+            'loadMaterialSymbolsFont' => MaterialSymbolCatalog::needsFontForIcons($usedIcons),
+            'shopBaseUrl' => url($shopBasePath),
             'seo' => $seo,
         ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $extra
+     * @return array<string, mixed>
+     */
+    private function buildStorefrontConfig(StoreSettings $storeSettings, array $extra = []): array
+    {
+        return array_merge([
+            'enableCart' => $storeSettings->enable_cart,
+            'enableWhatsapp' => $storeSettings->enable_whatsapp_inquiry,
+            'showHeroBanner' => $storeSettings->show_hero_banner,
+            'showHeroSearch' => $storeSettings->show_hero_search,
+            'showTrustBadges' => $storeSettings->show_trust_badges,
+            'showCategoryStrip' => $storeSettings->show_category_strip,
+            'sidebarPosition' => $storeSettings->sidebar_position === 'end' ? 'end' : 'start',
+            'desktopColumns' => $storeSettings->resolvedDesktopColumns(),
+            'cardStyle' => $storeSettings->resolvedCardStyle(),
+            'placeholderStyle' => $storeSettings->resolvedPlaceholderStyle(),
+            'showCardBrandBadge' => $storeSettings->show_card_brand_badge,
+            'showCardSku' => $storeSettings->show_card_sku,
+            'showCardStockBadge' => $storeSettings->show_card_stock_badge,
+            'showRelatedProducts' => $storeSettings->show_related_products,
+        ], $extra);
     }
 }

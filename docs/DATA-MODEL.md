@@ -55,6 +55,16 @@
 |---|---|---|
 | `tahta_delivery_fee` | int (piasters) | Default `0` (free until the owner sets a fee) |
 | `low_stock_threshold` | int | Default `3` |
+| `enable_cart` / `enable_whatsapp_inquiry` | boolean | Defaults `true`; toggles add-to-cart flow and WhatsApp buttons |
+| `show_hero_banner`, `show_hero_search`, `show_trust_badges`, `show_category_strip`, `hide_empty_categories` | boolean | Defaults `true`; controls hero banner, search bar, trust bar, and category strip |
+| `hero_badge`, `hero_title`, `hero_subtitle` | bilingual array `{ar, en}` | Editable storefront hero copy |
+| `trust_badges` | JSON array | Editable, reorderable `[{icon, label_ar, label_en}]` list |
+| `show_filters_sidebar`, `sidebar_position` | boolean / enum string | Default `true`, `'start'` (`'start' \| 'end'`) |
+| `filter_blocks` | JSON array | Reorderable, toggleable `[{type, enabled, default_open, title_ar, title_en}]` for `model`, `brand`, `category`, `price`, `availability` |
+| `price_presets` | JSON array | Editable, reorderable `[{label_ar, label_en, min_egp, max_egp}]` quick price ranges |
+| `products_per_page`, `desktop_columns`, `default_sort` | int / int / string | Allowlisted `12\|24\|36\|48`, `2\|3\|4`, `default\|price_asc\|price_desc\|newest\|name_asc` |
+| `card_style`, `placeholder_style` | enum string | `elevated\|bordered\|compact` and `illustrated\|minimal_icon` |
+| `show_card_brand_badge`, `show_card_sku`, `show_card_stock_badge`, `show_related_products` | boolean | Defaults `true`; controls product card metadata badges and product detail related grid |
 
 ### `PwaSettings` (`group = 'pwa'`)
 | Field | Type | Notes |
@@ -203,6 +213,8 @@ Each block shares common controls: `is_visible` (boolean), `background` (`defaul
 | `name` | json | Translatable (ar/en) |
 | `sort_order` | unsigned int, default 0 | |
 | `is_active` | boolean, default true | |
+| `placeholder_icon` | string(40), nullable | Allowlisted Material/SVG archetype key (`cctv`, `laptop`, `desktop`, etc.); `null` = auto-detect |
+| `media` | Spatie Media Library | Collection `cover` (singleFile), WebP conversions `thumb`/`card`/`hero` used as fallback cover for products without photos |
 | `created_at` / `updated_at` | timestamps | |
 
 #### `products`
@@ -221,10 +233,11 @@ Each block shares common controls: `is_visible` (boolean), `background` (`defaul
 | `track_serial` | boolean, default false | POS serial-number tracking flag (`متتبع بالسيريال (0/1)`). Admin-only — never public. |
 | `internal_note` | string, nullable | From Excel "ملاحظات" / "ملاحظة". Admin-only. |
 | `is_featured` | boolean, default false | |
+| `placeholder_icon` | string(40), nullable | Optional allowlisted Material/SVG archetype override when no product or category cover image exists |
 | `is_published` | boolean, default true | |
 | `sort_order` | unsigned int, default 0 | |
 | `created_at` / `updated_at` | timestamps | |
-| `media` | Spatie Media Library | Collection `images` (multiple), WebP conversions thumb/card/hero |
+| `media` | Spatie Media Library | Collection `cover` (singleFile primary photo) + `images` (multiple gallery, up to 8), WebP conversions `thumb`/`card`/`hero` |
 
 Derived, never stored: margin (`sale_price − cost_price`), stock value (`sale_price × stock_quantity`).
 

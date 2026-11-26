@@ -60,6 +60,7 @@ final class StoreInventoryExcelService
         'min_stock' => ['الحد الأدنى', 'الحد الادنى', 'حد التنبيه', 'min stock'],
         'track_serial' => ['متتبع بالسيريال (0/1)', 'متتبع بالسيريال', 'السيريال', 'سيريال', 'track serial', 'serial'],
         'note' => ['ملاحظات', 'ملاحظة', 'notes', 'note'],
+        'placeholder_icon' => ['الأيقونة', 'الايقونة', 'الشكل التعبيري', 'icon', 'placeholder_icon', 'placeholder icon'],
     ];
 
     private const REVIEW_TTL_MINUTES = 30;
@@ -95,6 +96,7 @@ final class StoreInventoryExcelService
      *         minStock: ?int,
      *         trackSerial: ?bool,
      *         note: ?string,
+     *         placeholderIcon: ?string,
      *         changes: list<array{field: string, labelKey: string, from: string, to: string}>,
      *         errors: list<string>,
      *         warnings: list<string>
@@ -308,6 +310,14 @@ final class StoreInventoryExcelService
                     if (is_bool($row['trackSerial'] ?? null)) {
                         $attributes['track_serial'] = $row['trackSerial'];
                     }
+
+                    $placeholderIcon = is_string($row['placeholderIcon'] ?? null) && $row['placeholderIcon'] !== ''
+                        ? ProductPlaceholderResolver::sanitizeArchetype($row['placeholderIcon'])
+                        : null;
+
+                    if ($placeholderIcon !== null) {
+                        $attributes['placeholder_icon'] = $placeholderIcon;
+                    }
                 }
 
                 if ($product !== null) {
@@ -508,6 +518,7 @@ final class StoreInventoryExcelService
      *     minStock: ?int,
      *     trackSerial: ?bool,
      *     note: ?string,
+     *     placeholderIcon: ?string,
      *     changes: list<array{field: string, labelKey: string, from: string, to: string}>,
      *     errors: list<string>,
      *     warnings: list<string>
@@ -539,6 +550,15 @@ final class StoreInventoryExcelService
         $minStock = $format === 'pos' ? $this->parseNonNegativeInt($cell('min_stock'), $errors, 'Minimum stock must be a whole number >= 0.') : null;
         $trackSerial = $format === 'pos' ? $this->parseSerialFlag($cell('track_serial'), $errors) : null;
         $note = trim((string) ($cell('note') ?? ''));
+        $rawIcon = $format === 'pos' ? trim((string) ($cell('placeholder_icon') ?? '')) : '';
+        $placeholderIcon = null;
+
+        if ($rawIcon !== '') {
+            $placeholderIcon = ProductPlaceholderResolver::sanitizeArchetype($rawIcon);
+            if ($placeholderIcon === null) {
+                $errors[] = 'Unknown placeholder icon key: '.$rawIcon.'.';
+            }
+        }
 
         if ($name === '') {
             $errors[] = 'Missing product name.';
@@ -636,6 +656,7 @@ final class StoreInventoryExcelService
                     minStock: $minStock,
                     trackSerial: $trackSerial,
                     note: $note !== '' ? $note : null,
+                    placeholderIcon: $placeholderIcon,
                 );
 
                 if ($changes === []) {
@@ -666,6 +687,7 @@ final class StoreInventoryExcelService
             'minStock' => $minStock,
             'trackSerial' => $trackSerial,
             'note' => $note !== '' ? $note : null,
+            'placeholderIcon' => $placeholderIcon,
             'changes' => $changes,
             'errors' => $errors,
             'warnings' => $warnings,
@@ -724,6 +746,7 @@ final class StoreInventoryExcelService
         ?int $minStock,
         ?bool $trackSerial,
         ?string $note,
+        ?string $placeholderIcon = null,
     ): array {
         $changes = [];
 
@@ -803,6 +826,15 @@ final class StoreInventoryExcelService
                     'labelKey' => 'ui.admin_product_track_serial_short',
                     'from' => $existing->track_serial ? '1' : '0',
                     'to' => $trackSerial ? '1' : '0',
+                ];
+            }
+
+            if ($placeholderIcon !== null && $existing->placeholder_icon !== $placeholderIcon) {
+                $changes[] = [
+                    'field' => 'placeholder_icon',
+                    'labelKey' => 'ui.admin_placeholder_icon_short',
+                    'from' => $existing->placeholder_icon ?? '—',
+                    'to' => $placeholderIcon,
                 ];
             }
         }

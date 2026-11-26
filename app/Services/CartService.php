@@ -105,6 +105,7 @@ final class CartService
 
         $products = Product::query()
             ->published()
+            ->with('media', 'category.media')
             ->whereIn('id', array_keys($lines))
             ->get()
             ->keyBy('id');

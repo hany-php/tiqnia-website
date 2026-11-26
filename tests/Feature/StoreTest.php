@@ -486,3 +486,74 @@ it('renders honeypot fields on GET /checkout, emits Product JSON-LD, updates sit
         ->assertHeader('X-Robots-Tag', 'noindex, nofollow')
         ->assertSee('valid_from', false);
 });
+
+it('filters store products by brand, model/SKU, price range, availability, and renders category-aware placeholders', function (): void {
+    $this->seed(DatabaseSeeder::class);
+
+    $cameraCategory = storeCategory([
+        'slug' => 'cctv-cameras',
+        'name' => ['ar' => 'كاميرات مراقبة', 'en' => 'CCTV Cameras'],
+    ]);
+    $laptopCategory = storeCategory([
+        'slug' => 'laptops',
+        'name' => ['ar' => 'الابتوب', 'en' => 'Laptops'],
+    ]);
+
+    storeProduct([
+        'product_category_id' => $cameraCategory->id,
+        'slug' => 'dahua-2mp-bullet',
+        'barcode' => 'DH-HAC-B2A21',
+        'name' => ['ar' => 'كاميرا 2 ميجا خارجي داهوا', 'en' => 'Dahua 2MP Outdoor Bullet Camera'],
+        'sale_price' => 60000, // 600 EGP
+        'stock_quantity' => 10,
+        'is_featured' => true,
+    ]);
+
+    storeProduct([
+        'product_category_id' => $laptopCategory->id,
+        'slug' => 'dell-latitude-6540',
+        'barcode' => 'DELL 6540',
+        'name' => ['ar' => 'لابتوب ديل كوار اي 7', 'en' => 'Dell Core i7 Laptop'],
+        'sale_price' => 630000, // 6300 EGP
+        'stock_quantity' => 0,
+        'is_featured' => false,
+    ]);
+
+    // 1. Default /shop renders category-aware SVG placeholders when products lack uploaded images.
+    $this->get('/shop')
+        ->assertOk()
+        ->assertSee('data-product-placeholder="cctv"', false)
+        ->assertSee('data-product-placeholder="laptop"', false);
+
+    // 2. Filter by brand (?brand=dahua) returns only Dahua product.
+    $this->get('/shop?brand=dahua')
+        ->assertOk()
+        ->assertSee('كاميرا 2 ميجا خارجي داهوا')
+        ->assertDontSee('لابتوب ديل كوار اي 7');
+
+    // 3. Filter by model / SKU (?model=6540) finds product via barcode even when not in Arabic name.
+    $this->get('/shop?model=6540')
+        ->assertOk()
+        ->assertSee('لابتوب ديل كوار اي 7')
+        ->assertDontSee('كاميرا 2 ميجا خارجي داهوا');
+
+    // 4. Multi-word cross-language search (?q=dell i7) matches Arabic laptop + SKU.
+    $this->get('/shop?q=dell+i7')
+        ->assertOk()
+        ->assertSee('لابتوب ديل كوار اي 7')
+        ->assertDontSee('كاميرا 2 ميجا خارجي داهوا');
+
+    // 5. Price range & in-stock filters narrow cleanly and never leak cost_price.
+    $this->get('/shop?min_price=100&max_price=1000&in_stock=1&featured=1')
+        ->assertOk()
+        ->assertSee('كاميرا 2 ميجا خارجي داهوا')
+        ->assertDontSee('لابتوب ديل كوار اي 7')
+        ->assertDontSee('cost_price')
+        ->assertDontSee('40000');
+
+    // 6. Product detail page renders category-aware placeholder hero when no cover photo is uploaded.
+    $this->get('/shop/dell-latitude-6540')
+        ->assertOk()
+        ->assertSee('data-product-placeholder="laptop"', false)
+        ->assertSee('DELL 6540');
+});

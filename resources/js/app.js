@@ -538,6 +538,347 @@ function initPwa() {
   });
 }
 
+/**
+ * Wires instant interactive storefront filtering (live fetch + History pushState,
+ * auto-submit controls, debounced text/price inputs, popstate support) and the
+ * native mobile modal filter drawer (<dialog closedby="any"> + Safari fallback).
+ */
+function initShopStorefront() {
+  const storefront = document.querySelector('[data-shop-storefront]');
+  if (!storefront) {
+    return;
+  }
+
+  const drawer = document.getElementById('shop-filter-drawer');
+  const announcer = document.querySelector('[data-shop-live-announcer]');
+  let activeController = null;
+  let debounceTimer = 0;
+
+  /**
+   * Builds a clean GET URL from a form, stripping blank/default parameters.
+   *
+   * @param {HTMLFormElement} form
+   * @return {string}
+   */
+  const buildFormUrl = (form) => {
+    const url = new URL(form.action, window.location.origin);
+    url.search = '';
+    const formData = new FormData(form);
+
+    for (const [key, rawValue] of formData.entries()) {
+      const value = String(rawValue).trim();
+      if (value === '' || (key === 'sort' && value === 'default')) {
+        continue;
+      }
+      url.searchParams.set(key, value);
+    }
+
+    return url.toString();
+  };
+
+  /**
+   * Fetches updated storefront HTML and swaps live regions without losing focus
+   * inside the currently active text/number input.
+   *
+   * @param {string} targetUrl
+   * @param {{ pushHistory?: boolean, skipRegion?: string | null, scrollToResults?: boolean }} [options]
+   */
+  const applyShopUrl = async (targetUrl, options = {}) => {
+    const {
+      pushHistory = true,
+      skipRegion = null,
+      scrollToResults = false,
+    } = options;
+
+    if (activeController) {
+      activeController.abort();
+    }
+    activeController = new AbortController();
+
+    const resultsRegion = document.querySelector('[data-shop-live-region="results"]');
+    if (resultsRegion) {
+      resultsRegion.setAttribute('aria-busy', 'true');
+    }
+
+    try {
+      const response = await window.fetch(targetUrl, {
+        headers: {
+          Accept: 'text/html',
+          'X-Requested-With': 'XMLHttpRequest',
+        },
+        signal: activeController.signal,
+      });
+
+      if (!response.ok) {
+        window.location.assign(targetUrl);
+        return;
+      }
+
+      const html = await response.text();
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+
+      const regionNames = [
+        'search-hidden-inputs',
+        'categories',
+        'results',
+        'desktop-sidebar',
+        'mobile-drawer-body',
+      ];
+
+      regionNames.forEach((name) => {
+        if (name === skipRegion) {
+          // Still update the mobile drawer's live result count button when typing inside mobile drawer.
+          if (name === 'mobile-drawer-body') {
+            const currentBtn = document.querySelector('[data-shop-live-region="drawer-done-button"]');
+            const nextBtn = doc.querySelector('[data-shop-live-region="drawer-done-button"]');
+            if (currentBtn && nextBtn) {
+              currentBtn.innerHTML = nextBtn.innerHTML;
+            }
+          }
+          return;
+        }
+
+        const currentEl = document.querySelector(`[data-shop-live-region="${name}"]`);
+        const nextEl = doc.querySelector(`[data-shop-live-region="${name}"]`);
+        if (currentEl && nextEl) {
+          currentEl.innerHTML = nextEl.innerHTML;
+        }
+      });
+
+      // Keep top search input value in sync when cleared/changed via chips or Back/Forward.
+      if (skipRegion !== 'search-input') {
+        const searchInput = document.getElementById('shop-search');
+        const nextSearch = doc.getElementById('shop-search');
+        if (searchInput && nextSearch && document.activeElement !== searchInput) {
+          searchInput.value = nextSearch.value;
+        }
+      }
+
+      if (pushHistory && targetUrl !== window.location.href) {
+        window.history.pushState({ shopUrl: targetUrl }, '', targetUrl);
+      }
+
+      const countText = doc.querySelector('[data-testid="shop-results-count"]')?.textContent?.trim() || '';
+      if (announcer && countText !== '') {
+        announcer.textContent = countText;
+      }
+
+      if (scrollToResults && resultsRegion) {
+        resultsRegion.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    } catch (error) {
+      if (error && error.name === 'AbortError') {
+        return;
+      }
+      window.location.assign(targetUrl);
+    } finally {
+      const latestResults = document.querySelector('[data-shop-live-region="results"]');
+      if (latestResults) {
+        latestResults.removeAttribute('aria-busy');
+      }
+    }
+  };
+
+  const resolveSkipRegion = (element) => {
+    if (element.closest('[data-shop-live-region="desktop-sidebar"]')) {
+      return 'desktop-sidebar';
+    }
+    if (element.closest('[data-shop-live-region="mobile-drawer-body"]')) {
+      return 'mobile-drawer-body';
+    }
+    if (element.id === 'shop-search') {
+      return 'search-input';
+    }
+    return null;
+  };
+
+  // Delegate clicks for mobile drawer open/close, live filter links, and pagination links.
+  document.addEventListener('click', (event) => {
+    const openBtn = event.target.closest?.('[data-shop-filter-open]');
+    if (openBtn && drawer && typeof drawer.showModal === 'function') {
+      if (!drawer.open) {
+        drawer.showModal();
+      }
+      return;
+    }
+
+    const closeBtn = event.target.closest?.('[data-shop-filter-close]');
+    if (closeBtn && drawer && drawer.open) {
+      drawer.close();
+      return;
+    }
+
+    const link = event.target.closest?.('a[data-shop-live-link], [data-shop-pagination] a[href]');
+    if (!link) {
+      return;
+    }
+
+    // Preserve native new-tab / modifier-key behavior.
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+      return;
+    }
+
+    event.preventDefault();
+    const isPagination = Boolean(link.closest('[data-shop-pagination]'));
+    applyShopUrl(link.href, { scrollToResults: isPagination });
+  });
+
+  // Delegate instant changes on selects and checkboxes.
+  document.addEventListener('change', (event) => {
+    const control = event.target;
+    if (!control.matches?.('[data-shop-auto-submit]') || !control.form) {
+      return;
+    }
+
+    window.clearTimeout(debounceTimer);
+    applyShopUrl(buildFormUrl(control.form));
+  });
+
+  // Delegate debounced live filtering for text/number inputs (model, price min/max, search).
+  document.addEventListener('input', (event) => {
+    const input = event.target;
+    if (!input.matches?.('[data-shop-debounced-submit]') || !input.form) {
+      return;
+    }
+
+    window.clearTimeout(debounceTimer);
+    const form = input.form;
+    const skipRegion = resolveSkipRegion(input);
+    debounceTimer = window.setTimeout(() => {
+      applyShopUrl(buildFormUrl(form), { skipRegion });
+    }, 400);
+  });
+
+  // Intercept Enter / submit on filter, sort, and search forms to apply smoothly without full reload.
+  document.addEventListener('submit', (event) => {
+    const form = event.target;
+    if (!form.matches?.('[data-shop-filter-form], [data-shop-sort-form], [data-shop-search-form]')) {
+      return;
+    }
+
+    event.preventDefault();
+    window.clearTimeout(debounceTimer);
+    applyShopUrl(buildFormUrl(form));
+  });
+
+  // Restore catalog state cleanly on browser Back / Forward navigation.
+  window.addEventListener('popstate', () => {
+    if (window.location.pathname === '/shop' || window.location.pathname === '/en/shop') {
+      applyShopUrl(window.location.href, { pushHistory: false });
+    }
+  });
+
+  if (!drawer || typeof drawer.showModal !== 'function') {
+    return;
+  }
+
+  // Safari fallback for <dialog closedby="any"> light-dismiss via pointer coordinates.
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    const isOutside = (event) => {
+      const rect = drawer.getBoundingClientRect();
+      return (
+        event.clientX < rect.left
+        || event.clientX > rect.right
+        || event.clientY < rect.top
+        || event.clientY > rect.bottom
+      );
+    };
+
+    let pressedOutside = false;
+
+    drawer.addEventListener('pointerdown', (event) => {
+      pressedOutside = isOutside(event);
+    });
+
+    drawer.addEventListener('pointerup', (event) => {
+      if (pressedOutside && isOutside(event) && drawer.open) {
+        drawer.close();
+      }
+    });
+  }
+
+  const desktopMedia = window.matchMedia('(min-width: 1024px)');
+  desktopMedia.addEventListener('change', (event) => {
+    if (event.matches && drawer.open) {
+      drawer.close();
+    }
+  });
+}
+
+/**
+ * Wires cart quantity stepper (+/-) buttons and the native <dialog> clear-cart
+ * confirmation modal (with Safari light-dismiss fallback).
+ */
+function initCartInteractions() {
+  document.querySelectorAll('[data-cart-qty-form]').forEach((form) => {
+    const input = form.querySelector('input[name="quantity"]');
+    if (!input) {
+      return;
+    }
+
+    form.querySelectorAll('[data-qty-step]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const delta = Number.parseInt(button.getAttribute('data-qty-step') || '0', 10);
+        const min = Number.parseInt(input.min || '0', 10);
+        const max = Number.parseInt(input.max || '99', 10);
+        const current = Number.parseInt(input.value || '1', 10);
+        const next = Math.max(min, Math.min(max, (Number.isNaN(current) ? 1 : current) + delta));
+
+        if (next !== current) {
+          input.value = String(next);
+          form.requestSubmit();
+        }
+      });
+    });
+  });
+
+  const dialog = document.getElementById('cart-clear-dialog');
+  const openBtn = document.querySelector('[data-cart-clear-open]');
+  const cancelBtn = document.querySelector('[data-cart-clear-cancel]');
+
+  if (!dialog || !openBtn || typeof dialog.showModal !== 'function') {
+    return;
+  }
+
+  openBtn.addEventListener('click', () => {
+    if (!dialog.open) {
+      dialog.showModal();
+    }
+  });
+
+  if (cancelBtn) {
+    cancelBtn.addEventListener('click', () => {
+      if (dialog.open) {
+        dialog.close();
+      }
+    });
+  }
+
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    const isOutside = (event) => {
+      const rect = dialog.getBoundingClientRect();
+      return (
+        event.clientX < rect.left
+        || event.clientX > rect.right
+        || event.clientY < rect.top
+        || event.clientY > rect.bottom
+      );
+    };
+
+    let pressedOutside = false;
+
+    dialog.addEventListener('pointerdown', (event) => {
+      pressedOutside = isOutside(event);
+    });
+
+    dialog.addEventListener('pointerup', (event) => {
+      if (pressedOutside && isOutside(event) && dialog.open) {
+        dialog.close();
+      }
+    });
+  }
+}
+
 function bootTiqniaUi() {
   handleLegacyServiceHashes();
   initThemeToggle();
@@ -545,6 +886,8 @@ function bootTiqniaUi() {
   initCarousels();
   initAccessibleContactForms();
   initPwa();
+  initShopStorefront();
+  initCartInteractions();
 }
 
 if (document.readyState === 'loading') {

@@ -37,6 +37,7 @@ final class ProductCategoryExcelService
     private const POS_HEADER_ALIASES = [
         'name_ar' => ['اسم التصنيف', 'التصنيف', 'اسم الفئة', 'الفئة', 'category', 'category name'],
         'products_count' => ['عدد المنتجات', 'المنتجات', 'products count', 'count'],
+        'placeholder_icon' => ['الأيقونة', 'الايقونة', 'الشكل التعبيري', 'icon', 'placeholder_icon', 'placeholder icon'],
     ];
 
     private const REVIEW_TTL_MINUTES = 30;
@@ -67,6 +68,7 @@ final class ProductCategoryExcelService
      *         slug: ?string,
      *         sortOrder: ?int,
      *         isActive: ?bool,
+     *         placeholderIcon: ?string,
      *         productsCount: ?int,
      *         changes: list<array{field: string, labelKey: string, from: string, to: string}>,
      *         errors: list<string>,
@@ -194,6 +196,9 @@ final class ProductCategoryExcelService
                 $slug = is_string($row['slug'] ?? null) && $row['slug'] !== '' ? $row['slug'] : null;
                 $sortOrder = is_int($row['sortOrder'] ?? null) ? $row['sortOrder'] : null;
                 $isActive = is_bool($row['isActive'] ?? null) ? $row['isActive'] : null;
+                $placeholderIcon = is_string($row['placeholderIcon'] ?? null) && $row['placeholderIcon'] !== ''
+                    ? ProductPlaceholderResolver::sanitizeArchetype($row['placeholderIcon'])
+                    : null;
 
                 $category = null;
 
@@ -207,7 +212,7 @@ final class ProductCategoryExcelService
 
                 if ($category !== null) {
                     // If nothing changed in POS format, skip redundant updates cleanly.
-                    if ($status === 'unchanged' && $nameEn === null && $slug === null && $sortOrder === null && $isActive === null) {
+                    if ($status === 'unchanged' && $nameEn === null && $slug === null && $sortOrder === null && $isActive === null && $placeholderIcon === null) {
                         continue;
                     }
 
@@ -236,6 +241,10 @@ final class ProductCategoryExcelService
                         $category->is_active = $isActive;
                     }
 
+                    if ($placeholderIcon !== null) {
+                        $category->placeholder_icon = $placeholderIcon;
+                    }
+
                     $category->save();
                     $updated++;
 
@@ -257,6 +266,7 @@ final class ProductCategoryExcelService
                     'name' => $translations,
                     'sort_order' => $sortOrder ?? 0,
                     'is_active' => $isActive ?? true,
+                    'placeholder_icon' => $placeholderIcon,
                 ]);
                 $created++;
             }
@@ -409,6 +419,7 @@ final class ProductCategoryExcelService
      *     slug: ?string,
      *     sortOrder: ?int,
      *     isActive: ?bool,
+     *     placeholderIcon: ?string,
      *     productsCount: ?int,
      *     changes: list<array{field: string, labelKey: string, from: string, to: string}>,
      *     errors: list<string>,
@@ -437,6 +448,15 @@ final class ProductCategoryExcelService
         $isActive = $format === 'legacy' ? $this->parseBoolean($cell('is_active'), $errors) : null;
         $productsCountRaw = $cell('products_count');
         $productsCount = is_numeric($productsCountRaw) ? (int) $productsCountRaw : null;
+        $rawIcon = trim((string) ($cell('placeholder_icon') ?? ''));
+        $placeholderIcon = null;
+
+        if ($rawIcon !== '') {
+            $placeholderIcon = ProductPlaceholderResolver::sanitizeArchetype($rawIcon);
+            if ($placeholderIcon === null) {
+                $errors[] = 'Unknown placeholder icon key: '.$rawIcon.'.';
+            }
+        }
 
         if ($nameAr === '') {
             $errors[] = 'Missing Arabic category name.';
@@ -499,6 +519,7 @@ final class ProductCategoryExcelService
                     slug: $slug !== '' ? $slug : null,
                     sortOrder: $sortOrder,
                     isActive: $isActive,
+                    placeholderIcon: $placeholderIcon,
                 );
 
                 if ($changes === []) {
@@ -534,6 +555,7 @@ final class ProductCategoryExcelService
             'slug' => $slug !== '' ? $slug : null,
             'sortOrder' => $sortOrder,
             'isActive' => $isActive,
+            'placeholderIcon' => $placeholderIcon,
             'productsCount' => $productsCount,
             'changes' => $changes,
             'errors' => $errors,
@@ -551,6 +573,7 @@ final class ProductCategoryExcelService
         ?string $slug,
         ?int $sortOrder,
         ?bool $isActive,
+        ?string $placeholderIcon = null,
     ): array {
         $changes = [];
 
@@ -600,6 +623,15 @@ final class ProductCategoryExcelService
                 'labelKey' => 'ui.admin_is_active',
                 'from' => $existing->is_active ? '1' : '0',
                 'to' => $isActive ? '1' : '0',
+            ];
+        }
+
+        if ($placeholderIcon !== null && $existing->placeholder_icon !== $placeholderIcon) {
+            $changes[] = [
+                'field' => 'placeholder_icon',
+                'labelKey' => 'ui.admin_placeholder_icon_short',
+                'from' => $existing->placeholder_icon ?? '—',
+                'to' => $placeholderIcon,
             ];
         }
 

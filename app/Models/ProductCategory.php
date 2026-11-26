@@ -9,20 +9,23 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Spatie\Image\Enums\Fit;
+use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\InteractsWithMedia;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\Translatable\HasTranslations;
-
-// Target path in repo: app/Models/ProductCategory.php
-// Pattern copied from App\Models\ProjectCategory (same file, same project).
 
 #[Fillable([
     'slug',
     'name',
     'sort_order',
     'is_active',
+    'placeholder_icon',
 ])]
-class ProductCategory extends Model
+class ProductCategory extends Model implements HasMedia
 {
     use HasTranslations;
+    use InteractsWithMedia;
 
     /** @var list<string> */
     public array $translatable = ['name'];
@@ -73,5 +76,48 @@ class ProductCategory extends Model
     public function scopeOrdered(Builder $query): Builder
     {
         return $query->orderBy('sort_order')->orderBy('id');
+    }
+
+    public function registerMediaCollections(): void
+    {
+        $this->addMediaCollection('cover')->singleFile();
+    }
+
+    public function registerMediaConversions(?Media $media = null): void
+    {
+        $this->addMediaConversion('thumb')
+            ->nonQueued()
+            ->fit(Fit::Crop, 400, 300)
+            ->format('webp')
+            ->quality(80);
+
+        $this->addMediaConversion('card')
+            ->nonQueued()
+            ->fit(Fit::Crop, 720, 480)
+            ->format('webp')
+            ->quality(82);
+
+        $this->addMediaConversion('hero')
+            ->nonQueued()
+            ->fit(Fit::Contain, 1280, 720)
+            ->format('webp')
+            ->quality(82);
+    }
+
+    public function coverUrl(string $conversion = 'card'): ?string
+    {
+        $media = $this->getFirstMedia('cover');
+
+        if ($media === null) {
+            return null;
+        }
+
+        $url = $media->hasGeneratedConversion($conversion)
+            ? $media->getUrl($conversion)
+            : $media->getUrl();
+
+        $path = parse_url($url, PHP_URL_PATH);
+
+        return is_string($path) && $path !== '' ? $path : $url;
     }
 }

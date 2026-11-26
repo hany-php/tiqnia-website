@@ -40,5 +40,6 @@ final readonly class SiteShellViewModel
         public string $pwaThemeColor = '#3D4199',
         public string $pwaManifestUrl = '/manifest.webmanifest',
         public string $pwaShortName = 'تقنية',
+        public bool $storeCartEnabled = true,
     ) {}
 }

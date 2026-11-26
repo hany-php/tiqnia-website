@@ -36,7 +36,7 @@
 - **المرحلة 4 (نموذج التواصل التفاعلي، صندوق الطلبات، البريد عبر Mailpit، والحماية من السبام):** مكتملة ومعتمدة ✅
 - **المرحلة 5 (السيو `SEO` و`JSON-LD` وخرائط الموقع والخصوصية وفحص Lighthouse الشامل):** مكتملة ومعتمدة ✅
 - **المرحلة 6 (النشر على الـ VPS وإطلاق الدومين `tiqniacom.com`):** مكتملة ✅
-- **المرحلة 7أ (المتجر الإلكتروني: الكتالوج، السلة، الطلب كاش عند الاستلام، مركز استيراد/تصدير `.xlsx`/`.csv` المتوافق مع برنامج المخزون بمعاينة ومقارنة تفاعلية، وإعدادات المتجر):** قيد الاختبار والمراجعة النهائية 🧪
+- **المرحلة 7أ (المتجر الإلكتروني: كتالوج متطور بـ 37 نمطاً تعبيرياً + مكتبة Google Material Symbols الكاملة 3,945 أيقونة مستضافة محلياً تُحمّل عند الطلب فقط وفلاتر فورية حسب الشركة والموديل والسعر والتوفر، مركز إعدادات كامل بأزرار ترتيب وسحب وإفلات للتحكم في كل بلوكات وأنماط المتجر والسلة، سلة تسوق مطوّرة بتفريغ كامل وحذف منتج، طلب كاش عند الاستلام، صورة أساسية + معرض للصور، ومركز استيراد/تصدير Excel/CSV وZIP للصور):** قيد الاختبار والمراجعة النهائية 🧪
 
 ---
 
@@ -122,6 +122,7 @@ It replaces the archived 5-page static HTML site (kept read-only under [`legacy/
 - **Leads, Anti-Spam & Local SEO:** Contact form with honeypot, timing check, rate limiting, optional Turnstile, and database inbox (Phase 4), plus bilingual `sitemap.xml`, `LocalBusiness` JSON-LD, and HTTP `301` redirects from legacy URLs (Phase 5).
 - **Admin Users & Granular Permissions:** Full Filament user management (create, edit, activate/deactivate, delete) with 67 granular per-user permissions across every admin resource, setting, and action, quick role presets, and anti-escalation / last-super-admin protection ([`ADR-0010`](docs/adr/0010-user-management-and-granular-permissions.md)).
 - **Progressive Web App (PWA) & Vector Brand Logo:** Installable web app experience across both the public site and Filament `/admin` panel with bilingual dynamic manifests (`/manifest.webmanifest`, `/en/manifest.webmanifest`), dedicated `ManagePwaSettings` admin page, safe zero-dependency Service Worker (`public/sw.js` — never caches admin/Livewire/cart/checkout/order routes), bilingual `/offline` fallback pages, subtle install buttons, and hand-crafted vector brand logo (`design/brand/logo.svg`) with `192px`/`512px`/`maskable`/`apple-touch-icon` assets.
+- **Storefront Catalog, Smart Live Filters & Storefront Command Center (Phase 7a):** Bilingual `/shop` & `/en/shop` storefront with instant live facet filtering (brand/company, model/SKU & quick specs, EGP price presets, availability/featured), mobile native `<dialog>` filter drawer, 37 curated archetypes + full self-hosted Google Material Symbols library (`material-symbols@0.49.0`, 3,945 icons loaded strictly on-demand), separate primary cover + 8-photo gallery in Filament with clean thumbnail table columns, 4-tab `ManageStoreSettings` storefront customization (with Up/Down & drag-and-drop repeater controls and navbar cart visibility sync), redesigned two-column `/cart` with quantity steppers & Clear Cart confirmation modal, and unified Excel/CSV + bulk ZIP image import/export.
 
 ### 2. Pinned Stack & Current Status
 - **Runtime:** `PHP 8.6.0` (`dunglas/frankenphp:1.14.0-php8.6-alpine`, internal HTTP port `8080`).
