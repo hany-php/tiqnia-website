@@ -8,7 +8,7 @@ final readonly class SiteShellViewModel
 {
     /**
      * @param  array<int, array{platform: string, label: string, url: string}>  $socialLinks
-     * @param  array<int, array{label: string, href: string, openInNewTab: bool, isCta: bool, isCurrent: bool}>  $headerLinks
+     * @param  array<int, array{label: string, href: string, openInNewTab: bool, isCta: bool, isCurrent: bool, children?: array<int, array{label: string, href: string, openInNewTab: bool}>}>  $headerLinks
      * @param  array<int, array{label: string, href: string, openInNewTab: bool}>  $footerQuickLinks
      * @param  array<int, array{label: string, href: string, openInNewTab: bool}>  $footerServiceLinks
      */

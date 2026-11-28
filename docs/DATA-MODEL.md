@@ -298,3 +298,11 @@ All admin authorization is **default-deny**. Active super-admins (`is_active = t
 | `TiqniaOverviewWidget` | **No access** | Each KPI card renders only when the user has the corresponding module's `.view` permission |
 | `User` | **No access** (`401`/`302` to login) | `users.view`, `users.create`, `users.update`, `users.delete` (cannot delete/deactivate self, cannot modify/delete super-admins unless super-admin, cannot remove last active super-admin, cannot escalate permissions beyond own set) |
 | `Media` | **Read only** public collection URLs | Controlled by parent resource `create`/`update`/`delete` permissions |
+
+## Dynamic Homepage & Custom Blocks (`2026-11-28`)
+- **`pages.is_homepage`** (`boolean`, default `false`, indexed): Marks the single active website homepage served at `/` and `/en`. Enforced atomically via `Page::setAsHomepage()` and `Page::booted()`; active homepage is automatically published and protected from deletion.
+- **`pages.is_system`**: Protected system page flag; editable exclusively by Super Admins (`users.is_super_admin = true`).
+- **`content_blocks` table (`App\Models\ContentBlock`)**: Translatable reusable custom blocks (`key`, `name`, `layout`, `eyebrow`, `heading`, `subheading`, `body`, `cta_label`, `cta_url`, `secondary_cta_label`, `secondary_cta_url`, `items`, `image`, `default_background`, `is_active`, `sort_order`) managed via `ContentBlockResource` (5 `content_blocks.*` permissions) and embedded into pages via `PageBlockType::CustomBlock`.
+
+## Extended ThemeSettings (`2026-11-28`)
+- Added `color_preset`, `page_layout`, `body_font_size`, `body_line_height`, `heading_font_family`, `heading_scale`, `button_style`, `button_radius`, `link_style`, `input_border_width`, `input_radius`, `success_color`, `error_color` to `ThemeSettings` (`database/settings/2026_11_28_000107_add_odoo_theme_controls_to_theme_settings.php`).

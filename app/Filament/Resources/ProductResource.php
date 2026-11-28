@@ -15,12 +15,14 @@ use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\User;
 use App\Services\ProductPlaceholderResolver;
+use App\Services\SiteShellData;
 use App\Services\StoreInventoryExcelService;
 use App\Settings\StoreSettings;
 use App\Support\Money;
 use BackedEnum;
 use Closure;
 use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -30,13 +32,13 @@ use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Columns\ViewColumn;
@@ -44,6 +46,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use LaraZeus\SpatieTranslatable\Resources\Concerns\Translatable;
 use UnitEnum;
 
@@ -281,9 +284,9 @@ class ProductResource extends Resource
                         return 'success';
                     })
                     ->sortable(),
-                IconColumn::make('is_featured')
+                ToggleColumn::make('is_featured')
                     ->label(__('ui.admin_product_is_featured'))
-                    ->boolean(),
+                    ->disabled(static fn (Product $record): bool => ! (auth()->user()?->can('update', $record) ?? false)),
                 ToggleColumn::make('is_published')
                     ->label(__('ui.admin_is_published'))
                     ->disabled(static fn (Product $record): bool => ! (auth()->user()?->can('update', $record) ?? false)),
@@ -321,6 +324,82 @@ class ProductResource extends Resource
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
+                    BulkAction::make('publishSelected')
+                        ->label(__('ui.admin_bulk_publish'))
+                        ->icon(Heroicon::OutlinedEye)
+                        ->color('success')
+                        ->visible(static fn (): bool => auth()->user() instanceof User && auth()->user()->hasPermission(AdminPermission::ProductsUpdate))
+                        ->action(static function (Collection $records): void {
+                            $user = auth()->user();
+                            abort_unless($user instanceof User && $user->hasPermission(AdminPermission::ProductsUpdate), 403);
+
+                            foreach ($records as $record) {
+                                if ($record instanceof Product) {
+                                    $record->forceFill(['is_published' => true])->save();
+                                }
+                            }
+
+                            SiteShellData::flushCache();
+                            Notification::make()->title(__('ui.admin_bulk_updated'))->success()->send();
+                        })
+                        ->deselectRecordsAfterCompletion(),
+                    BulkAction::make('unpublishSelected')
+                        ->label(__('ui.admin_bulk_unpublish'))
+                        ->icon(Heroicon::OutlinedEyeSlash)
+                        ->color('gray')
+                        ->visible(static fn (): bool => auth()->user() instanceof User && auth()->user()->hasPermission(AdminPermission::ProductsUpdate))
+                        ->action(static function (Collection $records): void {
+                            $user = auth()->user();
+                            abort_unless($user instanceof User && $user->hasPermission(AdminPermission::ProductsUpdate), 403);
+
+                            foreach ($records as $record) {
+                                if ($record instanceof Product) {
+                                    $record->forceFill(['is_published' => false])->save();
+                                }
+                            }
+
+                            SiteShellData::flushCache();
+                            Notification::make()->title(__('ui.admin_bulk_updated'))->success()->send();
+                        })
+                        ->deselectRecordsAfterCompletion(),
+                    BulkAction::make('featureSelected')
+                        ->label(__('ui.admin_bulk_feature'))
+                        ->icon(Heroicon::OutlinedStar)
+                        ->color('warning')
+                        ->visible(static fn (): bool => auth()->user() instanceof User && auth()->user()->hasPermission(AdminPermission::ProductsUpdate))
+                        ->action(static function (Collection $records): void {
+                            $user = auth()->user();
+                            abort_unless($user instanceof User && $user->hasPermission(AdminPermission::ProductsUpdate), 403);
+
+                            foreach ($records as $record) {
+                                if ($record instanceof Product) {
+                                    $record->forceFill(['is_featured' => true])->save();
+                                }
+                            }
+
+                            SiteShellData::flushCache();
+                            Notification::make()->title(__('ui.admin_bulk_updated'))->success()->send();
+                        })
+                        ->deselectRecordsAfterCompletion(),
+                    BulkAction::make('unfeatureSelected')
+                        ->label(__('ui.admin_bulk_unfeature'))
+                        ->icon(Heroicon::OutlinedXMark)
+                        ->color('gray')
+                        ->visible(static fn (): bool => auth()->user() instanceof User && auth()->user()->hasPermission(AdminPermission::ProductsUpdate))
+                        ->action(static function (Collection $records): void {
+                            $user = auth()->user();
+                            abort_unless($user instanceof User && $user->hasPermission(AdminPermission::ProductsUpdate), 403);
+
+                            foreach ($records as $record) {
+                                if ($record instanceof Product) {
+                                    $record->forceFill(['is_featured' => false])->save();
+                                }
+                            }
+
+                            SiteShellData::flushCache();
+                            Notification::make()->title(__('ui.admin_bulk_updated'))->success()->send();
+                        })
+                        ->deselectRecordsAfterCompletion(),
                     DeleteBulkAction::make(),
                 ]),
             ])

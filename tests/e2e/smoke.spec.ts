@@ -70,7 +70,7 @@ test.describe('Phase 1 & 2 Bilingual Page Builder, Shell & A11y Tests', () => {
     await expect(page.locator('header nav')).toHaveCount(1);
     await expect(page.locator('header nav > ul > li > a')).toHaveCount(6);
     await expect(page.getByTestId('navbar-cart-link')).toBeVisible();
-    await expect(page.locator('footer')).toBeVisible();
+    await expect(page.getByRole('contentinfo')).toBeVisible();
     await expect(page.locator('[data-block-type="hero"]')).toBeVisible();
     await expect(page.locator('[data-block-type="services_grid"]')).toBeVisible();
     await expect(page.locator('[data-block-type="featured_portfolio"]')).toBeVisible();

@@ -6,6 +6,15 @@ namespace App\Filament\Blocks;
 
 use App\Enums\BlockBackground;
 use App\Enums\PageBlockType;
+use App\Models\ContentBlock;
+use App\Models\Faq;
+use App\Models\Product;
+use App\Models\ProductCategory;
+use App\Models\Project;
+use App\Models\ProjectCategory;
+use App\Models\Service;
+use App\Models\Testimonial;
+use Filament\Forms\Components\Builder;
 use Filament\Forms\Components\Builder\Block;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
@@ -15,6 +24,8 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Support\Icons\Heroicon;
 
 final class PageBuilderBlocks
 {
@@ -24,6 +35,7 @@ final class PageBuilderBlocks
     public static function all(): array
     {
         return [
+            self::flexibleSectionBlock(),
             self::heroBlock(),
             self::aboutSplitBlock(),
             self::servicesGridBlock(),
@@ -36,6 +48,8 @@ final class PageBuilderBlocks
             self::ctaBannerBlock(),
             self::mediaGalleryBlock(),
             self::mapContactBlock(),
+            self::storeProductsBlock(),
+            self::customBlockBlock(),
         ];
     }
 
@@ -92,7 +106,8 @@ final class PageBuilderBlocks
     private static function heroBlock(): Block
     {
         return Block::make(PageBlockType::Hero->value)
-            ->label(PageBlockType::Hero->label())
+            ->label(static fn (?array $state): string => self::blockSummary(PageBlockType::Hero->label(), $state, 'heading'))
+            ->icon(Heroicon::OutlinedSparkles)
             ->schema([
                 ...self::commonControls(),
                 Grid::make(2)
@@ -148,7 +163,8 @@ final class PageBuilderBlocks
     private static function aboutSplitBlock(): Block
     {
         return Block::make(PageBlockType::AboutSplit->value)
-            ->label(PageBlockType::AboutSplit->label())
+            ->label(static fn (?array $state): string => self::blockSummary(PageBlockType::AboutSplit->label(), $state, 'heading'))
+            ->icon(Heroicon::OutlinedInformationCircle)
             ->schema([
                 ...self::commonControls('about'),
                 Grid::make(2)
@@ -201,7 +217,8 @@ final class PageBuilderBlocks
     private static function servicesGridBlock(): Block
     {
         return Block::make(PageBlockType::ServicesGrid->value)
-            ->label(PageBlockType::ServicesGrid->label())
+            ->label(static fn (?array $state): string => self::blockSummary(PageBlockType::ServicesGrid->label(), $state, 'heading'))
+            ->icon(Heroicon::OutlinedWrenchScrewdriver)
             ->schema([
                 ...self::commonControls('services'),
                 Grid::make(2)
@@ -213,11 +230,26 @@ final class PageBuilderBlocks
                         Select::make('display_mode')
                             ->label(__('ui.admin_display_mode'))
                             ->options([
-                                'all' => 'All Services',
-                                'selected_ids' => 'Custom / Selected Items',
+                                'all' => __('ui.admin_block_mode_all_services'),
+                                'selected_ids' => __('ui.admin_block_mode_selected'),
                             ])
                             ->default('all')
+                            ->live()
                             ->required(),
+                        Select::make('service_ids')
+                            ->label(__('ui.admin_block_select_services'))
+                            ->multiple()
+                            ->searchable()
+                            ->options(static fn (): array => Service::query()
+                                ->published()
+                                ->ordered()
+                                ->get()
+                                ->mapWithKeys(static fn (Service $service): array => [
+                                    $service->id => (string) $service->getTranslation('title', app()->getLocale(), true),
+                                ])
+                                ->all())
+                            ->visible(static fn (Get $get): bool => $get('display_mode') === 'selected_ids')
+                            ->columnSpanFull(),
                         Textarea::make('subheading')
                             ->label(__('ui.admin_block_subheading'))
                             ->rows(2)
@@ -259,7 +291,8 @@ final class PageBuilderBlocks
     private static function featuresGridBlock(): Block
     {
         return Block::make(PageBlockType::FeaturesGrid->value)
-            ->label(PageBlockType::FeaturesGrid->label())
+            ->label(static fn (?array $state): string => self::blockSummary(PageBlockType::FeaturesGrid->label(), $state, 'heading'))
+            ->icon(Heroicon::OutlinedCheckBadge)
             ->schema([
                 ...self::commonControls('features'),
                 Grid::make(2)
@@ -310,7 +343,8 @@ final class PageBuilderBlocks
     private static function processStepsBlock(): Block
     {
         return Block::make(PageBlockType::ProcessSteps->value)
-            ->label(PageBlockType::ProcessSteps->label())
+            ->label(static fn (?array $state): string => self::blockSummary(PageBlockType::ProcessSteps->label(), $state, 'heading'))
+            ->icon(Heroicon::OutlinedQueueList)
             ->schema([
                 ...self::commonControls('process'),
                 TextInput::make('heading')
@@ -346,7 +380,8 @@ final class PageBuilderBlocks
     private static function statsBandBlock(): Block
     {
         return Block::make(PageBlockType::StatsBand->value)
-            ->label(PageBlockType::StatsBand->label())
+            ->label(static fn (?array $state): string => self::blockSummary(PageBlockType::StatsBand->label(), $state, 'heading'))
+            ->icon(Heroicon::OutlinedChartBar)
             ->schema([
                 ...self::commonControls('stats'),
                 TextInput::make('heading')
@@ -385,7 +420,8 @@ final class PageBuilderBlocks
     private static function featuredPortfolioBlock(): Block
     {
         return Block::make(PageBlockType::FeaturedPortfolio->value)
-            ->label(PageBlockType::FeaturedPortfolio->label())
+            ->label(static fn (?array $state): string => self::blockSummary(PageBlockType::FeaturedPortfolio->label(), $state, 'heading'))
+            ->icon(Heroicon::OutlinedBriefcase)
             ->schema([
                 ...self::commonControls('portfolio'),
                 Grid::make(2)
@@ -394,13 +430,52 @@ final class PageBuilderBlocks
                             ->label(__('ui.admin_block_heading'))
                             ->required()
                             ->maxLength(160),
+                        Select::make('display_mode')
+                            ->label(__('ui.admin_display_mode'))
+                            ->options([
+                                'latest' => __('ui.admin_block_mode_latest'),
+                                'category' => __('ui.admin_store_block_mode_category'),
+                                'selected_ids' => __('ui.admin_block_mode_selected'),
+                            ])
+                            ->default('latest')
+                            ->live()
+                            ->required(),
+                        Select::make('category_id')
+                            ->label(__('ui.admin_item_category'))
+                            ->options(static fn (): array => ProjectCategory::query()
+                                ->active()
+                                ->ordered()
+                                ->get()
+                                ->mapWithKeys(static fn (ProjectCategory $cat): array => [
+                                    $cat->id => (string) $cat->getTranslation('name', app()->getLocale(), true),
+                                ])
+                                ->all())
+                            ->searchable()
+                            ->visible(static fn (Get $get): bool => $get('display_mode') === 'category')
+                            ->required(static fn (Get $get): bool => $get('display_mode') === 'category'),
+                        Select::make('project_ids')
+                            ->label(__('ui.admin_block_select_projects'))
+                            ->multiple()
+                            ->searchable()
+                            ->options(static fn (): array => Project::query()
+                                ->published()
+                                ->ordered()
+                                ->get()
+                                ->mapWithKeys(static fn (Project $project): array => [
+                                    $project->id => (string) $project->getTranslation('title', app()->getLocale(), true),
+                                ])
+                                ->all())
+                            ->visible(static fn (Get $get): bool => $get('display_mode') === 'selected_ids')
+                            ->required(static fn (Get $get): bool => $get('display_mode') === 'selected_ids')
+                            ->columnSpanFull(),
                         TextInput::make('limit')
                             ->label(__('ui.admin_items_limit'))
                             ->numeric()
                             ->integer()
                             ->default(6)
                             ->minValue(1)
-                            ->maxValue(12),
+                            ->maxValue(12)
+                            ->visible(static fn (Get $get): bool => $get('display_mode') !== 'selected_ids'),
                         Textarea::make('subheading')
                             ->label(__('ui.admin_block_subheading'))
                             ->rows(2)
@@ -439,7 +514,8 @@ final class PageBuilderBlocks
     private static function testimonialsBlock(): Block
     {
         return Block::make(PageBlockType::Testimonials->value)
-            ->label(PageBlockType::Testimonials->label())
+            ->label(static fn (?array $state): string => self::blockSummary(PageBlockType::Testimonials->label(), $state, 'heading'))
+            ->icon(Heroicon::OutlinedChatBubbleBottomCenterText)
             ->schema([
                 ...self::commonControls('testimonials'),
                 Grid::make(2)
@@ -448,11 +524,36 @@ final class PageBuilderBlocks
                             ->label(__('ui.admin_block_heading'))
                             ->required()
                             ->maxLength(160),
+                        Select::make('display_mode')
+                            ->label(__('ui.admin_display_mode'))
+                            ->options([
+                                'latest' => __('ui.admin_block_mode_latest'),
+                                'selected_ids' => __('ui.admin_block_mode_selected'),
+                            ])
+                            ->default('latest')
+                            ->live()
+                            ->required(),
+                        Select::make('testimonial_ids')
+                            ->label(__('ui.admin_block_select_testimonials'))
+                            ->multiple()
+                            ->searchable()
+                            ->options(static fn (): array => Testimonial::query()
+                                ->published()
+                                ->ordered()
+                                ->get()
+                                ->mapWithKeys(static fn (Testimonial $item): array => [
+                                    $item->id => (string) $item->getTranslation('author_name', app()->getLocale(), true),
+                                ])
+                                ->all())
+                            ->visible(static fn (Get $get): bool => $get('display_mode') === 'selected_ids')
+                            ->required(static fn (Get $get): bool => $get('display_mode') === 'selected_ids')
+                            ->columnSpanFull(),
                         TextInput::make('limit')
                             ->label(__('ui.admin_items_limit'))
                             ->numeric()
                             ->integer()
-                            ->default(6),
+                            ->default(6)
+                            ->visible(static fn (Get $get): bool => $get('display_mode') !== 'selected_ids'),
                         Textarea::make('subheading')
                             ->label(__('ui.admin_block_subheading'))
                             ->rows(2)
@@ -489,7 +590,8 @@ final class PageBuilderBlocks
     private static function faqAccordionBlock(): Block
     {
         return Block::make(PageBlockType::FaqAccordion->value)
-            ->label(PageBlockType::FaqAccordion->label())
+            ->label(static fn (?array $state): string => self::blockSummary(PageBlockType::FaqAccordion->label(), $state, 'heading'))
+            ->icon(Heroicon::OutlinedQuestionMarkCircle)
             ->schema([
                 ...self::commonControls('faq'),
                 Grid::make(2)
@@ -498,11 +600,36 @@ final class PageBuilderBlocks
                             ->label(__('ui.admin_block_heading'))
                             ->required()
                             ->maxLength(160),
+                        Select::make('display_mode')
+                            ->label(__('ui.admin_display_mode'))
+                            ->options([
+                                'latest' => __('ui.admin_block_mode_latest'),
+                                'selected_ids' => __('ui.admin_block_mode_selected'),
+                            ])
+                            ->default('latest')
+                            ->live()
+                            ->required(),
+                        Select::make('faq_ids')
+                            ->label(__('ui.admin_block_select_faqs'))
+                            ->multiple()
+                            ->searchable()
+                            ->options(static fn (): array => Faq::query()
+                                ->published()
+                                ->ordered()
+                                ->get()
+                                ->mapWithKeys(static fn (Faq $faq): array => [
+                                    $faq->id => (string) $faq->getTranslation('question', app()->getLocale(), true),
+                                ])
+                                ->all())
+                            ->visible(static fn (Get $get): bool => $get('display_mode') === 'selected_ids')
+                            ->required(static fn (Get $get): bool => $get('display_mode') === 'selected_ids')
+                            ->columnSpanFull(),
                         TextInput::make('limit')
                             ->label(__('ui.admin_items_limit'))
                             ->numeric()
                             ->integer()
-                            ->default(10),
+                            ->default(10)
+                            ->visible(static fn (Get $get): bool => $get('display_mode') !== 'selected_ids'),
                         Textarea::make('subheading')
                             ->label(__('ui.admin_block_subheading'))
                             ->rows(2)
@@ -530,7 +657,8 @@ final class PageBuilderBlocks
     private static function ctaBannerBlock(): Block
     {
         return Block::make(PageBlockType::CtaBanner->value)
-            ->label(PageBlockType::CtaBanner->label())
+            ->label(static fn (?array $state): string => self::blockSummary(PageBlockType::CtaBanner->label(), $state, 'heading'))
+            ->icon(Heroicon::OutlinedMegaphone)
             ->schema([
                 ...self::commonControls(),
                 Grid::make(2)
@@ -564,7 +692,8 @@ final class PageBuilderBlocks
     private static function mediaGalleryBlock(): Block
     {
         return Block::make(PageBlockType::MediaGallery->value)
-            ->label(PageBlockType::MediaGallery->label())
+            ->label(static fn (?array $state): string => self::blockSummary(PageBlockType::MediaGallery->label(), $state, 'heading'))
+            ->icon(Heroicon::OutlinedPhoto)
             ->schema([
                 ...self::commonControls('gallery'),
                 Grid::make(2)
@@ -611,7 +740,8 @@ final class PageBuilderBlocks
     private static function mapContactBlock(): Block
     {
         return Block::make(PageBlockType::MapContact->value)
-            ->label(PageBlockType::MapContact->label())
+            ->label(static fn (?array $state): string => self::blockSummary(PageBlockType::MapContact->label(), $state, 'heading'))
+            ->icon(Heroicon::OutlinedMapPin)
             ->schema([
                 ...self::commonControls('contact'),
                 TextInput::make('heading')
@@ -634,6 +764,174 @@ final class PageBuilderBlocks
                             ->label(__('ui.admin_show_contact_form'))
                             ->default(false),
                     ]),
+            ]);
+    }
+
+    private static function storeProductsBlock(): Block
+    {
+        return Block::make(PageBlockType::StoreProducts->value)
+            ->label(static fn (?array $state): string => self::blockSummary(PageBlockType::StoreProducts->label(), $state, 'heading'))
+            ->icon(Heroicon::OutlinedShoppingBag)
+            ->schema([
+                ...self::commonControls('shop'),
+                Grid::make(2)
+                    ->schema([
+                        TextInput::make('heading')
+                            ->label(__('ui.admin_block_heading'))
+                            ->maxLength(180),
+                        Select::make('display_mode')
+                            ->label(__('ui.admin_store_block_display_mode'))
+                            ->options([
+                                'featured' => __('ui.admin_store_block_mode_featured'),
+                                'all' => __('ui.admin_store_block_mode_all'),
+                                'category' => __('ui.admin_store_block_mode_category'),
+                                'selected_ids' => __('ui.admin_store_block_mode_selected'),
+                            ])
+                            ->default('featured')
+                            ->live()
+                            ->required(),
+                        Select::make('product_ids')
+                            ->label(__('ui.admin_store_block_select_products'))
+                            ->multiple()
+                            ->searchable()
+                            ->options(static fn (): array => Product::query()
+                                ->published()
+                                ->ordered()
+                                ->get()
+                                ->mapWithKeys(static function (Product $product): array {
+                                    $name = (string) $product->getTranslation('name', app()->getLocale(), true);
+                                    $barcode = trim((string) ($product->barcode ?? ''));
+                                    $sku = $barcode !== '' ? ' ('.$barcode.')' : '';
+
+                                    return [$product->id => $name.$sku];
+                                })
+                                ->all())
+                            ->visible(static fn (Get $get): bool => $get('display_mode') === 'selected_ids')
+                            ->required(static fn (Get $get): bool => $get('display_mode') === 'selected_ids')
+                            ->columnSpanFull(),
+                        Select::make('category_id')
+                            ->label(__('ui.admin_product_category'))
+                            ->options(static fn (): array => ProductCategory::query()
+                                ->active()
+                                ->ordered()
+                                ->get()
+                                ->mapWithKeys(static fn (ProductCategory $category): array => [
+                                    $category->id => (string) $category->getTranslation('name', app()->getLocale(), true),
+                                ])
+                                ->all())
+                            ->searchable()
+                            ->visible(static fn (Get $get): bool => $get('display_mode') === 'category')
+                            ->required(static fn (Get $get): bool => $get('display_mode') === 'category'),
+                        Select::make('columns')
+                            ->label(__('ui.admin_block_columns'))
+                            ->options([
+                                2 => '2',
+                                3 => '3',
+                                4 => '4',
+                            ])
+                            ->default(3)
+                            ->required(),
+                        TextInput::make('limit')
+                            ->label(__('ui.admin_block_limit'))
+                            ->numeric()
+                            ->minValue(1)
+                            ->maxValue(12)
+                            ->default(6)
+                            ->required(),
+                        Textarea::make('subheading')
+                            ->label(__('ui.admin_block_subheading'))
+                            ->rows(2)
+                            ->maxLength(300)
+                            ->columnSpanFull(),
+                        Toggle::make('only_in_stock')
+                            ->label(__('ui.admin_store_block_only_in_stock'))
+                            ->default(false),
+                        Toggle::make('show_categories_bar')
+                            ->label(__('ui.admin_store_block_show_categories'))
+                            ->default(true),
+                        Toggle::make('show_view_all')
+                            ->label(__('ui.admin_store_block_show_view_all'))
+                            ->default(true),
+                    ]),
+            ]);
+    }
+
+    private static function customBlockBlock(): Block
+    {
+        return Block::make(PageBlockType::CustomBlock->value)
+            ->label(static fn (?array $state): string => self::blockSummary(PageBlockType::CustomBlock->label(), $state))
+            ->icon(Heroicon::OutlinedSquares2x2)
+            ->schema([
+                ...self::commonControls(),
+                Select::make('content_block_id')
+                    ->label(__('ui.admin_custom_block_select'))
+                    ->helperText(__('ui.admin_custom_block_select_help'))
+                    ->options(static fn (): array => ContentBlock::query()
+                        ->ordered()
+                        ->get()
+                        ->mapWithKeys(static function (ContentBlock $block): array {
+                            $name = (string) $block->getTranslation('name', app()->getLocale(), true);
+                            $suffix = $block->is_active ? '' : ' ('.__('ui.admin_inactive_tag').')';
+
+                            return [$block->id => $name.' — '.$block->key.$suffix];
+                        })
+                        ->all())
+                    ->searchable()
+                    ->required(),
+            ]);
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $state
+     */
+    private static function blockSummary(string $label, ?array $state, ?string $titleField = null): string
+    {
+        $parts = [$label];
+
+        if ($titleField !== null && is_string($state[$titleField] ?? null) && trim($state[$titleField]) !== '') {
+            $parts[] = mb_substr(trim($state[$titleField]), 0, 40);
+        }
+
+        if (isset($state['is_visible']) && ! (bool) $state['is_visible']) {
+            $parts[] = __('ui.admin_hidden_tag');
+        }
+
+        return implode(' — ', $parts);
+    }
+
+    private static function flexibleSectionBlock(): Block
+    {
+        return Block::make(PageBlockType::FlexibleSection->value)
+            ->label(static fn (?array $state): string => self::blockSummary(PageBlockType::FlexibleSection->label(), $state, 'section_title'))
+            ->icon(Heroicon::OutlinedRectangleGroup)
+            ->schema([
+                ...self::commonControls(),
+                Grid::make(2)
+                    ->schema([
+                        TextInput::make('section_title')
+                            ->label(__('ui.admin_flex_section_title'))
+                            ->helperText(__('ui.admin_flex_section_title_help'))
+                            ->maxLength(120),
+                        Select::make('padding')
+                            ->label(__('ui.admin_flex_padding'))
+                            ->options([
+                                'compact' => __('ui.admin_flex_padding_compact'),
+                                'normal' => __('ui.admin_flex_padding_normal'),
+                                'spacious' => __('ui.admin_flex_padding_spacious'),
+                            ])
+                            ->default('normal')
+                            ->required(),
+                    ]),
+                Builder::make('widgets')
+                    ->label(__('ui.admin_flex_widgets'))
+                    ->blocks(FlexibleSectionWidgets::all())
+                    ->blockPickerColumns(2)
+                    ->addActionLabel(__('ui.admin_add_flex_widget'))
+                    ->collapsed()
+                    ->collapsible()
+                    ->cloneable()
+                    ->reorderableWithButtons()
+                    ->default([]),
             ]);
     }
 }

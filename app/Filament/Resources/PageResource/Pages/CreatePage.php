@@ -15,6 +15,19 @@ class CreatePage extends CreateRecord
 
     protected static string $resource = PageResource::class;
 
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    protected function mutateFormDataBeforeCreate(array $data): array
+    {
+        if (! PageResource::isSuperAdmin()) {
+            $data['is_system'] = false;
+        }
+
+        return $data;
+    }
+
     protected function getHeaderActions(): array
     {
         return [

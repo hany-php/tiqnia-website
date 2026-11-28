@@ -659,3 +659,33 @@ section[id] {
   border: 0 !important;
   white-space: nowrap !important;
 }
+
+/* Odoo-Style Theme Engine Typography & Layout Tokens */
+body {
+  font-size: var(--tiqnia-body-size, 16px);
+  line-height: var(--tiqnia-body-leading, 1.6);
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-heading, var(--font-sans));
+}
+
+#main-content {
+  width: 100%;
+  max-width: var(--tiqnia-container-max, 100%);
+  margin-inline: auto;
+}
+
+/* Per-Element Custom Color & Font Size Overrides inside FlexibleSection */
+[data-flex-widget][data-has-custom-color='1'],
+[data-flex-widget][data-has-custom-color='1'] :is(h1, h2, h3, h4, p:not([data-flex-eyebrow]), span, li, blockquote, summary) {
+  color: var(--w-color) !important;
+}
+
+[data-flex-widget][data-has-custom-size='1'] :is(h1, h2, h3, h4, p:not([data-flex-eyebrow]), blockquote) {
+  font-size: var(--w-font-size) !important;
+}
+
+[x-cloak] {
+  display: none !important;
+}

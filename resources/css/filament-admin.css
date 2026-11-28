@@ -897,3 +897,1034 @@ tr.fi-sortable-ghost {
   font-weight: 700;
   font-size: 0.9375rem;
 }
+
+/* Tiqnia Visual Page Studio (Odoo/Shopify Split Editor) */
+.tiqnia-studio-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.tiqnia-studio-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  background: var(--tiqnia-admin-surface);
+  border: 1px solid var(--tiqnia-admin-border);
+  border-radius: 0.875rem;
+}
+
+.tiqnia-studio-toolbar-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.tiqnia-studio-segmented {
+  display: inline-flex;
+  padding: 0.2rem;
+  border-radius: 0.625rem;
+  background: var(--tiqnia-admin-bg);
+  border: 1px solid var(--tiqnia-admin-border);
+}
+
+.tiqnia-studio-seg-btn {
+  padding: 0.35rem 0.75rem;
+  border-radius: 0.45rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--tiqnia-admin-muted);
+  transition: all 0.15s ease;
+}
+
+.tiqnia-studio-seg-btn.is-active {
+  background: var(--tiqnia-admin-surface);
+  color: var(--tiqnia-admin-primary);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+.tiqnia-studio-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.45rem 0.9rem;
+  border-radius: 0.625rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.tiqnia-studio-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.tiqnia-studio-btn-ghost {
+  background: var(--tiqnia-admin-bg);
+  border: 1px solid var(--tiqnia-admin-border);
+  color: var(--tiqnia-admin-ink);
+}
+
+.tiqnia-studio-btn-primary {
+  background: var(--tiqnia-admin-primary);
+  color: #ffffff;
+  border: 1px solid transparent;
+}
+
+.tiqnia-studio-btn-full {
+  width: 100%;
+  margin-top: 0.5rem;
+}
+
+.tiqnia-studio-workspace {
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  gap: 1rem;
+  min-height: 76vh;
+}
+
+@media (max-width: 1024px) {
+  .tiqnia-studio-workspace {
+    grid-template-columns: 1fr;
+  }
+}
+
+.tiqnia-studio-sidebar {
+  display: flex;
+  flex-direction: column;
+  background: var(--tiqnia-admin-surface);
+  border: 1px solid var(--tiqnia-admin-border);
+  border-radius: 0.875rem;
+  overflow: hidden;
+  max-height: 82vh;
+}
+
+.tiqnia-studio-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-bottom: 1px solid var(--tiqnia-admin-border);
+  background: var(--tiqnia-admin-bg);
+}
+
+.tiqnia-studio-tab {
+  padding: 0.7rem 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--tiqnia-admin-muted);
+  border-bottom: 2px solid transparent;
+  transition: all 0.15s ease;
+}
+
+.tiqnia-studio-tab.is-active {
+  color: var(--tiqnia-admin-primary);
+  background: var(--tiqnia-admin-surface);
+  border-bottom-color: var(--tiqnia-admin-primary);
+}
+
+.tiqnia-studio-panel {
+  padding: 0.9rem;
+  overflow-y: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.tiqnia-studio-hint {
+  font-size: 0.75rem;
+  color: var(--tiqnia-admin-muted);
+  line-height: 1.5;
+}
+
+.tiqnia-studio-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--tiqnia-admin-ink);
+  margin-bottom: 0.35rem;
+}
+
+.tiqnia-studio-block-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.55rem;
+}
+
+.tiqnia-studio-block-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.65rem 0.5rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--tiqnia-admin-border);
+  background: var(--tiqnia-admin-bg);
+  color: var(--tiqnia-admin-ink);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.tiqnia-studio-block-card:hover {
+  border-color: var(--tiqnia-admin-primary);
+  transform: translateY(-1px);
+}
+
+.tiqnia-studio-block-card.is-featured {
+  grid-column: span 2;
+  background: var(--tiqnia-admin-primary-soft);
+  border-color: var(--tiqnia-admin-primary);
+}
+
+.tiqnia-studio-block-thumb {
+  width: 48px;
+  height: 32px;
+  color: var(--tiqnia-admin-primary);
+}
+
+.tiqnia-studio-block-name {
+  font-size: 0.73rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.tiqnia-studio-section-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.tiqnia-studio-sec-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding: 0.45rem 0.55rem;
+  border-radius: 0.625rem;
+  border: 1px solid var(--tiqnia-admin-border);
+  background: var(--tiqnia-admin-bg);
+}
+
+.tiqnia-studio-sec-row.is-selected {
+  border-color: var(--tiqnia-admin-primary);
+  background: var(--tiqnia-admin-primary-soft);
+}
+
+.tiqnia-studio-sec-select {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: start;
+  flex: 1;
+  min-width: 0;
+}
+
+.tiqnia-studio-sec-title {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--tiqnia-admin-ink);
+}
+
+.tiqnia-studio-sec-sub {
+  font-size: 0.68rem;
+  color: var(--tiqnia-admin-muted);
+}
+
+.tiqnia-studio-sec-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.72rem;
+}
+
+.tiqnia-studio-sec-actions button {
+  padding: 0.15rem 0.3rem;
+  border-radius: 0.35rem;
+  color: var(--tiqnia-admin-muted);
+}
+
+.tiqnia-studio-sec-actions button:hover {
+  background: var(--tiqnia-admin-surface);
+  color: var(--tiqnia-admin-ink);
+}
+
+.tiqnia-studio-inspector,
+.tiqnia-studio-theme-panel {
+  border-top: 1px solid var(--tiqnia-admin-border);
+  padding-top: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.tiqnia-studio-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.tiqnia-studio-field label,
+.tiqnia-studio-color-row label {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--tiqnia-admin-muted);
+}
+
+.tiqnia-studio-field input,
+.tiqnia-studio-field select,
+.tiqnia-studio-field textarea {
+  width: 100%;
+  padding: 0.45rem 0.6rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--tiqnia-admin-border);
+  background: var(--tiqnia-admin-bg);
+  color: var(--tiqnia-admin-ink);
+  font-size: 0.8rem;
+}
+
+.tiqnia-studio-preset-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.4rem;
+}
+
+.tiqnia-studio-preset-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.45rem 0.6rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--tiqnia-admin-border);
+  background: var(--tiqnia-admin-bg);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.tiqnia-studio-preset-btn.is-active {
+  border-color: var(--tiqnia-admin-primary);
+  background: var(--tiqnia-admin-primary-soft);
+}
+
+.tiqnia-studio-swatches {
+  display: inline-flex;
+  gap: 0.2rem;
+}
+
+.tiqnia-studio-swatches i {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+}
+
+.tiqnia-studio-color-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.tiqnia-studio-canvas {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 0.75rem;
+  background: var(--tiqnia-admin-bg);
+  border: 1px solid var(--tiqnia-admin-border);
+  border-radius: 0.875rem;
+  overflow: auto;
+}
+
+.tiqnia-studio-frame-wrap {
+  width: 100%;
+  height: 78vh;
+  background: #ffffff;
+  border-radius: 0.75rem;
+  border: 1px solid var(--tiqnia-admin-border);
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+  transition: width 0.25s ease;
+}
+
+.tiqnia-studio-frame-wrap.is-mobile {
+  width: 390px;
+  max-width: 100%;
+}
+
+.tiqnia-studio-iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* Full-screen distraction-free studio mode */
+.fi-body:has(.tiqnia-studio-shell) .fi-sidebar,
+.fi-body:has(.tiqnia-studio-shell) .fi-topbar,
+.fi-body:has(.tiqnia-studio-shell) .fi-header {
+  display: none !important;
+}
+
+.fi-body:has(.tiqnia-studio-shell) .fi-main {
+  max-width: 100% !important;
+  padding: 0.75rem !important;
+}
+
+/* Odoo-Faithful Dark Edge-to-Edge Studio Layout */
+.fi-body:has(.tiqnia-odoo-studio) .fi-sidebar,
+.fi-body:has(.tiqnia-odoo-studio) .fi-topbar,
+.fi-body:has(.tiqnia-odoo-studio) .fi-header {
+  display: none !important;
+}
+
+.fi-body:has(.tiqnia-odoo-studio) .fi-main,
+.fi-body:has(.tiqnia-odoo-studio) .fi-page,
+.fi-body:has(.tiqnia-odoo-studio) .fi-page > section {
+  max-width: 100% !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+.tiqnia-odoo-studio {
+  display: grid;
+  grid-template-columns: 315px 1fr;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+  background: #1b1e23;
+}
+
+@media (max-width: 900px) {
+  .tiqnia-odoo-studio {
+    grid-template-columns: 1fr;
+    height: auto;
+  }
+}
+
+.tiqnia-odoo-sidebar {
+  display: flex;
+  flex-direction: column;
+  background: #23262b;
+  color: #e5e7eb;
+  border-inline-end: 1px solid #32363e;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.tiqnia-odoo-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0.65rem;
+  background: #1c1f24;
+  border-bottom: 1px solid #32363e;
+}
+
+.tiqnia-odoo-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.tiqnia-odoo-save-btn {
+  background: #714b67;
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0.4rem 0.85rem;
+  border-radius: 0.25rem;
+  cursor: pointer;
+}
+
+.tiqnia-odoo-save-btn:hover {
+  background: #845979;
+}
+
+.tiqnia-odoo-discard-btn {
+  background: transparent;
+  color: #cbd5e1;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.4rem 0.65rem;
+  border-radius: 0.25rem;
+  cursor: pointer;
+}
+
+.tiqnia-odoo-discard-btn:hover {
+  background: #2e3239;
+}
+
+.tiqnia-odoo-topbar-icons {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.tiqnia-odoo-icon-btn {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.25rem;
+  color: #9ca3af;
+  cursor: pointer;
+}
+
+.tiqnia-odoo-icon-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.tiqnia-odoo-icon-btn:hover,
+.tiqnia-odoo-icon-btn.is-active {
+  background: #2e3239;
+  color: #22d3ee;
+}
+
+.tiqnia-odoo-icon-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.tiqnia-odoo-subbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.35rem 0.65rem;
+  background: #1f2227;
+  border-bottom: 1px solid #32363e;
+  font-size: 0.72rem;
+}
+
+.tiqnia-odoo-locale-pills {
+  display: inline-flex;
+  gap: 0.25rem;
+}
+
+.tiqnia-odoo-locale-pills button {
+  padding: 0.15rem 0.45rem;
+  border-radius: 0.25rem;
+  color: #9ca3af;
+  font-weight: 700;
+}
+
+.tiqnia-odoo-locale-pills button.is-active {
+  background: #00a09d;
+  color: #ffffff;
+}
+
+.tiqnia-odoo-editor-link {
+  color: #93c5fd;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.tiqnia-odoo-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: #1c1f24;
+  border-bottom: 1px solid #32363e;
+}
+
+.tiqnia-odoo-tab {
+  padding: 0.65rem 0.4rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #9ca3af;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+}
+
+.tiqnia-odoo-tab.is-active {
+  color: #22d3ee;
+  border-bottom-color: #22d3ee;
+  background: #23262b;
+}
+
+.tiqnia-odoo-body {
+  padding: 0.75rem;
+  overflow-y: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.tiqnia-odoo-group-title {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #cbd5e1;
+  padding-bottom: 0.25rem;
+}
+
+.tiqnia-odoo-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.45rem;
+}
+
+.tiqnia-odoo-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  padding: 0.5rem 0.35rem;
+  background: #2c3037;
+  border: 1px solid #3a3f48;
+  border-radius: 0.3rem;
+  color: #e5e7eb;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.tiqnia-odoo-card:hover {
+  border-color: #22d3ee;
+  background: #333841;
+}
+
+.tiqnia-odoo-card.is-highlight {
+  border-color: #714b67;
+  background: #342b38;
+}
+
+.tiqnia-odoo-card-svg {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.tiqnia-odoo-card-svg svg {
+  width: 58px;
+  height: 40px;
+  display: block;
+}
+
+.tiqnia-odoo-card-label {
+  font-size: 0.66rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.tiqnia-odoo-sec-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.tiqnia-odoo-sec-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3rem;
+  padding: 0.4rem 0.5rem;
+  background: #2c3037;
+  border: 1px solid #3a3f48;
+  border-radius: 0.3rem;
+}
+
+.tiqnia-odoo-sec-item.is-selected {
+  border-color: #22d3ee;
+  background: #28363c;
+}
+
+.tiqnia-odoo-sec-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: start;
+  flex: 1;
+  min-width: 0;
+}
+
+.tiqnia-odoo-sec-name {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #f3f4f6;
+}
+
+.tiqnia-odoo-sec-sub {
+  font-size: 0.66rem;
+  color: #9ca3af;
+}
+
+.tiqnia-odoo-sec-ops {
+  display: inline-flex;
+  gap: 0.2rem;
+  font-size: 0.7rem;
+}
+
+.tiqnia-odoo-sec-ops button {
+  padding: 0.15rem 0.25rem;
+  color: #9ca3af;
+  border-radius: 0.2rem;
+}
+
+.tiqnia-odoo-sec-ops button:hover {
+  background: #3b404a;
+  color: #ffffff;
+}
+
+.tiqnia-odoo-divider {
+  border-top: 1px solid #32363e;
+  margin: 0.35rem 0;
+}
+
+.tiqnia-odoo-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.tiqnia-odoo-row label,
+.tiqnia-odoo-row-col label {
+  font-size: 0.72rem;
+  color: #cbd5e1;
+  font-weight: 600;
+}
+
+.tiqnia-odoo-row select,
+.tiqnia-odoo-row input {
+  width: 55%;
+  background: #1b1e23;
+  color: #f3f4f6;
+  border: 1px solid #3a3f48;
+  border-radius: 0.25rem;
+  padding: 0.3rem 0.45rem;
+  font-size: 0.74rem;
+}
+
+.tiqnia-odoo-row-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.tiqnia-odoo-row-col input,
+.tiqnia-odoo-row-col textarea,
+.tiqnia-odoo-widget-box input,
+.tiqnia-odoo-widget-box textarea {
+  width: 100%;
+  background: #1b1e23;
+  color: #f3f4f6;
+  border: 1px solid #3a3f48;
+  border-radius: 0.25rem;
+  padding: 0.35rem 0.5rem;
+  font-size: 0.74rem;
+}
+
+.tiqnia-odoo-widget-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.5rem;
+  background: #2c3037;
+  border: 1px solid #3a3f48;
+  border-radius: 0.3rem;
+}
+
+.tiqnia-odoo-widget-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #22d3ee;
+}
+
+.tiqnia-odoo-span-pills {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.25rem;
+}
+
+.tiqnia-odoo-span-pills button {
+  padding: 0.2rem;
+  font-size: 0.66rem;
+  font-weight: 700;
+  border-radius: 0.2rem;
+  background: #1b1e23;
+  color: #9ca3af;
+  border: 1px solid #3a3f48;
+}
+
+.tiqnia-odoo-span-pills button.is-active {
+  background: #00a09d;
+  color: #ffffff;
+  border-color: #00a09d;
+}
+
+.tiqnia-odoo-swatches-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.35rem 0;
+}
+
+.tiqnia-odoo-swatch-pick {
+  position: relative;
+  cursor: pointer;
+}
+
+.tiqnia-odoo-swatch-pick input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.tiqnia-odoo-swatch-pick span {
+  display: block;
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  border: 2px solid #e5e7eb;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.tiqnia-odoo-muted {
+  font-size: 0.72rem;
+  color: #9ca3af;
+}
+
+.tiqnia-odoo-canvas {
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  background: #15171c;
+  height: 100vh;
+  overflow: auto;
+  padding: 0;
+}
+
+.tiqnia-odoo-frame {
+  width: 100%;
+  height: 100%;
+  background: #ffffff;
+  transition: width 0.25s ease;
+}
+
+.tiqnia-odoo-frame.is-mobile {
+  width: 390px;
+  margin: 1rem auto;
+  height: calc(100vh - 2rem);
+  border-radius: 1rem;
+  overflow: hidden;
+  border: 6px solid #2c3037;
+}
+
+.tiqnia-odoo-iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* Fix dark combo-box contrast + Site Media Library & Checkbox Lists in Studio */
+.tiqnia-odoo-sidebar select,
+.tiqnia-odoo-sidebar input,
+.tiqnia-odoo-sidebar textarea {
+  color-scheme: dark;
+  background-color: #1b1e23;
+  color: #f3f4f6;
+}
+
+.tiqnia-odoo-sidebar select option {
+  background-color: #1b1e23;
+  color: #f3f4f6;
+}
+
+.tiqnia-odoo-file-input {
+  font-size: 0.7rem;
+  padding: 0.3rem;
+}
+
+.tiqnia-odoo-media-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.3rem;
+  max-height: 120px;
+  overflow-y: auto;
+  padding: 0.25rem;
+  background: #1b1e23;
+  border: 1px solid #3a3f48;
+  border-radius: 0.25rem;
+}
+
+.tiqnia-odoo-media-thumb {
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border-radius: 0.25rem;
+  border: 1px solid #3a3f48;
+  cursor: pointer;
+  padding: 0;
+}
+
+.tiqnia-odoo-media-thumb:hover {
+  border-color: #22d3ee;
+}
+
+.tiqnia-odoo-media-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.tiqnia-odoo-check-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  max-height: 150px;
+  overflow-y: auto;
+  padding: 0.4rem;
+  background: #1b1e23;
+  border: 1px solid #3a3f48;
+  border-radius: 0.25rem;
+}
+
+.tiqnia-odoo-check-item {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.72rem;
+  color: #e5e7eb;
+  cursor: pointer;
+}
+
+.tiqnia-odoo-check-item input[type='checkbox'] {
+  width: auto;
+  accent-color: #00a09d;
+}
+
+/* Full Site Media Library Modal inside Visual Studio */
+.tiqnia-odoo-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(15, 23, 42, 0.78);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+}
+
+.tiqnia-odoo-modal {
+  width: min(1100px, 94vw);
+  height: min(760px, 88vh);
+  background: #23262b;
+  color: #f3f4f6;
+  border: 1px solid #3a3f48;
+  border-radius: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.55);
+}
+
+.tiqnia-odoo-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  background: #1c1f24;
+  border-bottom: 1px solid #32363e;
+}
+
+.tiqnia-odoo-badge {
+  background: #00a09d;
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.1rem 0.5rem;
+  border-radius: 9999px;
+}
+
+.tiqnia-odoo-modal-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.75rem 1rem;
+  background: #1f2227;
+  border-bottom: 1px solid #32363e;
+}
+
+.tiqnia-odoo-modal-search {
+  flex: 1;
+  min-width: 200px;
+  background: #1b1e23;
+  color: #f3f4f6;
+  border: 1px solid #3a3f48;
+  border-radius: 0.25rem;
+  padding: 0.4rem 0.65rem;
+  font-size: 0.8rem;
+}
+
+.tiqnia-odoo-modal-grid {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+  gap: 0.75rem;
+  align-content: start;
+}
+
+.tiqnia-odoo-modal-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.35rem;
+  background: #2c3037;
+  border: 1px solid #3a3f48;
+  border-radius: 0.35rem;
+  cursor: pointer;
+  text-align: center;
+  color: #e5e7eb;
+}
+
+.tiqnia-odoo-modal-card:hover {
+  border-color: #22d3ee;
+  background: #333841;
+}
+
+.tiqnia-odoo-modal-card img {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: 0.25rem;
+}
+
+.tiqnia-odoo-modal-card span {
+  font-size: 0.7rem;
+  line-height: 1.25;
+}
+
+.tiqnia-odoo-style-details {
+  border-top: 1px dashed #3a3f48;
+  padding-top: 0.35rem;
+  margin-top: 0.2rem;
+}
+
+.tiqnia-odoo-style-details summary {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #93c5fd;
+  cursor: pointer;
+}
+
+.tiqnia-odoo-style-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding-top: 0.45rem;
+}

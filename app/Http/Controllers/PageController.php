@@ -32,8 +32,12 @@ final class PageController extends Controller
             ? $detected
             : TiqniaConfig::defaultLocale();
 
-        if ($slug === 'home') {
-            return redirect($locale === TiqniaConfig::defaultLocale() ? '/' : '/'.$locale, 301);
+        if (! $request->boolean('preview')) {
+            $activeHomepageSlug = $pageViewDataResolver->resolveHomepageSlug();
+
+            if ($activeHomepageSlug !== null && $activeHomepageSlug === $slug) {
+                return redirect($locale === TiqniaConfig::defaultLocale() ? '/' : '/'.$locale, 301);
+            }
         }
 
         $shell = $siteShellData->build($locale, $request->getPathInfo());

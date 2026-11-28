@@ -9,6 +9,7 @@ use App\Support\TiqniaConfig;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Spatie\Translatable\HasTranslations;
 
 #[Fillable([
@@ -18,6 +19,7 @@ use Spatie\Translatable\HasTranslations;
     'seo_title',
     'seo_description',
     'is_system',
+    'is_homepage',
     'is_published',
     'published_at',
     'sort_order',
@@ -37,14 +39,31 @@ class Page extends Model
     protected static function booted(): void
     {
         static::deleting(static function (self $page): ?bool {
-            if ($page->is_system) {
+            if ($page->is_system || $page->is_homepage) {
                 return false;
             }
 
             return null;
         });
 
-        static::saved(static function (): void {
+        static::saving(static function (self $page): void {
+            if ($page->is_homepage) {
+                $page->is_published = true;
+
+                if ($page->published_at === null) {
+                    $page->forceFill(['published_at' => now()]);
+                }
+            }
+        });
+
+        static::saved(static function (self $page): void {
+            if ($page->is_homepage) {
+                static::query()
+                    ->whereKeyNot($page->getKey())
+                    ->where('is_homepage', true)
+                    ->update(['is_homepage' => false]);
+            }
+
             SiteShellData::flushCache();
         });
 
@@ -60,6 +79,7 @@ class Page extends Model
     {
         return [
             'is_system' => 'boolean',
+            'is_homepage' => 'boolean',
             'is_published' => 'boolean',
             'published_at' => 'datetime',
             'sort_order' => 'integer',
@@ -84,11 +104,35 @@ class Page extends Model
         return $query->where('is_published', true);
     }
 
+    public static function resolveHomepage(): ?self
+    {
+        return static::query()
+            ->where('is_homepage', true)
+            ->first()
+            ?? static::query()->where('slug', 'home')->first();
+    }
+
+    public function setAsHomepage(): void
+    {
+        DB::transaction(function (): void {
+            static::query()
+                ->whereKeyNot($this->getKey())
+                ->where('is_homepage', true)
+                ->update(['is_homepage' => false]);
+
+            $this->forceFill([
+                'is_homepage' => true,
+                'is_published' => true,
+                'published_at' => $this->published_at ?? now(),
+            ])->save();
+        });
+    }
+
     public function publicUrl(string $locale = 'ar'): string
     {
         $prefix = $locale === TiqniaConfig::defaultLocale() ? '' : '/'.$locale;
 
-        if ($this->slug === 'home') {
+        if ($this->is_homepage) {
             return $prefix === '' ? '/' : $prefix;
         }
 

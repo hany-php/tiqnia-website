@@ -20,6 +20,61 @@ final class ThemeCssGenerator
 
     public const DEFAULT_TEXT = '#0F172A';
 
+    public const DEFAULT_SUCCESS = '#065F46';
+
+    public const DEFAULT_ERROR = '#B91C1C';
+
+    /**
+     * Curated one-click Odoo-style color palettes.
+     *
+     * @return array<string, array{label: string, primary: string, secondary: string, accent: string, surface: string, text: string}>
+     */
+    public static function presets(): array
+    {
+        return [
+            'tiqnia_default' => [
+                'label' => 'Tiqnia Brand (Default)',
+                'primary' => '#3D4199',
+                'secondary' => '#1C84C3',
+                'accent' => '#E8458F',
+                'surface' => '#F8FAFC',
+                'text' => '#0F172A',
+            ],
+            'ocean_tech' => [
+                'label' => 'Ocean Tech',
+                'primary' => '#0F4C81',
+                'secondary' => '#0284C7',
+                'accent' => '#F59E0B',
+                'surface' => '#F8FAFC',
+                'text' => '#0F172A',
+            ],
+            'emerald_pro' => [
+                'label' => 'Emerald Pro',
+                'primary' => '#065F46',
+                'secondary' => '#0D9488',
+                'accent' => '#F97316',
+                'surface' => '#F7FAF9',
+                'text' => '#0F172A',
+            ],
+            'royal_plum' => [
+                'label' => 'Royal Plum',
+                'primary' => '#581C87',
+                'secondary' => '#7C3AED',
+                'accent' => '#EC4899',
+                'surface' => '#FAF8FC',
+                'text' => '#1E1B4B',
+            ],
+            'slate_minimal' => [
+                'label' => 'Slate Minimal',
+                'primary' => '#1E293B',
+                'secondary' => '#3B82F6',
+                'accent' => '#EF4444',
+                'surface' => '#FFFFFF',
+                'text' => '#0F172A',
+            ],
+        ];
+    }
+
     public function generate(ThemeSettings $settings): string
     {
         return $this->generateFromRaw(
@@ -30,6 +85,16 @@ final class ThemeCssGenerator
             textColor: $settings->text_color,
             fontFamily: $settings->font_family,
             borderRadiusStyle: $settings->border_radius_style,
+            pageLayout: $settings->page_layout,
+            bodyFontSize: $settings->body_font_size,
+            bodyLineHeight: $settings->body_line_height,
+            headingFontFamily: $settings->heading_font_family,
+            headingScale: $settings->heading_scale,
+            buttonRadius: $settings->button_radius,
+            inputBorderWidth: $settings->input_border_width,
+            inputRadius: $settings->input_radius,
+            successColor: $settings->success_color,
+            errorColor: $settings->error_color,
         );
     }
 
@@ -41,6 +106,16 @@ final class ThemeCssGenerator
         ?string $textColor,
         ?string $fontFamily,
         ?string $borderRadiusStyle,
+        ?string $pageLayout = 'full',
+        int $bodyFontSize = 16,
+        ?string $bodyLineHeight = '1.6',
+        ?string $headingFontFamily = 'inherit',
+        ?string $headingScale = 'normal',
+        ?string $buttonRadius = '12',
+        int $inputBorderWidth = 1,
+        ?string $inputRadius = '10',
+        ?string $successColor = self::DEFAULT_SUCCESS,
+        ?string $errorColor = self::DEFAULT_ERROR,
     ): string {
         $variables = $this->resolveVariables(
             primaryColor: $primaryColor,
@@ -50,6 +125,16 @@ final class ThemeCssGenerator
             textColor: $textColor,
             fontFamily: $fontFamily,
             borderRadiusStyle: $borderRadiusStyle,
+            pageLayout: $pageLayout,
+            bodyFontSize: $bodyFontSize,
+            bodyLineHeight: $bodyLineHeight,
+            headingFontFamily: $headingFontFamily,
+            headingScale: $headingScale,
+            buttonRadius: $buttonRadius,
+            inputBorderWidth: $inputBorderWidth,
+            inputRadius: $inputRadius,
+            successColor: $successColor,
+            errorColor: $errorColor,
         );
 
         $declarations = [];
@@ -72,15 +157,54 @@ final class ThemeCssGenerator
         ?string $textColor,
         ?string $fontFamily,
         ?string $borderRadiusStyle,
+        ?string $pageLayout = 'full',
+        int $bodyFontSize = 16,
+        ?string $bodyLineHeight = '1.6',
+        ?string $headingFontFamily = 'inherit',
+        ?string $headingScale = 'normal',
+        ?string $buttonRadius = '12',
+        int $inputBorderWidth = 1,
+        ?string $inputRadius = '10',
+        ?string $successColor = self::DEFAULT_SUCCESS,
+        ?string $errorColor = self::DEFAULT_ERROR,
     ): array {
         $primary = $this->sanitizeHex($primaryColor, self::DEFAULT_PRIMARY);
         $secondary = $this->sanitizeHex($secondaryColor, self::DEFAULT_SECONDARY);
         $accent = $this->sanitizeHex($accentColor, self::DEFAULT_ACCENT);
         $surface = $this->sanitizeHex($surfaceColor, self::DEFAULT_SURFACE);
         $text = $this->sanitizeHex($textColor, self::DEFAULT_TEXT);
+        $success = $this->sanitizeHex($successColor, self::DEFAULT_SUCCESS);
+        $error = $this->sanitizeHex($errorColor, self::DEFAULT_ERROR);
 
         $font = ThemeFont::tryFromOrDefault($fontFamily);
+        $headingFont = ($headingFontFamily !== null && $headingFontFamily !== 'inherit')
+            ? ThemeFont::tryFromOrDefault($headingFontFamily)
+            : $font;
         $radius = BorderRadiusStyle::tryFromOrDefault($borderRadiusStyle);
+
+        $safeBodySize = max(13, min(20, $bodyFontSize));
+        $safeLineHeight = in_array($bodyLineHeight, ['1.4', '1.5', '1.6', '1.75', '1.9'], true)
+            ? (string) $bodyLineHeight
+            : '1.6';
+        $safeHeadingScale = match ($headingScale) {
+            'compact' => '0.92',
+            'large' => '1.1',
+            default => '1',
+        };
+        $safeButtonRadius = match ($buttonRadius) {
+            '0' => '0px',
+            '6' => '0.375rem',
+            '9999' => '9999px',
+            default => '0.75rem',
+        };
+        $safeInputBorderWidth = max(1, min(2, $inputBorderWidth));
+        $safeInputRadius = match ($inputRadius) {
+            '0' => '0px',
+            '6' => '0.375rem',
+            '16' => '1rem',
+            default => '0.625rem',
+        };
+        $safeContainerMax = $pageLayout === 'boxed' ? '1320px' : '100%';
 
         $primaryHover = $this->darkenHex($primary, 0.16);
         $secondaryDark = $this->ensureContrastAgainst($secondary, $surface, 4.6);
@@ -101,8 +225,18 @@ final class ThemeCssGenerator
             '--color-text-light' => $text,
             '--color-surface' => $surface,
             '--color-text' => $text,
+            '--color-success' => $success,
+            '--color-error' => $error,
             '--font-sans' => $font->cssStack(),
+            '--font-heading' => $headingFont->cssStack(),
             '--radius-card' => $radius->cssValue(),
+            '--radius-button' => $safeButtonRadius,
+            '--radius-input' => $safeInputRadius,
+            '--tiqnia-body-size' => $safeBodySize.'px',
+            '--tiqnia-body-leading' => $safeLineHeight,
+            '--tiqnia-heading-scale' => $safeHeadingScale,
+            '--tiqnia-input-border-width' => $safeInputBorderWidth.'px',
+            '--tiqnia-container-max' => $safeContainerMax,
         ];
     }
 

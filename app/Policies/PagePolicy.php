@@ -20,7 +20,7 @@ class PagePolicy
 
     public function delete(User $user, Model $model): bool
     {
-        if ($model instanceof Page && $model->is_system) {
+        if ($model instanceof Page && ($model->is_system || $model->is_homepage)) {
             return false;
         }
 

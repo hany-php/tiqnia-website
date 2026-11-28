@@ -32,17 +32,36 @@ class EditPage extends EditRecord
         return $data;
     }
 
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    protected function mutateFormDataBeforeSave(array $data): array
+    {
+        if (! PageResource::isSuperAdmin()) {
+            unset($data['is_system']);
+        }
+
+        return $data;
+    }
+
     protected function getHeaderActions(): array
     {
         return [
             LocaleSwitcher::make(),
+            Action::make('studio')
+                ->label(__('ui.admin_page_studio_nav'))
+                ->icon(Heroicon::OutlinedPaintBrush)
+                ->color('primary')
+                ->url(fn (): string => PageResource::getUrl('studio', ['record' => $this->getRecord()]))
+                ->openUrlInNewTab(),
             Action::make('preview')
                 ->label(__('ui.admin_preview_page'))
                 ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
                 ->url(fn (): string => $this->resolvePreviewUrl())
                 ->openUrlInNewTab(),
             DeleteAction::make()
-                ->hidden(fn (): bool => $this->isSystemPage()),
+                ->hidden(fn (): bool => $this->isProtectedPage()),
         ];
     }
 
@@ -58,10 +77,10 @@ class EditPage extends EditRecord
         return '/?preview=1';
     }
 
-    private function isSystemPage(): bool
+    private function isProtectedPage(): bool
     {
         $record = $this->getRecord();
 
-        return $record instanceof Page && $record->is_system;
+        return $record instanceof Page && ($record->is_system || $record->is_homepage);
     }
 }

@@ -20,23 +20,68 @@
         <nav aria-label="{{ __('ui.primary_navigation') }}" class="flex items-center gap-2 sm:gap-3">
             <ul class="hidden md:flex items-center gap-1 lg:gap-2">
                 @foreach ($shell->headerLinks as $item)
-                    <li>
-                        <a
-                            href="{{ $item['href'] }}"
-                            @if ($item['openInNewTab']) target="_blank" rel="noopener noreferrer" @endif
-                            @if ($item['isCurrent']) aria-current="page" @endif
-                            @class([
-                                'inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 text-sm font-medium rounded-lg transition-colors whitespace-nowrap',
-                                'bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-white font-semibold' => $item['isCta'],
-                                'tiqnia-nav-link text-[var(--color-text)] hover:text-[var(--color-primary)]' => ! $item['isCta'],
-                            ])
-                        >
-                            <span>{{ $item['label'] }}</span>
-                            @if ($item['openInNewTab'])
-                                <x-ui.material-icon name="open_in_new" class="w-4 h-4 shrink-0" />
-                            @endif
-                        </a>
-                    </li>
+                    @php
+                        $children = is_array($item['children'] ?? null) ? $item['children'] : [];
+                        $isEmptyHref = ($item['href'] ?? '') === '#';
+                    @endphp
+                    @if (count($children) > 0)
+                        <li class="relative group">
+                            <a
+                                href="{{ $item['href'] }}"
+                                @if ($isEmptyHref) onclick="event.preventDefault()" @endif
+                                @if ($item['openInNewTab']) target="_blank" rel="noopener noreferrer" @endif
+                                @if ($item['isCurrent']) aria-current="page" @endif
+                                @class([
+                                    'inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 text-sm font-medium rounded-lg transition-colors whitespace-nowrap',
+                                    'bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-white font-semibold' => $item['isCta'],
+                                    'tiqnia-nav-link text-[var(--color-text)] hover:text-[var(--color-primary)]' => ! $item['isCta'],
+                                ])
+                            >
+                                <span>{{ $item['label'] }}</span>
+                                <span class="text-xs opacity-75 transition-transform duration-150 group-hover:rotate-180" aria-hidden="true">▾</span>
+                            </a>
+                            <div class="hidden group-hover:block group-focus-within:block absolute top-full start-0 pt-1.5 min-w-[230px] z-50">
+                            <ul
+                                class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] p-1.5 shadow-lg"
+                            >
+                                @foreach ($children as $child)
+                                    <li>
+                                        <a
+                                            href="{{ $child['href'] }}"
+                                            @if ($child['href'] === '#') @click.prevent @endif
+                                            @if ($child['openInNewTab']) target="_blank" rel="noopener noreferrer" @endif
+                                            class="flex items-center justify-between gap-2 min-h-[40px] px-3 py-2 text-sm font-medium rounded-lg text-[var(--color-text)] hover:bg-[var(--color-surface)] hover:text-[var(--color-primary)] transition-colors"
+                                        >
+                                            <span>{{ $child['label'] }}</span>
+                                            @if ($child['openInNewTab'])
+                                                <x-ui.material-icon name="open_in_new" class="w-3.5 h-3.5 shrink-0" />
+                                            @endif
+                                        </a>
+                                    </li>
+                                @endforeach
+                            </ul>
+                            </div>
+                        </li>
+                    @else
+                        <li>
+                            <a
+                                href="{{ $item['href'] }}"
+                                @if ($isEmptyHref) @click.prevent @endif
+                                @if ($item['openInNewTab']) target="_blank" rel="noopener noreferrer" @endif
+                                @if ($item['isCurrent']) aria-current="page" @endif
+                                @class([
+                                    'inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 text-sm font-medium rounded-lg transition-colors whitespace-nowrap',
+                                    'bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-white font-semibold' => $item['isCta'],
+                                    'tiqnia-nav-link text-[var(--color-text)] hover:text-[var(--color-primary)]' => ! $item['isCta'],
+                                ])
+                            >
+                                <span>{{ $item['label'] }}</span>
+                                @if ($item['openInNewTab'])
+                                    <x-ui.material-icon name="open_in_new" class="w-4 h-4 shrink-0" />
+                                @endif
+                            </a>
+                        </li>
+                    @endif
                 @endforeach
             </ul>
 

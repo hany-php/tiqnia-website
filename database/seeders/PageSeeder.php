@@ -29,6 +29,7 @@ class PageSeeder extends Seeder
                     'en' => 'IT hardware sales & maintenance, CCTV surveillance, fire alarm systems, custom software & web development, and digital marketing in Tahta, Sohag.',
                 ],
                 'is_system' => true,
+                'is_homepage' => ! Page::query()->where('is_homepage', true)->where('slug', '!=', 'home')->exists(),
                 'is_published' => true,
                 'published_at' => now(),
                 'sections' => [

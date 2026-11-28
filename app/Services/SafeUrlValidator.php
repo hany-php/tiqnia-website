@@ -18,9 +18,9 @@ final class SafeUrlValidator
             return false;
         }
 
-        // Allow same-page anchors like #services or #contact
+        // Allow empty no-navigation link (#) or same-page anchors like #services or #contact
         if (str_starts_with($trimmed, '#')) {
-            return preg_match('/^#[A-Za-z0-9_-]+$/', $trimmed) === 1;
+            return $trimmed === '#' || preg_match('/^#[A-Za-z0-9_-]+$/', $trimmed) === 1;
         }
 
         // Allow root-relative internal paths like /services or /#about, rejecting protocol-relative //evil.com

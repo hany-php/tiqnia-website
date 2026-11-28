@@ -123,3 +123,7 @@ sequenceDiagram
 ## 8. Observability
 - Health check endpoint: Laravel built-in `/up` returning `200 OK` (verified by Docker `HEALTHCHECK` and uptime monitoring; checks app boot + DB read).
 - Structured application logs written to `/data/logs/` (daily rotation, PII masked).
+
+## Flexible Section & Widget Registry Rule (`2026-11-28`)
+- `PageBlockType::FlexibleSection` (`flexible_section`) hosts a 12-column responsive CSS Grid (`100%` / `50%` / `33%` / `25%` per widget) powered by `App\Filament\Blocks\FlexibleSectionWidgets`.
+- **Mandatory Rule**: Every public content module added to the site MUST expose a corresponding widget inside `FlexibleSectionWidgets` (alongside `PageViewDataResolver` and `resources/views/blocks/flexible_section.blade.php`) so pages can compose any mix of design elements and live modules freely.

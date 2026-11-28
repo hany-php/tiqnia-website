@@ -13,6 +13,13 @@ enum AdminPermission: string
     case PagesDelete = 'pages.delete';
     case PagesReorder = 'pages.reorder';
 
+    // Content — Custom Blocks
+    case ContentBlocksView = 'content_blocks.view';
+    case ContentBlocksCreate = 'content_blocks.create';
+    case ContentBlocksUpdate = 'content_blocks.update';
+    case ContentBlocksDelete = 'content_blocks.delete';
+    case ContentBlocksReorder = 'content_blocks.reorder';
+
     // Content — Navigation
     case NavigationView = 'navigation.view';
     case NavigationCreate = 'navigation.create';
@@ -151,6 +158,16 @@ enum AdminPermission: string
                     self::PagesUpdate,
                     self::PagesDelete,
                     self::PagesReorder,
+                ],
+            ],
+            'content_blocks' => [
+                'labelKey' => 'ui.admin_content_blocks_label',
+                'permissions' => [
+                    self::ContentBlocksView,
+                    self::ContentBlocksCreate,
+                    self::ContentBlocksUpdate,
+                    self::ContentBlocksDelete,
+                    self::ContentBlocksReorder,
                 ],
             ],
             'navigation' => [
@@ -311,6 +328,10 @@ enum AdminPermission: string
                 self::PagesCreate->value,
                 self::PagesUpdate->value,
                 self::PagesReorder->value,
+                self::ContentBlocksView->value,
+                self::ContentBlocksCreate->value,
+                self::ContentBlocksUpdate->value,
+                self::ContentBlocksReorder->value,
                 self::NavigationView->value,
                 self::NavigationUpdate->value,
                 self::NavigationReorder->value,
@@ -366,6 +387,7 @@ enum AdminPermission: string
             ],
             'viewer_only' => [
                 self::PagesView->value,
+                self::ContentBlocksView->value,
                 self::NavigationView->value,
                 self::ServicesView->value,
                 self::ProjectsView->value,

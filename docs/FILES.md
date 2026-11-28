@@ -664,3 +664,28 @@ All 10 previously recorded gaps have been resolved:
 - Keep each row to one line; put long field lists inside the same cell separated by commas.
 - When a file's role changes materially (e.g. `PageViewDataResolver` gains a new block), update both this file and [`ARCHITECTURE.md`](ARCHITECTURE.md) / [`DATA-MODEL.md`](DATA-MODEL.md).
 - Never document a feature that a test or the code does not prove.
+
+## Added Files (`2026-11-28` — Homepage Control, Store Block & Custom Blocks Manager)
+- `database/migrations/2026_11_28_000001_add_is_homepage_to_pages_table.php`
+- `database/migrations/2026_11_28_000002_create_content_blocks_table.php`
+- `app/Models/ContentBlock.php`
+- `app/Policies/ContentBlockPolicy.php`
+- `app/Filament/Resources/ContentBlockResource.php` (+ `Pages/ListContentBlocks.php`, `CreateContentBlock.php`, `EditContentBlock.php`)
+- `resources/views/blocks/store_products.blade.php`
+- `resources/views/blocks/custom_block.blade.php`
+- `tests/Feature/HomepageAndCustomBlocksTest.php`
+
+## Added Files (`2026-11-28` — Flexible Section Builder)
+- `app/Filament/Blocks/FlexibleSectionWidgets.php`
+- `resources/views/blocks/flexible_section.blade.php`
+
+## Added Files (`2026-11-28` — Visual Page Studio & Theme Engine)
+- `database/settings/2026_11_28_000107_add_odoo_theme_controls_to_theme_settings.php`
+- `app/Http/Controllers/PageStudioPreviewController.php`
+- `app/Filament/Resources/PageResource/Pages/PageStudio.php`
+- `resources/views/filament/pages/page-studio.blade.php`
+- `tests/Feature/PageStudioAndThemeEngineTest.php`
+
+## Added Files (`2026-11-28` — Unified Frontend Link Catalog & Dropdown Navigation)
+- `database/migrations/2026_11_28_000003_add_parent_id_to_navigation_items_table.php`
+- `app/Services/SiteLinkCatalog.php`

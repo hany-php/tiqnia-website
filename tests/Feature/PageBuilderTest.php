@@ -8,6 +8,7 @@ use App\Filament\Resources\PageResource;
 use App\Filament\Resources\PageResource\Pages\CreatePage;
 use App\Filament\Resources\PageResource\Pages\EditPage;
 use App\Filament\Resources\PageResource\Pages\ListPages;
+use App\Models\ContentBlock;
 use App\Models\Page;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
@@ -47,6 +48,16 @@ it('seeds home and about system pages idempotently and renders both locales clea
 });
 
 it('renders all 12 page builder blocks in Arabic and English and degrades safely when optional fields are omitted', function (): void {
+    $customBlock = ContentBlock::query()->create([
+        'key' => 'showcase-custom-block',
+        'name' => ['ar' => 'بلوك استعراضي', 'en' => 'Showcase Block'],
+        'layout' => 'text_only',
+        'heading' => ['ar' => 'عنوان بلوك مخصص', 'en' => 'Custom Block Heading'],
+        'body' => ['ar' => 'محتوى تجريبي للبلوك المخصص.', 'en' => 'Custom block sample body.'],
+        'is_active' => true,
+        'sort_order' => 1,
+    ]);
+
     $page = Page::query()->create([
         'slug' => 'all-blocks-showcase',
         'title' => ['ar' => 'عرض القوالب', 'en' => 'Blocks Showcase'],
@@ -201,6 +212,40 @@ it('renders all 12 page builder blocks in Arabic and English and degrades safely
                         'heading' => 'بيانات التواصل',
                         'show_map' => true,
                         'show_hours' => false,
+                    ],
+                ],
+                [
+                    'type' => PageBlockType::StoreProducts->value,
+                    'data' => [
+                        'is_visible' => true,
+                        'heading' => 'منتجات المتجر',
+                        'display_mode' => 'all',
+                        'limit' => 3,
+                    ],
+                ],
+                [
+                    'type' => PageBlockType::CustomBlock->value,
+                    'data' => [
+                        'is_visible' => true,
+                        'content_block_id' => $customBlock->id,
+                    ],
+                ],
+                [
+                    'type' => PageBlockType::FlexibleSection->value,
+                    'data' => [
+                        'is_visible' => true,
+                        'section_title' => 'قسم مرن تجريبي',
+                        'padding' => 'normal',
+                        'widgets' => [
+                            [
+                                'type' => 'heading',
+                                'data' => [
+                                    'is_visible' => true,
+                                    'span' => '12',
+                                    'heading' => 'عنوان القسم المرن',
+                                ],
+                            ],
+                        ],
                     ],
                 ],
                 [

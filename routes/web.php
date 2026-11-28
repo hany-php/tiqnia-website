@@ -9,6 +9,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\OfflineController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PageController;
+use App\Http\Controllers\PageStudioPreviewController;
 use App\Http\Controllers\PortfolioController;
 use App\Http\Controllers\PwaManifestController;
 use App\Http\Controllers\RobotsController;
@@ -18,6 +19,10 @@ use App\Http\Controllers\SitemapController;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Route;
 use Spatie\Honeypot\ProtectAgainstSpam;
+
+Route::get('/admin/pages/{page}/studio-preview', [PageStudioPreviewController::class, 'show'])
+    ->middleware(['web', 'auth'])
+    ->name('admin.pages.studio-preview');
 
 Route::get('/sitemap.xml', SitemapController::class)->name('seo.sitemap');
 Route::get('/robots.txt', RobotsController::class)->name('seo.robots');

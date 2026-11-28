@@ -17,6 +17,7 @@ use App\Filament\Resources\UserResource\Pages\CreateUser;
 use App\Filament\Resources\UserResource\Pages\EditUser;
 use App\Filament\Resources\UserResource\Pages\ListUsers;
 use App\Filament\Widgets\TiqniaOverviewWidget;
+use App\Models\ContentBlock;
 use App\Models\Faq;
 use App\Models\Inquiry;
 use App\Models\NavigationItem;
@@ -45,8 +46,8 @@ it('sanitizes arbitrary permissions against the closed AdminPermission catalog',
         }
     }
 
-    expect(count(AdminPermission::cases()))->toBe(67)
-        ->and(count($allModulePermissions))->toBe(67)
+    expect(count(AdminPermission::cases()))->toBe(72)
+        ->and(count($allModulePermissions))->toBe(72)
         ->and(AdminPermission::sanitize([
             AdminPermission::ProductsView->value,
             'products.view',
@@ -103,6 +104,7 @@ it('enforces default-deny across all admin pages, resources, draft preview, and 
         ->and(TiqniaOverviewWidget::canView())->toBeFalse()
         ->and(InquiryResource::getNavigationBadge())->toBeNull()
         ->and($staff->can('viewAny', Page::class))->toBeFalse()
+        ->and($staff->can('viewAny', ContentBlock::class))->toBeFalse()
         ->and($staff->can('viewAny', NavigationItem::class))->toBeFalse()
         ->and($staff->can('viewAny', Service::class))->toBeFalse()
         ->and($staff->can('viewAny', Project::class))->toBeFalse()

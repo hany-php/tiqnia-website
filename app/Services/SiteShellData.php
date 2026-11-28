@@ -68,7 +68,7 @@ final class SiteShellData
 
         $normalizedCurrentPath = '/'.ltrim(parse_url($currentPath, PHP_URL_PATH) ?: '/', '/');
 
-        /** @var array<int, array{label: string, href: string, openInNewTab: bool, isCta: bool}> $rawHeaderLinks */
+        /** @var array<int, array{label: string, href: string, openInNewTab: bool, isCta: bool, children?: array<int, array{label: string, href: string, openInNewTab: bool}>}> $rawHeaderLinks */
         $rawHeaderLinks = $cached['headerLinks'];
 
         $headerLinks = array_map(
@@ -87,6 +87,7 @@ final class SiteShellData
                     'openInNewTab' => $item['openInNewTab'],
                     'isCta' => $item['isCta'],
                     'isCurrent' => $isCurrent,
+                    'children' => $item['children'] ?? [],
                 ];
             },
             $rawHeaderLinks,
@@ -216,7 +217,7 @@ final class SiteShellData
     }
 
     /**
-     * @return array<int, array{label: string, href: string, openInNewTab: bool, isCta: bool}>
+     * @return array<int, array{label: string, href: string, openInNewTab: bool, isCta: bool, children?: array<int, array{label: string, href: string, openInNewTab: bool}>}>
      */
     private function resolveNavigationItems(NavigationLocation $location, string $locale): array
     {
@@ -225,21 +226,49 @@ final class SiteShellData
             ->forLocation($location)
             ->get();
 
+        $childrenByParent = [];
+        foreach ($records as $record) {
+            if ($record->parent_id === null) {
+                continue;
+            }
+
+            $label = trim((string) $record->getTranslation('label', $locale, true));
+            if ($label === '') {
+                continue;
+            }
+
+            $childrenByParent[$record->parent_id][] = [
+                'label' => $label,
+                'href' => $this->localizeNavigationUrl($record->url, $locale),
+                'openInNewTab' => $record->open_in_new_tab,
+            ];
+        }
+
         $items = [];
 
         foreach ($records as $record) {
+            if ($record->parent_id !== null) {
+                continue;
+            }
+
             $label = trim((string) $record->getTranslation('label', $locale, true));
 
             if ($label === '') {
                 continue;
             }
 
-            $items[] = [
+            $entry = [
                 'label' => $label,
                 'href' => $this->localizeNavigationUrl($record->url, $locale),
                 'openInNewTab' => $record->open_in_new_tab,
                 'isCta' => $record->is_cta,
             ];
+
+            if (isset($childrenByParent[$record->id])) {
+                $entry['children'] = $childrenByParent[$record->id];
+            }
+
+            $items[] = $entry;
         }
 
         return $items;

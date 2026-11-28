@@ -18,6 +18,9 @@ enum PageBlockType: string
     case CtaBanner = 'cta_banner';
     case MediaGallery = 'media_gallery';
     case MapContact = 'map_contact';
+    case StoreProducts = 'store_products';
+    case CustomBlock = 'custom_block';
+    case FlexibleSection = 'flexible_section';
 
     public function label(): string
     {
@@ -34,6 +37,9 @@ enum PageBlockType: string
             self::CtaBanner => __('ui.block_cta_banner'),
             self::MediaGallery => __('ui.block_media_gallery'),
             self::MapContact => __('ui.block_map_contact'),
+            self::StoreProducts => __('ui.block_store_products'),
+            self::CustomBlock => __('ui.block_custom_block'),
+            self::FlexibleSection => __('ui.block_flexible_section'),
         };
     }
 

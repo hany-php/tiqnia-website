@@ -4,6 +4,207 @@
 
 ---
 
+## [2026-11-28] — Add Resume & Step-Selection Flags to Quality Gate Scripts
+
+### Added
+- **Added** `--resume`, `--from=N`, `--only=N`, and `--help` flags to [`scripts/check.sh`](../scripts/check.sh) (plus `-Resume`, `-From`, `-Only`, `-Help` parity in [`scripts/check.ps1`](../scripts/check.ps1)) with automatic failed-step checkpointing in gitignored `storage/framework/testing/.check-last-failed-step` while keeping full 7-step execution as the safe default.
+
+---
+
+## [2026-11-28] — Fix Playwright Site Footer Locator for Store Blocks on Homepage
+
+### Fixed
+- **Fixed** strict-mode Playwright locator collision in [`tests/e2e/smoke.spec.ts`](../tests/e2e/smoke.spec.ts) (`page.locator('footer')` → `page.getByRole('contentinfo')`) when the homepage includes `<x-shop.product-card>` elements containing semantic `<article><footer>` blocks.
+
+---
+
+## [2026-11-28] — Raise Pest Test Runner Memory Limit to 512M
+
+### Fixed
+- **Fixed** PHP 256MB memory exhaustion during full 135+ test Pest runs (PhpSpreadsheet + Livewire suites) by invoking `php -d memory_limit=512M ./vendor/bin/pest` in [`scripts/check.sh`](../scripts/check.sh) and [`scripts/check.ps1`](../scripts/check.ps1), matching Larastan's `512M` limit.
+
+---
+
+## [2026-11-28] — Unified Frontend Link Catalog (`SiteLinkCatalog`), Dropdown Sub-Menus & `#` Empty Links
+
+### Added & Changed
+- **Added** [`app/Services/SiteLinkCatalog.php`](../app/Services/SiteLinkCatalog.php) indexing every public frontend destination (`core`, `page`, `product_category`, `product`, `service`, `project_category`, `project`, `anchor`, `external`, `empty`) and codified registration parity in [`AGENTS.md`](../AGENTS.md).
+- **Added** migration [`database/migrations/2026_11_28_000003_add_parent_id_to_navigation_items_table.php`](../database/migrations/2026_11_28_000003_add_parent_id_to_navigation_items_table.php) and dropdown sub-menu support across [`NavigationItem.php`](../app/Models/NavigationItem.php), [`SiteShellData.php`](../app/Services/SiteShellData.php), [`SiteShellViewModel.php`](../app/Support/SiteShellViewModel.php), and [`navbar.blade.php`](../resources/views/components/layout/navbar.blade.php).
+- **Upgraded** [`NavigationItemResource.php`](../app/Filament/Resources/NavigationItemResource.php) and [`ListNavigationItems.php`](../app/Filament/Resources/NavigationItemResource/Pages/ListNavigationItems.php) with Proposal B (Link Type → Site Destination picker), parent dropdown selector, location tabs, and bulk Show/Hide actions.
+- **Updated** [`SafeUrlValidator.php`](../app/Services/SafeUrlValidator.php) to allow bare `#` no-navigation links, wired `SiteLinkCatalog` into [`PageStudio.php`](../app/Filament/Resources/PageResource/Pages/PageStudio.php) / [`page-studio.blade.php`](../resources/views/filament/pages/page-studio.blade.php), and updated [`lang/ar/ui.php`](../lang/ar/ui.php), [`lang/en/ui.php`](../lang/en/ui.php), and [`docs/FILES.md`](FILES.md).
+
+---
+
+## [2026-11-28] — Zero-Flash Soft-Refresh Studio Preview, Sidebar-to-Preview Drag & Drop & Multi-Image Media Picker
+
+### Improved & Added
+- **Accelerated** Visual Page Studio responsiveness ([`PageStudio.php`](../app/Filament/Resources/PageResource/Pages/PageStudio.php), [`page-studio.blade.php`](../resources/views/filament/pages/page-studio.blade.php), [`page.blade.php`](../resources/views/page.blade.php)): eliminated duplicate Livewire requests and replaced full iframe reloads with zero-flash `fetch()` soft-swapping of `#main-content` (preserving scroll, CSS, and fonts).
+- **Added** Sidebar-to-Preview Drag & Drop (`insertBlockAt`, `insertInnerElementAt`) allowing editors to drag any block or inner widget card from the sidebar directly into the desired spot on the live preview.
+- **Added** single-click OR multi-select (`Shift+Click` / `+` badge) inside the Site Media Library modal (`toggleMediaSelection`, `confirmSelectedMedia`).
+- **Updated** [`lang/ar/ui.php`](../lang/ar/ui.php) and [`lang/en/ui.php`](../lang/en/ui.php).
+
+---
+
+## [2026-11-28] — Persistent Studio Focus/Scroll & In-Preview Drag-and-Drop / Hover Controls
+
+### Added & Fixed
+- **Fixed** Visual Page Studio losing scroll position, selected widget focus, and open style panel on live updates ([`PageStudio.php`](../app/Filament/Resources/PageResource/Pages/PageStudio.php), [`page-studio.blade.php`](../resources/views/filament/pages/page-studio.blade.php), [`page.blade.php`](../resources/views/page.blade.php)): added Livewire-persisted `selectedWidgetIndex` & `openStyleWidgetIndex` state, `wire:key` stability, and `sessionStorage` scroll restoration.
+- **Added** interactive in-preview floating hover toolbars (`⋮⋮` drag handle, `↑`, `↓`, `🗑` delete) and native HTML5 Drag-and-Drop reordering directly inside the preview canvas for both page sections and inner `flexible_section` widgets ([`page.blade.php`](../resources/views/page.blade.php), [`flexible_section.blade.php`](../resources/views/blocks/flexible_section.blade.php)).
+
+---
+
+## [2026-11-28] — Context-Aware Per-Element Styling Controls in Visual Page Studio
+
+### Changed
+- **Upgraded** [`PageViewDataResolver.php`](../app/Services/PageViewDataResolver.php), [`flexible_section.blade.php`](../resources/views/blocks/flexible_section.blade.php), [`page-studio.blade.php`](../resources/views/filament/pages/page-studio.blade.php), [`PageStudio.php`](../app/Filament/Resources/PageResource/Pages/PageStudio.php), and [`app.css`](../resources/css/app.css) so each widget type renders only its relevant styling controls (e.g., independent Main Heading vs Eyebrow color/size for `heading`; Radius/Shadow/Padding for `image`/`youtube`; Divider color for `spacer`; Accent color for `icon_box`/`blockquote`/`progress_bars`).
+- **Updated** [`lang/ar/ui.php`](../lang/ar/ui.php) and [`lang/en/ui.php`](../lang/en/ui.php).
+
+---
+
+## [2026-11-28] — Fix Per-Element Color & Font Size Cascade Inside FlexibleSection
+
+### Fixed
+- **Fixed** per-widget custom text color and font size not overriding nested heading/paragraph utility classes in [`flexible_section.blade.php`](../resources/views/blocks/flexible_section.blade.php) and [`resources/css/app.css`](../resources/css/app.css) via `--w-color` / `--w-font-size` custom properties and `data-has-custom-*` cascade rules.
+- **Added** `updatedSections()` live hook in [`PageStudio.php`](../app/Filament/Resources/PageResource/Pages/PageStudio.php) so color picker changes refresh the preview iframe immediately.
+
+---
+
+## [2026-11-28] — Per-Element Style Controls (Size, Colors, Alignment, Padding, Radius) in Visual Studio
+
+### Added
+- **Added** sanitized per-widget styling controls (`style_text_color`, `style_bg_color`, `style_font_size`, `style_align`, `style_padding`, `style_radius` + one-click `resetFlexWidgetStyle()`) across [`PageViewDataResolver.php`](../app/Services/PageViewDataResolver.php), [`flexible_section.blade.php`](../resources/views/blocks/flexible_section.blade.php), [`PageStudio.php`](../app/Filament/Resources/PageResource/Pages/PageStudio.php), [`page-studio.blade.php`](../resources/views/filament/pages/page-studio.blade.php), and [`filament-admin.css`](../resources/css/filament-admin.css).
+- **Updated** [`lang/ar/ui.php`](../lang/ar/ui.php) and [`lang/en/ui.php`](../lang/en/ui.php).
+
+---
+
+## [2026-11-28] — Full Site Media Library Modal in Visual Page Studio
+
+### Changed
+- **Upgraded** [`PageStudio.php`](../app/Filament/Resources/PageResource/Pages/PageStudio.php), [`page-studio.blade.php`](../resources/views/filament/pages/page-studio.blade.php), and [`filament-admin.css`](../resources/css/filament-admin.css): replaced the 24-item thumbnail preview with a full **Site Media Library Modal** showing all saved images across Products, Pages, and Projects/Services with live search, category filter tabs, and direct upload.
+- **Updated** [`lang/ar/ui.php`](../lang/ar/ui.php) and [`lang/en/ui.php`](../lang/en/ui.php).
+
+---
+
+## [2026-11-28] — Products Table Inline Featured Toggle & Bulk Publish/Feature Actions
+
+### Changed
+- **Upgraded** [`app/Filament/Resources/ProductResource.php`](../app/Filament/Resources/ProductResource.php): converted `is_featured` («منتج مميز») into a permission-gated `ToggleColumn` alongside `is_published` («منشورة للزوار»), and added 4 bulk actions (`publishSelected`, `unpublishSelected`, `featureSelected`, `unfeatureSelected`) inside `BulkActionGroup`.
+- **Updated** [`lang/ar/ui.php`](../lang/ar/ui.php), [`lang/en/ui.php`](../lang/en/ui.php), and [`tests/Feature/HomepageAndCustomBlocksTest.php`](../tests/Feature/HomepageAndCustomBlocksTest.php).
+
+---
+
+## [2026-11-28] — Studio Direct Image Uploads, Site Media Library Picker, Gallery Editor, Store Category/Product Pickers & Dark Select Contrast Fix
+
+### Fixed & Added
+- **Added** direct image upload (`WithFileUploads`) and a visual **Site Media Library** thumbnail picker (`siteMediaLibrary()`) inside [`PageStudio.php`](../app/Filament/Resources/PageResource/Pages/PageStudio.php) and [`page-studio.blade.php`](../resources/views/filament/pages/page-studio.blade.php) for both `media_gallery` blocks and `flexible_section` `image` widgets.
+- **Added** missing `category_id` dropdown and multi-product checkbox picker (`selected_ids`) inside `store_products` and `store_widget` in [`page-studio.blade.php`](../resources/views/filament/pages/page-studio.blade.php), and changed default store block mode to `all` so all published products display immediately.
+- **Fixed** dark `<select>` / `<option>` contrast in [`filament-admin.css`](../resources/css/filament-admin.css) via explicit `color-scheme: dark` and dark option background/foreground rules.
+- **Updated** [`lang/ar/ui.php`](../lang/ar/ui.php) and [`lang/en/ui.php`](../lang/en/ui.php).
+
+---
+
+## [2026-11-28] — Complete Inline Content Editors for All 19 Flexible Section Widgets Inside PageStudio
+
+### Added & Changed
+- **Expanded** [`PageStudio.php`](../app/Filament/Resources/PageResource/Pages/PageStudio.php) and [`page-studio.blade.php`](../resources/views/filament/pages/page-studio.blade.php) so all **19** inner content widgets (Heading, Rich Text, Image, YouTube Video, CTA Buttons with Add/Remove, Icon Box, Alert Banner, Countdown Timer, Progress Bars with Add/Remove, Blockquote, Quick-Buy Product selector, Divider/Spacer, Store Products with category/limit, Services, Portfolio, Testimonials, FAQs, Map & Contact, and Custom Library Block) can be inserted from the **Blocks → Inner Content** grid and fully edited live inside the **Customize** tab.
+
+---
+
+## [2026-11-28] — Odoo-Faithful Dark 3-Column Visual Studio UI
+
+### Changed
+- **Redesigned** [`page-studio.blade.php`](../resources/views/filament/pages/page-studio.blade.php), [`PageStudio.php`](../app/Filament/Resources/PageResource/Pages/PageStudio.php), and [`filament-admin.css`](../resources/css/filament-admin.css) to match Odoo's full-height (`100vh`) dark edge-to-edge sidebar (`#23262b`), top action bar (`Save`/`Discard`/mobile/undo/redo), 3-column SVG thumbnail cards grouped into **Categories (Sections)** and **Inner Content** (clicking any inner element inserts directly into the active Flexible Section), and dark compact **Theme** controls.
+- **Updated** [`lang/ar/ui.php`](../lang/ar/ui.php) and [`lang/en/ui.php`](../lang/en/ui.php).
+
+---
+
+## [2026-11-28] — Dedicated Full-Screen Visual Page Studio Tab & Navigation Lock
+
+### Changed
+- **Upgraded** [`PageResource.php`](../app/Filament/Resources/PageResource.php), [`EditPage.php`](../app/Filament/Resources/PageResource/Pages/EditPage.php), [`PageStudio.php`](../app/Filament/Resources/PageResource/Pages/PageStudio.php), [`page-studio.blade.php`](../resources/views/filament/pages/page-studio.blade.php), [`page.blade.php`](../resources/views/page.blade.php), and [`filament-admin.css`](../resources/css/filament-admin.css):
+  - Visual Page Studio now opens in a dedicated new browser tab in full-screen distraction-free mode (Filament sidebar/topbar/header hidden).
+  - Preview iframe locks all link clicks and form submissions so editors stay strictly on the selected page.
+  - Clicking **Save Page** saves changes and automatically closes the studio tab (with fallback redirect to `EditPage?tab=builder`).
+  - Clicking **Detailed Editor** navigates directly to `EditPage` on the **Page Builder** tab (`?tab=builder`).
+
+---
+
+## [2026-11-28] — Interactive Flexible Section Widget Controls Inside Visual Page Studio
+
+### Fixed & Improved
+- **Fixed** newly added `flexible_section` blocks appearing empty in [`PageStudio`](../app/Filament/Resources/PageResource/Pages/PageStudio.php): new flexible sections now seed a starter `heading` widget immediately, and empty flexible sections show a clear dashed placeholder inside studio preview mode ([`flexible_section.blade.php`](../resources/views/blocks/flexible_section.blade.php), [`page.blade.php`](../resources/views/page.blade.php)).
+- **Added** inline inner-widget controls inside the Page Studio **Customize** tab ([`page-studio.blade.php`](../resources/views/filament/pages/page-studio.blade.php), [`PageStudio.php`](../app/Filament/Resources/PageResource/Pages/PageStudio.php)): add 12 widget types directly inside the studio, switch element widths (`100%` / `50%` / `33%` / `25%`), reorder, delete, and live-edit text/URLs with instant preview refresh.
+- **Updated** [`lang/ar/ui.php`](../lang/ar/ui.php), [`lang/en/ui.php`](../lang/en/ui.php), and [`tests/Feature/PageStudioAndThemeEngineTest.php`](../tests/Feature/PageStudioAndThemeEngineTest.php).
+
+---
+
+## [2026-11-28] — Phase 3 Extra Atomic Widgets in FlexibleSection
+
+### Added
+- **Added** 5 additional Odoo-inspired atomic widgets to [`app/Filament/Blocks/FlexibleSectionWidgets.php`](../app/Filament/Blocks/FlexibleSectionWidgets.php), [`app/Services/PageViewDataResolver.php`](../app/Services/PageViewDataResolver.php), and [`resources/views/blocks/flexible_section.blade.php`](../resources/views/blocks/flexible_section.blade.php):
+  - `alert_banner` (`info` / `success` / `warning` / `promo`)
+  - `countdown_timer` (Alpine.js live countdown timer with `Days / Hours / Mins / Secs`)
+  - `progress_bars` (percentage bars with clamped `0–100%` width)
+  - `blockquote` (styled RTL/LTR logical border quote)
+  - `quick_buy_product` (single-product quick-buy card with Add-to-Cart + WhatsApp)
+- **Updated** [`lang/ar/ui.php`](../lang/ar/ui.php), [`lang/en/ui.php`](../lang/en/ui.php), [`tests/Feature/HomepageAndCustomBlocksTest.php`](../tests/Feature/HomepageAndCustomBlocksTest.php), and [`README.md`](../README.md).
+
+---
+
+## [2026-11-28] — Odoo-Style Theme Engine & Visual Page Studio (Phases 1 & 2)
+
+### Added
+- **Added** settings migration [`database/settings/2026_11_28_000107_add_odoo_theme_controls_to_theme_settings.php`](../database/settings/2026_11_28_000107_add_odoo_theme_controls_to_theme_settings.php) expanding [`app/Settings/ThemeSettings.php`](../app/Settings/ThemeSettings.php) and [`app/Services/ThemeCssGenerator.php`](../app/Services/ThemeCssGenerator.php) with 5 one-click color presets (`presets()`), `page_layout` (`full`/`boxed`), `body_font_size`, `body_line_height`, `heading_font_family`, `heading_scale`, `button_style`, `button_radius`, `link_style`, `input_border_width`, `input_radius`, `success_color`, and `error_color`.
+- **Added** Visual Page Studio ([`app/Filament/Resources/PageResource/Pages/PageStudio.php`](../app/Filament/Resources/PageResource/Pages/PageStudio.php), [`resources/views/filament/pages/page-studio.blade.php`](../resources/views/filament/pages/page-studio.blade.php), and [`app/Http/Controllers/PageStudioPreviewController.php`](../app/Http/Controllers/PageStudioPreviewController.php)): split-screen live preview (`1440px` Desktop / `390px` Mobile), click-to-select sections inside the preview iframe, 3 Odoo-style sidebar tabs (`Blocks`, `Customize`, `Theme`), `Undo`/`Redo` history stack, `Discard`/`Save`, and bilingual (`ar`/`en`) switching.
+- **Added** Pest tests in [`tests/Feature/PageStudioAndThemeEngineTest.php`](../tests/Feature/PageStudioAndThemeEngineTest.php).
+
+### Changed
+- **Upgraded** [`app/Filament/Pages/ManageThemeSettings.php`](../app/Filament/Pages/ManageThemeSettings.php), [`resources/css/app.css`](../resources/css/app.css), [`resources/css/filament-admin.css`](../resources/css/filament-admin.css), [`resources/views/page.blade.php`](../resources/views/page.blade.php), [`app/Filament/Resources/PageResource.php`](../app/Filament/Resources/PageResource.php), [`app/Filament/Resources/PageResource/Pages/EditPage.php`](../app/Filament/Resources/PageResource/Pages/EditPage.php), and [`routes/web.php`](../routes/web.php).
+- **Updated** [`lang/ar/ui.php`](../lang/ar/ui.php), [`lang/en/ui.php`](../lang/en/ui.php), [`docs/DATA-MODEL.md`](DATA-MODEL.md), [`docs/FILES.md`](FILES.md), and [`README.md`](../README.md).
+- **Pending (Phase 3)**: Optional extra atomic widgets inside `FlexibleSectionWidgets` (Alert banner, Countdown timer, Progress bar, Blockquote, Quick Add-to-Cart button).
+
+---
+
+## [2026-11-28] — Flexible Section Builder (`flexible_section`) & Clean 3-Tab Page Editor
+
+### Added
+- **Added** [`app/Filament/Blocks/FlexibleSectionWidgets.php`](../app/Filament/Blocks/FlexibleSectionWidgets.php), `PageBlockType::FlexibleSection` in [`app/Enums/PageBlockType.php`](../app/Enums/PageBlockType.php), and [`resources/views/blocks/flexible_section.blade.php`](../resources/views/blocks/flexible_section.blade.php): a 12-column responsive WordPress-style free element builder (`100%` / `50%` / `33%` / `25%` per element) containing 8 design widgets (`heading`, `rich_text`, `image`, `youtube` via `youtube-nocookie.com`, `buttons`, `icon_box`, `spacer`, and Super-Admin `safe_html` sanitized with `Str::sanitizeHtml()`) plus 7 live site-module widgets (`store_widget`, `services_widget`, `portfolio_widget`, `testimonials_widget`, `faqs_widget`, `map_contact_widget`, `custom_library_block`).
+- **Added** CSP `frame-src` allowance for `https://www.youtube-nocookie.com` and `https://www.youtube.com` in [`app/Http/Middleware/SecurityHeaders.php`](../app/Http/Middleware/SecurityHeaders.php).
+- **Added** mandatory architectural rule in [`AGENTS.md`](../AGENTS.md) and [`docs/ARCHITECTURE.md`](ARCHITECTURE.md): any new public site module must register a widget inside `FlexibleSectionWidgets`.
+
+### Changed
+- **Redesigned** [`app/Filament/Resources/PageResource.php`](../app/Filament/Resources/PageResource.php) and [`app/Filament/Blocks/PageBuilderBlocks.php`](../app/Filament/Blocks/PageBuilderBlocks.php) into 3 clean, low-clutter tabs (`Page Settings`, `Page Builder`, `SEO`) with 2-column icon block pickers, collapsed-by-default blocks, and live dynamic section summary labels.
+- **Updated** [`app/Services/PageViewDataResolver.php`](../app/Services/PageViewDataResolver.php), [`lang/ar/ui.php`](../lang/ar/ui.php), [`lang/en/ui.php`](../lang/en/ui.php), [`tests/Feature/PageBuilderTest.php`](../tests/Feature/PageBuilderTest.php), [`tests/Feature/HomepageAndCustomBlocksTest.php`](../tests/Feature/HomepageAndCustomBlocksTest.php), and [`docs/FILES.md`](FILES.md).
+
+---
+
+## [2026-11-28] — Inline Table Column Toggles (`is_homepage`, `is_system`) & Flexible Manual Selection Across Page Builder Blocks
+
+### Changed
+- **Upgraded** [`app/Filament/Resources/PageResource.php`](../app/Filament/Resources/PageResource.php): replaced the separate `set_as_homepage` row action button with a direct clickable `is_homepage` icon column in the Pages table, and made the `is_system` («صفحة أساسية») icon column directly clickable in the table for Super Admins (`is_super_admin`) only.
+- **Enhanced** [`app/Filament/Blocks/PageBuilderBlocks.php`](../app/Filament/Blocks/PageBuilderBlocks.php) and [`app/Services/PageViewDataResolver.php`](../app/Services/PageViewDataResolver.php) to support manual multi-select item picking (`selected_ids`) across `store_products` (`product_ids`), `services_grid` (`service_ids`), `featured_portfolio` (`project_ids` + `category_id`), `testimonials` (`testimonial_ids`), and `faq_accordion` (`faq_ids`), preserving selected order.
+- **Updated** [`lang/ar/ui.php`](../lang/ar/ui.php), [`lang/en/ui.php`](../lang/en/ui.php), [`tests/Feature/HomepageAndCustomBlocksTest.php`](../tests/Feature/HomepageAndCustomBlocksTest.php), [`docs/DATA-MODEL.md`](DATA-MODEL.md), and [`README.md`](../README.md).
+
+---
+
+## [2026-11-28] — Dynamic Homepage Selection, Super-Admin System Page Control, Store Products Block & Custom Blocks Manager
+
+### Added
+- **Added** migration [`database/migrations/2026_11_28_000001_add_is_homepage_to_pages_table.php`](../database/migrations/2026_11_28_000001_add_is_homepage_to_pages_table.php) adding indexed `is_homepage` boolean to `pages` (backfilling `slug = 'home'` to `true`).
+- **Added** migration [`database/migrations/2026_11_28_000002_create_content_blocks_table.php`](../database/migrations/2026_11_28_000002_create_content_blocks_table.php), translatable model [`app/Models/ContentBlock.php`](../app/Models/ContentBlock.php), policy [`app/Policies/ContentBlockPolicy.php`](../app/Policies/ContentBlockPolicy.php), 5 granular RBAC permissions in [`app/Enums/AdminPermission.php`](../app/Enums/AdminPermission.php) (`content_blocks.*`, bringing total permissions to 72), and Filament resource [`app/Filament/Resources/ContentBlockResource.php`](../app/Filament/Resources/ContentBlockResource.php) (`ListContentBlocks`, `CreateContentBlock`, `EditContentBlock`) for creating, editing, disabling (`is_active`), sorting, and deleting reusable custom blocks.
+- **Added** two new Page Builder block types in [`app/Enums/PageBlockType.php`](../app/Enums/PageBlockType.php), [`app/Filament/Blocks/PageBuilderBlocks.php`](../app/Filament/Blocks/PageBuilderBlocks.php), and [`app/Services/PageViewDataResolver.php`](../app/Services/PageViewDataResolver.php):
+  - `store_products` ([`resources/views/blocks/store_products.blade.php`](../resources/views/blocks/store_products.blade.php)): embeds live published store products (`featured`, `all`, or specific `category`) reusing `<x-shop.product-card>`, optional quick category bar, and full-store link.
+  - `custom_block` ([`resources/views/blocks/custom_block.blade.php`](../resources/views/blocks/custom_block.blade.php)): references any active `ContentBlock` from the Custom Blocks library with 5 responsive RTL/LTR layouts (`text_only`, `split_start`, `split_end`, `centered_banner`, `cards_grid`); disabling or deleting a block in the library automatically hides it from all pages without errors.
+- **Added** Pest feature test suite [`tests/Feature/HomepageAndCustomBlocksTest.php`](../tests/Feature/HomepageAndCustomBlocksTest.php).
+
+### Changed
+- **Upgraded** [`app/Models/Page.php`](../app/Models/Page.php), [`app/Policies/PagePolicy.php`](../app/Policies/PagePolicy.php), [`app/Http/Controllers/HomeController.php`](../app/Http/Controllers/HomeController.php), [`app/Http/Controllers/PageController.php`](../app/Http/Controllers/PageController.php), [`app/Http/Controllers/SitemapController.php`](../app/Http/Controllers/SitemapController.php), [`database/seeders/PageSeeder.php`](../database/seeders/PageSeeder.php), and [`app/Filament/Resources/PageResource.php`](../app/Filament/Resources/PageResource.php) (`CreatePage`, `EditPage`):
+  - Admins can designate any page in the Pages section as the website homepage (`/` and `/en`) via table action or form toggle; only one page can be homepage at a time, it is automatically published, protected from deletion/unpublishing, and its `/{slug}` URL issues a 301 redirect to `/`.
+  - Protected `is_system` («صفحة أساسية») flag can now be toggled **exclusively by Super Admins** (`is_super_admin`), with both UI gating and server-side stripping for non-super-admins.
+- **Updated** [`lang/ar/ui.php`](../lang/ar/ui.php), [`lang/en/ui.php`](../lang/en/ui.php), [`tests/Feature/UserPermissionsTest.php`](../tests/Feature/UserPermissionsTest.php), [`README.md`](../README.md), [`docs/DATA-MODEL.md`](DATA-MODEL.md), and [`docs/FILES.md`](FILES.md).
+
+---
+
 ## [2026-11-26] — Storefront Redesign, Smart Faceted Filters, Storefront Command Center, Visual Admin Tables & Cart Redesign
 
 ### Added

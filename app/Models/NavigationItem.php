@@ -9,10 +9,13 @@ use App\Services\SiteShellData;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\Translatable\HasTranslations;
 
 #[Fillable([
     'location',
+    'parent_id',
     'label',
     'url',
     'open_in_new_tab',
@@ -45,11 +48,28 @@ class NavigationItem extends Model
     {
         return [
             'location' => NavigationLocation::class,
+            'parent_id' => 'integer',
             'open_in_new_tab' => 'boolean',
             'is_cta' => 'boolean',
             'is_visible' => 'boolean',
             'sort_order' => 'integer',
         ];
+    }
+
+    /**
+     * @return BelongsTo<self, $this>
+     */
+    public function parent(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'parent_id');
+    }
+
+    /**
+     * @return HasMany<self, $this>
+     */
+    public function children(): HasMany
+    {
+        return $this->hasMany(self::class, 'parent_id')->ordered();
     }
 
     /**

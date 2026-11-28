@@ -19,27 +19,24 @@ class ListNavigationItems extends ListRecords
 
     protected static string $resource = NavigationItemResource::class;
 
-    /**
-     * @return array<string, Tab>
-     */
+    protected function getHeaderActions(): array
+    {
+        return [
+            LocaleSwitcher::make(),
+            CreateAction::make(),
+        ];
+    }
+
     public function getTabs(): array
     {
         return [
-            'all' => Tab::make(__('ui.portfolio_filter_all')),
+            'all' => Tab::make(__('ui.admin_studio_media_all')),
             'header' => Tab::make(NavigationLocation::Header->label())
                 ->modifyQueryUsing(static fn (Builder $query): Builder => $query->where('location', NavigationLocation::Header->value)),
             'footer_quick' => Tab::make(NavigationLocation::FooterQuick->label())
                 ->modifyQueryUsing(static fn (Builder $query): Builder => $query->where('location', NavigationLocation::FooterQuick->value)),
             'footer_services' => Tab::make(NavigationLocation::FooterServices->label())
                 ->modifyQueryUsing(static fn (Builder $query): Builder => $query->where('location', NavigationLocation::FooterServices->value)),
-        ];
-    }
-
-    protected function getHeaderActions(): array
-    {
-        return [
-            LocaleSwitcher::make(),
-            CreateAction::make(),
         ];
     }
 }

@@ -111,6 +111,8 @@ npx playwright test
 - [ ] [`docs/CHANGELOG.md`](docs/CHANGELOG.md), [`docs/ROADMAP.md`](docs/ROADMAP.md), and all affected docs updated in the same commit
 
 ## 8. Non-Negotiable Rules
+- **Unified Frontend Link Catalog Parity:** Whenever any new public frontend route or content module is added, register it inside `app/Services/SiteLinkCatalog.php` so it is immediately selectable in Navigation menus and Page Studio links.
+- **Flexible Section Widget Parity:** Whenever any new public content module (e.g., blog, branches, offers) is added to the website, you MUST register a corresponding widget for it inside `app/Filament/Blocks/FlexibleSectionWidgets.php`, `app/Services/PageViewDataResolver.php`, and `resources/views/blocks/flexible_section.blade.php` so editors can embed it anywhere.
 - **Documentation Integrity:** Every completed addition, edit, or deletion MUST be logged in `docs/CHANGELOG.md` and reflected in the corresponding documentation files before finishing any task.
 - **Security:** Validate all inputs server-side (`FormRequest` / Filament schemas); default-deny authorization; strictly validate dynamic theme colors/fonts against an allowlist before rendering CSS custom properties; allowlist `https://www.google.com/maps/embed` for map iframes; protect public forms with honeypot, minimum-fill timer, rate limiting, and optional Turnstile. See `docs/SECURITY.md`.
 - **Code quality:** `declare(strict_types=1);` in every PHP file under `app/` and `tests/`; Larastan level 6+ clean; Pint `laravel` preset clean; keep classes and methods small and single-purpose.

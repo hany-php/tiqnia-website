@@ -72,7 +72,7 @@ final class SecurityHeaders
             "connect-src 'self' https://challenges.cloudflare.com",
             "worker-src 'self'",
             "manifest-src 'self'",
-            "frame-src 'self' https://www.google.com https://challenges.cloudflare.com",
+            "frame-src 'self' https://www.google.com https://challenges.cloudflare.com https://www.youtube-nocookie.com https://www.youtube.com",
             "frame-ancestors 'self'",
             "object-src 'none'",
             "base-uri 'self'",

@@ -35,7 +35,7 @@ final class HomeController extends Controller
         $canonicalPath = $locale === 'en' ? '/en' : '/';
 
         if (! $request->boolean('preview')) {
-            $cachedPage = $pageViewDataResolver->resolvePublishedBySlug('home', $locale);
+            $cachedPage = $pageViewDataResolver->resolvePublishedHomepage($locale);
 
             if ($cachedPage !== null) {
                 $seo = $seoMetaBuilder->build(
@@ -55,7 +55,7 @@ final class HomeController extends Controller
                 ]);
             }
         } elseif (Schema::hasTable('pages')) {
-            $homePage = Page::query()->where('slug', 'home')->first();
+            $homePage = Page::resolveHomepage();
 
             if ($homePage !== null) {
                 $canPreview = $request->user() !== null
@@ -85,8 +85,12 @@ final class HomeController extends Controller
             }
         }
 
-        if (Schema::hasTable('pages') && Page::query()->where('slug', 'home')->where('is_published', false)->exists()) {
-            abort(404);
+        if (Schema::hasTable('pages')) {
+            $homePage = Page::resolveHomepage();
+
+            if ($homePage !== null && ! $homePage->is_published) {
+                abort(404);
+            }
         }
 
         $seo = $seoMetaBuilder->build(

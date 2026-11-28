@@ -74,9 +74,11 @@ final class SitemapController extends Controller
 
         if (Schema::hasTable('pages')) {
             $pages = Page::query()->published()->ordered()->get();
+            $activeHomepage = Page::resolveHomepage();
+            $homepageId = $activeHomepage?->getKey();
 
             foreach ($pages as $page) {
-                if ($page->slug === 'home') {
+                if ($page->is_homepage || ($homepageId !== null && $page->getKey() === $homepageId)) {
                     $hasHomePage = true;
                     $addBilingual('/', '/en', 1.0, Url::CHANGE_FREQUENCY_DAILY, $page->updated_at);
 

@@ -17,7 +17,7 @@
 - **منشئ الصفحات (12 قسماً):** بناء وترتيب وإخفاء/إظهار أقسام الصفحات عبر 12 قالباً جاهزاً (المرحلة 2).
 - **الخدمات ومعرض الأعمال:** تغطي مسارات الشركة الخمسة (التجهيزات والكمبيوتر، كاميرات المراقبة، إنذار الحريق، الحلول البرمجية، وإدارة وسائل التواصل الاجتماعي) مع صور WebP تلقائية (المرحلة 3).
 - **التواصل والـ SEO:** صندوق طلبات مع حماية ضد السبام وبريد إشعارات قابل للتعديل (المرحلة 4)، وخرائط موقع ثنائية اللغة وبيانات `LocalBusiness` (المرحلة 5).
-- **إدارة المستخدمين والصلاحيات التفصيلية:** إدارة كاملة لحسابات لوحة التحكم (إضافة، تعديل، تفعيل/تعطيل، حذف) مع مصفوفة صلاحيات دقيقة (67 صلاحية عبر جميع أقسام الموقع والمتجر والإعدادات) للتحكم في المشاهدة والإضافة والتعديل والحذف والترتيب والتصدير/الاستيراد وتأكيد/إلغاء الطلبات والإعدادات لكل مستخدم على حدة ([`ADR-0010`](docs/adr/0010-user-management-and-granular-permissions.md)).
+- **إدارة المستخدمين والصلاحيات التفصيلية:** إدارة كاملة لحسابات لوحة التحكم (إضافة، تعديل، تفعيل/تعطيل، حذف) مع مصفوفة صلاحيات دقيقة (72 صلاحية عبر جميع أقسام الموقع والمتجر والإعدادات) للتحكم في المشاهدة والإضافة والتعديل والحذف والترتيب والتصدير/الاستيراد وتأكيد/إلغاء الطلبات والإعدادات لكل مستخدم على حدة ([`ADR-0010`](docs/adr/0010-user-management-and-granular-permissions.md)).
 - **تطبيق الويب التقدمي (PWA) والشعار المتجهي (`SVG`):** إمكانية تثبيت الموقع ولوحة التحكم (`/admin`) على الهاتف والكمبيوتر عبر `manifest.webmanifest` ديناميكي بلغتين، وأيقونات `PNG` و`Maskable` و`Apple Touch` مولّدة من شعار تقنية المتجهي (`design/brand/logo.svg`)، و`Service Worker` آمن (بدون تخزين بيانات الأدمن أو السلة/الطلبات في الكاش)، وصفحة عدم اتصال (`/offline`)، وتحكم كامل من صفحة إعدادات `PWA` في Filament.
 
 ### 2. البنية التقنية والإصدارات المثبتة
@@ -216,3 +216,8 @@ docker compose exec app sqlite3 /data/database/database.sqlite ".backup '/data/d
 
 - **AI agents & developers:** [`AGENTS.md`](AGENTS.md) · [`CLAUDE.md`](CLAUDE.md) · [`docs/FILES.md`](docs/FILES.md) · [`docs/STACK.md`](docs/STACK.md) · [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/DATA-MODEL.md`](docs/DATA-MODEL.md) · [`docs/DESIGN-SYSTEM.md`](docs/DESIGN-SYSTEM.md) · [`docs/CODING-STANDARDS.md`](docs/CODING-STANDARDS.md)
 - **Project owner (Arabic):** [`docs/README.md`](docs/README.md) · [`docs/PRD.md`](docs/PRD.md) · [`docs/ROADMAP.md`](docs/ROADMAP.md) · [`docs/CHANGELOG.md`](docs/CHANGELOG.md)
+
+<!-- Updated 2026-11-28: Dynamic homepage selection (`is_homepage`), super-admin `is_system` control, `store_products` & `custom_block` Page Builder blocks, and `ContentBlockResource` custom blocks manager (72 granular permissions). -->
+
+<!-- Updated 2026-11-28: Added Odoo-style Theme Engine (color presets, typography, layout, components) and Visual Page Studio (split live preview, desktop/mobile toggle, click-to-select, Undo/Redo). -->
+<!-- Updated 2026-11-28 (Phase 3): Added alert_banner, countdown_timer, progress_bars, blockquote, and quick_buy_product widgets inside FlexibleSection. -->
