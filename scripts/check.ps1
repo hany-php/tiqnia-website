@@ -40,8 +40,19 @@ Steps:
     exit 0
 }
 
+function Invoke-GitLines([string[]]$GitArgs) {
+    $prev = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $out = & git -c core.autocrlf=false @GitArgs 2>$null
+        return @($out)
+    } finally {
+        $ErrorActionPreference = $prev
+    }
+}
+
 function Save-PassedBaseline {
-    $sha = (git rev-parse HEAD 2>$null | Out-String).Trim()
+    $sha = ((Invoke-GitLines @('rev-parse', 'HEAD')) | Out-String).Trim()
     if ($sha) {
         $dir = Split-Path -Parent $passedStateFile
         if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
@@ -89,7 +100,7 @@ if (-not $Full -and (Test-Path $passedStateFile)) {
         if ($savedSha -and $savedTsRaw -match '^\d+$') {
             $age = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() - [long]$savedTsRaw
             if ($age -ge 0 -and $age -le $smartTtlSeconds) {
-                $null = git cat-file -e "$savedSha^{commit}" 2>$null
+                $null = Invoke-GitLines @('cat-file', '-e', "$savedSha^{commit}")
                 if ($LASTEXITCODE -eq 0) {
                     $smartMode = $true
                     $lastPassedSha = $savedSha
@@ -112,9 +123,9 @@ $needsNpmAudit = $false
 
 if ($smartMode) {
     $raw = @()
-    $raw += @(git diff --name-only --diff-filter=ACMR $lastPassedSha HEAD 2>$null)
-    $raw += @(git diff --name-only --diff-filter=ACMR HEAD 2>$null)
-    $raw += @(git ls-files --others --exclude-standard 2>$null)
+    $raw += Invoke-GitLines @('diff', '--name-only', '--diff-filter=ACMR', $lastPassedSha, 'HEAD')
+    $raw += Invoke-GitLines @('diff', '--name-only', '--diff-filter=ACMR', 'HEAD')
+    $raw += Invoke-GitLines @('ls-files', '--others', '--exclude-standard')
 
     $changedFiles = $raw | Where-Object { $_ -and (Test-Path $_) } | Sort-Object -Unique
 
@@ -252,15 +263,14 @@ try {
             if ($changedPestTests.Count -gt 0) {
                 Write-Host "[4/7] Running Pest tests ($($changedPestTests.Count) changed test file(s))..." -ForegroundColor Cyan
                 Invoke-DockerCompose @('exec', '-T', 'app', 'php', 'artisan', 'optimize:clear')
-                $pestArgs = $changedPestTests -join ' '
-                Invoke-DockerCompose @('exec', '-T', 'app', "php -d memory_limit=512M ./vendor/bin/pest $pestArgs")
+                Invoke-DockerCompose (@('exec', '-T', 'app', 'php', '-d', 'memory_limit=512M', './vendor/bin/pest') + $changedPestTests)
             } else {
                 Write-Host "[4/7] Skipping Pest (no test files changed; use -Only 4 or -Full for the full suite)." -ForegroundColor DarkGray
             }
         } else {
             Write-Host "[4/7] Running Pest unit & feature tests..." -ForegroundColor Cyan
             Invoke-DockerCompose @('exec', '-T', 'app', 'php', 'artisan', 'optimize:clear')
-            Invoke-DockerCompose @('exec', '-T', 'app', 'php -d memory_limit=512M ./vendor/bin/pest')
+            Invoke-DockerCompose @('exec', '-T', 'app', 'php', '-d', 'memory_limit=512M', './vendor/bin/pest')
         }
     }
 

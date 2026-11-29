@@ -4,6 +4,14 @@
 
 ---
 
+## [2026-11-29] — Fix PowerShell `git` CRLF Warning Terminating `scripts/check.ps1`
+
+### Fixed
+- **Fixed** `scripts/check.ps1` crashing on Windows PowerShell 5.1 with `NativeCommandError` when `git` emits `LF will be replaced by CRLF` warnings to stderr during Smart Incremental Mode / pre-push hooks by wrapping `git` calls with `-c core.autocrlf=false` and `ErrorActionPreference = 'Continue'`.
+- **Fixed** `scripts/check.ps1` passing `php -d memory_limit=512M ./vendor/bin/pest` as a single quoted string to `docker compose exec` (causing `exit code 127` / `no such file or directory`); split into separate array arguments in both Smart Incremental and Full modes.
+
+---
+
 ## [2026-11-29] — Custom Test Recipient Input & Configurable Playwright Visitor Email
 
 ### Added & Fixed
