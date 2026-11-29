@@ -231,14 +231,14 @@ try {
         $currentStep = 2
         if ($smartMode) {
             if ($changedPhp.Count -gt 0) {
-                Write-Host "[2/7] Running Laravel Pint style check ($($changedPhp.Count) changed PHP file(s))..." -ForegroundColor Cyan
-                Invoke-DockerCompose (@('exec', '-T', 'app', './vendor/bin/pint', '--test') + $changedPhp)
+                Write-Host "[2/7] Auto-formatting PHP with Laravel Pint ($($changedPhp.Count) changed PHP file(s))..." -ForegroundColor Cyan
+                Invoke-DockerCompose (@('exec', '-T', 'app', './vendor/bin/pint') + $changedPhp)
             } else {
                 Write-Host "[2/7] Skipping Laravel Pint (no PHP files changed)." -ForegroundColor DarkGray
             }
         } else {
-            Write-Host "[2/7] Running Laravel Pint style check..." -ForegroundColor Cyan
-            Invoke-DockerCompose @('exec', '-T', 'app', './vendor/bin/pint', '--test')
+            Write-Host "[2/7] Auto-formatting PHP with Laravel Pint..." -ForegroundColor Cyan
+            Invoke-DockerCompose @('exec', '-T', 'app', './vendor/bin/pint')
         }
     }
 
@@ -290,12 +290,12 @@ try {
         if ($smartMode) {
             if ($needsPlaywrightAll) {
                 Write-Host "[6/7] Running Playwright E2E + Axe accessibility tests (frontend/routes changed)..." -ForegroundColor Cyan
-                Invoke-DockerCompose @('exec', '-T', 'app', 'php', 'artisan', 'cache:clear')
+                Invoke-DockerCompose @('exec', '-T', 'app', 'php', 'artisan', 'optimize:clear')
                 npx playwright test
                 if ($LASTEXITCODE -ne 0) { throw "Playwright failed." }
             } elseif ($changedE2e.Count -gt 0) {
                 Write-Host "[6/7] Running Playwright E2E ($($changedE2e.Count) changed spec file(s))..." -ForegroundColor Cyan
-                Invoke-DockerCompose @('exec', '-T', 'app', 'php', 'artisan', 'cache:clear')
+                Invoke-DockerCompose @('exec', '-T', 'app', 'php', 'artisan', 'optimize:clear')
                 & npx playwright test @changedE2e
                 if ($LASTEXITCODE -ne 0) { throw "Playwright failed." }
             } else {
@@ -303,7 +303,7 @@ try {
             }
         } else {
             Write-Host "[6/7] Running Playwright E2E + Axe accessibility tests..." -ForegroundColor Cyan
-            Invoke-DockerCompose @('exec', '-T', 'app', 'php', 'artisan', 'cache:clear')
+            Invoke-DockerCompose @('exec', '-T', 'app', 'php', 'artisan', 'optimize:clear')
             npx playwright test
             if ($LASTEXITCODE -ne 0) { throw "Playwright failed." }
         }

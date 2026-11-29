@@ -458,6 +458,8 @@
 
 ## [Unreleased]
 
+- **Auto-Healing Quality Gate (`scripts/check.sh`, `scripts/check.ps1`) (2026-11-29)**: Step `[2/7]` now auto-formats PHP files with Laravel Pint in place instead of failing on minor style diffs, and step `[6/7]` now runs `php artisan optimize:clear` (clearing compiled Blade views as well as app cache) before Playwright E2E.
+
 - **CSP-Safe Checkout Summary (`resources/views/checkout/show.blade.php`, `resources/js/app.js`, `tests/Feature/Group1StoreCheckoutFixesTest.php`) (2026-11-29)**: Replaced inline Alpine `x-data` directives on `/checkout` with a zero-eval vanilla JS handler (`initCheckoutFulfilment()`) to comply with strict public-page CSP (`script-src` without `'unsafe-eval'`).
 
 - **Cross-Section Excel Guard & Eager-Image Test Fix (2026-11-29)**: Added exact cross-section template rejection in `SectionExcelService::review()` so uploading a Pages template into Services is rejected even under partial-column import, and attached a test cover image in `Group2AdminAndMediaFixesTest` for `/services`.

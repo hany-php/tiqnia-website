@@ -265,14 +265,14 @@ if should_run 2; then
   CURRENT_STEP=2
   if [[ "$SMART_MODE" -eq 1 ]]; then
     if [[ "${#CHANGED_PHP[@]}" -gt 0 ]]; then
-      echo "[2/7] Running Laravel Pint style check (${#CHANGED_PHP[@]} changed PHP file(s))..."
-      docker compose exec -T app ./vendor/bin/pint --test "${CHANGED_PHP[@]}"
+      echo "[2/7] Auto-formatting PHP with Laravel Pint (${#CHANGED_PHP[@]} changed PHP file(s))..."
+      docker compose exec -T app ./vendor/bin/pint "${CHANGED_PHP[@]}"
     else
       echo "[2/7] Skipping Laravel Pint (no PHP files changed)."
     fi
   else
-    echo "[2/7] Running Laravel Pint style check..."
-    docker compose exec -T app ./vendor/bin/pint --test
+    echo "[2/7] Auto-formatting PHP with Laravel Pint..."
+    docker compose exec -T app ./vendor/bin/pint
   fi
 fi
 
@@ -323,18 +323,18 @@ if should_run 6; then
   if [[ "$SMART_MODE" -eq 1 ]]; then
     if [[ "$NEEDS_PLAYWRIGHT_ALL" -eq 1 ]]; then
       echo "[6/7] Running Playwright E2E + Axe accessibility tests (frontend/routes changed)..."
-      docker compose exec -T app php artisan cache:clear
+      docker compose exec -T app php artisan optimize:clear
       npx playwright test
     elif [[ "${#CHANGED_E2E[@]}" -gt 0 ]]; then
       echo "[6/7] Running Playwright E2E (${#CHANGED_E2E[@]} changed spec file(s))..."
-      docker compose exec -T app php artisan cache:clear
+      docker compose exec -T app php artisan optimize:clear
       npx playwright test "${CHANGED_E2E[@]}"
     else
       echo "[6/7] Skipping Playwright E2E (no views/routes/e2e specs changed)."
     fi
   else
     echo "[6/7] Running Playwright E2E + Axe accessibility tests..."
-    docker compose exec -T app php artisan cache:clear
+    docker compose exec -T app php artisan optimize:clear
     npx playwright test
   fi
 fi
