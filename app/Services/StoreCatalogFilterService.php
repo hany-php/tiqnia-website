@@ -595,7 +595,7 @@ final class StoreCatalogFilterService
                     ->map(static fn (ProductCategory $category): array => [
                         'slug' => $category->slug,
                         'nameAr' => (string) $category->getTranslation('name', 'ar', true),
-                        'nameEn' => (string) $category->getTranslation('name', 'en', true),
+                        'nameEn' => $category->displayName('en'),
                         'icon' => $placeholderResolver->iconForCategory($category),
                     ])
                     ->values()

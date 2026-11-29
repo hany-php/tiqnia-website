@@ -134,6 +134,7 @@ final class SiteShellData
             pwaManifestUrl: $resolvedLocale === 'ar' ? '/manifest.webmanifest' : '/'.$resolvedLocale.'/manifest.webmanifest',
             pwaShortName: $this->stringValue($cached['pwaShortName'] ?? $cached['companyName']),
             storeCartEnabled: (bool) ($cached['storeCartEnabled'] ?? true),
+            publicEmail: $this->stringValue($cached['publicEmail'] ?? ''),
         );
     }
 
@@ -187,6 +188,7 @@ final class SiteShellData
             'pwaShortName' => $this->pwaSettings->localizedValue($this->pwaSettings->short_name, $locale)
                 ?: ($companyName !== '' ? $companyName : __('ui.site_name', locale: $locale)),
             'storeCartEnabled' => $this->storeSettings->enable_cart,
+            'publicEmail' => filter_var(trim($this->generalSettings->public_email), FILTER_VALIDATE_EMAIL) !== false ? trim($this->generalSettings->public_email) : '',
         ];
     }
 

@@ -109,6 +109,14 @@ class ManageGeneralSettings extends SettingsPage
                                     ->label(__('ui.admin_whatsapp_number'))
                                     ->required()
                                     ->maxLength(30),
+                                TextInput::make('public_email')
+                                    ->label(__('ui.admin_public_email'))
+                                    ->helperText(__('ui.admin_public_email_help'))
+                                    ->email()
+                                    ->placeholder('info@tiqniacom.com')
+                                    ->maxLength(150)
+                                    ->dehydrateStateUsing(static fn (?string $state): string => trim((string) $state))
+                                    ->columnSpanFull(),
                                 TextInput::make('whatsapp_default_message.ar')
                                     ->label(__('ui.admin_whatsapp_message_ar'))
                                     ->required()

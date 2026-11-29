@@ -31,12 +31,17 @@
                         'bg-white/10 border-white/20 text-white' => $inverted,
                         'bg-[var(--color-surface-card)] border-[var(--color-border)] text-[var(--color-text)]' => ! $inverted,
                     ])>
+                        @php
+                            $statValue = trim((string) ($stat['value'] ?? ''));
+                            $statSuffix = trim((string) ($stat['suffix'] ?? ''));
+                            $isWordSuffix = $statSuffix !== '' && preg_match('/^\p{L}/u', $statSuffix) === 1;
+                        @endphp
                         <dd @class([
                             'text-3xl sm:text-4xl font-extrabold tracking-tight mb-1',
                             'text-white' => $inverted,
                             'text-[var(--color-primary)]' => ! $inverted,
-                        ]) dir="ltr">
-                            {{ $stat['value'] }}{{ $stat['suffix'] }}
+                        ]) @if (! $isWordSuffix) dir="ltr" @endif>
+                            {{ $statValue }}@if ($isWordSuffix) {{ $statSuffix }}@else{{ $statSuffix }}@endif
                         </dd>
                         <dt @class([
                             'text-sm font-medium',

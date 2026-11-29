@@ -41,5 +41,6 @@ final readonly class SiteShellViewModel
         public string $pwaManifestUrl = '/manifest.webmanifest',
         public string $pwaShortName = 'تقنية',
         public bool $storeCartEnabled = true,
+        public string $publicEmail = '',
     ) {}
 }

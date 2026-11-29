@@ -116,8 +116,7 @@
                 <p class="flex items-start gap-2 text-sm text-[var(--color-text-muted)]">
                     <x-ui.material-icon name="schedule" class="w-5 h-5 shrink-0 text-[var(--color-primary)] mt-0.5" />
                     <span>
-                        <span class="font-medium text-[var(--color-text)]">{{ __('ui.working_hours_label') }}:</span>
-                        {{ $shell->workingHours }}
+                        <span class="font-medium text-[var(--color-text)] me-1">{{ __('ui.working_hours_label') }}: </span><span>{{ $shell->workingHours }}</span>
                     </span>
                 </p>
                 <div>
@@ -129,6 +128,17 @@
                         <span dir="ltr">{{ $shell->phone }}</span>
                     </a>
                 </div>
+                @if ($shell->publicEmail !== '')
+                    <div>
+                        <a
+                            href="mailto:{{ $shell->publicEmail }}"
+                            class="inline-flex items-center gap-2 min-h-[44px] text-sm font-semibold text-[var(--color-secondary-dark)] hover:text-[var(--color-primary)] transition-colors break-all"
+                        >
+                            <x-ui.material-icon name="mail" class="w-4 h-4 shrink-0" />
+                            <span dir="ltr">{{ $shell->publicEmail }}</span>
+                        </a>
+                    </div>
+                @endif
             </div>
         </div>
 

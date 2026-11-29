@@ -123,7 +123,7 @@
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <div>
+            <div class="md:col-span-2">
                 <label
                     for="{{ $idPrefix }}-email"
                     class="block text-sm font-semibold text-[var(--color-text)] mb-1"
@@ -161,7 +161,7 @@
                 </p>
             </div>
 
-            <div>
+            <div class="md:col-span-2">
                 <label
                     for="{{ $idPrefix }}-service"
                     class="block text-sm font-semibold text-[var(--color-text)] mb-1.5"
@@ -171,7 +171,7 @@
                 <select
                     id="{{ $idPrefix }}-service"
                     name="service_slug"
-                    class="tiqnia-form-control w-full min-h-[48px] px-4 py-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] focus-visible:border-[var(--color-primary)]"
+                    class="tiqnia-form-control w-full min-h-[48px] ps-4 pe-10 py-2.5 text-sm sm:text-base rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] focus-visible:border-[var(--color-primary)]"
                 >
                     <option value="consultation" @selected($currentService === 'consultation')>
                         {{ __('ui.contact_service_consultation') }}

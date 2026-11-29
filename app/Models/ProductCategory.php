@@ -104,6 +104,91 @@ class ProductCategory extends Model implements HasMedia
             ->quality(82);
     }
 
+    public function displayName(string $locale): string
+    {
+        if ($locale === 'en') {
+            $rawEn = trim((string) $this->getTranslation('name', 'en', false));
+            $looksRaw = $rawEn === ''
+                || strtolower($rawEn) === strtolower($this->slug)
+                || preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)+$/', $rawEn) === 1
+                || preg_match('/\p{Arabic}/u', $rawEn) === 1;
+
+            if ($looksRaw) {
+                return self::humanizeEnglishName($this->slug, $rawEn);
+            }
+
+            return $rawEn;
+        }
+
+        $localized = trim((string) $this->getTranslation('name', $locale, true));
+
+        return $localized !== '' ? $localized : $this->slug;
+    }
+
+    public static function humanizeEnglishName(string $slug, string $rawEn = ''): string
+    {
+        $normalizedSlug = strtolower(trim($slug));
+
+        $known = [
+            'cctv-cameras' => 'CCTV Cameras',
+            'cameras' => 'CCTV Cameras',
+            'dvr' => 'DVR & Recorders',
+            'dvr-nvr' => 'DVR & NVR Recorders',
+            'mice-keyboards' => 'Mice & Keyboards',
+            'desktop-hard-disks' => 'Desktop Hard Disks',
+            'hard-disks' => 'Hard Disks',
+            'laptops' => 'Laptops',
+            'desktop-pcs' => 'Desktop PCs',
+            'flash-drives' => 'Flash Drives',
+            'memory-cards' => 'Memory Cards',
+            'ram-desktop' => 'Desktop RAM',
+            'desktop-ram' => 'Desktop RAM',
+            'monitors' => 'Monitors',
+            'kashyr' => 'Cashier & POS Systems',
+            'cashier' => 'Cashier & POS Systems',
+            'pos' => 'Cashier & POS Systems',
+            'computer-accessories' => 'Computer Accessories',
+            'accessories' => 'Computer Accessories',
+        ];
+
+        if (isset($known[$normalizedSlug])) {
+            return $known[$normalizedSlug];
+        }
+
+        if (preg_match('/كاشير/u', $rawEn) === 1) {
+            return 'Cashier & POS Systems';
+        }
+
+        $source = $normalizedSlug !== '' ? $normalizedSlug : strtolower(trim($rawEn));
+        $parts = preg_split('/[-_\s]+/', $source) ?: [];
+        $acronyms = [
+            'cctv' => 'CCTV',
+            'dvr' => 'DVR',
+            'nvr' => 'NVR',
+            'pc' => 'PC',
+            'pcs' => 'PCs',
+            'ram' => 'RAM',
+            'ssd' => 'SSD',
+            'hdd' => 'HDD',
+            'usb' => 'USB',
+            'pos' => 'POS',
+            'hdmi' => 'HDMI',
+            'vga' => 'VGA',
+            'led' => 'LED',
+            'ip' => 'IP',
+        ];
+
+        $words = [];
+        foreach ($parts as $part) {
+            if ($part === '') {
+                continue;
+            }
+            $words[] = $acronyms[$part] ?? ucfirst($part);
+        }
+
+        return $words !== [] ? implode(' ', $words) : $slug;
+    }
+
     public function coverUrl(string $conversion = 'card'): ?string
     {
         $media = $this->getFirstMedia('cover');

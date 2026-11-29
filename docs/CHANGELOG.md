@@ -4,6 +4,16 @@
 
 ---
 
+## [2026-11-29] — Group 3 QA Fixes: Bilingual i18n, Privacy Policy, Category Labels, Stats/Footer Spacing & Public Email
+
+### Fixed & Added
+- **Added** idempotent data migration [`database/migrations/2026_11_29_000004_fix_bilingual_i18n_polish.php`](../database/migrations/2026_11_29_000004_fix_bilingual_i18n_polish.php) restoring English `/en/privacy` content when missing/Arabic, capitalizing lowercase `shop` navigation labels to `Shop`, and populating clean English display names for raw/Arabic product category slugs.
+- **Added** `ProductCategory::displayName()` & `ProductCategory::humanizeEnglishName()` in [`app/Models/ProductCategory.php`](../app/Models/ProductCategory.php) and wired it into [`app/Services/StoreCatalogFilterService.php`](../app/Services/StoreCatalogFilterService.php) so `/en/shop` never displays raw category slugs.
+- **Fixed** missing spacing between numeric stats and word suffixes (`6 أيام`, `24 ساعة`, `6 Days`) in [`resources/views/blocks/stats_band.blade.php`](../resources/views/blocks/stats_band.blade.php), missing space after `Working Hours:` / `ساعات العمل:` in [`resources/views/components/layout/footer.blade.php`](../resources/views/components/layout/footer.blade.php), and clipped English service select text in [`resources/views/components/contact/form.blade.php`](../resources/views/components/contact/form.blade.php).
+- **Added** optional `public_email` setting ([`database/settings/2026_11_29_000109_add_public_email_to_general_settings.php`](../database/settings/2026_11_29_000109_add_public_email_to_general_settings.php), [`GeneralSettings.php`](../app/Settings/GeneralSettings.php), [`ManageGeneralSettings.php`](../app/Filament/Pages/ManageGeneralSettings.php), [`SiteShellViewModel.php`](../app/Support/SiteShellViewModel.php), [`SiteShellData.php`](../app/Services/SiteShellData.php), [`footer.blade.php`](../resources/views/components/layout/footer.blade.php)) and feature tests in [`tests/Feature/Group3I18nPolishTest.php`](../tests/Feature/Group3I18nPolishTest.php).
+
+---
+
 ## [2026-11-29] — Map `mail.${TIQNIA_DOMAIN}` to `host-gateway` in Production Docker Compose
 
 ### Fixed

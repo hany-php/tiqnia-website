@@ -59,6 +59,8 @@ return [
     'admin_favicon' => 'Site Favicon (PNG / JPEG / WebP)',
     'admin_phone' => 'Phone Number',
     'admin_whatsapp_number' => 'WhatsApp Number (without +)',
+    'admin_public_email' => 'Public Contact Email (Optional)',
+    'admin_public_email_help' => 'Shown to visitors in the site footer only when filled; your private notification inbox remains hidden.',
     'admin_whatsapp_message_ar' => 'Default WhatsApp Greeting (Arabic)',
     'admin_whatsapp_message_en' => 'Default WhatsApp Greeting (English)',
     'admin_address_ar' => 'Address (Arabic)',

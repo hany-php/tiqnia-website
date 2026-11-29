@@ -59,6 +59,8 @@ return [
     'admin_favicon' => 'أيقونة الموقع (Favicon)',
     'admin_phone' => 'رقم الهاتف',
     'admin_whatsapp_number' => 'رقم واتساب (بدون +)',
+    'admin_public_email' => 'البريد الإلكتروني العام (اختياري)',
+    'admin_public_email_help' => 'يظهر للزوار في تذييل الموقع فقط عند إدخاله، ويبقى بريد استلام الإشعارات مخفياً.',
     'admin_whatsapp_message_ar' => 'رسالة واتساب الترحيبية (بالعربية)',
     'admin_whatsapp_message_en' => 'رسالة واتساب الترحيبية (بالإنجليزية)',
     'admin_address_ar' => 'العنوان (بالعربية)',

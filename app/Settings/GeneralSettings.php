@@ -18,6 +18,8 @@ class GeneralSettings extends Settings
 
     public string $whatsapp_number;
 
+    public string $public_email = '';
+
     /** @phpstan-var array<string, string> */
     public array $whatsapp_default_message;
 
