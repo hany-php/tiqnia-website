@@ -44,6 +44,7 @@ final class OrderPlacementService
     public function __construct(
         private readonly NotificationSettings $notificationSettings,
         private readonly StoreSettings $storeSettings,
+        private readonly MailConfigManager $mailConfigManager,
     ) {}
 
     /**
@@ -235,6 +236,7 @@ final class OrderPlacementService
         }
 
         try {
+            $this->mailConfigManager->apply($this->notificationSettings);
             Mail::to($recipient)->send(new OrderNotificationMail($order, $this->notificationSettings));
         } catch (Throwable $exception) {
             // Keep the order persisted and avoid leaking PII in logs.

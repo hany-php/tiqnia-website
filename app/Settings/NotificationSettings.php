@@ -25,8 +25,34 @@ class NotificationSettings extends Settings
 
     public string $auto_reply_body_en;
 
+    public bool $smtp_enabled;
+
+    public string $smtp_host;
+
+    public int $smtp_port;
+
+    public string $smtp_encryption;
+
+    public string $smtp_username;
+
+    public string $smtp_password;
+
+    public string $mail_from_address;
+
+    public string $mail_from_name;
+
     public static function group(): string
     {
         return 'notifications';
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function encrypted(): array
+    {
+        return [
+            'smtp_password',
+        ];
     }
 }

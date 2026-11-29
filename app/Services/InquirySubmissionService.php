@@ -18,6 +18,7 @@ final class InquirySubmissionService
 {
     public function __construct(
         private readonly NotificationSettings $notificationSettings,
+        private readonly MailConfigManager $mailConfigManager,
     ) {}
 
     /**
@@ -46,6 +47,7 @@ final class InquirySubmissionService
             }
         }
 
+        $this->mailConfigManager->apply($this->notificationSettings);
         $this->dispatchNotification($inquiry, is_string($serviceTitle) && $serviceTitle !== '' ? $serviceTitle : null);
         $this->dispatchAutoReply($inquiry);
 

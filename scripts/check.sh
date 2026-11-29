@@ -1,22 +1,34 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-STATE_FILE="storage/framework/testing/.check-last-failed-step"
+FAILED_STATE_FILE="storage/framework/testing/.check-last-failed-step"
+PASSED_STATE_FILE="storage/framework/testing/.check-last-passed"
+SMART_TTL_SECONDS="${CHECK_SMART_TTL:-86400}"
+
 START_STEP=1
 END_STEP=7
 RESUME=0
+FORCE_FULL=0
+MARK_PASSED=0
 CURRENT_STEP=0
+SMART_MODE=0
+LAST_PASSED_SHA=""
+LAST_PASSED_AGE=0
 
 usage() {
   cat <<'EOF'
 Usage: ./scripts/check.sh [OPTIONS]
 
-Runs the local 7-step quality gate (steps 1..7 by default).
+Runs the local 7-step quality gate.
+When a full check passed within the last 24 hours, Smart Incremental Mode runs
+automatically and only checks files added or modified since that passed baseline.
 
 Options:
-  --resume        Resume from the last failed step saved in storage/framework/testing/
+  --full          Force a full 7-step check across the entire repository
+  --resume        Resume from the last failed step
   --from=N        Start from step N (1-7) and continue through step 7
   --only=N        Run only step N (1-7)
+  --mark-passed   Record the current Git HEAD as a passed baseline for Smart Mode
   -h, --help      Show this help message
 
 Steps:
@@ -39,8 +51,25 @@ validate_step() {
   fi
 }
 
+record_passed_baseline() {
+  local sha
+  sha="$(git rev-parse HEAD 2>/dev/null || true)"
+  if [[ -n "$sha" ]]; then
+    mkdir -p "$(dirname "$PASSED_STATE_FILE")"
+    printf '%s\n%s\n' "$sha" "$(date +%s)" > "$PASSED_STATE_FILE"
+  fi
+}
+
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    --full)
+      FORCE_FULL=1
+      shift
+      ;;
+    --mark-passed)
+      MARK_PASSED=1
+      shift
+      ;;
     --resume)
       RESUME=1
       shift
@@ -82,9 +111,16 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+if [[ "$MARK_PASSED" -eq 1 ]]; then
+  record_passed_baseline
+  rm -f "$FAILED_STATE_FILE"
+  echo "Recorded current Git HEAD as passed baseline. Next ./scripts/check.sh will run in Smart Incremental Mode."
+  exit 0
+fi
+
 if [[ "$RESUME" -eq 1 ]]; then
-  if [[ -f "$STATE_FILE" ]]; then
-    saved_step="$(tr -d '[:space:]' < "$STATE_FILE")"
+  if [[ -f "$FAILED_STATE_FILE" ]]; then
+    saved_step="$(tr -d '[:space:]' < "$FAILED_STATE_FILE")"
     if [[ "$saved_step" =~ ^[1-7]$ ]]; then
       START_STEP="$saved_step"
       echo "Resuming from last failed step [$START_STEP/7]..."
@@ -96,11 +132,103 @@ if [[ "$RESUME" -eq 1 ]]; then
   fi
 fi
 
+# Detect Smart Incremental Mode when a recent passed baseline exists and --full was not requested
+if [[ "$FORCE_FULL" -eq 0 && -f "$PASSED_STATE_FILE" ]]; then
+  saved_sha="$(sed -n '1p' "$PASSED_STATE_FILE" | tr -d '[:space:]')"
+  saved_ts="$(sed -n '2p' "$PASSED_STATE_FILE" | tr -d '[:space:]')"
+  now_ts="$(date +%s)"
+
+  if [[ -n "$saved_sha" && "$saved_ts" =~ ^[0-9]+$ ]]; then
+    age="$((now_ts - saved_ts))"
+    if [[ "$age" -ge 0 && "$age" -le "$SMART_TTL_SECONDS" ]] && git cat-file -e "${saved_sha}^{commit}" >/dev/null 2>&1; then
+      SMART_MODE=1
+      LAST_PASSED_SHA="$saved_sha"
+      LAST_PASSED_AGE="$age"
+    fi
+  fi
+fi
+
+CHANGED_FILES=()
+CHANGED_PHP=()
+CHANGED_PHPSTAN=()
+CHANGED_PEST_TESTS=()
+CHANGED_E2E=()
+NEEDS_VITE=0
+NEEDS_PLAYWRIGHT_ALL=0
+NEEDS_COMPOSER_AUDIT=0
+NEEDS_NPM_AUDIT=0
+
+if [[ "$SMART_MODE" -eq 1 ]]; then
+  mapfile -t raw_changed < <(
+    {
+      git diff --name-only --diff-filter=ACMR "$LAST_PASSED_SHA" HEAD 2>/dev/null || true
+      git diff --name-only --diff-filter=ACMR HEAD 2>/dev/null || true
+      git ls-files --others --exclude-standard 2>/dev/null || true
+    } | awk 'NF' | sort -u
+  )
+
+  for f in "${raw_changed[@]}"; do
+    [[ -f "$f" ]] || continue
+    CHANGED_FILES+=("$f")
+
+    case "$f" in
+      *.php)
+        CHANGED_PHP+=("$f")
+        ;;
+    esac
+
+    case "$f" in
+      app/*.php|config/*.php|database/*.php|routes/*.php)
+        CHANGED_PHPSTAN+=("$f")
+        ;;
+    esac
+
+    case "$f" in
+      tests/Unit/*Test.php|tests/Feature/*Test.php)
+        CHANGED_PEST_TESTS+=("$f")
+        ;;
+    esac
+
+    case "$f" in
+      tests/e2e/*.spec.ts|tests/e2e/*.spec.js)
+        CHANGED_E2E+=("$f")
+        ;;
+    esac
+
+    case "$f" in
+      resources/*|package.json|package-lock.json|vite.config.*|tailwind.config.*|postcss.config.*)
+        NEEDS_VITE=1
+        ;;
+    esac
+
+    case "$f" in
+      resources/views/*|resources/css/*|resources/js/*|routes/*|playwright.config.*)
+        NEEDS_PLAYWRIGHT_ALL=1
+        ;;
+    esac
+
+    case "$f" in
+      composer.json|composer.lock)
+        NEEDS_COMPOSER_AUDIT=1
+        ;;
+    esac
+
+    case "$f" in
+      package.json|package-lock.json)
+        NEEDS_NPM_AUDIT=1
+        ;;
+    esac
+  done
+
+  age_mins="$((LAST_PASSED_AGE / 60))"
+  echo "Smart Incremental Mode active (last full pass: ${age_mins}m ago, ${#CHANGED_FILES[@]} changed file(s); pass --full for all 7 steps)."
+fi
+
 on_exit() {
   local exit_code=$?
   if [[ "$exit_code" -ne 0 && "$CURRENT_STEP" -ge 1 && "$CURRENT_STEP" -le 7 ]]; then
-    mkdir -p "$(dirname "$STATE_FILE")"
-    printf '%s\n' "$CURRENT_STEP" > "$STATE_FILE"
+    mkdir -p "$(dirname "$FAILED_STATE_FILE")"
+    printf '%s\n' "$CURRENT_STEP" > "$FAILED_STATE_FILE"
     echo "" >&2
     echo "FAILED at step [$CURRENT_STEP/7] (exit code $exit_code)." >&2
     echo "Tip: after fixing, resume from here with: ./scripts/check.sh --resume" >&2
@@ -126,52 +254,122 @@ if should_run 1; then
   fi
 fi
 
+if [[ "$SMART_MODE" -eq 1 && "${#CHANGED_FILES[@]}" -eq 0 && "$START_STEP" -eq 1 && "$END_STEP" -eq 7 ]]; then
+  CURRENT_STEP=0
+  rm -f "$FAILED_STATE_FILE"
+  echo "No files changed since the last passed check. Nothing to re-run (use --full to force)."
+  exit 0
+fi
+
 if should_run 2; then
   CURRENT_STEP=2
-  echo "[2/7] Running Laravel Pint style check..."
-  docker compose exec -T app ./vendor/bin/pint --test
+  if [[ "$SMART_MODE" -eq 1 ]]; then
+    if [[ "${#CHANGED_PHP[@]}" -gt 0 ]]; then
+      echo "[2/7] Running Laravel Pint style check (${#CHANGED_PHP[@]} changed PHP file(s))..."
+      docker compose exec -T app ./vendor/bin/pint --test "${CHANGED_PHP[@]}"
+    else
+      echo "[2/7] Skipping Laravel Pint (no PHP files changed)."
+    fi
+  else
+    echo "[2/7] Running Laravel Pint style check..."
+    docker compose exec -T app ./vendor/bin/pint --test
+  fi
 fi
 
 if should_run 3; then
   CURRENT_STEP=3
-  echo "[3/7] Running Larastan static analysis (level 6)..."
-  docker compose exec -T app ./vendor/bin/phpstan analyse --memory-limit=512M
+  if [[ "$SMART_MODE" -eq 1 ]]; then
+    if [[ "${#CHANGED_PHPSTAN[@]}" -gt 0 ]]; then
+      echo "[3/7] Running Larastan static analysis (${#CHANGED_PHPSTAN[@]} changed file(s))..."
+      docker compose exec -T app ./vendor/bin/phpstan analyse --memory-limit=512M "${CHANGED_PHPSTAN[@]}"
+    else
+      echo "[3/7] Skipping Larastan (no app/config/database/routes PHP files changed)."
+    fi
+  else
+    echo "[3/7] Running Larastan static analysis (level 6)..."
+    docker compose exec -T app ./vendor/bin/phpstan analyse --memory-limit=512M
+  fi
 fi
 
 if should_run 4; then
   CURRENT_STEP=4
-  echo "[4/7] Running Pest unit & feature tests..."
-  docker compose exec -T app php artisan optimize:clear
-  docker compose exec -T app php -d memory_limit=512M ./vendor/bin/pest
+  if [[ "$SMART_MODE" -eq 1 ]]; then
+    if [[ "${#CHANGED_PEST_TESTS[@]}" -gt 0 ]]; then
+      echo "[4/7] Running Pest tests (${#CHANGED_PEST_TESTS[@]} changed test file(s))..."
+      docker compose exec -T app php artisan optimize:clear
+      docker compose exec -T app php -d memory_limit=512M ./vendor/bin/pest "${CHANGED_PEST_TESTS[@]}"
+    else
+      echo "[4/7] Skipping Pest (no test files changed; use --only=4 or --full for the full suite)."
+    fi
+  else
+    echo "[4/7] Running Pest unit & feature tests..."
+    docker compose exec -T app php artisan optimize:clear
+    docker compose exec -T app php -d memory_limit=512M ./vendor/bin/pest
+  fi
 fi
 
 if should_run 5; then
   CURRENT_STEP=5
-  echo "[5/7] Building frontend assets (Vite + Tailwind)..."
-  npm run build
+  if [[ "$SMART_MODE" -eq 1 && "$NEEDS_VITE" -eq 0 ]]; then
+    echo "[5/7] Skipping Vite build (no frontend assets changed)."
+  else
+    echo "[5/7] Building frontend assets (Vite + Tailwind)..."
+    npm run build
+  fi
 fi
 
 if should_run 6; then
   CURRENT_STEP=6
-  echo "[6/7] Running Playwright E2E + Axe accessibility tests..."
-  docker compose exec -T app php artisan cache:clear
-  npx playwright test
+  if [[ "$SMART_MODE" -eq 1 ]]; then
+    if [[ "$NEEDS_PLAYWRIGHT_ALL" -eq 1 ]]; then
+      echo "[6/7] Running Playwright E2E + Axe accessibility tests (frontend/routes changed)..."
+      docker compose exec -T app php artisan cache:clear
+      npx playwright test
+    elif [[ "${#CHANGED_E2E[@]}" -gt 0 ]]; then
+      echo "[6/7] Running Playwright E2E (${#CHANGED_E2E[@]} changed spec file(s))..."
+      docker compose exec -T app php artisan cache:clear
+      npx playwright test "${CHANGED_E2E[@]}"
+    else
+      echo "[6/7] Skipping Playwright E2E (no views/routes/e2e specs changed)."
+    fi
+  else
+    echo "[6/7] Running Playwright E2E + Axe accessibility tests..."
+    docker compose exec -T app php artisan cache:clear
+    npx playwright test
+  fi
 fi
 
 if should_run 7; then
   CURRENT_STEP=7
-  echo "[7/7] Running Composer & npm security audits..."
-  docker compose exec -T app composer audit --no-interaction
-  npm audit --audit-level=high
+  if [[ "$SMART_MODE" -eq 1 ]]; then
+    if [[ "$NEEDS_COMPOSER_AUDIT" -eq 0 && "$NEEDS_NPM_AUDIT" -eq 0 ]]; then
+      echo "[7/7] Skipping security audits (no composer/npm dependency files changed)."
+    else
+      echo "[7/7] Running security audits for changed dependency files..."
+      if [[ "$NEEDS_COMPOSER_AUDIT" -eq 1 ]]; then
+        docker compose exec -T app composer audit --no-interaction
+      fi
+      if [[ "$NEEDS_NPM_AUDIT" -eq 1 ]]; then
+        npm audit --audit-level=high
+      fi
+    fi
+  else
+    echo "[7/7] Running Composer & npm security audits..."
+    docker compose exec -T app composer audit --no-interaction
+    npm audit --audit-level=high
+  fi
 fi
 
 CURRENT_STEP=0
-if [[ "$END_STEP" -eq 7 && -f "$STATE_FILE" ]]; then
-  rm -f "$STATE_FILE"
+if [[ "$END_STEP" -eq 7 && -f "$FAILED_STATE_FILE" ]]; then
+  rm -f "$FAILED_STATE_FILE"
 fi
 
-if [[ "$START_STEP" -eq 1 && "$END_STEP" -eq 7 ]]; then
-  echo "All local quality gate checks passed."
+if [[ "$SMART_MODE" -eq 0 && "$START_STEP" -eq 1 && "$END_STEP" -eq 7 ]]; then
+  record_passed_baseline
+  echo "All local quality gate checks passed (baseline saved for Smart Incremental Mode)."
+elif [[ "$SMART_MODE" -eq 1 ]]; then
+  echo "Smart Incremental quality gate passed."
 else
   echo "Requested quality gate steps [$START_STEP..$END_STEP] passed."
 fi

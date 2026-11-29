@@ -4,6 +4,33 @@
 
 ---
 
+## [2026-11-29] — Custom Test Recipient Input & Configurable Playwright Visitor Email
+
+### Added & Fixed
+- **Added** a `test_recipient_email` modal input (pre-filled with `recipient_email`) to the `sendTestEmail` action in [`app/Filament/Pages/ManageNotificationSettings.php`](../app/Filament/Pages/ManageNotificationSettings.php) so admins can enter any real destination email when testing SMTP delivery.
+- **Updated** [`tests/e2e/smoke.spec.ts`](../tests/e2e/smoke.spec.ts) and [`.env.example`](../.env.example) to read `E2E_VISITOR_EMAIL` (falling back to `e2e-visitor@example.com` only when unset), preventing real-SMTP `554 nullMX` bounces when Playwright runs with live SMTP enabled.
+- **Updated** [`lang/ar/ui.php`](../lang/ar/ui.php), [`lang/en/ui.php`](../lang/en/ui.php), and [`tests/Feature/MailSettingsTest.php`](../tests/Feature/MailSettingsTest.php).
+
+---
+
+## [2026-11-29] — Automatic Smart Incremental Quality Gate (`scripts/check.sh` & `scripts/check.ps1`)
+
+### Added
+- **Added** automatic Smart Incremental Mode to [`scripts/check.sh`](../scripts/check.sh) and [`scripts/check.ps1`](../scripts/check.ps1): records a passed baseline (`HEAD` SHA + timestamp) in gitignored `storage/framework/testing/.check-last-passed`, and for the next 24 hours automatically scopes Pint, Larastan, Pest, Vite, Playwright, and security audits to only the files added or modified since that baseline.
+- **Added** `--full` (`-Full`) to force a full 7-step repository check and `--mark-passed` (`-MarkPassed`) to record the current `HEAD` as a passed baseline immediately.
+
+---
+
+## [2026-11-29] — Admin Panel SMTP Email Configuration (`NotificationSettings` & `MailConfigManager`)
+
+### Added & Changed
+- **Added** settings migration [`database/settings/2026_11_29_000108_add_smtp_settings_to_notification_settings.php`](../database/settings/2026_11_29_000108_add_smtp_settings_to_notification_settings.php) and encrypted SMTP fields (`smtp_enabled`, `smtp_host`, `smtp_port`, `smtp_encryption`, `smtp_username`, encrypted `smtp_password`, `mail_from_address`, `mail_from_name`) to [`app/Settings/NotificationSettings.php`](../app/Settings/NotificationSettings.php).
+- **Added** [`app/Services/MailConfigManager.php`](../app/Services/MailConfigManager.php) wired lazily on `mail.manager` resolution in [`app/Providers/AppServiceProvider.php`](../app/Providers/AppServiceProvider.php) (preserving 0-query warm public page hits) and invoked before sending in [`app/Services/InquirySubmissionService.php`](../app/Services/InquirySubmissionService.php), [`app/Services/OrderPlacementService.php`](../app/Services/OrderPlacementService.php), and [`app/Filament/Pages/ManageNotificationSettings.php`](../app/Filament/Pages/ManageNotificationSettings.php).
+- **Upgraded** [`app/Filament/Pages/ManageNotificationSettings.php`](../app/Filament/Pages/ManageNotificationSettings.php) with a dedicated Outgoing Mail Server (SMTP) section, masked password handling (never leaked in Livewire snapshots; blank re-save preserves existing encrypted password), and immediate test email verification.
+- **Added** feature tests in [`tests/Feature/MailSettingsTest.php`](../tests/Feature/MailSettingsTest.php) and bilingual labels in [`lang/ar/ui.php`](../lang/ar/ui.php) and [`lang/en/ui.php`](../lang/en/ui.php), plus updated [`docs/FILES.md`](FILES.md).
+
+---
+
 ## [2026-11-28] — Add Resume & Step-Selection Flags to Quality Gate Scripts
 
 ### Added

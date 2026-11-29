@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Services\MailConfigManager;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -24,6 +25,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->app->resolving('mail.manager', function (): void {
+            $this->app->make(MailConfigManager::class)->apply();
+        });
+
         RateLimiter::for('inquiries', static function (Request $request): Limit {
             return Limit::perMinutes(10, 5)
                 ->by((string) $request->ip())

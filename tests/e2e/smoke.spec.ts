@@ -1,5 +1,31 @@
 import AxeBuilder from '@axe-core/playwright';
+import fs from 'node:fs';
+import path from 'node:path';
 import { expect, test } from '@playwright/test';
+
+function resolveE2eVisitorEmail(): string {
+  const fromEnv = process.env.E2E_VISITOR_EMAIL?.trim();
+  if (fromEnv) {
+    return fromEnv;
+  }
+
+  try {
+    const envPath = path.resolve(process.cwd(), '.env');
+    if (fs.existsSync(envPath)) {
+      const match = fs.readFileSync(envPath, 'utf8').match(/^E2E_VISITOR_EMAIL=(.+)$/m);
+      if (match?.[1]) {
+        const cleaned = match[1].trim().replace(/^["']|["']$/g, '');
+        if (cleaned) {
+          return cleaned;
+        }
+      }
+    }
+  } catch {
+    // Fallback to default test address
+  }
+
+  return 'e2e-visitor@example.com';
+}
 
 async function attachErrorListeners(page: import('@playwright/test').Page) {
   const errors: string[] = [];
@@ -259,7 +285,7 @@ test.describe('Phase 4 Contact Form, Validation, Anti-Spam & Mail Delivery', () 
 
       await nameInput.fill('اختبار متصفح تقنية');
       await page.locator('[data-tiqnia-contact-form] input[name="phone"]').first().fill('+201055465603');
-      await page.locator('[data-tiqnia-contact-form] input[name="email"]').first().fill('e2e-visitor@example.com');
+      await page.locator('[data-tiqnia-contact-form] input[name="email"]').first().fill(resolveE2eVisitorEmail());
       await page.locator('[data-tiqnia-contact-form] textarea[name="message"]').first().fill('أرغب في معاينة تركيب كاميرات مراقبة لفرع الشركة.');
       await page.locator('[data-tiqnia-contact-form] input[name="consent"]').first().check();
 
@@ -267,11 +293,14 @@ test.describe('Phase 4 Contact Form, Validation, Anti-Spam & Mail Delivery', () 
       await expect(page.getByTestId('contact-success-alert')).toBeVisible();
       await assertAxeClean(page);
 
-      // Verify real SMTP delivery into local Mailpit inbox
-      const mailpitRes = await page.request.get('http://127.0.0.1:8025/api/v1/messages');
-      expect(mailpitRes.status()).toBe(200);
-      const mailpitJson = await mailpitRes.json();
-      expect((mailpitJson.messages || []).length).toBeGreaterThanOrEqual(1);
+      // Verify Mailpit inbox only when using default local Mailpit (skip when E2E_VISITOR_EMAIL targets real SMTP)
+      const customVisitorEmail = resolveE2eVisitorEmail();
+      if (customVisitorEmail === 'e2e-visitor@example.com' && process.env.E2E_SKIP_MAILPIT !== '1') {
+        const mailpitRes = await page.request.get('http://127.0.0.1:8025/api/v1/messages');
+        expect(mailpitRes.status()).toBe(200);
+        const mailpitJson = await mailpitRes.json();
+        expect((mailpitJson.messages || []).length).toBeGreaterThanOrEqual(1);
+      }
     }
 
     expect(errors).toEqual([]);

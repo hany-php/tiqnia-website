@@ -1,23 +1,31 @@
 param(
+    [switch]$Full,
     [switch]$Resume,
     [ValidateRange(0, 7)][int]$From = 0,
     [ValidateRange(0, 7)][int]$Only = 0,
+    [switch]$MarkPassed,
     [switch]$Help
 )
 
 $ErrorActionPreference = 'Stop'
-$stateFile = 'storage/framework/testing/.check-last-failed-step'
+$failedStateFile = 'storage/framework/testing/.check-last-failed-step'
+$passedStateFile = 'storage/framework/testing/.check-last-passed'
+$smartTtlSeconds = if ($env:CHECK_SMART_TTL -and $env:CHECK_SMART_TTL -match '^\d+$') { [int]$env:CHECK_SMART_TTL } else { 86400 }
 
 if ($Help) {
     Write-Host @"
 Usage: .\scripts\check.ps1 [OPTIONS]
 
-Runs the local 7-step quality gate (steps 1..7 by default).
+Runs the local 7-step quality gate.
+When a full check passed within the last 24 hours, Smart Incremental Mode runs
+automatically and only checks files added or modified since that passed baseline.
 
 Options:
-  -Resume       Resume from the last failed step saved in storage/framework/testing/
+  -Full         Force a full 7-step check across the entire repository
+  -Resume       Resume from the last failed step
   -From <1-7>   Start from step N and continue through step 7
   -Only <1-7>   Run only step N
+  -MarkPassed   Record the current Git HEAD as a passed baseline for Smart Mode
   -Help         Show this help message
 
 Steps:
@@ -32,6 +40,23 @@ Steps:
     exit 0
 }
 
+function Save-PassedBaseline {
+    $sha = (git rev-parse HEAD 2>$null | Out-String).Trim()
+    if ($sha) {
+        $dir = Split-Path -Parent $passedStateFile
+        if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+        $nowUnix = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+        Set-Content -Path $passedStateFile -Value @($sha, $nowUnix)
+    }
+}
+
+if ($MarkPassed) {
+    Save-PassedBaseline
+    if (Test-Path $failedStateFile) { Remove-Item -Force $failedStateFile -ErrorAction SilentlyContinue }
+    Write-Host "Recorded current Git HEAD as passed baseline. Next .\scripts\check.ps1 will run in Smart Incremental Mode." -ForegroundColor Green
+    exit 0
+}
+
 $startStep = 1
 $endStep = 7
 
@@ -41,8 +66,8 @@ if ($Only -gt 0) {
 } elseif ($From -gt 0) {
     $startStep = $From
 } elseif ($Resume) {
-    if (Test-Path $stateFile) {
-        $saved = (Get-Content -Raw $stateFile).Trim()
+    if (Test-Path $failedStateFile) {
+        $saved = (Get-Content -Raw $failedStateFile).Trim()
         if ($saved -match '^[1-7]$') {
             $startStep = [int]$saved
             Write-Host "Resuming from last failed step [$startStep/7]..." -ForegroundColor Yellow
@@ -50,6 +75,63 @@ if ($Only -gt 0) {
     } else {
         Write-Host "No previous failed step recorded; starting from [1/7]." -ForegroundColor DarkGray
     }
+}
+
+$smartMode = $false
+$lastPassedSha = ''
+$lastPassedAge = 0
+
+if (-not $Full -and (Test-Path $passedStateFile)) {
+    $lines = Get-Content -Path $passedStateFile
+    if ($lines.Count -ge 2) {
+        $savedSha = $lines[0].Trim()
+        $savedTsRaw = $lines[1].Trim()
+        if ($savedSha -and $savedTsRaw -match '^\d+$') {
+            $age = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() - [long]$savedTsRaw
+            if ($age -ge 0 -and $age -le $smartTtlSeconds) {
+                $null = git cat-file -e "$savedSha^{commit}" 2>$null
+                if ($LASTEXITCODE -eq 0) {
+                    $smartMode = $true
+                    $lastPassedSha = $savedSha
+                    $lastPassedAge = $age
+                }
+            }
+        }
+    }
+}
+
+$changedFiles = @()
+$changedPhp = @()
+$changedPhpstan = @()
+$changedPestTests = @()
+$changedE2e = @()
+$needsVite = $false
+$needsPlaywrightAll = $false
+$needsComposerAudit = $false
+$needsNpmAudit = $false
+
+if ($smartMode) {
+    $raw = @()
+    $raw += @(git diff --name-only --diff-filter=ACMR $lastPassedSha HEAD 2>$null)
+    $raw += @(git diff --name-only --diff-filter=ACMR HEAD 2>$null)
+    $raw += @(git ls-files --others --exclude-standard 2>$null)
+
+    $changedFiles = $raw | Where-Object { $_ -and (Test-Path $_) } | Sort-Object -Unique
+
+    foreach ($f in $changedFiles) {
+        $norm = $f -replace '\\', '/'
+        if ($norm -like '*.php') { $changedPhp += $norm }
+        if ($norm -match '^(app|config|database|routes)/.*\.php$') { $changedPhpstan += $norm }
+        if ($norm -match '^tests/(Unit|Feature)/.*Test\.php$') { $changedPestTests += $norm }
+        if ($norm -match '^tests/e2e/.*\.spec\.(ts|js)$') { $changedE2e += $norm }
+        if ($norm -match '^(resources/|package\.json$|package-lock\.json$|vite\.config\.|tailwind\.config\.|postcss\.config\.)') { $needsVite = $true }
+        if ($norm -match '^(resources/(views|css|js)/|routes/|playwright\.config\.)') { $needsPlaywrightAll = $true }
+        if ($norm -match '^composer\.(json|lock)$') { $needsComposerAudit = $true }
+        if ($norm -match '^package(-lock)?\.json$') { $needsNpmAudit = $true }
+    }
+
+    $ageMins = [int][math]::Floor($lastPassedAge / 60)
+    Write-Host "Smart Incremental Mode active (last full pass: ${ageMins}m ago, $($changedFiles.Count) changed file(s); pass -Full for all 7 steps)." -ForegroundColor Yellow
 }
 
 function Should-RunStep([int]$Step) {
@@ -65,7 +147,14 @@ function Test-NativeDocker {
     }
 }
 
-$needsDocker = (Should-RunStep 2) -or (Should-RunStep 3) -or (Should-RunStep 4) -or (Should-RunStep 6) -or (Should-RunStep 7)
+$needsDocker = (
+    ((Should-RunStep 2) -and (-not $smartMode -or $changedPhp.Count -gt 0)) -or
+    ((Should-RunStep 3) -and (-not $smartMode -or $changedPhpstan.Count -gt 0)) -or
+    ((Should-RunStep 4) -and (-not $smartMode -or $changedPestTests.Count -gt 0)) -or
+    ((Should-RunStep 6) -and (-not $smartMode -or $needsPlaywrightAll -or $changedE2e.Count -gt 0)) -or
+    ((Should-RunStep 7) -and (-not $smartMode -or $needsComposerAudit))
+)
+
 $useWslDocker = $false
 $wslRepoPath = ''
 $wslKeepAliveProc = $null
@@ -120,63 +209,135 @@ try {
         }
     }
 
+    if ($smartMode -and $changedFiles.Count -eq 0 -and $startStep -eq 1 -and $endStep -eq 7) {
+        $currentStep = 0
+        if (Test-Path $failedStateFile) { Remove-Item -Force $failedStateFile -ErrorAction SilentlyContinue }
+        Write-Host "No files changed since the last passed check. Nothing to re-run (use -Full to force)." -ForegroundColor Green
+        exit 0
+    }
+
     if (Should-RunStep 2) {
         $currentStep = 2
-        Write-Host "[2/7] Running Laravel Pint style check..." -ForegroundColor Cyan
-        Invoke-DockerCompose @('exec', '-T', 'app', './vendor/bin/pint', '--test')
+        if ($smartMode) {
+            if ($changedPhp.Count -gt 0) {
+                Write-Host "[2/7] Running Laravel Pint style check ($($changedPhp.Count) changed PHP file(s))..." -ForegroundColor Cyan
+                Invoke-DockerCompose (@('exec', '-T', 'app', './vendor/bin/pint', '--test') + $changedPhp)
+            } else {
+                Write-Host "[2/7] Skipping Laravel Pint (no PHP files changed)." -ForegroundColor DarkGray
+            }
+        } else {
+            Write-Host "[2/7] Running Laravel Pint style check..." -ForegroundColor Cyan
+            Invoke-DockerCompose @('exec', '-T', 'app', './vendor/bin/pint', '--test')
+        }
     }
 
     if (Should-RunStep 3) {
         $currentStep = 3
-        Write-Host "[3/7] Running Larastan static analysis (level 6)..." -ForegroundColor Cyan
-        Invoke-DockerCompose @('exec', '-T', 'app', './vendor/bin/phpstan', 'analyse', '--memory-limit=512M')
+        if ($smartMode) {
+            if ($changedPhpstan.Count -gt 0) {
+                Write-Host "[3/7] Running Larastan static analysis ($($changedPhpstan.Count) changed file(s))..." -ForegroundColor Cyan
+                Invoke-DockerCompose (@('exec', '-T', 'app', './vendor/bin/phpstan', 'analyse', '--memory-limit=512M') + $changedPhpstan)
+            } else {
+                Write-Host "[3/7] Skipping Larastan (no app/config/database/routes PHP files changed)." -ForegroundColor DarkGray
+            }
+        } else {
+            Write-Host "[3/7] Running Larastan static analysis (level 6)..." -ForegroundColor Cyan
+            Invoke-DockerCompose @('exec', '-T', 'app', './vendor/bin/phpstan', 'analyse', '--memory-limit=512M')
+        }
     }
 
     if (Should-RunStep 4) {
         $currentStep = 4
-        Write-Host "[4/7] Running Pest unit & feature tests..." -ForegroundColor Cyan
-        Invoke-DockerCompose @('exec', '-T', 'app', 'php', 'artisan', 'optimize:clear')
-        Invoke-DockerCompose @('exec', '-T', 'app', 'php -d memory_limit=512M ./vendor/bin/pest')
+        if ($smartMode) {
+            if ($changedPestTests.Count -gt 0) {
+                Write-Host "[4/7] Running Pest tests ($($changedPestTests.Count) changed test file(s))..." -ForegroundColor Cyan
+                Invoke-DockerCompose @('exec', '-T', 'app', 'php', 'artisan', 'optimize:clear')
+                $pestArgs = $changedPestTests -join ' '
+                Invoke-DockerCompose @('exec', '-T', 'app', "php -d memory_limit=512M ./vendor/bin/pest $pestArgs")
+            } else {
+                Write-Host "[4/7] Skipping Pest (no test files changed; use -Only 4 or -Full for the full suite)." -ForegroundColor DarkGray
+            }
+        } else {
+            Write-Host "[4/7] Running Pest unit & feature tests..." -ForegroundColor Cyan
+            Invoke-DockerCompose @('exec', '-T', 'app', 'php', 'artisan', 'optimize:clear')
+            Invoke-DockerCompose @('exec', '-T', 'app', 'php -d memory_limit=512M ./vendor/bin/pest')
+        }
     }
 
     if (Should-RunStep 5) {
         $currentStep = 5
-        Write-Host "[5/7] Building frontend assets (Vite + Tailwind)..." -ForegroundColor Cyan
-        npm run build
-        if ($LASTEXITCODE -ne 0) { throw "Vite build failed." }
+        if ($smartMode -and -not $needsVite) {
+            Write-Host "[5/7] Skipping Vite build (no frontend assets changed)." -ForegroundColor DarkGray
+        } else {
+            Write-Host "[5/7] Building frontend assets (Vite + Tailwind)..." -ForegroundColor Cyan
+            npm run build
+            if ($LASTEXITCODE -ne 0) { throw "Vite build failed." }
+        }
     }
 
     if (Should-RunStep 6) {
         $currentStep = 6
-        Write-Host "[6/7] Running Playwright E2E + Axe accessibility tests..." -ForegroundColor Cyan
-        Invoke-DockerCompose @('exec', '-T', 'app', 'php', 'artisan', 'cache:clear')
-        npx playwright test
-        if ($LASTEXITCODE -ne 0) { throw "Playwright failed." }
+        if ($smartMode) {
+            if ($needsPlaywrightAll) {
+                Write-Host "[6/7] Running Playwright E2E + Axe accessibility tests (frontend/routes changed)..." -ForegroundColor Cyan
+                Invoke-DockerCompose @('exec', '-T', 'app', 'php', 'artisan', 'cache:clear')
+                npx playwright test
+                if ($LASTEXITCODE -ne 0) { throw "Playwright failed." }
+            } elseif ($changedE2e.Count -gt 0) {
+                Write-Host "[6/7] Running Playwright E2E ($($changedE2e.Count) changed spec file(s))..." -ForegroundColor Cyan
+                Invoke-DockerCompose @('exec', '-T', 'app', 'php', 'artisan', 'cache:clear')
+                & npx playwright test @changedE2e
+                if ($LASTEXITCODE -ne 0) { throw "Playwright failed." }
+            } else {
+                Write-Host "[6/7] Skipping Playwright E2E (no views/routes/e2e specs changed)." -ForegroundColor DarkGray
+            }
+        } else {
+            Write-Host "[6/7] Running Playwright E2E + Axe accessibility tests..." -ForegroundColor Cyan
+            Invoke-DockerCompose @('exec', '-T', 'app', 'php', 'artisan', 'cache:clear')
+            npx playwright test
+            if ($LASTEXITCODE -ne 0) { throw "Playwright failed." }
+        }
     }
 
     if (Should-RunStep 7) {
         $currentStep = 7
-        Write-Host "[7/7] Running Composer & npm security audits..." -ForegroundColor Cyan
-        Invoke-DockerCompose @('exec', '-T', 'app', 'composer', 'audit', '--no-interaction')
-        npm audit --audit-level=high
-        if ($LASTEXITCODE -ne 0) { throw "npm audit failed." }
+        if ($smartMode) {
+            if (-not $needsComposerAudit -and -not $needsNpmAudit) {
+                Write-Host "[7/7] Skipping security audits (no composer/npm dependency files changed)." -ForegroundColor DarkGray
+            } else {
+                Write-Host "[7/7] Running security audits for changed dependency files..." -ForegroundColor Cyan
+                if ($needsComposerAudit) { Invoke-DockerCompose @('exec', '-T', 'app', 'composer', 'audit', '--no-interaction') }
+                if ($needsNpmAudit) {
+                    npm audit --audit-level=high
+                    if ($LASTEXITCODE -ne 0) { throw "npm audit failed." }
+                }
+            }
+        } else {
+            Write-Host "[7/7] Running Composer & npm security audits..." -ForegroundColor Cyan
+            Invoke-DockerCompose @('exec', '-T', 'app', 'composer', 'audit', '--no-interaction')
+            npm audit --audit-level=high
+            if ($LASTEXITCODE -ne 0) { throw "npm audit failed." }
+        }
     }
 
     $currentStep = 0
-    if ($endStep -eq 7 -and (Test-Path $stateFile)) {
-        Remove-Item -Force $stateFile -ErrorAction SilentlyContinue
+    if ($endStep -eq 7 -and (Test-Path $failedStateFile)) {
+        Remove-Item -Force $failedStateFile -ErrorAction SilentlyContinue
     }
 
-    if ($startStep -eq 1 -and $endStep -eq 7) {
-        Write-Host "All local quality gate checks passed!" -ForegroundColor Green
+    if (-not $smartMode -and $startStep -eq 1 -and $endStep -eq 7) {
+        Save-PassedBaseline
+        Write-Host "All local quality gate checks passed! (Baseline saved for Smart Incremental Mode.)" -ForegroundColor Green
+    } elseif ($smartMode) {
+        Write-Host "Smart Incremental quality gate passed!" -ForegroundColor Green
     } else {
         Write-Host "Requested quality gate steps [$startStep..$endStep] passed!" -ForegroundColor Green
     }
 } catch {
     if ($currentStep -ge 1 -and $currentStep -le 7) {
-        $stateDir = Split-Path -Parent $stateFile
+        $stateDir = Split-Path -Parent $failedStateFile
         if (-not (Test-Path $stateDir)) { New-Item -ItemType Directory -Path $stateDir -Force | Out-Null }
-        Set-Content -Path $stateFile -Value $currentStep -NoNewline
+        Set-Content -Path $failedStateFile -Value $currentStep -NoNewline
         Write-Host ""
         Write-Host "FAILED at step [$currentStep/7]." -ForegroundColor Red
         Write-Host "Tip: after fixing, resume from here with: .\scripts\check.ps1 -Resume" -ForegroundColor Yellow
