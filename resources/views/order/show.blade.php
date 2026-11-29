@@ -17,7 +17,18 @@
                     aria-live="polite"
                     class="rounded-[var(--radius-card)] bg-[var(--color-success-bg)] border border-[var(--color-success-border)] text-[var(--color-success)] px-4 py-3.5 text-sm font-semibold mb-6"
                 >
-                    {{ __('ui.store_order_placed') }}
+                    <p>{{ __('ui.store_order_placed') }}</p>
+                    @if (! empty($quickWhatsappUrl))
+                        <a
+                            href="{{ $quickWhatsappUrl }}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="mt-3 inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-lg bg-[#25D366] hover:bg-[#1fb857] text-white text-sm font-bold transition-colors"
+                        >
+                            <x-ui.material-icon name="chat" class="w-4 h-4 shrink-0" />
+                            <span>{{ __('ui.store_order_confirm_whatsapp') }}</span>
+                        </a>
+                    @endif
                 </div>
             @endif
 
@@ -65,6 +76,9 @@
                     @if ($order['deliveryAddress'] !== null)
                         <p class="flex justify-between gap-2"><span class="text-[var(--color-text-muted)]">{{ __('ui.store_checkout_address') }}</span><span class="font-bold text-[var(--color-text)]">{{ $order['deliveryAddress'] }}</span></p>
                     @endif
+                    @if (! empty($order['notes']))
+                        <p class="flex justify-between gap-2"><span class="text-[var(--color-text-muted)]">{{ __('ui.store_checkout_notes') }}</span><span class="font-medium text-[var(--color-text)] text-end">{{ $order['notes'] }}</span></p>
+                    @endif
                     <div class="border-t border-[var(--color-border)] pt-3">
                         @foreach ($order['items'] as $item)
                             <p class="flex justify-between gap-2 text-sm text-[var(--color-text)] py-1">
@@ -77,6 +91,19 @@
                     <p class="flex justify-between"><span class="text-[var(--color-text-muted)]">{{ __('ui.store_delivery_fee') }}</span><span>{{ $order['deliveryFee'] }}</span></p>
                     <p class="flex justify-between text-lg font-bold text-[var(--color-text)]"><span>{{ __('ui.store_total') }}</span><span>{{ $order['total'] }}</span></p>
                     <p class="text-xs text-[var(--color-text-muted)] pt-2">{{ __('ui.store_checkout_cod_note') }}</p>
+                    @if (! empty($order['whatsappUrl']))
+                        <div class="pt-3">
+                            <a
+                                href="{{ $order['whatsappUrl'] }}"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="inline-flex items-center justify-center gap-2 w-full sm:w-auto min-h-[48px] px-5 py-2.5 rounded-[var(--radius-card)] bg-[#25D366] hover:bg-[#1fb857] text-white font-bold text-sm transition-colors"
+                            >
+                                <x-ui.material-icon name="chat" class="w-4 h-4 shrink-0" />
+                                <span>{{ __('ui.store_order_confirm_whatsapp') }}</span>
+                            </a>
+                        </div>
+                    @endif
                 </div>
             @endif
         </div>

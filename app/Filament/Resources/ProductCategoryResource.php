@@ -10,11 +10,13 @@ use App\Filament\Pages\ImportStoreInventory;
 use App\Filament\Resources\ProductCategoryResource\Pages\CreateProductCategory;
 use App\Filament\Resources\ProductCategoryResource\Pages\EditProductCategory;
 use App\Filament\Resources\ProductCategoryResource\Pages\ListProductCategories;
+use App\Filament\Support\SectionExcelActions;
 use App\Filament\Support\SortableColumns;
 use App\Models\ProductCategory;
 use App\Models\User;
 use App\Services\ProductCategoryExcelService;
 use App\Services\ProductPlaceholderResolver;
+use App\Services\SectionExcelService;
 use BackedEnum;
 use Closure;
 use Filament\Actions\Action;
@@ -175,6 +177,10 @@ class ProductCategoryResource extends Resource
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
+                    SectionExcelActions::bulkExportAction(
+                        SectionExcelService::SECTION_PRODUCT_CATEGORIES,
+                        AdminPermission::ProductCategoriesExport,
+                    ),
                     DeleteBulkAction::make(),
                 ]),
             ])

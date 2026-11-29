@@ -2,6 +2,7 @@
     'seo' => $seo ?? null,
     'title' => __('ui.portfolio_page_title').' | '.$shell->companyName,
     'description' => __('ui.portfolio_page_subtitle'),
+    'loadMaterialSymbolsFont' => $loadMaterialSymbolsFont ?? false,
 ])
 
 @section('content')
@@ -20,28 +21,44 @@
                         href="{{ $basePortfolioUrl }}"
                         @if ($activeCategorySlug === '') aria-current="page" @endif
                         @class([
-                            'inline-flex items-center min-h-[44px] px-4 py-2 rounded-full text-sm font-semibold border transition-colors',
+                            'inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-full text-sm font-semibold border transition-colors',
                             'bg-[var(--color-primary)] text-white border-[var(--color-primary)]' => $activeCategorySlug === '',
                             'bg-[var(--color-surface)] text-[var(--color-text)] border-[var(--color-border)] hover:border-[var(--color-primary)]' => $activeCategorySlug !== '',
                         ])
                     >
-                        {{ __('ui.portfolio_filter_all') }}
+                        <x-ui.material-icon name="work" class="w-4 h-4 shrink-0" />
+                        <span>{{ __('ui.portfolio_filter_all') }}</span>
                     </a>
 
                     @foreach ($categories as $category)
                         @php
                             $isCurrent = $activeCategorySlug === $category['slug'];
+                            $categoryCover = $category['cover'] ?? null;
+                            $categoryIcon = $category['icon'] ?? 'work';
                         @endphp
                         <a
                             href="{{ $basePortfolioUrl.'?category='.$category['slug'] }}"
                             @if ($isCurrent) aria-current="page" @endif
                             @class([
-                                'inline-flex items-center min-h-[44px] px-4 py-2 rounded-full text-sm font-semibold border transition-colors',
+                                'inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-full text-sm font-semibold border transition-colors',
                                 'bg-[var(--color-primary)] text-white border-[var(--color-primary)]' => $isCurrent,
                                 'bg-[var(--color-surface)] text-[var(--color-text)] border-[var(--color-border)] hover:border-[var(--color-primary)]' => ! $isCurrent,
                             ])
                         >
-                            {{ $category['name'] }}
+                            @if ($categoryCover !== null && $categoryCover !== '')
+                                <img
+                                    src="{{ $categoryCover }}"
+                                    alt=""
+                                    width="20"
+                                    height="20"
+                                    loading="lazy"
+                                    decoding="async"
+                                    class="w-5 h-5 rounded-full object-cover shrink-0 border border-white/30"
+                                >
+                            @else
+                                <x-ui.material-icon :name="$categoryIcon" class="w-4 h-4 shrink-0" />
+                            @endif
+                            <span>{{ $category['name'] }}</span>
                         </a>
                     @endforeach
                 </nav>
@@ -68,34 +85,36 @@
                     @foreach ($projects as $project)
                         @php
                             $cover = $project['cover'];
+                            $icon = $project['icon'] ?? 'work';
                             $title = $project['title'];
                             $summary = $project['summary'];
                             $categoryName = $project['categoryName'];
                             $location = $project['location'];
                         @endphp
                         <article class="tiqnia-card flex flex-col justify-between overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] shadow-xs hover:border-[var(--color-primary)] transition-colors">
-                            @if ($cover !== null)
-                                <img
-                                    src="{{ $cover }}"
-                                    alt="{{ $title }}"
-                                    width="640"
-                                    height="420"
-                                    @if ($loop->index < 3)
-                                        fetchpriority="high"
-                                    @else
-                                        loading="lazy"
-                                    @endif
-                                    decoding="async"
-                                    class="w-full aspect-[16/10] object-cover bg-[var(--color-surface)]"
-                                >
-                            @endif
+                            <div class="relative">
+                                <x-portfolio.project-visual
+                                    :cover="$cover"
+                                    :icon="$icon"
+                                    :title="$title"
+                                    :category-name="$categoryName"
+                                    :eager="$loop->index < 3"
+                                />
+                                @if (($project['galleryCount'] ?? 0) > 0)
+                                    <span class="pointer-events-none absolute bottom-2.5 end-2.5 inline-flex items-center gap-1 rounded-full bg-slate-900/75 text-white px-2.5 py-1 text-xs font-semibold backdrop-blur-xs">
+                                        <x-ui.material-icon name="photo_camera" class="w-3.5 h-3.5 shrink-0" />
+                                        <span>+{{ $project['galleryCount'] }}</span>
+                                    </span>
+                                @endif
+                            </div>
 
                             <div class="flex flex-1 flex-col justify-between p-6">
                                 <div>
                                     <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                                         @if ($categoryName !== '')
-                                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-[var(--color-surface)] text-[var(--color-primary)] border border-[var(--color-border)]">
-                                                {{ $categoryName }}
+                                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[var(--color-surface)] text-[var(--color-primary)] border border-[var(--color-border)]">
+                                                <x-ui.material-icon :name="$icon" class="w-3.5 h-3.5 shrink-0" />
+                                                <span>{{ $categoryName }}</span>
                                             </span>
                                         @endif
 

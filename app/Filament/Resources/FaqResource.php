@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Filament\Resources;
 
 use App\Enums\AdminNavigationGroup;
+use App\Enums\AdminPermission;
 use App\Filament\Resources\FaqResource\Pages\CreateFaq;
 use App\Filament\Resources\FaqResource\Pages\EditFaq;
 use App\Filament\Resources\FaqResource\Pages\ListFaqs;
+use App\Filament\Support\SectionExcelActions;
 use App\Filament\Support\SortableColumns;
 use App\Models\Faq;
 use App\Models\Service;
+use App\Services\SectionExcelService;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
@@ -118,6 +121,10 @@ class FaqResource extends Resource
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
+                    SectionExcelActions::bulkExportAction(
+                        SectionExcelService::SECTION_FAQS,
+                        AdminPermission::FaqsView,
+                    ),
                     DeleteBulkAction::make(),
                 ]),
             ]);

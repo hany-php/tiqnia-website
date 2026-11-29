@@ -66,7 +66,7 @@ COPY composer.json composer.lock ./
 RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-scripts
 COPY . .
 COPY --from=assets /build/public/build ./public/build
-RUN rm -rf legacy design docs tests playwright.config.ts \
+RUN rm -rf design docs tests playwright.config.ts && find legacy -mindepth 1 -maxdepth 1 ! -name images -exec rm -rf {} + \
     && php artisan package:discover --ansi || true \
     && php artisan filament:assets || true
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]

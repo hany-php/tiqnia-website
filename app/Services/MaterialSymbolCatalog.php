@@ -120,6 +120,26 @@ final class MaterialSymbolCatalog
         'credit_score' => ['ar' => 'أسعار عادلة', 'en' => 'Fair Pricing'],
     ];
 
+    /**
+     * Curated default Material Symbols for portfolio projects and project categories.
+     *
+     * @var array<string, array{ar: string, en: string}>
+     */
+    private const PORTFOLIO_ICON_DEFAULTS = [
+        'videocam' => ['ar' => 'كاميرات مراقبة وأمن', 'en' => 'CCTV & Security'],
+        'computer' => ['ar' => 'أجهزة كمبيوتر وصيانة', 'en' => 'Computers & Maintenance'],
+        'local_fire_department' => ['ar' => 'أنظمة إنذار وحريق', 'en' => 'Fire Alarm & Safety'],
+        'code' => ['ar' => 'برمجيات وتطوير مواقع', 'en' => 'Software & Web Dev'],
+        'campaign' => ['ar' => 'تسويق رقمي وحملات', 'en' => 'Digital Marketing'],
+        'router' => ['ar' => 'شبكات وواي فاي', 'en' => 'Networking & Wi-Fi'],
+        'security' => ['ar' => 'أنظمة حماية وأمان', 'en' => 'Security Systems'],
+        'point_of_sale' => ['ar' => 'أنظمة كاشير ومحاسبة', 'en' => 'POS & Accounting'],
+        'sensors' => ['ar' => 'أنظمة ذكية وحساسات', 'en' => 'Smart Systems & Sensors'],
+        'hub' => ['ar' => 'بنية تحتية وربط شبكات', 'en' => 'Network Infrastructure'],
+        'build' => ['ar' => 'تركيبات وصيانة ميدانية', 'en' => 'Field Installation'],
+        'work' => ['ar' => 'مشروع تقني عام', 'en' => 'General Tech Project'],
+    ];
+
     /** @var list<string>|null */
     private static ?array $allSymbols = null;
 
@@ -236,6 +256,24 @@ final class MaterialSymbolCatalog
     }
 
     /**
+     * Builds default rich HTML options for Portfolio Project & Category icon selectors.
+     *
+     * @return array<string, string>
+     */
+    public static function portfolioDefaultOptions(?string $locale = null): array
+    {
+        $resolvedLocale = $locale ?? app()->getLocale();
+        $options = [];
+
+        foreach (self::PORTFOLIO_ICON_DEFAULTS as $symbol => $labels) {
+            $label = $resolvedLocale === 'en' ? $labels['en'] : $labels['ar'];
+            $options[$symbol] = self::renderOptionHtml($symbol, $label);
+        }
+
+        return $options;
+    }
+
+    /**
      * Searches all ~3,945 Material Symbols (matching underscores or spaces) for Filament Select.
      *
      * @return array<string, string>
@@ -304,6 +342,14 @@ final class MaterialSymbolCatalog
             $label = $resolvedLocale === 'en'
                 ? self::TRUST_BADGE_DEFAULTS[$sanitized]['en']
                 : self::TRUST_BADGE_DEFAULTS[$sanitized]['ar'];
+
+            return self::renderOptionHtml($sanitized, $label);
+        }
+
+        if (isset(self::PORTFOLIO_ICON_DEFAULTS[$sanitized])) {
+            $label = $resolvedLocale === 'en'
+                ? self::PORTFOLIO_ICON_DEFAULTS[$sanitized]['en']
+                : self::PORTFOLIO_ICON_DEFAULTS[$sanitized]['ar'];
 
             return self::renderOptionHtml($sanitized, $label);
         }

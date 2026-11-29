@@ -255,26 +255,31 @@ class CatalogSeeder extends Seeder
         $categories = [
             [
                 'slug' => 'security-cameras',
+                'placeholder_icon' => 'videocam',
                 'name' => ['ar' => 'أنظمة أمن ومراقبة', 'en' => 'Security & CCTV'],
                 'sort_order' => 10,
             ],
             [
                 'slug' => 'hardware-maintenance',
+                'placeholder_icon' => 'computer',
                 'name' => ['ar' => 'الأجهزة والشبكات', 'en' => 'Hardware & Networks'],
                 'sort_order' => 20,
             ],
             [
                 'slug' => 'fire-safety',
+                'placeholder_icon' => 'local_fire_department',
                 'name' => ['ar' => 'أنظمة السلامة والحريق', 'en' => 'Fire & Safety'],
                 'sort_order' => 30,
             ],
             [
                 'slug' => 'software-web',
+                'placeholder_icon' => 'code',
                 'name' => ['ar' => 'البرمجيات والمواقع', 'en' => 'Software & Web'],
                 'sort_order' => 40,
             ],
             [
                 'slug' => 'digital-marketing',
+                'placeholder_icon' => 'campaign',
                 'name' => ['ar' => 'التسويق الرقمي', 'en' => 'Digital Marketing'],
                 'sort_order' => 50,
             ],

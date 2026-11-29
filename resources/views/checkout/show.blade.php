@@ -21,7 +21,14 @@
                 </div>
             @endif
 
-            <div class="grid grid-cols-1 lg:grid-cols-5 gap-8">
+            <div
+                data-checkout-summary
+                data-subtotal="{{ (int) $subtotal }}"
+                data-delivery-fee="{{ (int) $deliveryFee }}"
+                data-currency="{{ $locale === 'en' ? 'EGP' : 'ج.م' }}"
+                data-free-label="{{ __('ui.store_delivery_free') }}"
+                class="grid grid-cols-1 lg:grid-cols-5 gap-8"
+            >
                 <div class="lg:col-span-3">
                     <form
                         method="POST"
@@ -90,6 +97,28 @@
                             </p>
                         </div>
 
+                        <div>
+                            <label for="checkout-email" class="block text-sm font-semibold text-[var(--color-text)] mb-1.5">
+                                {{ __('ui.store_checkout_email') }}
+                            </label>
+                            <input
+                                type="email"
+                                id="checkout-email"
+                                name="email"
+                                value="{{ old('email') }}"
+                                maxlength="150"
+                                dir="ltr"
+                                autocomplete="email"
+                                data-error="checkout-email-error"
+                                @if ($errors->has('email')) data-server-invalid="true" @endif
+                                class="tiqnia-form-control w-full min-h-[48px] rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] px-4 py-2.5 text-[var(--color-text)] focus-visible:border-[var(--color-primary)]"
+                            >
+                            <p id="checkout-email-error" class="tiqnia-form-error items-center gap-1.5 mt-1.5 text-xs font-medium text-[var(--color-error)]">
+                                <span role="img" aria-label="{{ __('ui.error_prefix') }}">⚠</span>
+                                <span>{{ $errors->first('email') ?: __('ui.contact_error_email') }}</span>
+                            </p>
+                        </div>
+
                         <fieldset class="space-y-2">
                             <legend class="text-sm font-semibold text-[var(--color-text)] mb-2">
                                 {{ __('ui.store_checkout_fulfilment') }}
@@ -133,6 +162,7 @@
                         <div>
                             <label for="checkout-address" class="block text-sm font-semibold text-[var(--color-text)] mb-1">
                                 {{ __('ui.store_checkout_address') }}
+                                <span data-checkout-address-required class="text-[var(--color-error)] @if (old('fulfilment', 'pickup') !== 'tahta_delivery') hidden @endif" aria-hidden="true">*</span>
                             </label>
                             <span id="checkout-address-hint" class="block text-xs text-[var(--color-text-muted)] mb-1.5">
                                 {{ __('ui.store_checkout_address_hint') }}
@@ -140,6 +170,8 @@
                             <textarea
                                 id="checkout-address"
                                 name="delivery_address"
+                                data-checkout-address
+                                @if (old('fulfilment', 'pickup') === 'tahta_delivery') required @endif
                                 rows="2"
                                 maxlength="300"
                                 autocomplete="street-address"
@@ -225,10 +257,20 @@
                                 <span class="whitespace-nowrap">{{ \App\Support\Money::format($line['lineTotal'], $locale) }}</span>
                             </p>
                         @endforeach
-                        <p class="flex justify-between border-t border-[var(--color-border)] pt-3 mt-3 font-bold text-[var(--color-text)]">
-                            <span>{{ __('ui.store_subtotal') }}</span>
-                            <span>{{ $formattedSubtotal }}</span>
-                        </p>
+                        <div class="border-t border-[var(--color-border)] pt-3 mt-3 space-y-2 text-sm">
+                            <p class="flex justify-between text-[var(--color-text-muted)]">
+                                <span>{{ __('ui.store_subtotal') }}</span>
+                                <span class="font-semibold text-[var(--color-text)]">{{ $formattedSubtotal }}</span>
+                            </p>
+                            <p class="flex justify-between text-[var(--color-text-muted)]">
+                                <span>{{ __('ui.store_delivery_fee') }}</span>
+                                <span class="font-semibold text-[var(--color-text)]" data-checkout-delivery>{{ old('fulfilment', 'pickup') === 'tahta_delivery' && $deliveryFee > 0 ? $formattedDeliveryFee : __('ui.store_delivery_free') }}</span>
+                            </p>
+                            <p class="flex justify-between border-t border-[var(--color-border)] pt-2.5 text-base font-extrabold text-[var(--color-text)]">
+                                <span>{{ __('ui.store_total') }}</span>
+                                <span class="tiqnia-price-text" data-checkout-total>{{ old('fulfilment', 'pickup') === 'tahta_delivery' && $deliveryFee > 0 ? \App\Support\Money::format($subtotal + $deliveryFee, $locale) : $formattedSubtotal }}</span>
+                            </p>
+                        </div>
                     </div>
                 </aside>
             </div>

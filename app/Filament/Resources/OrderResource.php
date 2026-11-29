@@ -83,6 +83,15 @@ class OrderResource extends Resource
                             ->label(__('ui.admin_order_customer')),
                         TextEntry::make('customer_phone')
                             ->label(__('ui.admin_order_phone')),
+                        TextEntry::make('customer_email')
+                            ->label(__('ui.admin_order_email'))
+                            ->placeholder('—'),
+                        TextEntry::make('created_at')
+                            ->label(__('ui.admin_order_created_at'))
+                            ->dateTime('Y-m-d H:i'),
+                        TextEntry::make('payment_method')
+                            ->label(__('ui.admin_order_payment_method'))
+                            ->state(static fn (): string => __('ui.store_payment_cod')),
                         TextEntry::make('fulfilment')
                             ->label(__('ui.admin_order_fulfilment'))
                             ->badge(),

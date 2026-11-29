@@ -1046,6 +1046,48 @@ function initProductGallery() {
   });
 }
 
+function initCheckoutFulfilment() {
+  const root = document.querySelector('[data-checkout-summary]');
+  if (!root) {
+    return;
+  }
+
+  const subtotal = Number.parseInt(root.getAttribute('data-subtotal') || '0', 10) || 0;
+  const deliveryFee = Number.parseInt(root.getAttribute('data-delivery-fee') || '0', 10) || 0;
+  const currency = root.getAttribute('data-currency') || 'EGP';
+  const freeLabel = root.getAttribute('data-free-label') || 'Free';
+
+  const radios = Array.from(root.querySelectorAll('input[name="fulfilment"]'));
+  const addressInput = root.querySelector('[data-checkout-address]');
+  const addressStar = root.querySelector('[data-checkout-address-required]');
+  const deliveryEl = root.querySelector('[data-checkout-delivery]');
+  const totalEl = root.querySelector('[data-checkout-total]');
+
+  const sync = () => {
+    const checked = radios.find((radio) => radio.checked);
+    const isDelivery = checked && checked.value === 'tahta_delivery';
+    const activeFee = isDelivery ? deliveryFee : 0;
+
+    if (addressInput) {
+      addressInput.required = Boolean(isDelivery);
+    }
+    if (addressStar) {
+      addressStar.classList.toggle('hidden', !isDelivery);
+    }
+    if (deliveryEl) {
+      deliveryEl.textContent = activeFee > 0
+        ? `${(activeFee / 100).toFixed(2)} ${currency}`
+        : freeLabel;
+    }
+    if (totalEl) {
+      totalEl.textContent = `${((subtotal + activeFee) / 100).toFixed(2)} ${currency}`;
+    }
+  };
+
+  radios.forEach((radio) => radio.addEventListener('change', sync));
+  sync();
+}
+
 function bootTiqniaUi() {
   handleLegacyServiceHashes();
   initThemeToggle();
@@ -1056,6 +1098,7 @@ function bootTiqniaUi() {
   initShopStorefront();
   initProductGallery();
   initCartInteractions();
+  initCheckoutFulfilment();
 }
 
 if (document.readyState === 'loading') {

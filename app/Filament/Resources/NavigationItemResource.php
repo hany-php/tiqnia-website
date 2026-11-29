@@ -10,10 +10,12 @@ use App\Enums\NavigationLocation;
 use App\Filament\Resources\NavigationItemResource\Pages\CreateNavigationItem;
 use App\Filament\Resources\NavigationItemResource\Pages\EditNavigationItem;
 use App\Filament\Resources\NavigationItemResource\Pages\ListNavigationItems;
+use App\Filament\Support\SectionExcelActions;
 use App\Filament\Support\SortableColumns;
 use App\Models\NavigationItem;
 use App\Models\User;
 use App\Services\SafeUrlValidator;
+use App\Services\SectionExcelService;
 use App\Services\SiteLinkCatalog;
 use App\Services\SiteShellData;
 use BackedEnum;
@@ -204,6 +206,10 @@ class NavigationItemResource extends Resource
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
+                    SectionExcelActions::bulkExportAction(
+                        SectionExcelService::SECTION_NAVIGATION_ITEMS,
+                        AdminPermission::NavigationView,
+                    ),
                     BulkAction::make('showSelected')
                         ->label(__('ui.admin_nav_bulk_show'))
                         ->icon(Heroicon::OutlinedEye)

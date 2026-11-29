@@ -37,17 +37,12 @@
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 @foreach ($data['items'] as $project)
                     <article class="tiqnia-card flex flex-col justify-between overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] text-[var(--color-text)] shadow-xs hover:border-[var(--color-primary)] transition-colors">
-                        @if (! empty($project['image']))
-                            <img
-                                src="{{ $project['image'] }}"
-                                alt="{{ $project['title'] }}"
-                                width="640"
-                                height="420"
-                                loading="lazy"
-                                decoding="async"
-                                class="w-full aspect-[16/10] object-cover bg-[var(--color-surface)]"
-                            >
-                        @endif
+                        <x-portfolio.project-visual
+                            :cover="$project['image'] ?? null"
+                            :icon="$project['icon'] ?? 'work'"
+                            :title="$project['title']"
+                            :category-name="$project['category'] ?? ''"
+                        />
 
                         <div class="flex flex-1 flex-col justify-between p-6">
                             <div>

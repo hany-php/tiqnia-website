@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Services\MailConfigManager;
+use App\Services\SiteShellData;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -27,6 +29,14 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->resolving('mail.manager', function (): void {
             $this->app->make(MailConfigManager::class)->apply();
+        });
+
+        Media::saved(static function (): void {
+            SiteShellData::flushCache();
+        });
+
+        Media::deleted(static function (): void {
+            SiteShellData::flushCache();
         });
 
         RateLimiter::for('inquiries', static function (Request $request): Limit {

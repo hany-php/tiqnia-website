@@ -63,14 +63,22 @@ final class SecurityHeaders
             ? "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com"
             : "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com";
 
+        $connectSrc = $allowUnsafeEval
+            ? "connect-src 'self' blob: data: https://challenges.cloudflare.com"
+            : "connect-src 'self' https://challenges.cloudflare.com";
+
+        $workerSrc = $allowUnsafeEval
+            ? "worker-src 'self' blob:"
+            : "worker-src 'self'";
+
         return implode('; ', [
             "default-src 'self'",
             $scriptSrc,
             "style-src 'self' 'unsafe-inline'",
             "img-src 'self' data: blob:",
             "font-src 'self' data:",
-            "connect-src 'self' https://challenges.cloudflare.com",
-            "worker-src 'self'",
+            $connectSrc,
+            $workerSrc,
             "manifest-src 'self'",
             "frame-src 'self' https://www.google.com https://challenges.cloudflare.com https://www.youtube-nocookie.com https://www.youtube.com",
             "frame-ancestors 'self'",

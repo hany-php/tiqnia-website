@@ -31,6 +31,7 @@ class StoreOrderRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'min:2', 'max:120'],
             'phone' => ['required', 'string', 'max:30', 'regex:/^[0-9+\-\s()]{7,25}$/'],
+            'email' => ['nullable', 'email', 'max:150'],
             'fulfilment' => ['required', Rule::enum(FulfilmentMethod::class)],
             'delivery_address' => ['required_if:fulfilment,tahta_delivery', 'nullable', 'string', 'max:300'],
             'notes' => ['nullable', 'string', 'max:500'],
@@ -48,6 +49,7 @@ class StoreOrderRequest extends FormRequest
             'name.min' => __('ui.store_checkout_error_name'),
             'phone.required' => __('ui.store_checkout_error_phone'),
             'phone.regex' => __('ui.store_checkout_error_phone'),
+            'email.email' => __('ui.contact_error_email'),
             'fulfilment.required' => __('ui.store_checkout_error_fulfilment'),
             'fulfilment.enum' => __('ui.store_checkout_error_fulfilment'),
             'delivery_address.required_if' => __('ui.store_checkout_error_address'),

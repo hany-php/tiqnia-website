@@ -256,7 +256,7 @@ it('exports products in POS format, downloads template, and round-trips with zer
     $rows = IOFactory::load($tmpPath)->getActiveSheet()->toArray(null, true, false, false);
 
     expect($rows[0])->toBe(StoreInventoryExcelService::HEADERS)
-        ->and($rows[1])->toEqual(['CAM-001', 'كاميرا 2 ميجا', 'كاميرات', 520, 400, 10, 4, 1, 'ضمان سنة']);
+        ->and(array_slice($rows[1], 0, 9))->toEqual(['CAM-001', 'كاميرا 2 ميجا', 'كاميرات', 520, 400, 10, 4, 1, 'ضمان سنة']);
 
     // Re-importing the exact exported file classifies the product as unchanged.
     $uploaded = new UploadedFile($tmpPath, 'products-roundtrip.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);

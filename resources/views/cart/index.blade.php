@@ -229,15 +229,14 @@
                                 <dt>{{ __('ui.store_subtotal') }}</dt>
                                 <dd class="font-semibold text-[var(--color-text)]">{{ $formattedSubtotal }}</dd>
                             </div>
-                            <div class="flex items-center justify-between gap-2 text-[var(--color-text-muted)]">
-                                <dt>{{ __('ui.store_delivery_fee') }} ({{ __('ui.fulfilment_tahta_delivery') }})</dt>
-                                <dd class="font-semibold text-[var(--color-success)]">{{ $formattedDeliveryFee }}</dd>
-                            </div>
                             <div class="flex items-center justify-between gap-2 border-t border-[var(--color-border)] pt-3 text-base">
-                                <dt class="font-bold text-[var(--color-text)]">{{ __('ui.store_total') }}</dt>
-                                <dd class="tiqnia-price-text text-xl font-extrabold">{{ $formattedEstimatedTotal }}</dd>
+                                <dt class="font-bold text-[var(--color-text)]">{{ __('ui.store_subtotal') }}</dt>
+                                <dd class="tiqnia-price-text text-xl font-extrabold">{{ $formattedSubtotal }}</dd>
                             </div>
                         </dl>
+                        <p class="mt-3 text-xs text-[var(--color-text-muted)] leading-relaxed">
+                            {{ __('ui.store_cart_delivery_calculated_at_checkout', ['fee' => $formattedDeliveryFee]) }}
+                        </p>
 
                         <div class="mt-6 flex flex-col gap-3">
                             <a

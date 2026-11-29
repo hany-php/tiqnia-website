@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Services\MaterialSymbolCatalog;
 use App\Services\SiteShellData;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -107,6 +108,7 @@ class Service extends Model implements HasMedia
     public function registerMediaCollections(): void
     {
         $this->addMediaCollection('cover')->singleFile();
+        $this->addMediaCollection('gallery');
     }
 
     public function registerMediaConversions(?Media $media = null): void
@@ -138,6 +140,56 @@ class Service extends Model implements HasMedia
             return null;
         }
 
+        return $this->relativeMediaUrl($media, $conversion);
+    }
+
+    public function resolvedCover(string $conversion = 'card'): ?string
+    {
+        $own = $this->coverUrl($conversion);
+        if ($own !== null) {
+            return $own;
+        }
+
+        $firstGallery = $this->getFirstMedia('gallery');
+
+        return $firstGallery !== null ? $this->relativeMediaUrl($firstGallery, $conversion) : null;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function galleryUrls(string $conversion = 'hero'): array
+    {
+        $urls = [];
+
+        foreach ($this->getMedia('gallery') as $media) {
+            $urls[] = $this->relativeMediaUrl($media, $conversion);
+        }
+
+        return $urls;
+    }
+
+    public function resolvedIcon(): string
+    {
+        $sanitized = MaterialSymbolCatalog::sanitize($this->icon);
+        if ($sanitized !== null) {
+            return $sanitized;
+        }
+
+        $inferred = ProjectCategory::inferIconFromText(
+            $this->slug.' '.(string) $this->getTranslation('title', 'ar', false).' '.(string) $this->getTranslation('title', 'en', false),
+        );
+
+        return $inferred !== 'work' ? $inferred : 'devices';
+    }
+
+    public function publicUrl(string $locale = 'ar'): string
+    {
+        return ($locale === 'ar' ? '' : '/'.$locale).'/services/'.$this->slug;
+    }
+
+    private function relativeMediaUrl(Media $media, string $conversion): string
+    {
         $url = $media->hasGeneratedConversion($conversion)
             ? $media->getUrl($conversion)
             : $media->getUrl();
@@ -145,10 +197,5 @@ class Service extends Model implements HasMedia
         $path = parse_url($url, PHP_URL_PATH);
 
         return is_string($path) && $path !== '' ? $path : $url;
-    }
-
-    public function publicUrl(string $locale = 'ar'): string
-    {
-        return ($locale === 'ar' ? '' : '/'.$locale).'/services/'.$this->slug;
     }
 }

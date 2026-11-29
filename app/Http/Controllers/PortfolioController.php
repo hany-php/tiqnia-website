@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Models\Project;
 use App\Models\ProjectCategory;
 use App\Services\JsonLdBuilder;
+use App\Services\MaterialSymbolCatalog;
 use App\Services\SeoMetaBuilder;
 use App\Services\SiteShellData;
 use Illuminate\Contracts\View\View;
@@ -40,8 +41,8 @@ final class PortfolioController extends Controller
 
         /**
          * @var array{
-         *     categories: list<array{slug: string, name: string}>,
-         *     projects: list<array{slug: string, title: string, summary: string, cover: ?string, url: string, categorySlug: ?string, categoryName: string, location: string, completedYear: ?int, isSample: bool}>
+         *     categories: list<array{slug: string, name: string, cover: ?string, icon: string}>,
+         *     projects: list<array{slug: string, title: string, summary: string, cover: ?string, icon: string, galleryCount: int, url: string, categorySlug: ?string, categoryName: string, location: string, completedYear: ?int, isSample: bool}>
          * } $catalog
          */
         $catalog = Cache::remember(
@@ -51,31 +52,40 @@ final class PortfolioController extends Controller
                 'categories' => ProjectCategory::query()
                     ->active()
                     ->ordered()
+                    ->with('media')
                     ->whereHas('projects', static fn (Builder $query): Builder => $query->published())
                     ->get()
                     ->map(static fn (ProjectCategory $category): array => [
                         'slug' => $category->slug,
                         'name' => (string) $category->getTranslation('name', $locale, true),
+                        'cover' => $category->coverUrl('thumb'),
+                        'icon' => $category->resolvedIcon(),
                     ])
                     ->values()
                     ->all(),
                 'projects' => Project::query()
                     ->published()
-                    ->with(['category', 'media'])
+                    ->with(['category.media', 'service', 'media'])
                     ->ordered()
                     ->get()
-                    ->map(static fn (Project $project): array => [
-                        'slug' => $project->slug,
-                        'title' => (string) $project->getTranslation('title', $locale, true),
-                        'summary' => (string) $project->getTranslation('summary', $locale, true),
-                        'cover' => $project->coverUrl('card'),
-                        'url' => $project->publicUrl($locale),
-                        'categorySlug' => $project->category?->is_active ? $project->category->slug : null,
-                        'categoryName' => (string) ($project->category?->getTranslation('name', $locale, true) ?? ''),
-                        'location' => (string) $project->getTranslation('location', $locale, true),
-                        'completedYear' => $project->completed_year,
-                        'isSample' => $project->is_sample,
-                    ])
+                    ->map(static function (Project $project) use ($locale): array {
+                        $resolvedCover = $project->resolvedCover('card');
+
+                        return [
+                            'slug' => $project->slug,
+                            'title' => (string) $project->getTranslation('title', $locale, true),
+                            'summary' => (string) $project->getTranslation('summary', $locale, true),
+                            'cover' => $resolvedCover['url'],
+                            'icon' => $project->resolvedIcon(),
+                            'galleryCount' => $project->getMedia('gallery')->count(),
+                            'url' => $project->publicUrl($locale),
+                            'categorySlug' => $project->category?->is_active ? $project->category->slug : null,
+                            'categoryName' => (string) ($project->category?->getTranslation('name', $locale, true) ?? ''),
+                            'location' => (string) $project->getTranslation('location', $locale, true),
+                            'completedYear' => $project->completed_year,
+                            'isSample' => $project->is_sample,
+                        ];
+                    })
                     ->values()
                     ->all(),
             ],
@@ -88,6 +98,11 @@ final class PortfolioController extends Controller
                 static fn (array $project): bool => $project['categorySlug'] === $activeCategorySlug,
             ))
             : $catalog['projects'];
+
+        $usedIcons = [
+            ...array_column($categories, 'icon'),
+            ...array_column($projects, 'icon'),
+        ];
 
         $portfolioPath = $locale === 'en' ? '/en/portfolio' : '/portfolio';
         $homeUrl = $origin.($locale === 'en' ? '/en' : '/');
@@ -114,6 +129,7 @@ final class PortfolioController extends Controller
             'projects' => $projects,
             'activeCategorySlug' => $activeCategorySlug,
             'basePortfolioUrl' => $portfolioPath,
+            'loadMaterialSymbolsFont' => MaterialSymbolCatalog::needsFontForIcons($usedIcons),
             'seo' => $seo,
         ]);
     }
@@ -164,10 +180,14 @@ final class PortfolioController extends Controller
          *         serviceTitle: ?string,
          *         serviceUrl: ?string,
          *         heroImage: ?string,
+         *         icon: string,
          *         galleryUrls: list<string>,
-         *         publicUrl: string
+         *         galleryThumbs: list<string>,
+         *         publicUrl: string,
+         *         seoTitle: ?string,
+         *         seoDescription: ?string
          *     },
-         *     relatedProjects: list<array{title: string, summary: string, cover: ?string, url: string}>
+         *     relatedProjects: list<array{title: string, summary: string, cover: ?string, icon: string, url: string}>
          * } $detail
          */
         $detail = Cache::remember(
@@ -177,17 +197,19 @@ final class PortfolioController extends Controller
                 $project = Project::query()
                     ->published()
                     ->where('slug', $slug)
-                    ->with(['category', 'service', 'media'])
+                    ->with(['category.media', 'service', 'media'])
                     ->firstOrFail();
 
                 $relatedProjects = Project::query()
                     ->published()
                     ->where('id', '!=', $project->id)
                     ->where('project_category_id', $project->project_category_id)
-                    ->with(['category', 'media'])
+                    ->with(['category.media', 'service', 'media'])
                     ->ordered()
                     ->limit(3)
                     ->get();
+
+                $resolvedHero = $project->resolvedCover('hero');
 
                 return [
                     'project' => [
@@ -205,21 +227,34 @@ final class PortfolioController extends Controller
                         'serviceSlug' => $project->service?->slug,
                         'serviceTitle' => $project->service !== null ? (string) $project->service->getTranslation('title', $locale, true) : null,
                         'serviceUrl' => $project->service?->publicUrl($locale),
-                        'heroImage' => $project->coverUrl('hero'),
+                        'heroImage' => $resolvedHero['url'],
+                        'icon' => $project->resolvedIcon(),
                         'galleryUrls' => $project->galleryUrls('hero'),
+                        'galleryThumbs' => $project->galleryUrls('thumb'),
                         'publicUrl' => $project->publicUrl($locale),
+                        'seoTitle' => trim((string) $project->getTranslation('seo_title', $locale, false)) ?: null,
+                        'seoDescription' => trim((string) $project->getTranslation('seo_description', $locale, false)) ?: null,
                     ],
-                    'relatedProjects' => $relatedProjects->map(static fn (Project $related): array => [
-                        'title' => (string) $related->getTranslation('title', $locale, true),
-                        'summary' => (string) $related->getTranslation('summary', $locale, true),
-                        'cover' => $related->coverUrl('card'),
-                        'url' => $related->publicUrl($locale),
-                    ])->values()->all(),
+                    'relatedProjects' => $relatedProjects->map(static function (Project $related) use ($locale): array {
+                        $resolvedCover = $related->resolvedCover('card');
+
+                        return [
+                            'title' => (string) $related->getTranslation('title', $locale, true),
+                            'summary' => (string) $related->getTranslation('summary', $locale, true),
+                            'cover' => $resolvedCover['url'],
+                            'icon' => $related->resolvedIcon(),
+                            'url' => $related->publicUrl($locale),
+                        ];
+                    })->values()->all(),
                 ];
             },
         );
 
         $projectData = $detail['project'];
+        $usedIcons = [
+            $projectData['icon'],
+            ...array_column($detail['relatedProjects'], 'icon'),
+        ];
         $portfolioPath = $locale === 'en' ? '/en/portfolio' : '/portfolio';
         $homeUrl = $origin.($locale === 'en' ? '/en' : '/');
 
@@ -227,8 +262,9 @@ final class PortfolioController extends Controller
             shell: $shell,
             canonicalPath: $projectData['publicUrl'],
             baseUrl: $origin,
+            seoTitle: $projectData['seoTitle'],
             pageTitle: $projectData['title'],
-            description: $projectData['summary'] !== '' ? $projectData['summary'] : $shell->tagline,
+            description: $projectData['seoDescription'] ?? ($projectData['summary'] !== '' ? $projectData['summary'] : $shell->tagline),
             ogImagePath: $projectData['heroImage'],
             ogImageAlt: $projectData['title'],
             jsonLdSchemas: [
@@ -248,6 +284,7 @@ final class PortfolioController extends Controller
             'relatedProjects' => $detail['relatedProjects'],
             'basePortfolioUrl' => $portfolioPath,
             'contactUrl' => ($locale === 'en' ? '/en' : '').'/contact'.($projectData['serviceSlug'] !== null ? '?service='.$projectData['serviceSlug'] : ''),
+            'loadMaterialSymbolsFont' => MaterialSymbolCatalog::needsFontForIcons($usedIcons),
             'seo' => $seo,
         ]);
     }

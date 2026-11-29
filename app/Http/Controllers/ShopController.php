@@ -59,7 +59,7 @@ final class ShopController extends Controller
                 static fn ($query) => $query->whereRaw('1 = 0'),
                 static fn ($query) => $query->whereIn('id', $matchingIds),
             )
-            ->when($filters['sort'] === 'price_asc', static fn ($query) => $query->orderBy('sale_price')->orderBy('id'))
+            ->when($filters['sort'] === 'price_asc', static fn ($query) => $query->orderByRaw('CASE WHEN sale_price IS NULL OR sale_price <= 0 THEN 1 ELSE 0 END ASC')->orderBy('sale_price')->orderBy('id'))
             ->when($filters['sort'] === 'price_desc', static fn ($query) => $query->orderByDesc('sale_price')->orderBy('id'))
             ->when($filters['sort'] === 'newest', static fn ($query) => $query->orderByDesc('created_at')->orderByDesc('id'))
             ->when(
@@ -305,12 +305,18 @@ final class ShopController extends Controller
                 ->all()
             : [];
 
+        $customSeoTitle = trim((string) $product->getTranslation('seo_title', $locale, false));
+        $customSeoDescription = trim((string) $product->getTranslation('seo_description', $locale, false));
+
         $seo = $seoMetaBuilder->build(
             shell: $shell,
             canonicalPath: $product->publicUrl($locale),
             baseUrl: $origin,
+            seoTitle: $customSeoTitle !== '' ? $customSeoTitle : null,
             pageTitle: $dto['name'].' | '.$shell->companyName,
-            description: $dto['description'] !== '' ? $dto['description'] : (string) __('ui.store_page_subtitle', locale: $locale),
+            description: $customSeoDescription !== ''
+                ? $customSeoDescription
+                : ($dto['description'] !== '' ? $dto['description'] : (string) __('ui.store_page_subtitle', locale: $locale)),
             ogImagePath: $product->coverUrl('hero'),
             ogImageAlt: $dto['name'],
             ogType: 'product',

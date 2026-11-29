@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Services\MaterialSymbolCatalog;
 use App\Services\SiteShellData;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -19,12 +20,15 @@ use Spatie\Translatable\HasTranslations;
     'project_category_id',
     'service_id',
     'slug',
+    'placeholder_icon',
     'title',
     'summary',
     'challenge',
     'solution',
     'results',
     'location',
+    'seo_title',
+    'seo_description',
     'completed_year',
     'is_sample',
     'is_featured',
@@ -44,6 +48,8 @@ class Project extends Model implements HasMedia
         'solution',
         'results',
         'location',
+        'seo_title',
+        'seo_description',
     ];
 
     protected static function booted(): void
@@ -152,6 +158,72 @@ class Project extends Model implements HasMedia
         }
 
         return $this->relativeMediaUrl($media, $conversion);
+    }
+
+    /**
+     * Resolves the best available public cover URL following priority:
+     * 1. Project's own cover image (or first gallery image)
+     * 2. Project category's uploaded cover image
+     * 3. Null (renders Material Symbol icon placeholder)
+     *
+     * @return array{url: ?string, isCategoryFallback: bool}
+     */
+    public function resolvedCover(string $conversion = 'card'): array
+    {
+        $ownCover = $this->coverUrl($conversion);
+        if ($ownCover !== null) {
+            return [
+                'url' => $ownCover,
+                'isCategoryFallback' => false,
+            ];
+        }
+
+        $categoryCover = $this->category?->coverUrl($conversion);
+        if ($categoryCover !== null) {
+            return [
+                'url' => $categoryCover,
+                'isCategoryFallback' => true,
+            ];
+        }
+
+        $firstGallery = $this->getFirstMedia('gallery');
+        if ($firstGallery !== null) {
+            return [
+                'url' => $this->relativeMediaUrl($firstGallery, $conversion),
+                'isCategoryFallback' => false,
+            ];
+        }
+
+        return [
+            'url' => null,
+            'isCategoryFallback' => false,
+        ];
+    }
+
+    public function resolvedIcon(): string
+    {
+        $manual = MaterialSymbolCatalog::sanitize($this->placeholder_icon);
+        if ($manual !== null) {
+            return $manual;
+        }
+
+        $categoryManual = MaterialSymbolCatalog::sanitize($this->category?->placeholder_icon);
+        if ($categoryManual !== null) {
+            return $categoryManual;
+        }
+
+        $serviceIcon = MaterialSymbolCatalog::sanitize($this->service?->icon);
+        if ($serviceIcon !== null) {
+            return $serviceIcon;
+        }
+
+        if ($this->category !== null) {
+            return $this->category->resolvedIcon();
+        }
+
+        return ProjectCategory::inferIconFromText(
+            $this->slug.' '.(string) $this->getTranslation('title', 'ar', false).' '.(string) $this->getTranslation('title', 'en', false),
+        );
     }
 
     /**

@@ -1,4 +1,5 @@
 @props([
+    'eager' => false,
     'product',
     'variant' => 'card',
     'placeholderStyle' => 'illustrated',
@@ -29,7 +30,7 @@
             @if ($isHero)
                 fetchpriority="high"
             @else
-                loading="lazy"
+                loading="{{ $eager ? 'eager' : 'lazy' }}" @if ($eager) fetchpriority="high" @endif
             @endif
             decoding="async"
             class="w-full h-full object-cover {{ $isHero ? '' : 'transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transform-none' }}"

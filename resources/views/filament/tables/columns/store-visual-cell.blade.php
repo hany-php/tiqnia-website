@@ -1,6 +1,9 @@
 @php
     use App\Models\Product;
     use App\Models\ProductCategory;
+    use App\Models\Project;
+    use App\Models\ProjectCategory;
+    use App\Models\Service;
     use App\Services\ProductPlaceholderResolver;
 
     $record = $getRecord();
@@ -30,6 +33,33 @@
             $statusKind = 'own';
         }
         $iconName = $resolver->iconForCategory($record);
+    } elseif ($record instanceof Project) {
+        $own = $record->coverUrl('thumb');
+        if ($own !== null) {
+            $thumbUrl = $own;
+            $statusKind = 'own';
+        } else {
+            $catCover = $record->category?->coverUrl('thumb');
+            if ($catCover !== null) {
+                $thumbUrl = $catCover;
+                $statusKind = 'category';
+            }
+        }
+        $iconName = $record->resolvedIcon();
+    } elseif ($record instanceof ProjectCategory) {
+        $own = $record->coverUrl('thumb');
+        if ($own !== null) {
+            $thumbUrl = $own;
+            $statusKind = 'own';
+        }
+        $iconName = $record->resolvedIcon();
+    } elseif ($record instanceof Service) {
+        $own = $record->resolvedCover('thumb');
+        if ($own !== null) {
+            $thumbUrl = $own;
+            $statusKind = 'own';
+        }
+        $iconName = $record->resolvedIcon();
     }
 
     $badgeLabel = match ($statusKind) {

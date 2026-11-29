@@ -10,11 +10,13 @@ use App\Filament\Pages\ImportStoreInventory;
 use App\Filament\Resources\ProductResource\Pages\CreateProduct;
 use App\Filament\Resources\ProductResource\Pages\EditProduct;
 use App\Filament\Resources\ProductResource\Pages\ListProducts;
+use App\Filament\Support\SectionExcelActions;
 use App\Filament\Support\SortableColumns;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\User;
 use App\Services\ProductPlaceholderResolver;
+use App\Services\SectionExcelService;
 use App\Services\SiteShellData;
 use App\Services\StoreInventoryExcelService;
 use App\Settings\StoreSettings;
@@ -144,6 +146,18 @@ class ProductResource extends Resource
                                             ->label(__('ui.admin_product_is_featured'))
                                             ->default(false),
                                         SortableColumns::formInput(),
+                                    ]),
+                                Section::make(__('ui.admin_seo_section'))
+                                    ->columns(1)
+                                    ->collapsed()
+                                    ->schema([
+                                        TextInput::make('seo_title')
+                                            ->label(__('ui.admin_seo_title'))
+                                            ->maxLength(70),
+                                        Textarea::make('seo_description')
+                                            ->label(__('ui.admin_seo_description'))
+                                            ->rows(2)
+                                            ->maxLength(160),
                                     ]),
                                 Section::make(__('ui.admin_tab_product_pricing'))
                                     ->columns(2)
@@ -324,6 +338,10 @@ class ProductResource extends Resource
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
+                    SectionExcelActions::bulkExportAction(
+                        SectionExcelService::SECTION_PRODUCTS,
+                        AdminPermission::ProductsExport,
+                    ),
                     BulkAction::make('publishSelected')
                         ->label(__('ui.admin_bulk_publish'))
                         ->icon(Heroicon::OutlinedEye)

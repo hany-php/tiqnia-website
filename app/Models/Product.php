@@ -32,6 +32,8 @@ use Spatie\Translatable\HasTranslations;
     'barcode',
     'name',
     'description',
+    'seo_title',
+    'seo_description',
     'sale_price',
     'cost_price',
     'stock_quantity',
@@ -52,6 +54,8 @@ class Product extends Model implements HasMedia
     public array $translatable = [
         'name',
         'description',
+        'seo_title',
+        'seo_description',
     ];
 
     protected static function booted(): void

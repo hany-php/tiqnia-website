@@ -136,7 +136,7 @@
                                                 alt=""
                                                 width="400"
                                                 height="300"
-                                                loading="lazy"
+                                                loading="eager" fetchpriority="high"
                                                 decoding="async"
                                                 class="w-full aspect-[4/3] object-cover block"
                                             >

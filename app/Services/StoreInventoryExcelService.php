@@ -30,6 +30,13 @@ final class StoreInventoryExcelService
         'الحد الأدنى',
         'متتبع بالسيريال (0/1)',
         'ملاحظات',
+        'الاسم بالإنجليزية',
+        'الوصف بالعربية',
+        'الوصف بالإنجليزية',
+        'عنوان SEO بالعربية',
+        'عنوان SEO بالإنجليزية',
+        'وصف SEO بالعربية',
+        'وصف SEO بالإنجليزية',
     ];
 
     /** Legacy 9-column store header cells (auto-detected on import for backward compatibility). */
@@ -61,6 +68,13 @@ final class StoreInventoryExcelService
         'track_serial' => ['متتبع بالسيريال (0/1)', 'متتبع بالسيريال', 'السيريال', 'سيريال', 'track serial', 'serial'],
         'note' => ['ملاحظات', 'ملاحظة', 'notes', 'note'],
         'placeholder_icon' => ['الأيقونة', 'الايقونة', 'الشكل التعبيري', 'icon', 'placeholder_icon', 'placeholder icon'],
+        'name_en' => ['الاسم بالإنجليزية', 'الاسم بالانجليزية', 'اسم المنتج بالإنجليزية', 'اسم المنتج بالانجليزية', 'english name', 'name_en', 'name en'],
+        'description_ar' => ['الوصف بالعربية', 'الوصف', 'وصف المنتج', 'description_ar', 'arabic description'],
+        'description_en' => ['الوصف بالإنجليزية', 'الوصف بالانجليزية', 'english description', 'description_en', 'description en'],
+        'seo_title_ar' => ['عنوان seo بالعربية', 'عنوان السيو بالعربية', 'seo_title_ar', 'seo title ar'],
+        'seo_title_en' => ['عنوان seo بالإنجليزية', 'عنوان seo بالانجليزية', 'عنوان السيو بالإنجليزية', 'seo_title_en', 'seo title en'],
+        'seo_description_ar' => ['وصف seo بالعربية', 'وصف السيو بالعربية', 'seo_description_ar', 'seo description ar'],
+        'seo_description_en' => ['وصف seo بالإنجليزية', 'وصف seo بالانجليزية', 'وصف السيو بالإنجليزية', 'seo_description_en', 'seo description en'],
     ];
 
     private const REVIEW_TTL_MINUTES = 30;
@@ -97,6 +111,13 @@ final class StoreInventoryExcelService
      *         trackSerial: ?bool,
      *         note: ?string,
      *         placeholderIcon: ?string,
+     *         nameEn: ?string,
+     *         descriptionAr: ?string,
+     *         descriptionEn: ?string,
+     *         seoTitleAr: ?string,
+     *         seoTitleEn: ?string,
+     *         seoDescriptionAr: ?string,
+     *         seoDescriptionEn: ?string,
      *         changes: list<array{field: string, labelKey: string, from: string, to: string}>,
      *         errors: list<string>,
      *         warnings: list<string>
@@ -323,6 +344,7 @@ final class StoreInventoryExcelService
                 if ($product !== null) {
                     $product->forceFill($attributes);
                     $product->setTranslation('name', 'ar', (string) $row['name']);
+                    $this->applyOptionalTranslations($product, $row);
                     $product->save();
                     $updated++;
 
@@ -333,7 +355,7 @@ final class StoreInventoryExcelService
                     continue;
                 }
 
-                Product::query()->create(array_merge($attributes, [
+                $createdProduct = Product::query()->create(array_merge($attributes, [
                     'product_category_id' => $category->id,
                     'slug' => $this->newProductSlug((string) $row['name'], $barcode),
                     'name' => ['ar' => (string) $row['name']],
@@ -342,6 +364,8 @@ final class StoreInventoryExcelService
                     'is_published' => $publishNew,
                     'sort_order' => 0,
                 ]));
+                $this->applyOptionalTranslations($createdProduct, $row);
+                $createdProduct->save();
                 $created++;
             }
         });
@@ -355,8 +379,12 @@ final class StoreInventoryExcelService
         ];
     }
 
-    /** Streams all products as .xlsx matching the POS 9-column schema. */
-    public function export(): StreamedResponse
+    /**
+     * Streams products (all or only $selectedIds) as .xlsx.
+     *
+     * @param  list<int>|null  $selectedIds
+     */
+    public function export(?array $selectedIds = null): StreamedResponse
     {
         $spreadsheet = new Spreadsheet;
         $sheet = $spreadsheet->getActiveSheet();
@@ -365,7 +393,7 @@ final class StoreInventoryExcelService
         $defaultMinStock = app(StoreSettings::class)->low_stock_threshold;
         $rowNumber = 2;
 
-        Product::query()->with('category')->ordered()->chunk(200, function ($products) use ($sheet, &$rowNumber, $defaultMinStock): void {
+        Product::query()->when($selectedIds !== null, static fn ($q) => $q->whereIn('id', $selectedIds))->with('category')->ordered()->chunk(200, function ($products) use ($sheet, &$rowNumber, $defaultMinStock): void {
             foreach ($products as $product) {
                 $saleEgp = Money::toEgp($product->sale_price);
                 $costEgp = $product->cost_price === null ? null : Money::toEgp($product->cost_price);
@@ -380,6 +408,13 @@ final class StoreInventoryExcelService
                     $product->effectiveMinStock($defaultMinStock),
                     $product->track_serial ? 1 : 0,
                     $product->internal_note ?? '',
+                    (string) $product->getTranslation('name', 'en', false),
+                    (string) $product->getTranslation('description', 'ar', false),
+                    (string) $product->getTranslation('description', 'en', false),
+                    (string) $product->getTranslation('seo_title', 'ar', false),
+                    (string) $product->getTranslation('seo_title', 'en', false),
+                    (string) $product->getTranslation('seo_description', 'ar', false),
+                    (string) $product->getTranslation('seo_description', 'en', false),
                 ]], null, 'A'.$rowNumber, true);
                 $rowNumber++;
             }
@@ -397,7 +432,24 @@ final class StoreInventoryExcelService
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->fromArray([
             self::HEADERS,
-            ['SKU-1001', 'شاحن سريع 65 واط', 'إكسسوارات', 450, 300, 15, 3, 0, 'صنف تجريبي'],
+            [
+                'SKU-1001',
+                'شاحن سريع 65 واط',
+                'إكسسوارات',
+                450,
+                300,
+                15,
+                3,
+                0,
+                'صنف تجريبي',
+                '65W Fast Charger',
+                'شاحن سريع بقدرة 65 واط متوافق مع اللابتوب والهواتف.',
+                '65W USB-C fast charger compatible with laptops and smartphones.',
+                'شاحن سريع 65 واط أصلي | تقنية',
+                '65W Fast USB-C Charger | Tiqnia',
+                'اشترِ شاحن سريع 65 واط بضمان من شركة تقنية بطهطا وسوهاج.',
+                'Buy genuine 65W USB-C fast charger with warranty from Tiqnia.',
+            ],
         ], null, 'A1', true);
 
         return SpreadsheetFileReader::streamXlsx($spreadsheet, 'products-template.xlsx', count(self::HEADERS));
@@ -519,6 +571,13 @@ final class StoreInventoryExcelService
      *     trackSerial: ?bool,
      *     note: ?string,
      *     placeholderIcon: ?string,
+     *     nameEn: ?string,
+     *     descriptionAr: ?string,
+     *     descriptionEn: ?string,
+     *     seoTitleAr: ?string,
+     *     seoTitleEn: ?string,
+     *     seoDescriptionAr: ?string,
+     *     seoDescriptionEn: ?string,
      *     changes: list<array{field: string, labelKey: string, from: string, to: string}>,
      *     errors: list<string>,
      *     warnings: list<string>
@@ -552,6 +611,35 @@ final class StoreInventoryExcelService
         $note = trim((string) ($cell('note') ?? ''));
         $rawIcon = $format === 'pos' ? trim((string) ($cell('placeholder_icon') ?? '')) : '';
         $placeholderIcon = null;
+        $nameEn = isset($columnMap['name_en']) ? trim((string) ($cell('name_en') ?? '')) : null;
+        $descriptionAr = isset($columnMap['description_ar']) ? trim((string) ($cell('description_ar') ?? '')) : null;
+        $descriptionEn = isset($columnMap['description_en']) ? trim((string) ($cell('description_en') ?? '')) : null;
+        $seoTitleAr = isset($columnMap['seo_title_ar']) ? trim((string) ($cell('seo_title_ar') ?? '')) : null;
+        $seoTitleEn = isset($columnMap['seo_title_en']) ? trim((string) ($cell('seo_title_en') ?? '')) : null;
+        $seoDescriptionAr = isset($columnMap['seo_description_ar']) ? trim((string) ($cell('seo_description_ar') ?? '')) : null;
+        $seoDescriptionEn = isset($columnMap['seo_description_en']) ? trim((string) ($cell('seo_description_en') ?? '')) : null;
+
+        if ($nameEn === '') {
+            $nameEn = null;
+        }
+        if ($descriptionAr === '') {
+            $descriptionAr = null;
+        }
+        if ($descriptionEn === '') {
+            $descriptionEn = null;
+        }
+        if ($seoTitleAr === '') {
+            $seoTitleAr = null;
+        }
+        if ($seoTitleEn === '') {
+            $seoTitleEn = null;
+        }
+        if ($seoDescriptionAr === '') {
+            $seoDescriptionAr = null;
+        }
+        if ($seoDescriptionEn === '') {
+            $seoDescriptionEn = null;
+        }
 
         if ($rawIcon !== '') {
             $placeholderIcon = ProductPlaceholderResolver::sanitizeArchetype($rawIcon);
@@ -657,6 +745,13 @@ final class StoreInventoryExcelService
                     trackSerial: $trackSerial,
                     note: $note !== '' ? $note : null,
                     placeholderIcon: $placeholderIcon,
+                    nameEn: $nameEn,
+                    descriptionAr: $descriptionAr,
+                    descriptionEn: $descriptionEn,
+                    seoTitleAr: $seoTitleAr,
+                    seoTitleEn: $seoTitleEn,
+                    seoDescriptionAr: $seoDescriptionAr,
+                    seoDescriptionEn: $seoDescriptionEn,
                 );
 
                 if ($changes === []) {
@@ -688,6 +783,13 @@ final class StoreInventoryExcelService
             'trackSerial' => $trackSerial,
             'note' => $note !== '' ? $note : null,
             'placeholderIcon' => $placeholderIcon,
+            'nameEn' => $nameEn,
+            'descriptionAr' => $descriptionAr,
+            'descriptionEn' => $descriptionEn,
+            'seoTitleAr' => $seoTitleAr,
+            'seoTitleEn' => $seoTitleEn,
+            'seoDescriptionAr' => $seoDescriptionAr,
+            'seoDescriptionEn' => $seoDescriptionEn,
             'changes' => $changes,
             'errors' => $errors,
             'warnings' => $warnings,
@@ -747,6 +849,13 @@ final class StoreInventoryExcelService
         ?bool $trackSerial,
         ?string $note,
         ?string $placeholderIcon = null,
+        ?string $nameEn = null,
+        ?string $descriptionAr = null,
+        ?string $descriptionEn = null,
+        ?string $seoTitleAr = null,
+        ?string $seoTitleEn = null,
+        ?string $seoDescriptionAr = null,
+        ?string $seoDescriptionEn = null,
     ): array {
         $changes = [];
 
@@ -850,7 +959,56 @@ final class StoreInventoryExcelService
             ];
         }
 
+        $translationChecks = [
+            ['field' => 'name_en', 'attr' => 'name', 'locale' => 'en', 'labelKey' => 'ui.admin_product_name_en', 'value' => $nameEn],
+            ['field' => 'description_ar', 'attr' => 'description', 'locale' => 'ar', 'labelKey' => 'ui.admin_product_description_ar', 'value' => $descriptionAr],
+            ['field' => 'description_en', 'attr' => 'description', 'locale' => 'en', 'labelKey' => 'ui.admin_product_description_en', 'value' => $descriptionEn],
+            ['field' => 'seo_title_ar', 'attr' => 'seo_title', 'locale' => 'ar', 'labelKey' => 'ui.admin_seo_title_ar', 'value' => $seoTitleAr],
+            ['field' => 'seo_title_en', 'attr' => 'seo_title', 'locale' => 'en', 'labelKey' => 'ui.admin_seo_title_en', 'value' => $seoTitleEn],
+            ['field' => 'seo_description_ar', 'attr' => 'seo_description', 'locale' => 'ar', 'labelKey' => 'ui.admin_seo_description_ar', 'value' => $seoDescriptionAr],
+            ['field' => 'seo_description_en', 'attr' => 'seo_description', 'locale' => 'en', 'labelKey' => 'ui.admin_seo_description_en', 'value' => $seoDescriptionEn],
+        ];
+
+        foreach ($translationChecks as $check) {
+            if ($check['value'] === null) {
+                continue;
+            }
+
+            $currentVal = trim((string) $existing->getTranslation($check['attr'], $check['locale'], false));
+            if ($currentVal !== $check['value']) {
+                $changes[] = [
+                    'field' => $check['field'],
+                    'labelKey' => $check['labelKey'],
+                    'from' => $currentVal !== '' ? $currentVal : '—',
+                    'to' => $check['value'],
+                ];
+            }
+        }
+
         return $changes;
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     */
+    private function applyOptionalTranslations(Product $product, array $row): void
+    {
+        $map = [
+            'nameEn' => ['name', 'en'],
+            'descriptionAr' => ['description', 'ar'],
+            'descriptionEn' => ['description', 'en'],
+            'seoTitleAr' => ['seo_title', 'ar'],
+            'seoTitleEn' => ['seo_title', 'en'],
+            'seoDescriptionAr' => ['seo_description', 'ar'],
+            'seoDescriptionEn' => ['seo_description', 'en'],
+        ];
+
+        foreach ($map as $rowKey => [$attribute, $locale]) {
+            $value = $row[$rowKey] ?? null;
+            if (is_string($value) && trim($value) !== '') {
+                $product->setTranslation($attribute, $locale, trim($value));
+            }
+        }
     }
 
     private function formatNumber(float $value): string

@@ -5,14 +5,17 @@ declare(strict_types=1);
 namespace App\Filament\Resources;
 
 use App\Enums\AdminNavigationGroup;
+use App\Enums\AdminPermission;
 use App\Filament\Blocks\PageBuilderBlocks;
 use App\Filament\Resources\PageResource\Pages\CreatePage;
 use App\Filament\Resources\PageResource\Pages\EditPage;
 use App\Filament\Resources\PageResource\Pages\ListPages;
 use App\Filament\Resources\PageResource\Pages\PageStudio;
+use App\Filament\Support\SectionExcelActions;
 use App\Filament\Support\SortableColumns;
 use App\Models\Page;
 use App\Models\User;
+use App\Services\SectionExcelService;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
@@ -239,6 +242,10 @@ class PageResource extends Resource
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
+                    SectionExcelActions::bulkExportAction(
+                        SectionExcelService::SECTION_PAGES,
+                        AdminPermission::PagesView,
+                    ),
                     DeleteBulkAction::make()
                         ->action(static function (Collection $records): void {
                             foreach ($records as $record) {

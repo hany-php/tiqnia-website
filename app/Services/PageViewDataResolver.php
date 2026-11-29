@@ -765,7 +765,7 @@ final class PageViewDataResolver
 
     /**
      * @param  array<string, mixed>  $data
-     * @return list<array{title: string, category: string, summary: string, image: ?string, url: ?string, is_sample: bool}>
+     * @return list<array{title: string, category: string, summary: string, image: ?string, icon: string, url: ?string, is_sample: bool}>
      */
     private function resolvePortfolioItems(array $data, int $limit, string $locale): array
     {
@@ -776,7 +776,7 @@ final class PageViewDataResolver
             if ($ids !== []) {
                 $selected = Project::query()
                     ->published()
-                    ->with(['category', 'media'])
+                    ->with(['category.media', 'service', 'media'])
                     ->whereIn('id', $ids)
                     ->get()
                     ->sortBy(static fn (Project $p): int => (int) array_search($p->id, $ids, true));
@@ -785,7 +785,8 @@ final class PageViewDataResolver
                     'title' => (string) $project->getTranslation('title', $locale, true),
                     'category' => (string) ($project->category?->getTranslation('name', $locale, true) ?? ''),
                     'summary' => (string) $project->getTranslation('summary', $locale, true),
-                    'image' => $project->coverUrl('card'),
+                    'image' => $project->resolvedCover('card')['url'],
+                    'icon' => $project->resolvedIcon(),
                     'url' => $project->publicUrl($locale),
                     'is_sample' => $project->is_sample,
                 ])->values()->all();
@@ -800,7 +801,7 @@ final class PageViewDataResolver
 
         $projectsQuery = Project::query()
             ->published()
-            ->with(['category', 'media']);
+            ->with(['category.media', 'service', 'media']);
 
         if ($displayMode === 'category' && $categoryId !== null) {
             $projectsQuery->where('project_category_id', $categoryId);
@@ -817,7 +818,8 @@ final class PageViewDataResolver
                 'title' => (string) $project->getTranslation('title', $locale, true),
                 'category' => (string) ($project->category?->getTranslation('name', $locale, true) ?? ''),
                 'summary' => (string) $project->getTranslation('summary', $locale, true),
-                'image' => $project->coverUrl('card'),
+                'image' => $project->resolvedCover('card')['url'],
+                'icon' => $project->resolvedIcon(),
                 'url' => $project->publicUrl($locale),
                 'is_sample' => $project->is_sample,
             ])->values()->all();
@@ -923,7 +925,7 @@ final class PageViewDataResolver
     }
 
     /**
-     * @return list<array{title: string, category: string, summary: string, image: ?string, url: ?string, is_sample: bool}>
+     * @return list<array{title: string, category: string, summary: string, image: ?string, icon: string, url: ?string, is_sample: bool}>
      */
     private function extractPortfolioItems(mixed $rawItems, int $limit): array
     {
@@ -950,6 +952,7 @@ final class PageViewDataResolver
                 'category' => $this->str($entry['category'] ?? null),
                 'summary' => $this->str($entry['summary'] ?? null),
                 'image' => $this->imageUrl($entry['image'] ?? null),
+                'icon' => 'work',
                 'url' => null,
                 'is_sample' => (bool) ($entry['is_sample'] ?? true),
             ];

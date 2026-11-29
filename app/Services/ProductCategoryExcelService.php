@@ -19,6 +19,7 @@ final class ProductCategoryExcelService
     /** Primary POS-compatible header cells, in order. */
     public const HEADERS = [
         'اسم التصنيف',
+        'الاسم بالإنجليزية',
         'عدد المنتجات',
     ];
 
@@ -36,6 +37,8 @@ final class ProductCategoryExcelService
      */
     private const POS_HEADER_ALIASES = [
         'name_ar' => ['اسم التصنيف', 'التصنيف', 'اسم الفئة', 'الفئة', 'category', 'category name'],
+        'name_en' => ['الاسم بالإنجليزية', 'الاسم بالانجليزية', 'english name', 'name_en', 'name en'],
+        'slug' => ['الرابط (slug)', 'الرابط', 'slug'],
         'products_count' => ['عدد المنتجات', 'المنتجات', 'products count', 'count'],
         'placeholder_icon' => ['الأيقونة', 'الايقونة', 'الشكل التعبيري', 'icon', 'placeholder_icon', 'placeholder icon'],
     ];
@@ -277,8 +280,12 @@ final class ProductCategoryExcelService
         return ['updated' => $updated, 'created' => $created];
     }
 
-    /** Streams all product categories as an .xlsx file matching POS HEADERS. */
-    public function export(): StreamedResponse
+    /**
+     * Streams product categories (all or only $selectedIds) as an .xlsx file.
+     *
+     * @param  list<int>|null  $selectedIds
+     */
+    public function export(?array $selectedIds = null): StreamedResponse
     {
         $spreadsheet = new Spreadsheet;
         $sheet = $spreadsheet->getActiveSheet();
@@ -286,10 +293,11 @@ final class ProductCategoryExcelService
 
         $rowNumber = 2;
 
-        ProductCategory::query()->withCount('products')->ordered()->chunk(200, function ($categories) use ($sheet, &$rowNumber): void {
+        ProductCategory::query()->when($selectedIds !== null, static fn ($q) => $q->whereIn('id', $selectedIds))->withCount('products')->ordered()->chunk(200, function ($categories) use ($sheet, &$rowNumber): void {
             foreach ($categories as $category) {
                 $sheet->fromArray([[
                     $category->getTranslation('name', 'ar', true),
+                    (string) $category->getTranslation('name', 'en', false),
                     (int) $category->products_count,
                 ]], null, 'A'.$rowNumber, true);
                 $rowNumber++;
@@ -308,7 +316,7 @@ final class ProductCategoryExcelService
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->fromArray([
             self::HEADERS,
-            ['إكسسوارات الهواتف', 0],
+            ['إكسسوارات الهواتف', 'Phone Accessories', 0],
         ], null, 'A1', true);
 
         return SpreadsheetFileReader::streamXlsx($spreadsheet, 'categories-template.xlsx', count(self::HEADERS));
@@ -442,8 +450,8 @@ final class ProductCategoryExcelService
         $cell = static fn (string $field): mixed => isset($columnMap[$field]) ? ($raw[$columnMap[$field]] ?? null) : null;
 
         $nameAr = trim((string) ($cell('name_ar') ?? ''));
-        $nameEn = $format === 'legacy' ? trim((string) ($cell('name_en') ?? '')) : '';
-        $slug = $format === 'legacy' ? strtolower(trim((string) ($cell('slug') ?? ''))) : '';
+        $nameEn = trim((string) ($cell('name_en') ?? ''));
+        $slug = strtolower(trim((string) ($cell('slug') ?? '')));
         $sortOrder = $format === 'legacy' ? $this->parseSortOrder($cell('sort_order'), $errors) : null;
         $isActive = $format === 'legacy' ? $this->parseBoolean($cell('is_active'), $errors) : null;
         $productsCountRaw = $cell('products_count');

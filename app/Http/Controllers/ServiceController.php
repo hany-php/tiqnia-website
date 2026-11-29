@@ -8,6 +8,7 @@ use App\Models\Faq;
 use App\Models\Project;
 use App\Models\Service;
 use App\Services\JsonLdBuilder;
+use App\Services\MaterialSymbolCatalog;
 use App\Services\SeoMetaBuilder;
 use App\Services\SiteShellData;
 use Illuminate\Contracts\View\View;
@@ -28,7 +29,7 @@ final class ServiceController extends Controller
         $homeUrl = $origin.($locale === 'en' ? '/en' : '/');
         $servicesUrl = $origin.($locale === 'en' ? '/en/services' : '/services');
 
-        /** @var list<array{slug: string, icon: string, title: string, shortDescription: string, cover: ?string, url: string}> $services */
+        /** @var list<array{slug: string, icon: string, title: string, shortDescription: string, cover: ?string, galleryCount: int, url: string}> $services */
         $services = Cache::remember(
             'tiqnia.services_index_dto.v'.SiteShellData::contentVersion().'.'.$locale,
             now()->addMinutes(30),
@@ -39,15 +40,18 @@ final class ServiceController extends Controller
                 ->get()
                 ->map(static fn (Service $service): array => [
                     'slug' => $service->slug,
-                    'icon' => $service->icon !== '' ? $service->icon : 'devices',
+                    'icon' => $service->resolvedIcon(),
                     'title' => (string) $service->getTranslation('title', $locale, true),
                     'shortDescription' => (string) $service->getTranslation('short_description', $locale, true),
-                    'cover' => $service->coverUrl('card'),
+                    'cover' => $service->resolvedCover('card'),
+                    'galleryCount' => $service->getMedia('gallery')->count(),
                     'url' => $service->publicUrl($locale),
                 ])
                 ->values()
                 ->all(),
         );
+
+        $usedIcons = array_column($services, 'icon');
 
         $seo = $seoMetaBuilder->build(
             shell: $shell,
@@ -68,6 +72,7 @@ final class ServiceController extends Controller
             'shell' => $shell,
             'locale' => $locale,
             'services' => $services,
+            'loadMaterialSymbolsFont' => MaterialSymbolCatalog::needsFontForIcons($usedIcons),
             'seo' => $seo,
         ]);
     }
@@ -111,11 +116,13 @@ final class ServiceController extends Controller
          *     fullDescription: string,
          *     ctaLabel: string,
          *     heroImage: ?string,
+         *     galleryUrls: list<string>,
+         *     galleryThumbs: list<string>,
          *     publicUrl: string,
          *     features: list<string>,
          *     benefits: list<string>,
          *     processSteps: list<string>,
-         *     projects: list<array{title: string, summary: string, cover: ?string, url: string, categoryName: string, isSample: bool}>,
+         *     projects: list<array{title: string, summary: string, cover: ?string, icon: string, url: string, categoryName: string, isSample: bool}>,
          *     faqs: list<array{question: string, answer: string}>
          * } $detail
          */
@@ -129,7 +136,7 @@ final class ServiceController extends Controller
                     ->with([
                         'media',
                         'faqs' => static fn ($query) => $query->published()->ordered(),
-                        'projects' => static fn ($query) => $query->published()->with(['category', 'media'])->ordered()->limit(3),
+                        'projects' => static fn ($query) => $query->published()->with(['category.media', 'service', 'media'])->ordered()->limit(3),
                     ])
                     ->firstOrFail();
 
@@ -140,14 +147,16 @@ final class ServiceController extends Controller
 
                 return [
                     'slug' => $service->slug,
-                    'icon' => $service->icon !== '' ? $service->icon : 'devices',
+                    'icon' => $service->resolvedIcon(),
                     'title' => $title,
                     'seoTitle' => $seoTitle,
                     'seoDescription' => $seoDescription,
                     'shortDescription' => $shortDescription,
                     'fullDescription' => (string) $service->getTranslation('full_description', $locale, true),
                     'ctaLabel' => (string) ($service->getTranslation('cta_label', $locale, true) ?: __('ui.service_request_cta', locale: $locale)),
-                    'heroImage' => $service->coverUrl('hero'),
+                    'heroImage' => $service->resolvedCover('hero'),
+                    'galleryUrls' => $service->galleryUrls('hero'),
+                    'galleryThumbs' => $service->galleryUrls('thumb'),
                     'publicUrl' => $service->publicUrl($locale),
                     'features' => $this->splitLines($service->getTranslation('features', $locale, true)),
                     'benefits' => $this->splitLines($service->getTranslation('benefits', $locale, true)),
@@ -155,7 +164,8 @@ final class ServiceController extends Controller
                     'projects' => $service->projects->map(static fn (Project $project): array => [
                         'title' => (string) $project->getTranslation('title', $locale, true),
                         'summary' => (string) $project->getTranslation('summary', $locale, true),
-                        'cover' => $project->coverUrl('card'),
+                        'cover' => $project->resolvedCover('card')['url'],
+                        'icon' => $project->resolvedIcon(),
                         'url' => $project->publicUrl($locale),
                         'categoryName' => (string) ($project->category?->getTranslation('name', $locale, true) ?? ''),
                         'isSample' => $project->is_sample,
@@ -168,6 +178,11 @@ final class ServiceController extends Controller
             },
         );
 
+        $usedIcons = [
+            $detail['icon'],
+            ...array_column($detail['projects'], 'icon'),
+        ];
+
         $homeUrl = $origin.($locale === 'en' ? '/en' : '/');
         $servicesUrl = $origin.($locale === 'en' ? '/en/services' : '/services');
         $serviceUrl = $origin.$detail['publicUrl'];
@@ -178,14 +193,14 @@ final class ServiceController extends Controller
             baseUrl: $origin,
             seoTitle: $detail['seoTitle'] !== '' ? $detail['seoTitle'] : null,
             pageTitle: $detail['title'],
-            description: $detail['seoDescription'],
+            description: $detail['seoDescription'] !== '' ? $detail['seoDescription'] : $shell->tagline,
             ogImagePath: $detail['heroImage'],
             ogImageAlt: $detail['title'],
             jsonLdSchemas: [
                 $jsonLdBuilder->localBusiness($shell, $origin, $locale),
                 $jsonLdBuilder->serviceData(
                     title: $detail['title'],
-                    description: $detail['seoDescription'],
+                    description: $detail['seoDescription'] !== '' ? $detail['seoDescription'] : $detail['shortDescription'],
                     publicPath: $detail['publicUrl'],
                     coverPath: $detail['heroImage'],
                     shell: $shell,
@@ -196,7 +211,7 @@ final class ServiceController extends Controller
                     ['name' => (string) __('ui.services_links', locale: $locale), 'url' => $servicesUrl],
                     ['name' => $detail['title'], 'url' => $serviceUrl],
                 ]),
-                $jsonLdBuilder->faqPage($detail['faqs']),
+                ...($detail['faqs'] !== [] ? [$jsonLdBuilder->faqPage($detail['faqs'])] : []),
             ],
         );
 
@@ -204,11 +219,12 @@ final class ServiceController extends Controller
             'shell' => $shell,
             'locale' => $locale,
             'service' => $detail,
-            'seo' => $seo,
             'features' => $detail['features'],
             'benefits' => $detail['benefits'],
             'processSteps' => $detail['processSteps'],
             'contactUrl' => ($locale === 'en' ? '/en' : '').'/contact?service='.$detail['slug'],
+            'loadMaterialSymbolsFont' => MaterialSymbolCatalog::needsFontForIcons($usedIcons),
+            'seo' => $seo,
         ]);
     }
 
@@ -221,14 +237,8 @@ final class ServiceController extends Controller
             return [];
         }
 
-        $lines = preg_split('/\r\n|\r|\n/', trim($value));
-
-        if (! is_array($lines)) {
-            return [];
-        }
-
         return array_values(array_filter(
-            array_map(static fn (string $line): string => trim($line), $lines),
+            array_map('trim', preg_split('/\r\n|\r|\n/', $value) ?: []),
             static fn (string $line): bool => $line !== '',
         ));
     }

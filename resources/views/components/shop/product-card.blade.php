@@ -1,4 +1,5 @@
 @props([
+    'eager' => false,
     'product',
     'locale',
     'headingTag' => 'h2',
@@ -28,7 +29,7 @@
 
 <article class="tiqnia-card tiqnia-product-card group flex flex-col overflow-hidden rounded-[var(--radius-card)] transition-[transform,box-shadow,border-color] duration-200 {{ $cardChrome }}">
     <div class="relative overflow-hidden border-b border-[var(--color-border)]">
-        <x-shop.product-visual :product="$product" variant="card" :placeholder-style="$placeholderStyle" />
+        <x-shop.product-visual :product="$product" variant="card" :placeholder-style="$placeholderStyle" :eager="$eager" />
 
         <div class="pointer-events-none absolute top-3 inset-x-3 z-[2] flex items-start justify-between gap-2">
             <div class="flex flex-wrap items-center gap-1.5">

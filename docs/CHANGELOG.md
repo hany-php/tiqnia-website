@@ -4,6 +4,83 @@
 
 ---
 
+## [2026-11-29] — Group 2 QA Fixes: Filament FilePond Previews, Service/Project Image Fallbacks, Inquiry Labels & Eager First-Paint Images
+
+### Fixed & Improved
+- **Fixed** Filament `FileUpload` / `SpatieMediaLibraryFileUpload` previews hanging on "Waiting / Waiting for size" by allowing `blob: data:` in `connect-src` and `blob:` in `worker-src` strictly on admin/Livewire routes inside [`app/Http/Middleware/SecurityHeaders.php`](../app/Http/Middleware/SecurityHeaders.php) while keeping public CSP unchanged.
+- **Fixed** broken image icons in [`ServiceResource.php`](../app/Filament/Resources/ServiceResource.php) and [`ProjectResource.php`](../app/Filament/Resources/ProjectResource.php) tables by adding `defaultImageUrl(asset('images/brand/logo.png'))` to `SpatieMediaLibraryImageColumn`.
+- **Fixed** raw codes (`consultation`, `ar`) and `0/0/0 --:--:--` empty timestamps in [`InquiryResource.php`](../app/Filament/Resources/InquiryResource.php) with clean localized service names, Arabic/English locale labels, and formatted timestamps (`—` when unset).
+- **Improved** above-the-fold first-paint image loading (`loading="eager"` + `fetchpriority="high"`) on [`shop/index.blade.php`](../resources/views/shop/index.blade.php), [`shop/show.blade.php`](../resources/views/shop/show.blade.php), [`components/shop/product-card.blade.php`](../resources/views/components/shop/product-card.blade.php), [`components/shop/product-visual.blade.php`](../resources/views/components/shop/product-visual.blade.php), [`services/index.blade.php`](../resources/views/services/index.blade.php), and [`portfolio/index.blade.php`](../resources/views/portfolio/index.blade.php).
+- **Added** feature tests in [`tests/Feature/Group2AdminAndMediaFixesTest.php`](../tests/Feature/Group2AdminAndMediaFixesTest.php).
+
+---
+
+## [2026-11-29] — Group 1 QA Fixes: Store Sorting, Cart Summary, Reactive Checkout, Order Tracking & Admin Order Details
+
+### Fixed & Added
+- **Fixed** `/shop?sort=price_asc` in [`ShopController.php`](../app/Http/Controllers/ShopController.php) so zero-price ("Contact for price") products appear at the end rather than ahead of the cheapest priced products.
+- **Fixed** `/cart` in [`resources/views/cart/index.blade.php`](../resources/views/cart/index.blade.php) to show the accurate subtotal without prematurely adding the 15 EGP Tahta delivery fee before fulfilment selection.
+- **Upgraded** `/checkout` in [`resources/views/checkout/show.blade.php`](../resources/views/checkout/show.blade.php) with reactive Alpine.js Subtotal + Delivery Fee + Total calculation when toggling Pickup vs Tahta Delivery, dynamic `:required="fulfilment === 'tahta_delivery'"` validation on the delivery address (fixing green-border false-valid state), and an optional `email` input persisted to `orders.customer_email` ([`2026_11_29_000007_add_customer_email_to_orders_table.php`](../database/migrations/2026_11_29_000007_add_customer_email_to_orders_table.php), [`Order.php`](../app/Models/Order.php), [`StoreOrderRequest.php`](../app/Http/Requests/StoreOrderRequest.php), [`CheckoutController.php`](../app/Http/Controllers/CheckoutController.php), [`OrderPlacementService.php`](../app/Services/OrderPlacementService.php)).
+- **Upgraded** `/order/{reference}` in [`OrderController.php`](../app/Http/Controllers/OrderController.php) and [`resources/views/order/show.blade.php`](../resources/views/order/show.blade.php) to display customer notes and a direct pre-filled **Confirm Order via WhatsApp** button.
+- **Upgraded** [`OrderResource.php`](../app/Filament/Resources/OrderResource.php) infolist to display `customer_email`, `created_at` date/time, and payment method (`Cash on Delivery`), and added regression tests in [`tests/Feature/Group1StoreCheckoutFixesTest.php`](../tests/Feature/Group1StoreCheckoutFixesTest.php).
+
+---
+
+## [2026-11-29] — Column-Selective Export, Table Bulk Export & Direct Popup-to-Review Import Flow
+
+### Upgraded
+- **Upgraded** [`SectionExcelService.php`](../app/Services/SectionExcelService.php) to support column-selective Excel export (`export($section, $selectedIds, $selectedColumns)`) and dynamic partial-column Excel import (`review()` / `confirm()` updating only columns present in the uploaded file without touching omitted columns).
+- **Upgraded** [`SectionExcelActions.php`](../app/Filament/Support/SectionExcelActions.php) and [`SectionExcelWorkspace.php`](../app/Filament/Pages/SectionExcelWorkspace.php): Export opens an instant column-picker modal (both as a header action and as a table `BulkAction` for exporting only checked rows directly from the section table), while Import opens the file-upload modal directly on the section page and redirects straight into the full-page `tiqnia-diff-shell` review workspace.
+- **Wired** `SectionExcelActions::bulkExportAction()` into all 9 Filament resource tables and added partial-column export/re-import tests in [`tests/Feature/SectionExcelServiceTest.php`](../tests/Feature/SectionExcelServiceTest.php).
+
+---
+
+## [2026-11-29] — Full-Page Export Preview & Import Diff Comparison Workspace Across All 9 Sections
+
+### Added & Upgraded
+- **Added** dedicated full-page Filament workspace [`app/Filament/Pages/SectionExcelWorkspace.php`](../app/Filament/Pages/SectionExcelWorkspace.php) + [`resources/views/filament/pages/section-excel-workspace.blade.php`](../resources/views/filament/pages/section-excel-workspace.blade.php) matching the `ImportStoreInventory` comparison UI (filter pills `All` / `New` / `Modified` / `Unchanged` / `Errors`, instant search, bulk selection buttons, full tabular preview, field-level `Current → New` diffs, and selective confirmation).
+- **Upgraded** [`app/Services/SectionExcelService.php`](../app/Services/SectionExcelService.php) with `exportPreview()` across all 9 sections (Products, Product Categories, Services, Projects, Project Categories, Pages, FAQs, Testimonials, Navigation Items) and full field-level diff & `unchanged` classification in `review()`.
+- **Routed** [`SectionExcelActions.php`](../app/Filament/Support/SectionExcelActions.php) and the Products/Categories export buttons in [`import-store-inventory.blade.php`](../resources/views/filament/pages/import-store-inventory.blade.php) directly to the full-page Export Preview and Import Comparison workspace.
+- **Updated** [`tests/Feature/SectionExcelServiceTest.php`](../tests/Feature/SectionExcelServiceTest.php), [`lang/ar/ui.php`](../lang/ar/ui.php), [`lang/en/ui.php`](../lang/en/ui.php), and [`docs/FILES.md`](FILES.md).
+
+---
+
+## [2026-11-29] — Fix Import Wizard `TemporaryUploadedFile` Step Transition & Add Export Preview Modals to Store Import Hub
+
+### Fixed
+- **Fixed** 2-step section import wizard stalling between Step 1 and Step 2 in [`SectionExcelActions.php`](../app/Filament/Support/SectionExcelActions.php) by reading `TemporaryUploadedFile` directly with `storeFiles(false)` and surfacing validation/parse errors via Filament notifications.
+- **Wired** pre-export item preview & selection modals (`exportProductsPreview`, `exportCategoriesPreview`) into [`ImportStoreInventory.php`](../app/Filament/Pages/ImportStoreInventory.php) and [`import-store-inventory.blade.php`](../resources/views/filament/pages/import-store-inventory.blade.php).
+
+---
+
+## [2026-11-29] — Pre-Export & Pre-Import Selective Preview Checklists Across All Sections
+
+### Added & Upgraded
+- **Added** pre-export item preview & selective checklist modal (`searchable` + `bulkToggleable`) across **all 9 sections** (Services, Projects, Project Categories, Pages, FAQs, Testimonials, Navigation Items, Products, and Product Categories) via [`SectionExcelActions.php`](../app/Filament/Support/SectionExcelActions.php), [`SectionExcelService.php`](../app/Services/SectionExcelService.php), [`StoreInventoryExcelService.php`](../app/Services/StoreInventoryExcelService.php), [`ProductCategoryExcelService.php`](../app/Services/ProductCategoryExcelService.php), [`ListProducts.php`](../app/Filament/Resources/ProductResource/Pages/ListProducts.php), and [`ListProductCategories.php`](../app/Filament/Resources/ProductCategoryResource/Pages/ListProductCategories.php).
+- **Upgraded** per-section Excel import in [`SectionExcelActions.php`](../app/Filament/Support/SectionExcelActions.php) and [`SectionExcelService.php`](../app/Services/SectionExcelService.php) to a 2-step Wizard (`review()` → `confirm($selectedRows)`) so admins inspect every parsed row (`New` / `Modified` / `Error`) and check/uncheck individual rows before writing to the database.
+- **Added** selective export & 2-step selective import tests in [`tests/Feature/SectionExcelServiceTest.php`](../tests/Feature/SectionExcelServiceTest.php) and bilingual labels in [`lang/ar/ui.php`](../lang/ar/ui.php) and [`lang/en/ui.php`](../lang/en/ui.php).
+
+---
+
+## [2026-11-29] — Phase 2 Independent Per-Section Excel Export/Import & Project SEO
+
+### Added & Changed
+- **Added** migration [`database/migrations/2026_11_29_000006_add_seo_fields_to_projects_table.php`](../database/migrations/2026_11_29_000006_add_seo_fields_to_projects_table.php) adding translatable `seo_title` and `seo_description` JSON columns to `projects` ([`app/Models/Project.php`](../app/Models/Project.php)) and wired them into [`app/Http/Controllers/PortfolioController.php`](../app/Http/Controllers/PortfolioController.php).
+- **Added** [`app/Services/SectionExcelService.php`](../app/Services/SectionExcelService.php) and [`app/Filament/Support/SectionExcelActions.php`](../app/Filament/Support/SectionExcelActions.php) providing completely independent Export (`.xlsx`) and Import (`.xlsx`/`.csv`) actions with strict header validation and bilingual + SEO columns for each section: `ListServices`, `ListProjects`, `ListProjectCategories`, `ListPages` (preserves page builder blocks untouched), `ListFaqs`, `ListTestimonials`, and `ListNavigationItems`.
+- **Added** feature tests in [`tests/Feature/SectionExcelServiceTest.php`](../tests/Feature/SectionExcelServiceTest.php) and updated [`lang/ar/ui.php`](../lang/ar/ui.php), [`lang/en/ui.php`](../lang/en/ui.php), and [`docs/FILES.md`](FILES.md).
+
+---
+
+## [2026-11-29] — Phase 1 Bulk Translation & SEO Excel for Products and Product Categories
+
+### Added & Changed
+- **Added** migration [`database/migrations/2026_11_29_000005_add_seo_fields_to_products_table.php`](../database/migrations/2026_11_29_000005_add_seo_fields_to_products_table.php) adding translatable `seo_title` and `seo_description` JSON columns to `products` ([`app/Models/Product.php`](../app/Models/Product.php)), wired into [`app/Http/Controllers/ShopController.php`](../app/Http/Controllers/ShopController.php) for Google metadata and exposed in [`app/Filament/Resources/ProductResource.php`](../app/Filament/Resources/ProductResource.php).
+- **Upgraded** [`app/Services/StoreInventoryExcelService.php`](../app/Services/StoreInventoryExcelService.php) to export and import optional bilingual & SEO columns (`الاسم بالإنجليزية`, `الوصف بالعربية`, `الوصف بالإنجليزية`, `عنوان SEO بالعربية/بالإنجليزية`, `وصف SEO بالعربية/بالإنجليزية`) after the 9 POS columns, while preserving existing translations/SEO untouched when importing classic 9-column POS files.
+- **Upgraded** [`app/Services/ProductCategoryExcelService.php`](../app/Services/ProductCategoryExcelService.php) to export and import `الاسم بالإنجليزية` (and optional `Slug`) alongside POS columns.
+- **Added** [`tests/Feature/ProductTranslationAndSeoExcelTest.php`](../tests/Feature/ProductTranslationAndSeoExcelTest.php) and updated [`tests/Feature/StoreInventoryExcelServiceTest.php`](../tests/Feature/StoreInventoryExcelServiceTest.php), [`tests/Feature/ProductCategoryExcelServiceTest.php`](../tests/Feature/ProductCategoryExcelServiceTest.php), [`lang/ar/ui.php`](../lang/ar/ui.php), and [`lang/en/ui.php`](../lang/en/ui.php).
+
+---
+
 ## [2026-11-29] — Group 3 QA Fixes: Bilingual i18n, Privacy Policy, Category Labels, Stats/Footer Spacing & Public Email
 
 ### Fixed & Added
@@ -379,7 +456,49 @@
 
 ---
 
-## [Unreleased] — Phase 7a: Store (catalogue, cart, cash-on-delivery orders)
+## [Unreleased]
+
+- **CSP-Safe Checkout Summary (`resources/views/checkout/show.blade.php`, `resources/js/app.js`, `tests/Feature/Group1StoreCheckoutFixesTest.php`) (2026-11-29)**: Replaced inline Alpine `x-data` directives on `/checkout` with a zero-eval vanilla JS handler (`initCheckoutFulfilment()`) to comply with strict public-page CSP (`script-src` without `'unsafe-eval'`).
+
+- **Cross-Section Excel Guard & Eager-Image Test Fix (2026-11-29)**: Added exact cross-section template rejection in `SectionExcelService::review()` so uploading a Pages template into Services is rejected even under partial-column import, and attached a test cover image in `Group2AdminAndMediaFixesTest` for `/services`.
+
+- **Larastan Level 6 Cleanup (2026-11-29)**: Resolved 10 static analysis diagnostics across `SectionExcelWorkspace`, `SectionExcelActions`, `MaterialSymbolCatalog`, `PageViewDataResolver`, and `SectionExcelService`.
+
+### Services Media Gallery, Interactive Lightbox & Material Symbols Upgrade (2026-11-29)
+- **Model & Admin (`app/Models/Service.php`, `app/Filament/Resources/ServiceResource.php`, `app/Filament/Resources/ServiceResource/Pages/EditService.php`, `resources/views/filament/tables/columns/store-visual-cell.blade.php`)**:
+  - Added `gallery` media collection, `galleryUrls()`, `resolvedCover()`, and `resolvedIcon()` to `Service`.
+  - Upgraded `ServiceResource` with a dedicated Media tab (`cover` + `gallery` with `conversion('thumb')`, `appendFiles()`, `openable()`, `downloadable()`), searchable full Material Symbols catalog picker for `icon`, and unified `store-visual-cell` table preview (replacing generic logo fallback).
+  - Protected both `cover` and `gallery` across `LocaleSwitcher` switches in `EditService`.
+- **Public Views (`app/Http/Controllers/ServiceController.php`, `resources/views/services/index.blade.php`, `resources/views/services/show.blade.php`, `tests/Feature/PortfolioMediaAndIconsTest.php`)**:
+  - Added Material Symbol placeholder visual + `+N` gallery count badge to `/services` cards and wired the CSP-safe `[data-product-gallery]` interactive thumbnail gallery & native `<dialog data-gallery-lightbox>` fullscreen zoom modal on `/services/{slug}`.
+  - Fixed `ServiceController::show()` JSON-LD call to use `JsonLdBuilder::serviceData()` and removed duplicate icon badges on `/services` and `/services/{slug}` so the cover image and Material Symbol icon share a single unified visual slot.
+  - Moved `ServiceResource` `icon` field into the Media tab alongside the primary cover upload and made it optional (auto-inferred when left blank, matching `ProjectResource`).
+
+
+### Portfolio Media Edit Preview, Cover Preservation & Interactive Gallery Fix (2026-11-29)
+- **Same-Origin Public Storage URLs (`config/filesystems.php`)**: Changed `disks.public.url` default to relative `/storage` (`env('PUBLIC_STORAGE_URL', '/storage')`) so Filament FilePond always loads existing uploaded media previews on the exact current origin without CSP/port mismatch errors.
+- **Locale-Switch Media Preservation (`EditProject.php`, `EditProduct.php`, `EditProjectCategory.php`, `EditService.php`)**: Preserved non-translatable Spatie MediaLibrary upload fields (`cover`, `gallery`, `images`) across `LocaleSwitcher` switches so switching locales never clears existing cover state or deletes the cover image on save.
+- **Immediate Cache Invalidation on Media Changes (`AppServiceProvider.php`)**: Registered `Media::saved` and `Media::deleted` listeners to call `SiteShellData::flushCache()` immediately whenever images are added, reordered, or deleted.
+- **Distinct Cover vs. Gallery & Interactive Project Gallery (`Project.php`, `ProjectResource.php`, `PortfolioController.php`, `resources/views/portfolio/show.blade.php`, `resources/views/portfolio/index.blade.php`)**:
+  - Kept `Project::coverUrl()` strictly bound to the `cover` collection, separated Cover and Gallery sections in `ProjectResource` with `->conversion('thumb')`, `->appendFiles()`, `->openable()`, and `->downloadable()`.
+  - Upgraded `/portfolio/{slug}` hero gallery to reuse the CSP-safe `[data-product-gallery]` engine and native `<dialog data-gallery-lightbox>` fullscreen zoom modal (matching `/shop/{slug}` with thumbnail switching, prev/next arrows, counter, keyboard navigation, and swipe).
+
+
+### Portfolio & Project Categories Media + Material Symbols Fallback (2026-11-29)
+- **Fixed Missing Sample Portfolio Images in Production Docker Build (`Dockerfile`, `database/seeders/CatalogSeeder.php`)**: Preserved `legacy/images/` in the production Docker image so `CatalogSeeder` can attach the 10 bundled project cover images on first boot or re-seed; also seeded default Material Symbol icons on the 5 default `ProjectCategory` records.
+- **Project & Category Media + Icon Fallback Chain (`app/Models/ProjectCategory.php`, `app/Models/Project.php`, `app/Services/MaterialSymbolCatalog.php`)**:
+  - Added migration `2026_11_29_000008_add_placeholder_icon_to_project_categories_and_projects.php` adding nullable `placeholder_icon` to `project_categories` and `projects`.
+  - Upgraded `ProjectCategory` to implement `Spatie\MediaLibrary\HasMedia` (`cover` single-file collection + WebP `thumb`/`card`/`hero` conversions) and `resolvedIcon()` with smart Arabic/English keyword inference.
+  - Upgraded `Project::coverUrl()` to fall back from `cover` to the first `gallery` image, and added `Project::resolvedCover()` (own cover → gallery → category cover → `null`) and `Project::resolvedIcon()` (project icon → category icon → service icon → smart keyword inference).
+  - Added curated `MaterialSymbolCatalog::portfolioDefaultOptions()` for Filament icon selectors.
+- **Admin Panel Visual Management (`app/Filament/Resources/ProjectCategoryResource.php`, `app/Filament/Resources/ProjectResource.php`, `resources/views/filament/tables/columns/store-visual-cell.blade.php`)**:
+  - Added cover upload, searchable Material Symbol icon selector, visual preview column, and `has_image` filter to `ProjectCategoryResource`.
+  - Added optional Material Symbol icon selector and unified visual preview column (replacing generic logo fallback) to `ProjectResource`.
+- **Public Portfolio Views (`app/Http/Controllers/PortfolioController.php`, `app/Http/Controllers/ServiceController.php`, `app/Services/PageViewDataResolver.php`, `resources/views/components/portfolio/project-visual.blade.php`, `resources/views/portfolio/index.blade.php`, `resources/views/portfolio/show.blade.php`, `resources/views/blocks/featured_portfolio.blade.php`, `resources/views/services/show.blade.php`)**:
+  - Added reusable `<x-portfolio.project-visual>` component rendering real images when available and styled Material Symbol placeholders when no image exists.
+  - Displayed category cover thumbnails or Material Symbol icons inside `/portfolio` category filter pills and loaded extended Material Symbols font on-demand.
+- **Tests (`tests/Feature/PortfolioMediaAndIconsTest.php`)**: Added feature tests covering Material Symbol fallback rendering, gallery/category cover fallback chain, and per-project icon overrides.
+ — Phase 7a: Store (catalogue, cart, cash-on-delivery orders)
 
 ### Added
 - Store catalogue: `/shop`, `/shop/{slug}` (ar + `/en`), category filter,

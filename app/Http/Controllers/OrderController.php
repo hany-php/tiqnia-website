@@ -8,6 +8,7 @@ use App\Models\Order;
 use App\Services\JsonLdBuilder;
 use App\Services\SeoMetaBuilder;
 use App\Services\SiteShellData;
+use App\Settings\GeneralSettings;
 use App\Support\Money;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -58,12 +59,19 @@ final class OrderController extends Controller
             ],
         );
 
+        $waNumber = preg_replace('/[^0-9]/', '', app(GeneralSettings::class)->whatsapp_number) ?? '';
+        $quickWaMessage = $locale === 'en'
+            ? "Hello Tiqnia, I just placed order #{$reference} and would like to confirm it."
+            : "مرحباً تقنية، قمت بتسجيل الطلب رقم {$reference} وأرغب في تأكيده.";
+        $quickWhatsappUrl = $waNumber !== '' ? 'https://wa.me/'.$waNumber.'?text='.rawurlencode($quickWaMessage) : null;
+
         return view('order.show', [
             'shell' => $shell,
             'locale' => $locale,
             'reference' => $reference,
             'verified' => $verified,
-            'order' => $verified ? $this->orderDto($order, $locale) : null,
+            'quickWhatsappUrl' => $quickWhatsappUrl,
+            'order' => $verified ? $this->orderDto($order, $locale, $waNumber) : null,
             'seo' => $seo,
         ]);
     }
@@ -109,26 +117,40 @@ final class OrderController extends Controller
     }
 
     /**
-     * @return array{reference: string, status: string, statusLabel: string, fulfilmentLabel: string, customerName: string, deliveryAddress: ?string, subtotal: string, deliveryFee: string, total: string, items: list<array{name: string, quantity: int, unitPrice: string, lineTotal: string}>}
+     * @return array{reference: string, status: string, statusLabel: string, fulfilmentLabel: string, customerName: string, customerEmail: ?string, deliveryAddress: ?string, notes: ?string, subtotal: string, deliveryFee: string, total: string, whatsappUrl: ?string, items: list<array{name: string, quantity: int, unitPrice: string, lineTotal: string}>}
      */
-    private function orderDto(Order $order, string $locale): array
+    private function orderDto(Order $order, string $locale, string $waNumber): array
     {
+        $items = $order->items->map(static fn ($item): array => [
+            'name' => $item->product_name,
+            'quantity' => $item->quantity,
+            'unitPrice' => Money::format($item->unit_price, $locale),
+            'lineTotal' => Money::format($item->line_total, $locale),
+        ])->all();
+
+        $formattedTotal = Money::format($order->total, $locale);
+        $itemsSummary = implode('، ', array_map(
+            static fn (array $item): string => $item['name'].' × '.$item['quantity'],
+            $items,
+        ));
+        $waMessage = $locale === 'en'
+            ? "Hello Tiqnia, I would like to confirm order #{$order->reference} ({$itemsSummary}) — Total: {$formattedTotal}."
+            : "مرحباً تقنية، أرغب في تأكيد الطلب رقم {$order->reference} ({$itemsSummary}) — الإجمالي: {$formattedTotal}.";
+
         return [
             'reference' => $order->reference,
             'status' => $order->status->value,
             'statusLabel' => $order->status->getLabel(),
             'fulfilmentLabel' => $order->fulfilment->getLabel(),
             'customerName' => $order->customer_name,
+            'customerEmail' => $order->customer_email,
             'deliveryAddress' => $order->delivery_address,
+            'notes' => $order->admin_notes,
             'subtotal' => Money::format($order->subtotal, $locale),
             'deliveryFee' => Money::format($order->delivery_fee, $locale),
-            'total' => Money::format($order->total, $locale),
-            'items' => $order->items->map(static fn ($item): array => [
-                'name' => $item->product_name,
-                'quantity' => $item->quantity,
-                'unitPrice' => Money::format($item->unit_price, $locale),
-                'lineTotal' => Money::format($item->line_total, $locale),
-            ])->all(),
+            'total' => $formattedTotal,
+            'whatsappUrl' => $waNumber !== '' ? 'https://wa.me/'.$waNumber.'?text='.rawurlencode($waMessage) : null,
+            'items' => $items,
         ];
     }
 }

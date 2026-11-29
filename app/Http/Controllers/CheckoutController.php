@@ -90,6 +90,9 @@ final class CheckoutController extends Controller
             $order = $placementService->place([
                 'name' => trim((string) $validated['name']),
                 'phone' => trim((string) $validated['phone']),
+                'email' => isset($validated['email']) && is_string($validated['email']) && trim($validated['email']) !== ''
+                    ? trim($validated['email'])
+                    : null,
                 'fulfilment' => FulfilmentMethod::from((string) $validated['fulfilment']),
                 'delivery_address' => isset($validated['delivery_address']) && is_string($validated['delivery_address'])
                     ? trim($validated['delivery_address'])

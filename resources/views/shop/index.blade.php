@@ -366,7 +366,7 @@
                     @else
                         <div class="grid {{ $gridColsClass }} gap-6" data-testid="shop-products-grid">
                             @foreach ($products as $product)
-                                <x-shop.product-card :product="$product" :locale="$locale" :storefront="$storefront" heading-tag="h2" />
+                                <x-shop.product-card :product="$product" :locale="$locale" :storefront="$storefront" heading-tag="h2" :eager="$loop->index < 4" />
                             @endforeach
                         </div>
 

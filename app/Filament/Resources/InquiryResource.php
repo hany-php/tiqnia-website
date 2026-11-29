@@ -10,13 +10,14 @@ use App\Enums\InquiryStatus;
 use App\Filament\Resources\InquiryResource\Pages\EditInquiry;
 use App\Filament\Resources\InquiryResource\Pages\ListInquiries;
 use App\Models\Inquiry;
+use App\Models\Service;
 use App\Models\User;
 use BackedEnum;
+use Carbon\CarbonInterface;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
-use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -101,22 +102,27 @@ class InquiryResource extends Resource
                             ->dehydrated(false),
                         TextInput::make('service_slug')
                             ->label(__('ui.admin_inquiry_service'))
+                            ->formatStateUsing(static fn (?string $state): string => self::formatServiceLabel($state))
                             ->disabled()
                             ->dehydrated(false),
                         TextInput::make('locale')
                             ->label(__('ui.admin_inquiry_locale'))
+                            ->formatStateUsing(static fn (?string $state): string => self::formatLocaleLabel($state))
                             ->disabled()
                             ->dehydrated(false),
-                        DateTimePicker::make('email_sent_at')
+                        TextInput::make('email_sent_at')
                             ->label(__('ui.admin_inquiry_email_sent_at'))
+                            ->formatStateUsing(static fn (mixed $state): string => self::formatTimestamp($state))
                             ->disabled()
                             ->dehydrated(false),
-                        DateTimePicker::make('consent_accepted_at')
+                        TextInput::make('consent_accepted_at')
                             ->label(__('ui.admin_inquiry_consent_at'))
+                            ->formatStateUsing(static fn (mixed $state): string => self::formatTimestamp($state))
                             ->disabled()
                             ->dehydrated(false),
-                        DateTimePicker::make('created_at')
+                        TextInput::make('created_at')
                             ->label(__('ui.admin_inquiry_created_at'))
+                            ->formatStateUsing(static fn (mixed $state): string => self::formatTimestamp($state))
                             ->disabled()
                             ->dehydrated(false),
                         Textarea::make('message')
@@ -155,7 +161,8 @@ class InquiryResource extends Resource
                 TextColumn::make('service_slug')
                     ->label(__('ui.admin_inquiry_service'))
                     ->badge()
-                    ->default('consultation'),
+                    ->default('consultation')
+                    ->formatStateUsing(static fn (?string $state): string => self::formatServiceLabel($state)),
                 TextColumn::make('status')
                     ->label(__('ui.admin_inquiry_status'))
                     ->badge(),
@@ -190,5 +197,48 @@ class InquiryResource extends Resource
             'index' => ListInquiries::route('/'),
             'edit' => EditInquiry::route('/{record}/edit'),
         ];
+    }
+
+    public static function formatServiceLabel(?string $slug): string
+    {
+        $normalized = trim((string) $slug);
+
+        if ($normalized === '' || $normalized === 'consultation') {
+            return __('ui.contact_service_consultation');
+        }
+
+        if ($normalized === 'other') {
+            return __('ui.contact_service_other');
+        }
+
+        $service = Service::query()->where('slug', $normalized)->first();
+
+        if ($service !== null) {
+            return (string) $service->getTranslation('title', app()->getLocale(), true);
+        }
+
+        return $normalized;
+    }
+
+    public static function formatLocaleLabel(?string $locale): string
+    {
+        return match (strtolower(trim((string) $locale))) {
+            'ar' => 'العربية',
+            'en' => 'English',
+            default => trim((string) $locale) !== '' ? (string) $locale : '—',
+        };
+    }
+
+    private static function formatTimestamp(mixed $value): string
+    {
+        if ($value instanceof CarbonInterface) {
+            return $value->format('Y-m-d H:i');
+        }
+
+        if (is_string($value) && trim($value) !== '') {
+            return trim($value);
+        }
+
+        return '—';
     }
 }

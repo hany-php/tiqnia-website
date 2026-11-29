@@ -2,6 +2,7 @@
     'seo' => $seo ?? null,
     'title' => __('ui.services_page_title').' | '.$shell->companyName,
     'description' => __('ui.services_page_subtitle'),
+    'loadMaterialSymbolsFont' => $loadMaterialSymbolsFont ?? false,
 ])
 
 @section('content')
@@ -22,28 +23,28 @@
                 @foreach ($services as $service)
                     @php
                         $cover = $service['cover'];
+                        $icon = $service['icon'] ?? 'devices';
                         $title = $service['title'];
                         $shortDescription = $service['shortDescription'];
                     @endphp
                     <article id="{{ $service['slug'] }}" class="tiqnia-card flex flex-col justify-between overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] shadow-xs hover:border-[var(--color-primary)] transition-colors">
-                        @if ($cover !== null)
-                            <img
-                                src="{{ $cover }}"
-                                alt="{{ $title }}"
-                                width="720"
-                                height="480"
-                                loading="lazy"
-                                decoding="async"
-                                class="w-full aspect-[16/10] object-cover bg-[var(--color-surface)]"
-                            >
-                        @endif
+                        <div class="relative">
+                            <x-portfolio.project-visual
+                                :cover="$cover"
+                                :icon="$icon"
+                                :title="$title"
+                                :eager="$loop->index < 3"
+                            />
+                            @if (($service['galleryCount'] ?? 0) > 0)
+                                <span class="pointer-events-none absolute bottom-2.5 end-2.5 inline-flex items-center gap-1 rounded-full bg-slate-900/75 text-white px-2.5 py-1 text-xs font-semibold backdrop-blur-xs">
+                                    <x-ui.material-icon name="photo_camera" class="w-3.5 h-3.5 shrink-0" />
+                                    <span>+{{ $service['galleryCount'] }}</span>
+                                </span>
+                            @endif
+                        </div>
 
                         <div class="flex flex-1 flex-col justify-between p-6">
                             <div>
-                                <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-[var(--color-accent-tint)] text-[var(--color-primary)] mb-4">
-                                    <x-ui.material-icon :name="$service['icon']" class="w-6 h-6" />
-                                </div>
-
                                 <h2 class="text-xl font-bold text-[var(--color-text)] mb-2.5">
                                     <a
                                         href="{{ $service['url'] }}"

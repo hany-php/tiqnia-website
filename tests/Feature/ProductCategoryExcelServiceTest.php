@@ -212,8 +212,10 @@ it('exports categories in POS 2-column format, downloads template, and round-tri
     $rows = IOFactory::load($tmpPath)->getActiveSheet()->toArray(null, true, false, false);
 
     expect($rows[0])->toBe(ProductCategoryExcelService::HEADERS)
-        ->and($rows[1])->toBe(['كاميرات', 1])
-        ->and($rows[2])->toBe(['إكسسوارات', 0]);
+        ->and($rows[1][0])->toBe('كاميرات')
+        ->and($rows[1][2])->toBe(1)
+        ->and($rows[2][0])->toBe('إكسسوارات')
+        ->and($rows[2][2])->toBe(0);
 
     // Re-importing the exported file classifies both categories as unchanged.
     $uploaded = new UploadedFile($tmpPath, 'exported.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);

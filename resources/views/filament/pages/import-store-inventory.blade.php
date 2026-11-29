@@ -16,14 +16,12 @@
 
                     <div class="tiqnia-ie-actions">
                         @if ($this->canExportProducts())
-                            <button
-                                type="button"
-                                wire:click="exportProducts"
-                                wire:loading.attr="disabled"
+                            <a
+                                href="{{ \App\Filament\Pages\SectionExcelWorkspace::getUrl(['section' => \App\Services\SectionExcelService::SECTION_PRODUCTS, 'mode' => 'export']) }}"
                                 class="tiqnia-ie-btn tiqnia-ie-btn-export"
                             >
                                 {{ __('ui.admin_import_btn_export_products') }}
-                            </button>
+                            </a>
                         @endif
 
                         <button
@@ -63,14 +61,12 @@
 
                     <div class="tiqnia-ie-actions">
                         @if ($this->canExportCategories())
-                            <button
-                                type="button"
-                                wire:click="exportCategories"
-                                wire:loading.attr="disabled"
+                            <a
+                                href="{{ \App\Filament\Pages\SectionExcelWorkspace::getUrl(['section' => \App\Services\SectionExcelService::SECTION_PRODUCT_CATEGORIES, 'mode' => 'export']) }}"
                                 class="tiqnia-ie-btn tiqnia-ie-btn-export"
                             >
                                 {{ __('ui.admin_import_btn_export_categories') }}
-                            </button>
+                            </a>
                         @endif
 
                         <button

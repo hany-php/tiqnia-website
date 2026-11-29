@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\NavigationItemResource\Pages;
 
+use App\Enums\AdminPermission;
 use App\Enums\NavigationLocation;
 use App\Filament\Resources\NavigationItemResource;
+use App\Filament\Support\SectionExcelActions;
+use App\Services\SectionExcelService;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Tabs\Tab;
@@ -23,6 +26,11 @@ class ListNavigationItems extends ListRecords
     {
         return [
             LocaleSwitcher::make(),
+            ...SectionExcelActions::make(
+                SectionExcelService::SECTION_NAVIGATION_ITEMS,
+                AdminPermission::NavigationView,
+                AdminPermission::NavigationUpdate,
+            ),
             CreateAction::make(),
         ];
     }

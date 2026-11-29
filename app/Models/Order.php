@@ -26,6 +26,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'reference',
     'customer_name',
     'customer_phone',
+    'customer_email',
     'delivery_address',
     'fulfilment',
     'status',
