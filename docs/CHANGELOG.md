@@ -4,6 +4,13 @@
 
 ---
 
+## [2026-11-29] — Map `mail.${TIQNIA_DOMAIN}` to `host-gateway` in Production Docker Compose
+
+### Fixed
+- **Fixed** `Connection refused` on production VPS when `tiqnia-app` and Mailcow share the same host (causing `mail.tiqniacom.com` to resolve to `127.0.1.1` inside the container) by adding `extra_hosts: ["mail.${TIQNIA_DOMAIN:-tiqniacom.com}:host-gateway"]` in [`compose.prod.yml`](../compose.prod.yml).
+
+---
+
 ## [2026-11-29] — Fix PowerShell `git` CRLF Warning Terminating `scripts/check.ps1`
 
 ### Fixed

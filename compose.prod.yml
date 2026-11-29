@@ -13,6 +13,8 @@ services:
       - ${TIQNIA_DATA_DIR:-/opt/tiqnia/data}:/data
     env_file:
       - ../.env
+    extra_hosts:
+      - "mail.${TIQNIA_DOMAIN:-tiqniacom.com}:host-gateway"
     networks:
       - proxy
     healthcheck:
