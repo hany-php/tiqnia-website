@@ -458,6 +458,11 @@
 
 ## [Unreleased]
 
+### Store Category Deduplication, Smart Category Matching & Import Review UI Fixes (2026-11-30)
+- **Duplicate Category Merge Migration (`database/migrations/2026_11_30_000001_merge_duplicate_accessories_product_category.php`)**: Automatically merges duplicate product categories that normalize to the same Arabic name (e.g. `اكسسورات كمبيوتر منوعة` into `إكسسوارات كمبيوتر منوعة`), reassigning all products to the canonical category and deleting the empty duplicate.
+- **Smart Category Matching (`app/Services/StoreInventoryExcelService.php`)**: Resolves incoming categories by numeric ID, `slug`, exact Arabic/English name, or Arabic-normalized spelling (unifying hamza/teh-marbuta/diacritics and common `اكسسورات` ↔ `اكسسوارات` variants), and compares existing product categories by `product_category_id` so minor spelling differences never create duplicate categories.
+- **Review Table Checkboxes & Direct Edit Links (`resources/views/filament/pages/import-store-inventory.blade.php`, `resources/views/filament/pages/section-excel-workspace.blade.php`)**: Synced checkbox DOM `.checked` property via `x-effect` with filter-scoped `:key` to eliminate row-selection drift during filtering, and linked existing product names directly to `/admin/products/{row.productId}/edit` using the exact database ID.
+
 ### Store Inventory Excel Safe Partial Translations & Durable Review Confirmation (2026-11-30)
 - **Durable Review Storage & Fallback (`app/Services/StoreInventoryExcelService.php`, `app/Filament/Pages/ImportStoreInventory.php`)**:
   - Added disk backup (`storage/app/private/tmp-store-reviews/{token}.json`) alongside Cache and accepted Livewire's `$this->review` as a fallback in `confirm()`, preventing silent `updated: 0` failures if cache expires or is cleared between preview and confirm.

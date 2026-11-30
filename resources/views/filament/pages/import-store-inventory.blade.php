@@ -468,7 +468,7 @@
                             </tr>
                         </template>
 
-                        <template x-for="row in filteredRows" :key="row.row">
+                        <template x-for="row in filteredRows" :key="filter + '-' + row.row">
                             <tr
                                 :class="{
                                     'tiqnia-row-new': row.status === 'new',
@@ -483,6 +483,7 @@
                                         type="checkbox"
                                         :disabled="row.status === 'error'"
                                         :checked="isSelected(row.row)"
+                                        x-effect="$el.checked = isSelected(row.row)"
                                         @change="toggleRow(row.row)"
                                     />
                                 </td>
@@ -595,7 +596,20 @@
 
                                     @if ($isProducts)
                                         <td dir="ltr" class="tiqnia-sku" x-text="row.barcode ?? '—'"></td>
-                                        <td class="tiqnia-name" x-text="row.name || '—'"></td>
+                                        <td class="tiqnia-name">
+                                            <template x-if="row.productId">
+                                                <a
+                                                    :href="'/admin/products/' + row.productId + '/edit'"
+                                                    target="_blank"
+                                                    rel="noopener"
+                                                    class="hover:underline text-primary-600 dark:text-primary-400"
+                                                    x-text="row.name || '—'"
+                                                ></a>
+                                            </template>
+                                            <template x-if="!row.productId">
+                                                <span x-text="row.name || '—'"></span>
+                                            </template>
+                                        </td>
                                         <td x-text="row.category ?? '—'"></td>
                                         <td class="tiqnia-num" x-text="row.salePriceEgp ?? '—'"></td>
                                         <td class="tiqnia-num" x-text="row.costPriceEgp ?? '—'"></td>

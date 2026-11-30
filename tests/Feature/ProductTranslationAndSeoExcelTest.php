@@ -229,3 +229,72 @@ it('preserves existing English translations when blank cells are imported and re
         @unlink($xlsxPath);
     }
 });
+
+it('matches existing categories by slug, id, or Arabic spelling variants without creating duplicates', function (): void {
+    $cat = ProductCategory::query()->create([
+        'slug' => 'computer-accessories',
+        'name' => ['ar' => 'إكسسوارات كمبيوتر منوعة', 'en' => 'Computer Accessories'],
+        'sort_order' => 0,
+        'is_active' => true,
+    ]);
+
+    $prod1 = Product::query()->create([
+        'product_category_id' => $cat->id,
+        'slug' => 'acc-item-1',
+        'barcode' => 'ACC-001',
+        'name' => ['ar' => 'ماوس سلكي'],
+        'sale_price' => 5000,
+        'cost_price' => 3000,
+        'stock_quantity' => 10,
+        'is_published' => true,
+        'sort_order' => 1,
+    ]);
+
+    $prod2 = Product::query()->create([
+        'product_category_id' => $cat->id,
+        'slug' => 'acc-item-2',
+        'barcode' => 'ACC-002',
+        'name' => ['ar' => 'كيبورد سلكي'],
+        'sale_price' => 8000,
+        'cost_price' => 5000,
+        'stock_quantity' => 5,
+        'is_published' => true,
+        'sort_order' => 2,
+    ]);
+
+    $spreadsheet = new Spreadsheet;
+    $spreadsheet->getActiveSheet()->fromArray([
+        StoreInventoryExcelService::HEADERS,
+        ['ACC-001', 'ماوس سلكي', 'اكسسورات كمبيوتر منوعة', 50, 30, 10, 3, 0, '', 'Wired Mouse', '', '', '', '', '', ''],
+        ['ACC-002', 'كيبورد سلكي', 'computer-accessories', 80, 50, 5, 3, 0, '', 'Wired Keyboard', '', '', '', '', '', ''],
+    ], null, 'A1', true);
+
+    $tmp = tempnam(sys_get_temp_dir(), 'tiqnia_cat_match_');
+    $xlsxPath = $tmp.'.xlsx';
+    (new Xlsx($spreadsheet))->save($xlsxPath);
+    @unlink((string) $tmp);
+
+    try {
+        $service = app(StoreInventoryExcelService::class);
+        $uploaded = new UploadedFile($xlsxPath, 'cat-match.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
+
+        $review = $service->review($uploaded);
+
+        expect($review['modifiedCount'])->toBe(2)
+            ->and($review['rows'][0]['categoryIsNew'])->toBeFalse()
+            ->and($review['rows'][0]['categoryId'])->toBe($cat->id)
+            ->and($review['rows'][1]['categoryIsNew'])->toBeFalse()
+            ->and($review['rows'][1]['categoryId'])->toBe($cat->id);
+
+        $result = $service->confirm($review['token'], [2, 3], false, $review);
+
+        expect($result['categoriesCreated'])->toBe(0)
+            ->and($result['updated'])->toBe(2)
+            ->and(ProductCategory::query()->count())->toBe(1);
+
+        expect($prod1->fresh()->product_category_id)->toBe($cat->id)
+            ->and($prod2->fresh()->product_category_id)->toBe($cat->id);
+    } finally {
+        @unlink($xlsxPath);
+    }
+});

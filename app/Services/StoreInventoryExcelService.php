@@ -133,15 +133,10 @@ final class StoreInventoryExcelService
 
         $defaultMinStock = app(StoreSettings::class)->low_stock_threshold;
 
+        /** @var list<ProductCategory> $allCategories */
+        $allCategories = ProductCategory::query()->orderBy('id')->get()->all();
         /** @var array<string, ProductCategory> $categoriesByAr */
-        $categoriesByAr = [];
-
-        foreach (ProductCategory::query()->get() as $category) {
-            $arName = trim((string) $category->getTranslation('name', 'ar', false));
-            if ($arName !== '') {
-                $categoriesByAr[$arName] = $category;
-            }
-        }
+        $categoriesByAr = self::buildCategoryLookup($allCategories);
 
         /** @var array<string, Product> $productsByBarcodeExact */
         $productsByBarcodeExact = [];
@@ -276,15 +271,10 @@ final class StoreInventoryExcelService
             &$skipped,
             &$skipReasons,
         ): void {
+            /** @var list<ProductCategory> $allCategories */
+            $allCategories = ProductCategory::query()->orderBy('id')->get()->all();
             /** @var array<string, ProductCategory> $categoryCache */
-            $categoryCache = [];
-
-            foreach (ProductCategory::query()->get() as $existingCategory) {
-                $ar = trim((string) $existingCategory->getTranslation('name', 'ar', false));
-                if ($ar !== '') {
-                    $categoryCache[$ar] = $existingCategory;
-                }
-            }
+            $categoryCache = self::buildCategoryLookup($allCategories);
 
             /** @var array<int, array<string, mixed>> $rows */
             $rows = $review['rows'];
@@ -308,17 +298,22 @@ final class StoreInventoryExcelService
                 $categoryName = is_string($row['category'] ?? null) ? trim($row['category']) : '';
                 $category = null;
 
-                if ($categoryName !== '') {
-                    if (isset($categoryCache[$categoryName])) {
-                        $category = $categoryCache[$categoryName];
-                    } else {
+                if (is_int($row['categoryId'] ?? null)) {
+                    $category = ProductCategory::query()->find($row['categoryId']);
+                }
+
+                if ($category === null && $categoryName !== '') {
+                    $category = self::matchCategoryFromLookup($categoryName, $categoryCache);
+
+                    if ($category === null) {
                         $category = ProductCategory::query()->create([
                             'slug' => $this->newCategorySlug($categoryName),
                             'name' => ['ar' => $categoryName],
                             'sort_order' => 0,
                             'is_active' => true,
                         ]);
-                        $categoryCache[$categoryName] = $category;
+                        $allCategories[] = $category;
+                        $categoryCache = self::buildCategoryLookup($allCategories);
                         $categoriesCreated++;
                     }
                 }
@@ -596,6 +591,7 @@ final class StoreInventoryExcelService
      *     name: string,
      *     barcode: ?string,
      *     category: ?string,
+     *     categoryId: ?int,
      *     categoryIsNew: bool,
      *     salePriceEgp: ?float,
      *     costPriceEgp: ?float,
@@ -742,7 +738,11 @@ final class StoreInventoryExcelService
             }
         } elseif (mb_strlen($categoryName) > 160) {
             $errors[] = 'Category name is too long (max 160).';
-        } elseif (! isset($categoriesByAr[$categoryName])) {
+        }
+
+        $matchedCategory = $categoryName !== '' ? self::matchCategoryFromLookup($categoryName, $categoriesByAr) : null;
+
+        if ($categoryName !== '' && mb_strlen($categoryName) <= 160 && $matchedCategory === null) {
             $categoryIsNew = true;
             $warnings[] = "New category will be created automatically: {$categoryName}";
         }
@@ -770,7 +770,8 @@ final class StoreInventoryExcelService
                     defaultMinStock: $defaultMinStock,
                     name: $name,
                     barcode: $barcode !== '' ? $barcode : null,
-                    categoryName: $categoryName !== '' ? $categoryName : null,
+                    categoryName: $matchedCategory !== null ? trim((string) $matchedCategory->getTranslation('name', 'ar', false)) : ($categoryName !== '' ? $categoryName : null),
+                    matchedCategoryId: $matchedCategory?->id,
                     salePriceEgp: (float) $sale,
                     costPriceEgp: $cost,
                     quantity: (int) $quantity,
@@ -807,7 +808,8 @@ final class StoreInventoryExcelService
             'productId' => $productId,
             'name' => $name,
             'barcode' => $barcode !== '' ? $barcode : null,
-            'category' => $categoryName !== '' ? $categoryName : null,
+            'category' => $matchedCategory !== null ? trim((string) $matchedCategory->getTranslation('name', 'ar', false)) : ($categoryName !== '' ? $categoryName : null),
+            'categoryId' => $matchedCategory?->id,
             'categoryIsNew' => $categoryIsNew,
             'salePriceEgp' => $sale,
             'costPriceEgp' => $cost,
@@ -875,6 +877,7 @@ final class StoreInventoryExcelService
         string $name,
         ?string $barcode,
         ?string $categoryName,
+        ?int $matchedCategoryId,
         float $salePriceEgp,
         ?float $costPriceEgp,
         int $quantity,
@@ -914,7 +917,10 @@ final class StoreInventoryExcelService
         }
 
         $currentCategory = trim((string) $existing->category?->getTranslation('name', 'ar', false));
-        if ($categoryName !== null && $currentCategory !== $categoryName) {
+        $categoryChanged = $matchedCategoryId !== null
+            ? ($existing->product_category_id !== $matchedCategoryId)
+            : ($categoryName !== null && $currentCategory !== $categoryName);
+        if ($categoryName !== null && $categoryChanged) {
             $changes[] = [
                 'field' => 'category',
                 'labelKey' => 'ui.admin_product_category',
@@ -1228,6 +1234,97 @@ final class StoreInventoryExcelService
         $safe = preg_replace('/[^a-zA-Z0-9_-]/', '', $token) ?: 'unknown';
 
         return 'tmp-store-reviews/'.$safe.'.json';
+    }
+
+    public static function normalizeCategoryKey(string $value): string
+    {
+        $clean = mb_strtolower(trim($value));
+        if ($clean === '') {
+            return '';
+        }
+
+        // Remove Arabic diacritics and tatweel
+        $clean = (string) preg_replace('/[\x{064B}-\x{065F}\x{0670}\x{0640}]/u', '', $clean);
+        // Normalize Alef variants, Teh Marbuta, and Alef Maksura
+        $clean = str_replace(
+            ['أ', 'إ', 'آ', 'ٱ', 'ة', 'ى', 'ؤ', 'ئ'],
+            ['ا', 'ا', 'ا', 'ا', 'ه', 'ي', 'و', 'ي'],
+            $clean,
+        );
+        // Normalize common Arabic spelling variant (اكسسورات -> اكسسوارات)
+        $clean = str_replace('اكسسورات', 'اكسسوارات', $clean);
+        $clean = (string) preg_replace('/\s+/u', ' ', $clean);
+
+        return trim($clean);
+    }
+
+    /**
+     * @param  list<ProductCategory>  $categories
+     * @return array<string, ProductCategory>
+     */
+    private static function buildCategoryLookup(array $categories): array
+    {
+        $lookup = [];
+
+        foreach ($categories as $category) {
+            $lookup['id:'.$category->id] = $category;
+
+            $slug = strtolower(trim($category->slug));
+            if ($slug !== '') {
+                $lookup['slug:'.$slug] ??= $category;
+            }
+
+            $ar = trim((string) $category->getTranslation('name', 'ar', false));
+            if ($ar !== '') {
+                $lookup['exact:'.mb_strtolower($ar)] ??= $category;
+                $normAr = self::normalizeCategoryKey($ar);
+                if ($normAr !== '') {
+                    $lookup['norm:'.$normAr] ??= $category;
+                }
+            }
+
+            $en = trim((string) $category->getTranslation('name', 'en', false));
+            if ($en !== '') {
+                $lookup['exact:'.mb_strtolower($en)] ??= $category;
+                $normEn = self::normalizeCategoryKey($en);
+                if ($normEn !== '') {
+                    $lookup['norm:'.$normEn] ??= $category;
+                }
+            }
+        }
+
+        return $lookup;
+    }
+
+    /**
+     * @param  array<string, ProductCategory>  $lookup
+     */
+    private static function matchCategoryFromLookup(string $rawInput, array $lookup): ?ProductCategory
+    {
+        $trimmed = trim($rawInput);
+        if ($trimmed === '') {
+            return null;
+        }
+
+        if (ctype_digit($trimmed) && isset($lookup['id:'.(int) $trimmed])) {
+            return $lookup['id:'.(int) $trimmed];
+        }
+
+        $lower = mb_strtolower($trimmed);
+        if (isset($lookup['slug:'.$lower])) {
+            return $lookup['slug:'.$lower];
+        }
+
+        if (isset($lookup['exact:'.$lower])) {
+            return $lookup['exact:'.$lower];
+        }
+
+        $norm = self::normalizeCategoryKey($trimmed);
+        if ($norm !== '' && isset($lookup['norm:'.$norm])) {
+            return $lookup['norm:'.$norm];
+        }
+
+        return null;
     }
 
     private function cacheKey(string $token): string
