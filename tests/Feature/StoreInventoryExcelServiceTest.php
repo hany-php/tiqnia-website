@@ -98,7 +98,7 @@ it('imports POS CSV files, auto-creates missing categories, and supports selecti
     // Confirm ONLY row 2 (SKU-1001); row 3 (SKU-1002) must NOT be imported.
     $result = $service->confirm($review['token'], [2]);
 
-    expect($result)->toBe(['updated' => 0, 'created' => 1, 'categoriesCreated' => 1])
+    expect($result)->toMatchArray(['updated' => 0, 'created' => 1, 'categoriesCreated' => 1, 'expired' => false])
         ->and(Product::query()->count())->toBe(1)
         ->and(ProductCategory::query()->count())->toBe(1);
 
@@ -115,7 +115,7 @@ it('imports POS CSV files, auto-creates missing categories, and supports selecti
         ->and($product->is_published)->toBeFalse();
 
     // Token is single-use.
-    expect($service->confirm($review['token'], [2]))->toBe(['updated' => 0, 'created' => 0, 'categoriesCreated' => 0]);
+    expect($service->confirm($review['token'], [2]))->toMatchArray(['updated' => 0, 'created' => 0, 'categoriesCreated' => 0, 'expired' => true]);
 });
 
 it('classifies modified vs unchanged products with field-level diffs and preserves English translations', function (): void {
@@ -171,7 +171,7 @@ it('classifies modified vs unchanged products with field-level diffs and preserv
 
     $result = $service->confirm($review['token']);
 
-    expect($result)->toBe(['updated' => 1, 'created' => 0, 'categoriesCreated' => 0]);
+    expect($result)->toMatchArray(['updated' => 1, 'created' => 0, 'categoriesCreated' => 0, 'expired' => false]);
 
     $modified->refresh();
     expect($modified->sale_price)->toBe(55000)

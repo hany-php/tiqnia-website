@@ -8,6 +8,7 @@ use App\Services\ProductCategoryExcelService;
 use App\Services\StoreInventoryExcelService;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
@@ -147,4 +148,84 @@ it('updates English product category names via the standard 3-column Excel impor
 
     $cat->refresh();
     expect($cat->getTranslation('name', 'en', false))->toBe('POS Thermal Printers');
+});
+
+it('preserves existing English translations when blank cells are imported and recovers from cache miss via backup or fallback review', function (): void {
+    $cat = ProductCategory::query()->create([
+        'slug' => 'safe-partial-en-cat',
+        'name' => ['ar' => 'إكسسوارات أمان', 'en' => 'Safe Accessories'],
+        'sort_order' => 0,
+        'is_active' => true,
+    ]);
+
+    $alreadyTranslated = Product::query()->create([
+        'product_category_id' => $cat->id,
+        'slug' => 'already-translated-prod',
+        'barcode' => 'TR-001',
+        'name' => ['ar' => 'كابل مترجم مسبقاً', 'en' => 'Pre-Translated Cable'],
+        'description' => ['ar' => 'وصف عربي', 'en' => 'Existing English description'],
+        'sale_price' => 10000,
+        'cost_price' => 6000,
+        'stock_quantity' => 5,
+        'is_published' => true,
+        'sort_order' => 1,
+    ]);
+
+    $needsTranslation = Product::query()->create([
+        'product_category_id' => $cat->id,
+        'slug' => 'needs-translation-prod',
+        'barcode' => 'TR-002',
+        'name' => ['ar' => 'محول جديد'],
+        'sale_price' => 15000,
+        'cost_price' => 9000,
+        'stock_quantity' => 8,
+        'is_published' => true,
+        'sort_order' => 2,
+    ]);
+
+    $spreadsheet = new Spreadsheet;
+    $spreadsheet->getActiveSheet()->fromArray([
+        StoreInventoryExcelService::HEADERS,
+        ['TR-001', 'كابل مترجم مسبقاً', 'إكسسوارات أمان', 100, 60, 5, 3, 0, '', '', '', '', '', '', '', ''],
+        ['TR-002', 'محول جديد', 'إكسسوارات أمان', 150, 90, 8, 3, 0, '', 'New Power Adapter', '', 'High-efficiency adapter.', '', '', '', ''],
+    ], null, 'A1', true);
+
+    $tmp = tempnam(sys_get_temp_dir(), 'tiqnia_safe_en_');
+    $xlsxPath = $tmp.'.xlsx';
+    (new Xlsx($spreadsheet))->save($xlsxPath);
+    @unlink((string) $tmp);
+
+    try {
+        $service = app(StoreInventoryExcelService::class);
+        $uploaded = new UploadedFile($xlsxPath, 'safe-en.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
+
+        $review = $service->review($uploaded);
+
+        // Blank English cells on TR-001 must NOT be flagged as modified
+        expect($review['modifiedCount'])->toBe(1)
+            ->and($review['unchangedCount'])->toBe(1);
+
+        // Simulate cache wipe before clicking Confirm: backup/fallback must still save TR-002
+        Cache::forget('store.import_review.'.$review['token']);
+
+        $result = $service->confirm($review['token'], [3], false, $review);
+
+        expect($result['expired'])->toBeFalse()
+            ->and($result['updated'])->toBe(1);
+
+        $alreadyTranslated->refresh();
+        $needsTranslation->refresh();
+
+        expect($alreadyTranslated->getTranslation('name', 'en', false))->toBe('Pre-Translated Cable')
+            ->and($alreadyTranslated->getTranslation('description', 'en', false))->toBe('Existing English description')
+            ->and($needsTranslation->getTranslation('name', 'en', false))->toBe('New Power Adapter')
+            ->and($needsTranslation->getTranslation('description', 'en', false))->toBe('High-efficiency adapter.');
+
+        // Missing token with no fallback must explicitly flag expired=true
+        $expiredResult = $service->confirm('non-existent-token-123', [2]);
+        expect($expiredResult['expired'])->toBeTrue()
+            ->and($expiredResult['updated'])->toBe(0);
+    } finally {
+        @unlink($xlsxPath);
+    }
 });

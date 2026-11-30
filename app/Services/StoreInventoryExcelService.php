@@ -12,6 +12,7 @@ use App\Support\SpreadsheetFileReader;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -212,6 +213,7 @@ final class StoreInventoryExcelService
         ];
 
         Cache::put($this->cacheKey($review['token']), $review, now()->addMinutes(self::REVIEW_TTL_MINUTES));
+        $this->storeReviewBackup($review['token'], $review);
 
         return $review;
     }
@@ -221,14 +223,34 @@ final class StoreInventoryExcelService
      * The token is single-use: it is forgotten even when nothing is applied.
      *
      * @param  list<int>|null  $selectedRows
-     * @return array{updated: int, created: int, categoriesCreated: int}
+     * @param  array<string, mixed>|null  $fallbackReview
+     * @return array{updated: int, created: int, categoriesCreated: int, skipped: int, skipReasons: list<string>, expired: bool}
      */
-    public function confirm(string $token, ?array $selectedRows = null, bool $publishNew = false): array
+    public function confirm(string $token, ?array $selectedRows = null, bool $publishNew = false, ?array $fallbackReview = null): array
     {
         $review = Cache::pull($this->cacheKey($token));
+        $backup = $this->pullReviewBackup($token);
 
         if (! is_array($review) || ! isset($review['rows']) || ! is_array($review['rows'])) {
-            return ['updated' => 0, 'created' => 0, 'categoriesCreated' => 0];
+            $review = $backup;
+        }
+
+        if ((! is_array($review) || ! isset($review['rows']) || ! is_array($review['rows']))
+            && is_array($fallbackReview)
+            && isset($fallbackReview['rows'])
+            && is_array($fallbackReview['rows'])) {
+            $review = $fallbackReview;
+        }
+
+        if (! is_array($review) || ! isset($review['rows']) || ! is_array($review['rows'])) {
+            return [
+                'updated' => 0,
+                'created' => 0,
+                'categoriesCreated' => 0,
+                'skipped' => 0,
+                'skipReasons' => [],
+                'expired' => true,
+            ];
         }
 
         $selectedLookup = $selectedRows !== null
@@ -239,6 +261,9 @@ final class StoreInventoryExcelService
         $updated = 0;
         $created = 0;
         $categoriesCreated = 0;
+        $skipped = 0;
+        /** @var list<string> $skipReasons */
+        $skipReasons = [];
 
         DB::transaction(function () use (
             $review,
@@ -248,6 +273,8 @@ final class StoreInventoryExcelService
             &$updated,
             &$created,
             &$categoriesCreated,
+            &$skipped,
+            &$skipReasons,
         ): void {
             /** @var array<string, ProductCategory> $categoryCache */
             $categoryCache = [];
@@ -352,6 +379,9 @@ final class StoreInventoryExcelService
                 }
 
                 if ($category === null) {
+                    $skipped++;
+                    $skipReasons[] = "Row {$rowNumber}: missing category for new product.";
+
                     continue;
                 }
 
@@ -376,6 +406,9 @@ final class StoreInventoryExcelService
             'updated' => $updated,
             'created' => $created,
             'categoriesCreated' => $categoriesCreated,
+            'skipped' => $skipped,
+            'skipReasons' => $skipReasons,
+            'expired' => false,
         ];
     }
 
@@ -970,7 +1003,7 @@ final class StoreInventoryExcelService
         ];
 
         foreach ($translationChecks as $check) {
-            if ($check['value'] === null) {
+            if ($check['value'] === null || $check['value'] === '') {
                 continue;
             }
 
@@ -1142,6 +1175,59 @@ final class StoreInventoryExcelService
         }
 
         return $candidate;
+    }
+
+    public function cancelReview(string $token): void
+    {
+        Cache::forget($this->cacheKey($token));
+        $this->pullReviewBackup($token);
+    }
+
+    /**
+     * @param  array<string, mixed>  $review
+     */
+    private function storeReviewBackup(string $token, array $review): void
+    {
+        try {
+            $json = json_encode($review, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+            Storage::disk('local')->put($this->backupPath($token), $json);
+        } catch (\Throwable) {
+            // Cache remains primary store; disk backup is best-effort.
+        }
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function pullReviewBackup(string $token): ?array
+    {
+        $path = $this->backupPath($token);
+
+        try {
+            if (! Storage::disk('local')->exists($path)) {
+                return null;
+            }
+
+            $raw = Storage::disk('local')->get($path);
+            Storage::disk('local')->delete($path);
+
+            if (! is_string($raw) || $raw === '') {
+                return null;
+            }
+
+            $decoded = json_decode($raw, true);
+
+            return is_array($decoded) ? $decoded : null;
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    private function backupPath(string $token): string
+    {
+        $safe = preg_replace('/[^a-zA-Z0-9_-]/', '', $token) ?: 'unknown';
+
+        return 'tmp-store-reviews/'.$safe.'.json';
     }
 
     private function cacheKey(string $token): string

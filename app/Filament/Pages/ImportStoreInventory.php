@@ -149,12 +149,13 @@ class ImportStoreInventory extends Page
 
     public function cancelReview(): void
     {
-        if (
-            is_array($this->review)
-            && isset($this->review['token'], $this->review['type'])
-            && in_array($this->review['type'], ['product_images', 'category_images'], true)
-        ) {
-            app(StoreMediaZipService::class)->cancelReviewedImport((string) $this->review['token']);
+        if (is_array($this->review) && isset($this->review['token'], $this->review['type'])) {
+            $token = (string) $this->review['token'];
+            if (in_array($this->review['type'], ['product_images', 'category_images'], true)) {
+                app(StoreMediaZipService::class)->cancelReviewedImport($token);
+            } elseif ($this->review['type'] === 'products') {
+                app(StoreInventoryExcelService::class)->cancelReview($token);
+            }
         }
 
         $this->review = null;
@@ -381,8 +382,32 @@ class ImportStoreInventory extends Page
 
         abort_unless($this->canImportProducts(), 403);
 
-        $result = app(StoreInventoryExcelService::class)->confirm($token, $rowNumbers, $publishNew);
+        $result = app(StoreInventoryExcelService::class)->confirm($token, $rowNumbers, $publishNew, $this->review);
         $this->review = null;
+
+        if ($result['expired']) {
+            Notification::make()
+                ->title(__('ui.admin_import_nothing_applied_title'))
+                ->body(__('ui.admin_import_session_expired_body'))
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        if ($result['updated'] === 0 && $result['created'] === 0) {
+            $reason = $result['skipReasons'] !== []
+                ? implode(' | ', array_slice($result['skipReasons'], 0, 3))
+                : __('ui.admin_import_nothing_applied_body');
+
+            Notification::make()
+                ->title(__('ui.admin_import_nothing_applied_title'))
+                ->body($reason)
+                ->warning()
+                ->send();
+
+            return;
+        }
 
         $body = $result['categoriesCreated'] > 0
             ? __('ui.admin_import_applied_products_with_categories', [

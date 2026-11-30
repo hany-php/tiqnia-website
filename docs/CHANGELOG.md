@@ -458,6 +458,13 @@
 
 ## [Unreleased]
 
+### Store Inventory Excel Safe Partial Translations & Durable Review Confirmation (2026-11-30)
+- **Durable Review Storage & Fallback (`app/Services/StoreInventoryExcelService.php`, `app/Filament/Pages/ImportStoreInventory.php`)**:
+  - Added disk backup (`storage/app/private/tmp-store-reviews/{token}.json`) alongside Cache and accepted Livewire's `$this->review` as a fallback in `confirm()`, preventing silent `updated: 0` failures if cache expires or is cleared between preview and confirm.
+  - Added explicit `expired`, `skipped`, and `skipReasons` diagnostics; `ImportStoreInventory::confirmSelected()` now shows a danger/warning notification when nothing was applied instead of a misleading green success toast with `0`.
+- **Safe Partial English/SEO Diff (`StoreInventoryExcelService::diffProduct()`)**: Skipped blank incoming translation cells (`''`) during diffing so empty English cells never show as false modifications and never overwrite existing English translations.
+- **Tests & Translations (`tests/Feature/ProductTranslationAndSeoExcelTest.php`, `lang/ar/ui.php`, `lang/en/ui.php`)**: Added regression test verifying blank English cells preserve existing translations and cache-miss recovery applies selected rows cleanly.
+
 - **Auto-Healing Quality Gate (`scripts/check.sh`, `scripts/check.ps1`) (2026-11-29)**: Step `[2/7]` now auto-formats PHP files with Laravel Pint in place instead of failing on minor style diffs, and step `[6/7]` now runs `php artisan optimize:clear` (clearing compiled Blade views as well as app cache) before Playwright E2E.
 
 - **CSP-Safe Checkout Summary (`resources/views/checkout/show.blade.php`, `resources/js/app.js`, `tests/Feature/Group1StoreCheckoutFixesTest.php`) (2026-11-29)**: Replaced inline Alpine `x-data` directives on `/checkout` with a zero-eval vanilla JS handler (`initCheckoutFulfilment()`) to comply with strict public-page CSP (`script-src` without `'unsafe-eval'`).
