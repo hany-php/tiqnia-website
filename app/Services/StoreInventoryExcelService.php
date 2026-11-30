@@ -1259,6 +1259,95 @@ final class StoreInventoryExcelService
     }
 
     /**
+     * Canonical POS alias groups so common Arabic shorthand/typos (e.g. "دفي ار", "الابتوب")
+     * resolve to the existing database category instead of creating duplicate categories.
+     *
+     * @var array<string, list<string>>
+     */
+    private const CATEGORY_ALIAS_GROUPS = [
+        'dvr' => [
+            'dvr', 'xvr', 'nvr', 'dvr-nvr', 'dvr-xvr', 'dvr/xvr',
+            'دفي ار', 'دي في ار', 'دفيار', 'ديفيار', 'دفر',
+            'اجهزه تسجيل', 'اجهزه تسجيل dvr', 'اجهزه تسجيل dvr/xvr', 'اجهزه تسجيل dvr / xvr',
+            'اجهزه تسجيل dvr/nvr', 'اجهزه تسجيل كاميرات', 'جهاز تسجيل',
+        ],
+        'laptops' => [
+            'laptop', 'laptops', 'notebook',
+            'لابتوب', 'لاب توب', 'الابتوب', 'اللابتوب', 'اللاب توب', 'لابتوبات', 'كمبيوتر محمول',
+        ],
+        'cctv' => [
+            'cctv', 'cameras', 'cctv-cameras', 'security-cameras',
+            'كاميرات', 'كاميرات مراقبه', 'كاميرات مراقبه cctv', 'كاميرا مراقبه',
+        ],
+        'desktops' => [
+            'desktop', 'desktops', 'desktop-pcs', 'computers', 'pc',
+            'كمبيوتر مكتبي', 'اجهزه كمبيوتر', 'كمبيوتر',
+        ],
+        'monitors' => [
+            'monitor', 'monitors', 'screens',
+            'شاشات', 'شاشات عرض', 'شاشات كمبيوتر', 'شاشه',
+        ],
+        'peripherals' => [
+            'mice-keyboards', 'keyboards', 'mice', 'peripherals',
+            'ماوس وكيبورد', 'فاره ولوحه مفاتيح', 'كيبورد وماوس',
+        ],
+        'storage' => [
+            'hard-disks', 'desktop-hard-disks', 'storage', 'hdd', 'ssd',
+            'هاردات', 'هارد ديسك', 'هاردات كمبيوتر', 'هاردات مكتبي', 'هارد',
+        ],
+        'flash_drives' => [
+            'flash-drives', 'flash', 'usb',
+            'فلاشات', 'فلاش ميموري', 'فلاشات usb', 'فلاشه',
+        ],
+        'memory_cards' => [
+            'memory-cards', 'sd-cards', 'memory',
+            'كروت ميموري', 'كارت ميموري', 'كروت ذاكره', 'ميموري',
+        ],
+        'ram' => [
+            'ram', 'ram-desktop', 'desktop-ram',
+            'رامات', 'رامات كمبيوتر', 'رامات مكتبي', 'رام',
+        ],
+        'pos' => [
+            'kashyr', 'cashier', 'pos',
+            'كاشير', 'انظمه كاشير', 'اجهزه كاشير', 'نقاط بيع',
+        ],
+        'accessories' => [
+            'computer-accessories', 'accessories',
+            'اكسسوارات كمبيوتر منوعه', 'اكسسوارات كمبيوتر', 'اكسسوارات',
+        ],
+    ];
+
+    private static function resolveAliasGroup(string $value): ?string
+    {
+        $norm = self::normalizeCategoryKey($value);
+        if ($norm === '') {
+            return null;
+        }
+
+        $compact = str_replace([' ', '-', '_', '/'], '', $norm);
+
+        foreach (self::CATEGORY_ALIAS_GROUPS as $groupKey => $aliases) {
+            foreach ($aliases as $alias) {
+                $normAlias = self::normalizeCategoryKey($alias);
+                if ($norm === $normAlias || $compact === str_replace([' ', '-', '_', '/'], '', $normAlias)) {
+                    return $groupKey;
+                }
+            }
+        }
+
+        // Substring heuristic for compound names like "أجهزة تسجيل DVR/XVR"
+        if (str_contains($norm, 'dvr') || str_contains($norm, 'xvr') || str_contains($norm, 'nvr') || str_contains($norm, 'دفي ار') || str_contains($norm, 'دي في ار')) {
+            return 'dvr';
+        }
+
+        if (str_contains($norm, 'لابتوب') || str_contains($norm, 'لاب توب') || str_contains($norm, 'الابتوب') || str_contains($norm, 'laptop')) {
+            return 'laptops';
+        }
+
+        return null;
+    }
+
+    /**
      * @param  list<ProductCategory>  $categories
      * @return array<string, ProductCategory>
      */
@@ -1272,6 +1361,10 @@ final class StoreInventoryExcelService
             $slug = strtolower(trim($category->slug));
             if ($slug !== '') {
                 $lookup['slug:'.$slug] ??= $category;
+                $slugGroup = self::resolveAliasGroup($slug);
+                if ($slugGroup !== null) {
+                    $lookup['alias:'.$slugGroup] ??= $category;
+                }
             }
 
             $ar = trim((string) $category->getTranslation('name', 'ar', false));
@@ -1281,6 +1374,10 @@ final class StoreInventoryExcelService
                 if ($normAr !== '') {
                     $lookup['norm:'.$normAr] ??= $category;
                 }
+                $arGroup = self::resolveAliasGroup($ar);
+                if ($arGroup !== null) {
+                    $lookup['alias:'.$arGroup] ??= $category;
+                }
             }
 
             $en = trim((string) $category->getTranslation('name', 'en', false));
@@ -1289,6 +1386,10 @@ final class StoreInventoryExcelService
                 $normEn = self::normalizeCategoryKey($en);
                 if ($normEn !== '') {
                     $lookup['norm:'.$normEn] ??= $category;
+                }
+                $enGroup = self::resolveAliasGroup($en);
+                if ($enGroup !== null) {
+                    $lookup['alias:'.$enGroup] ??= $category;
                 }
             }
         }
@@ -1322,6 +1423,11 @@ final class StoreInventoryExcelService
         $norm = self::normalizeCategoryKey($trimmed);
         if ($norm !== '' && isset($lookup['norm:'.$norm])) {
             return $lookup['norm:'.$norm];
+        }
+
+        $aliasGroup = self::resolveAliasGroup($trimmed);
+        if ($aliasGroup !== null && isset($lookup['alias:'.$aliasGroup])) {
+            return $lookup['alias:'.$aliasGroup];
         }
 
         return null;

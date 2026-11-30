@@ -458,6 +458,8 @@
 
 ## [Unreleased]
 
+- **POS Category Alias Matching (`app/Services/StoreInventoryExcelService.php`, `tests/Feature/ProductTranslationAndSeoExcelTest.php`) (2026-11-30)**: Added canonical POS alias groups so Arabic shorthand names like `دفي ار` and `الابتوب` match existing `أجهزة تسجيل DVR/XVR` and `لابتوب` categories with zero false diffs or duplicate categories.
+
 ### Store Category Deduplication, Smart Category Matching & Import Review UI Fixes (2026-11-30)
 - **Duplicate Category Merge Migration (`database/migrations/2026_11_30_000001_merge_duplicate_accessories_product_category.php`)**: Automatically merges duplicate product categories that normalize to the same Arabic name (e.g. `اكسسورات كمبيوتر منوعة` into `إكسسوارات كمبيوتر منوعة`), reassigning all products to the canonical category and deleting the empty duplicate.
 - **Smart Category Matching (`app/Services/StoreInventoryExcelService.php`)**: Resolves incoming categories by numeric ID, `slug`, exact Arabic/English name, or Arabic-normalized spelling (unifying hamza/teh-marbuta/diacritics and common `اكسسورات` ↔ `اكسسوارات` variants), and compares existing product categories by `product_category_id` so minor spelling differences never create duplicate categories.

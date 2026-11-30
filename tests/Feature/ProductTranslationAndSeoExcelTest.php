@@ -298,3 +298,71 @@ it('matches existing categories by slug, id, or Arabic spelling variants without
         @unlink($xlsxPath);
     }
 });
+
+it('matches POS Arabic shorthand category names like دفي ار and الابتوب to existing DVR and Laptop categories', function (): void {
+    $dvrCat = ProductCategory::query()->create([
+        'slug' => 'dvr',
+        'name' => ['ar' => 'أجهزة تسجيل DVR/XVR', 'en' => 'DVR & Recorders'],
+        'sort_order' => 1,
+        'is_active' => true,
+    ]);
+
+    $laptopCat = ProductCategory::query()->create([
+        'slug' => 'laptops',
+        'name' => ['ar' => 'لابتوب', 'en' => 'Laptops'],
+        'sort_order' => 2,
+        'is_active' => true,
+    ]);
+
+    $dvrProd = Product::query()->create([
+        'product_category_id' => $dvrCat->id,
+        'slug' => 'dvr-8ch',
+        'barcode' => 'DVR-008',
+        'name' => ['ar' => 'جهاز تسجيل 8 قناة'],
+        'sale_price' => 250000,
+        'cost_price' => 200000,
+        'stock_quantity' => 3,
+        'is_published' => true,
+        'sort_order' => 1,
+    ]);
+
+    $laptopProd = Product::query()->create([
+        'product_category_id' => $laptopCat->id,
+        'slug' => 'dell-latitude-5420',
+        'barcode' => 'LAP-5420',
+        'name' => ['ar' => 'لابتوب ديل لاتيتيود'],
+        'sale_price' => 1200000,
+        'cost_price' => 1000000,
+        'stock_quantity' => 2,
+        'is_published' => true,
+        'sort_order' => 2,
+    ]);
+
+    $spreadsheet = new Spreadsheet;
+    $spreadsheet->getActiveSheet()->fromArray([
+        StoreInventoryExcelService::HEADERS,
+        ['DVR-008', 'جهاز تسجيل 8 قناة', 'دفي ار', 2500, 2000, 3, 3, 0, '', '', '', '', '', '', '', ''],
+        ['LAP-5420', 'لابتوب ديل لاتيتيود', 'الابتوب', 12000, 10000, 2, 3, 0, '', '', '', '', '', '', '', ''],
+    ], null, 'A1', true);
+
+    $tmp = tempnam(sys_get_temp_dir(), 'tiqnia_pos_alias_');
+    $xlsxPath = $tmp.'.xlsx';
+    (new Xlsx($spreadsheet))->save($xlsxPath);
+    @unlink((string) $tmp);
+
+    try {
+        $service = app(StoreInventoryExcelService::class);
+        $uploaded = new UploadedFile($xlsxPath, 'pos-alias.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
+
+        $review = $service->review($uploaded);
+
+        expect($review['modifiedCount'])->toBe(0)
+            ->and($review['unchangedCount'])->toBe(2)
+            ->and($review['rows'][0]['categoryIsNew'])->toBeFalse()
+            ->and($review['rows'][0]['categoryId'])->toBe($dvrCat->id)
+            ->and($review['rows'][1]['categoryIsNew'])->toBeFalse()
+            ->and($review['rows'][1]['categoryId'])->toBe($laptopCat->id);
+    } finally {
+        @unlink($xlsxPath);
+    }
+});
