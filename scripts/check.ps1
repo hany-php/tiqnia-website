@@ -263,14 +263,14 @@ try {
             if ($changedPestTests.Count -gt 0) {
                 Write-Host "[4/7] Running Pest tests ($($changedPestTests.Count) changed test file(s))..." -ForegroundColor Cyan
                 Invoke-DockerCompose @('exec', '-T', 'app', 'php', 'artisan', 'optimize:clear')
-                Invoke-DockerCompose (@('exec', '-T', 'app', 'php', '-d', 'memory_limit=512M', './vendor/bin/pest') + $changedPestTests)
+                Invoke-DockerCompose (@('exec', '-T', 'app', 'php', '-d', 'memory_limit=512M', '-d', 'max_execution_time=0', './vendor/bin/pest') + $changedPestTests)
             } else {
                 Write-Host "[4/7] Skipping Pest (no test files changed; use -Only 4 or -Full for the full suite)." -ForegroundColor DarkGray
             }
         } else {
             Write-Host "[4/7] Running Pest unit & feature tests..." -ForegroundColor Cyan
             Invoke-DockerCompose @('exec', '-T', 'app', 'php', 'artisan', 'optimize:clear')
-            Invoke-DockerCompose @('exec', '-T', 'app', 'php', '-d', 'memory_limit=512M', './vendor/bin/pest')
+            Invoke-DockerCompose @('exec', '-T', 'app', 'php', '-d', 'memory_limit=512M', '-d', 'max_execution_time=0', './vendor/bin/pest')
         }
     }
 
