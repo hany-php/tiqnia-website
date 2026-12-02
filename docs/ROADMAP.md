@@ -201,8 +201,8 @@
 - [x] 8.2 القنوات: جدول `youtube_channels` + Model + `YoutubeChannelPolicy` + `YoutubeChannelResource` (إضافة برابط القناة وتعبئة تلقائية + حذف شامل يحذف القناة وفيديوهاتها وكل صورها بعد تأكيد بعدد الفيديوهات)
 - [x] 8.3 الفيديوهات ومنع التكرار: جدول `youtube_videos` (فهرس `unique` على `youtube_video_id`) + Model + Policy + `YoutubeVideoResource` (إضافة فيديو منفرد برابط) + قاعدة `UniqueYoutubeVideo` + التحذير الفوري في الإضافة والتعديل
 - [x] 8.4 شاشة الاستيراد: جدول كل فيديوهات القناة + بحث وفلاتر + تحديد جماعي + تعطيل المضاف مسبقاً بشارة «مضاف في قناة كذا» + تحميل الصور `webp` + إعادة المزامنة
-- [ ] 8.5 الصفحات العامة: `/videos` و`/videos/{slug}` و`/videos/channels/{slug}` (عربي وإنجليزي) + مشغّل خفيف لا يحمّل يوتيوب إلا عند الضغط + حجز كلمة `videos`
-- [ ] 8.6 السيو: Meta + `canonical`/`hreflang` + `VideoObject` و`BreadcrumbList` و`ItemList` JSON-LD + إضافة الفيديوهات لـ `sitemap.xml`
+- [x] 8.5 الصفحات العامة: `/videos` و`/videos/{slug}` و`/videos/channels/{slug}` (عربي وإنجليزي) + مشغّل خفيف لا يحمّل يوتيوب إلا عند الضغط + حجز كلمة `videos`
+- [x] 8.6 السيو: Meta + `canonical`/`hreflang` + `VideoObject` و`BreadcrumbList` و`ItemList` JSON-LD + إضافة الفيديوهات لـ `sitemap.xml`
 - [ ] 8.7 القوائم والأقسام (بنفس نمط ربط المتجر بالصفحات `store_products`): تسجيل الروابط في `SiteLinkCatalog` + قسم منشئ الصفحات `youtube_videos` في قائمة «إضافة قسم» داخل قسم الصفحات لربط أي صفحة بـ (فيديو / مجموعة فيديوهات / قناة / مجموعة قنوات / الأحدث والمميز) + ويدجت `video_library` في القسم المرن
 - [ ] 8.8 الإغلاق: اختبارات Playwright + بوابة الجودة + تحديث التوثيق
 

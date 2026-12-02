@@ -42,6 +42,10 @@
             <meta property="og:image:height" content="{{ $seo->ogImageHeight }}">
         @endif
         <meta property="og:image:alt" content="{{ $seo->ogImageAlt }}">
+        @if ($seo->ogVideoUrl)
+            <meta property="og:video" content="{{ $seo->ogVideoUrl }}">
+            <meta property="og:video:secure_url" content="{{ $seo->ogVideoUrl }}">
+        @endif
         <meta name="twitter:card" content="summary_large_image">
         <meta name="twitter:title" content="{{ $seo->title }}">
         <meta name="twitter:description" content="{{ $seo->description }}">

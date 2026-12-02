@@ -16,6 +16,7 @@ use App\Http\Controllers\RobotsController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\ShopController;
 use App\Http\Controllers\SitemapController;
+use App\Http\Controllers\VideoController;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Route;
 use Spatie\Honeypot\ProtectAgainstSpam;
@@ -73,6 +74,15 @@ $registerPublicRoutes = static function (string $namePrefix): void {
         ->where('slug', '^[a-z0-9-]+$')
         ->name($namePrefix.'portfolio.show');
 
+    Route::get('/videos', [VideoController::class, 'index'])
+        ->name($namePrefix.'videos.index');
+    Route::get('/videos/channels/{slug}', [VideoController::class, 'channel'])
+        ->where('slug', '^[a-z0-9-]+$')
+        ->name($namePrefix.'videos.channel');
+    Route::get('/videos/{slug}', [VideoController::class, 'show'])
+        ->where('slug', '^[a-z0-9-]+$')
+        ->name($namePrefix.'videos.show');
+
     Route::get('/contact', [ContactController::class, 'show'])
         ->name($namePrefix.'contact.show');
     Route::post('/contact', [ContactController::class, 'store'])
@@ -114,7 +124,7 @@ $registerPublicRoutes = static function (string $namePrefix): void {
         ->name($namePrefix.'offline');
 
     Route::get('/{slug}', [PageController::class, 'show'])
-        ->where('slug', '^(?!admin$|up$|livewire$|storage$|en$|ar$|shop$|cart$|checkout$|order$|offline$)[a-z0-9-]+$')
+        ->where('slug', '^(?!admin$|up$|livewire$|storage$|en$|ar$|shop$|cart$|checkout$|order$|offline$|videos$)[a-z0-9-]+$')
         ->name($namePrefix.'page');
 };
 

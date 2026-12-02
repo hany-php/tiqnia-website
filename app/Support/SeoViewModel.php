@@ -27,5 +27,6 @@ final readonly class SeoViewModel
         public ?int $ogImageHeight,
         public string $ogImageAlt,
         public array $jsonLdScripts,
+        public ?string $ogVideoUrl = null,
     ) {}
 }

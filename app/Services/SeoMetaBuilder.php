@@ -31,6 +31,7 @@ final class SeoMetaBuilder
         string $ogType = 'website',
         bool $noIndex = false,
         array $jsonLdSchemas = [],
+        ?string $ogVideoUrl = null,
     ): SeoViewModel {
         $origin = $this->resolveOrigin($baseUrl);
         $neutralPath = $this->stripLocalePrefix($canonicalPath);
@@ -77,6 +78,7 @@ final class SeoMetaBuilder
             ogImageHeight: $isCustomImage ? null : 630,
             ogImageAlt: $this->cleanText($ogImageAlt) ?: $resolvedTitle,
             jsonLdScripts: $encodedScripts,
+            ogVideoUrl: is_string($ogVideoUrl) && trim($ogVideoUrl) !== '' ? trim($ogVideoUrl) : null,
         );
     }
 

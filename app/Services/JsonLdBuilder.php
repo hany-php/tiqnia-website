@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Enums\PageBlockType;
 use App\Models\Product;
 use App\Models\Service;
+use App\Models\YoutubeVideo;
 use App\Support\Money;
 use App\Support\PageViewModel;
 use App\Support\SiteShellViewModel;
@@ -161,6 +162,80 @@ final class JsonLdBuilder
         }
 
         return $schema;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function videoObject(YoutubeVideo $video, SiteShellViewModel $shell, string $baseUrl, string $locale): array
+    {
+        $origin = rtrim($baseUrl, '/');
+        $title = $video->localizedTitle($locale);
+        $rawDesc = trim((string) $video->getTranslation('description', $locale, true));
+        $description = $rawDesc !== '' ? $rawDesc : $title;
+        $thumbPath = $video->thumbnailUrl('hero') ?? $video->thumbnailUrl('card') ?? SeoMetaBuilder::DEFAULT_OG_IMAGE_PATH;
+        $thumbnailUrl = str_starts_with($thumbPath, 'http') ? $thumbPath : $origin.'/'.ltrim($thumbPath, '/');
+        $uploadDate = ($video->published_at ?? $video->created_at ?? now())->toIso8601String();
+
+        $schema = [
+            '@context' => 'https://schema.org',
+            '@type' => 'VideoObject',
+            'name' => $title,
+            'description' => $description,
+            'thumbnailUrl' => [$thumbnailUrl],
+            'uploadDate' => $uploadDate,
+            'embedUrl' => $video->youtubeEmbedUrl(),
+            'contentUrl' => $video->youtubeWatchUrl(),
+            'url' => $origin.$video->publicUrl($locale),
+            'publisher' => [
+                '@id' => $origin.'/#organization',
+            ],
+        ];
+
+        $duration = $video->isoDuration();
+        if ($duration !== null) {
+            $schema['duration'] = $duration;
+        }
+
+        return $schema;
+    }
+
+    /**
+     * @param  list<array{name: string, url: string}>  $items
+     * @return array<string, mixed>
+     */
+    public function videoCollectionPage(string $name, string $description, string $url, array $items): array
+    {
+        $listElements = [];
+        $position = 1;
+
+        foreach ($items as $item) {
+            $itemName = trim($item['name']);
+            $itemUrl = trim($item['url']);
+            if ($itemName === '' || $itemUrl === '') {
+                continue;
+            }
+
+            $listElements[] = [
+                '@type' => 'ListItem',
+                'position' => $position,
+                'name' => $itemName,
+                'url' => $itemUrl,
+            ];
+            $position++;
+        }
+
+        return [
+            '@context' => 'https://schema.org',
+            '@type' => 'CollectionPage',
+            'name' => $name,
+            'description' => $description,
+            'url' => $url,
+            'mainEntity' => [
+                '@type' => 'ItemList',
+                'itemListElement' => $listElements,
+            ],
+        ];
     }
 
     /**

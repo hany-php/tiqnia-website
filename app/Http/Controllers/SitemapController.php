@@ -8,7 +8,10 @@ use App\Models\Page;
 use App\Models\Product;
 use App\Models\Project;
 use App\Models\Service;
+use App\Models\YoutubeChannel;
+use App\Models\YoutubeVideo;
 use App\Services\SeoMetaBuilder;
+use App\Settings\VideoSettings;
 use DateTimeInterface;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -149,6 +152,62 @@ final class SitemapController extends Controller
                     Url::CHANGE_FREQUENCY_WEEKLY,
                     $product->updated_at,
                 );
+            }
+        }
+
+        $addBilingual('/videos', '/en/videos', 0.8, Url::CHANGE_FREQUENCY_WEEKLY);
+
+        if (Schema::hasTable('youtube_channels')) {
+            $channels = YoutubeChannel::query()->published()->ordered()->get();
+
+            foreach ($channels as $channel) {
+                $addBilingual(
+                    $channel->publicUrl('ar'),
+                    $channel->publicUrl('en'),
+                    0.7,
+                    Url::CHANGE_FREQUENCY_WEEKLY,
+                    $channel->updated_at,
+                );
+            }
+        }
+
+        if (Schema::hasTable('youtube_videos')) {
+            $hideShorts = ! app(VideoSettings::class)->show_shorts;
+            $videos = YoutubeVideo::query()
+                ->published()
+                ->excludingShorts($hideShorts)
+                ->with('media')
+                ->ordered()
+                ->get();
+
+            foreach ($videos as $video) {
+                $arUrl = $origin.$video->publicUrl('ar');
+                $enUrl = $origin.$video->publicUrl('en');
+                $thumbPath = $video->thumbnailUrl('hero') ?? $video->thumbnailUrl('card') ?? SeoMetaBuilder::DEFAULT_OG_IMAGE_PATH;
+                $thumbLoc = str_starts_with($thumbPath, 'http') ? $thumbPath : $origin.'/'.ltrim($thumbPath, '/');
+
+                foreach (['ar' => $arUrl, 'en' => $enUrl] as $loc => $pageLoc) {
+                    $videoTitle = $video->localizedTitle($loc);
+                    $videoDesc = trim((string) $video->getTranslation('description', $loc, true));
+                    $tag = Url::create($pageLoc)
+                        ->setPriority(0.8)
+                        ->setChangeFrequency(Url::CHANGE_FREQUENCY_MONTHLY)
+                        ->addAlternate($arUrl, 'ar')
+                        ->addAlternate($enUrl, 'en')
+                        ->addAlternate($arUrl, 'x-default')
+                        ->addVideo(
+                            $thumbLoc,
+                            $videoTitle,
+                            $videoDesc !== '' ? $videoDesc : $videoTitle,
+                            playerLoc: $video->youtubeEmbedUrl(),
+                        );
+
+                    if ($video->updated_at !== null) {
+                        $tag->setLastModificationDate($video->updated_at);
+                    }
+
+                    $sitemap->add($tag);
+                }
             }
         }
 
