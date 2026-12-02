@@ -54,7 +54,7 @@ labels:
 
 ## 4. Standard Update & Deploy Procedure ([`scripts/update.sh`](../scripts/update.sh))
 
-The repository includes an executable production updater script at [`scripts/update.sh`](../scripts/update.sh) that auto-detects the base directory (`..` relative to `app/`, supporting `/docker/tiqniacom`, `/opt/tiqnia`, or custom paths via `TIQNIA_ENV_FILE` / `TIQNIA_BACKUP_DIR`), safely backs up SQLite (`WAL`-safe `.backup`) and `storage/app/public`, pulls `origin/main` fast-forward only, rebuilds `compose.prod.yml`, runs `migrate --force`, refreshes framework caches, and verifies `/up`:
+The repository includes an executable production updater script at [`scripts/update.sh`](../scripts/update.sh) that auto-detects the base directory (`..` relative to `app/`, supporting `/docker/tiqniacom`, `/opt/tiqnia`, or custom paths via `TIQNIA_ENV_FILE` / `TIQNIA_BACKUP_DIR`), safely backs up SQLite (`WAL`-safe `.backup`) and `storage/app/public`, records the pre-update `HEAD` commit (`previous_sha`), pulls `origin/main` fast-forward only, rebuilds `compose.prod.yml`, runs `migrate --force`, refreshes framework caches, and verifies both `/up` and `/`. **Automatic Rollback:** if the Docker rebuild, database migration/cache step, or health verification (`/up` and `/`) fails, `rollback_update()` automatically stops `app`, restores the pre-update SQLite snapshot (`db-<stamp>.sqlite`), resets Git to `previous_sha`, rebuilds the previous working container, and re-verifies health:
 
 ```bash
 cd /docker/tiqniacom/app   # or /opt/tiqnia/app

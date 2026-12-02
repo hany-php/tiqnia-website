@@ -583,7 +583,7 @@ All blocks receive `data`, `background` (`BlockBackground`), `anchorId`, `shell`
 |---|---|---|
 | `scripts/check.sh` | Local quality gate (ADR-0006 substitute for CI), 7 fail-fast steps: forbidden files (`.github/workflows`, tracked `.env`) → Pint → Larastan → Pest → `npm run build` → Playwright → composer/npm audit. | `set -euo pipefail`; runs PHP steps via `docker compose exec -T app` |
 | `scripts/check.ps1` | Windows mirror, auto-detecting native Docker vs Docker inside WSL (path translation + keep-alive process so the container survives between steps). | `Test-NativeDocker`, `Invoke-DockerCompose`, `$wslKeepAliveProc`, same 7 steps |
-| `scripts/update.sh` | Production update on the VPS: backup SQLite + media, `git pull --ff-only`, rebuild, `migrate --force`, cache refresh, poll `/up`. | `read_env_value()`, `TIQNIA_BACKUP_DIR`, `db-<stamp>.sqlite`, `media-<stamp>.tar.gz`, health loop 5×2 s |
+| `scripts/update.sh` | Production update on the VPS with automatic rollback: backup SQLite + media, record `HEAD`, `git pull --ff-only`, rebuild, `migrate --force`, cache refresh, poll `/up` & `/`, and auto-restore DB + previous commit + container if any step fails. | `read_env_value()`, `verify_container_health()`, `rollback_update()`, `TIQNIA_BACKUP_DIR`, `db-<stamp>.sqlite`, `media-<stamp>.tar.gz` |
 
 ### 11.3 Docker (2)
 

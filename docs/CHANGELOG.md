@@ -4,6 +4,14 @@
 
 ---
 
+## [2026-12-02] — Automatic Rollback Added to Production Updater (`scripts/update.sh`)
+
+### Improved & Documented
+- **Upgraded** [`scripts/update.sh`](../scripts/update.sh) with automatic rollback (`rollback_update()` + `verify_container_health()`): records `previous_sha` before pulling `origin/main`, verifies both `/up` and `/` (`200|301|302`) after rebuild/migrate/optimize, and if any step fails, prints container logs, stops `app`, restores the pre-update SQLite snapshot (`db-<stamp>.sqlite` + clears WAL/SHM), resets Git to `previous_sha`, rebuilds the previous container, and verifies health.
+- **Updated** [`docs/DEPLOY-RUNBOOK.md`](DEPLOY-RUNBOOK.md), [`docs/FILES.md`](FILES.md), and [`README.md`](../README.md) (Arabic & English) to document the automatic rollback workflow.
+
+---
+
 ## [2026-12-02] — Filament Security Upgrade (`5.12.4`) & Admin Security Audit / Update Center
 
 ### Upgraded & Added
