@@ -224,6 +224,15 @@ it('renders all 12 page builder blocks in Arabic and English and degrades safely
                     ],
                 ],
                 [
+                    'type' => PageBlockType::YoutubeVideos->value,
+                    'data' => [
+                        'is_visible' => true,
+                        'heading' => 'مكتبة الفيديو',
+                        'display_mode' => 'latest_featured',
+                        'limit' => 3,
+                    ],
+                ],
+                [
                     'type' => PageBlockType::CustomBlock->value,
                     'data' => [
                         'is_visible' => true,

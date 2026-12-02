@@ -694,6 +694,11 @@ All 10 previously recorded gaps have been resolved:
 - `database/migrations/2026_11_28_000003_add_parent_id_to_navigation_items_table.php`
 - `app/Services/SiteLinkCatalog.php`
 
-## Added Documentation (`2026-12-02` — Phase 8 YouTube Video Library Plan)
-- `docs/VIDEOS-PLAN.md` — Arabic owner-facing plan for Phase 8 (YouTube channels & curated video import, duplicate-video guard, public `/videos` pages, Store-parity Pages linking via `youtube_videos` block & `video_library` widget, SEO, security, and test gate).
-- `docs/adr/0011-youtube-video-library.md` — Architecture Decision Record for zero-dependency YouTube Data API v3 integration (with RSS fallback), 3-layer duplicate prevention, encrypted API key settings, and Store-parity CMS/Navigation integration.
+## Added Documentation & Implementation (`2026-12-02` — Phase 8 YouTube Video Library)
+- **Docs & ADR:** `docs/VIDEOS-PLAN.md`, `docs/adr/0011-youtube-video-library.md`
+- **Settings & Migrations:** `app/Settings/VideoSettings.php`, `database/settings/2026_12_02_000110_create_video_settings.php`, `database/migrations/2026_12_02_000001_create_youtube_channels_table.php`, `database/migrations/2026_12_02_000002_create_youtube_videos_table.php`
+- **Models, Policies & Rules:** `app/Models/YoutubeChannel.php`, `app/Models/YoutubeVideo.php`, `app/Policies/YoutubeChannelPolicy.php`, `app/Policies/YoutubeVideoPolicy.php`, `app/Rules/UniqueYoutubeChannel.php`, `app/Rules/UniqueYoutubeVideo.php`
+- **YouTube Services:** `app/Services/Youtube/YoutubeUrlParser.php`, `app/Services/Youtube/YoutubeRssParser.php`, `app/Services/Youtube/YoutubeApiClient.php`, `app/Services/Youtube/YoutubeApiException.php`, `app/Services/Youtube/YoutubeVideoImporter.php`, `app/Services/Youtube/YoutubePublicCatalog.php`, `app/Services/Youtube/Data/{YoutubeChannelData,YoutubeVideoData,YoutubeChannelVideosResult}.php`
+- **Admin UI:** `app/Filament/Pages/ManageVideoSettings.php`, `app/Filament/Pages/ImportYoutubeVideos.php`, `resources/views/filament/pages/import-youtube-videos.blade.php`, `app/Filament/Resources/YoutubeChannelResource.php` (+ Pages), `app/Filament/Resources/YoutubeVideoResource.php` (+ Pages)
+- **Public UI, SEO & CMS Integration:** `app/Http/Controllers/VideoController.php`, `resources/views/videos/{index,channel,show}.blade.php`, `resources/views/components/videos/{player,video-card,channel-card,library-content}.blade.php`, `resources/views/blocks/youtube_videos.blade.php`, `PageBlockType::YoutubeVideos`, `FlexibleSectionWidgets::videoLibraryWidget`, `SiteLinkCatalog`, `JsonLdBuilder`, `SitemapController`
+- **Tests:** `tests/Unit/YoutubeUrlParserTest.php`, `tests/Feature/{YoutubeApiClientTest,ManageVideoSettingsTest,YoutubeVideosAdminTest,PublicVideosAndSeoTest,YoutubePageBuilderAndNavigationTest}.php`, `tests/e2e/smoke.spec.ts` (Phase 8 block)

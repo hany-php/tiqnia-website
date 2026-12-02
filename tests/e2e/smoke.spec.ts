@@ -581,3 +581,25 @@ test.describe('Progressive Web App (PWA) Manifest, Icons, Service Worker & Offli
     expect(errors).toEqual([]);
   });
 });
+
+test.describe('Phase 8 YouTube Video Library (/videos & /en/videos)', () => {
+  test('Bilingual /videos and /en/videos render cleanly across viewports without overflow or a11y violations', async ({ page }) => {
+    const errors = await attachErrorListeners(page);
+
+    for (const [videosUrl, expectedLang, expectedDir] of [
+      ['/videos', 'ar', 'rtl'],
+      ['/en/videos', 'en', 'ltr'],
+    ] as const) {
+      const res = await page.goto(videosUrl);
+      expect(res?.status()).toBe(200);
+      await expect(page.locator('html')).toHaveAttribute('lang', expectedLang);
+      await expect(page.locator('html')).toHaveAttribute('dir', expectedDir);
+      await expect(page.locator('h1')).toBeVisible();
+      await expect(page.locator('input[type="search"][name="q"]')).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+      await assertAxeClean(page);
+    }
+
+    expect(errors).toEqual([]);
+  });
+});

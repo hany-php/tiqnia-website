@@ -123,10 +123,10 @@ Set on all public and admin responses:
 
 ---
 
-## 10. Video library controls (Phase 8 — planned, ADR-0011)
+## 10. Video library controls (Phase 8 — ADR-0011)
 
 1. **API key is a secret.** `VideoSettings::youtube_api_key` is stored with Spatie `encrypted()`, is never rendered in Blade/JSON/Livewire state after save (masked input), and is never written to logs or exception messages.
-2. **Outbound allowlist (SSRF).** Server-side requests go only to `https://www.googleapis.com/youtube/v3/*` and the channel RSS endpoint on `https://www.youtube.com/feeds/videos.xml`; thumbnails are downloaded only from `https://i.ytimg.com/`. Admin-supplied URLs are parsed to IDs and never fetched directly. All requests use short timeouts and size limits.
+2. **Outbound allowlist (SSRF).** Server-side requests go only to `https://www.googleapis.com/youtube/v3/*`, the channel RSS endpoint (`https://www.youtube.com/feeds/videos.xml`), and the oEmbed endpoint (`https://www.youtube.com/oembed`) for single-video metadata when no API key is set; images are downloaded only from `https://i.ytimg.com/`, `https://i9.ytimg.com/`, `https://yt3.ggpht.com/`, and `https://yt3.googleusercontent.com/`. Admin-supplied URLs are parsed to IDs and never fetched directly. All requests use short timeouts and a 5 MB image cap.
 3. **Strict identifiers.** Video IDs `^[A-Za-z0-9_-]{11}$`, channel IDs `^UC[A-Za-z0-9_-]{22}$`; anything else is rejected before any network call or DB write.
 4. **Duplicate guard.** `youtube_videos.youtube_video_id` and `youtube_channels.youtube_channel_id` are DB-unique; the `UniqueYoutubeVideo` rule (ignoring the current record on edit) runs on every create/update/import path.
 5. **Output escaping.** Imported titles/descriptions are untrusted text: rendered escaped, URLs auto-linked with `rel="nofollow noopener ugc"` and `target="_blank"`; no imported HTML is ever rendered.

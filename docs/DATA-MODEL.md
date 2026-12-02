@@ -307,9 +307,9 @@ All admin authorization is **default-deny**. Active super-admins (`is_active = t
 ## Extended ThemeSettings (`2026-11-28`)
 - Added `color_preset`, `page_layout`, `body_font_size`, `body_line_height`, `heading_font_family`, `heading_scale`, `button_style`, `button_radius`, `link_style`, `input_border_width`, `input_radius`, `success_color`, `error_color` to `ThemeSettings` (`database/settings/2026_11_28_000107_add_odoo_theme_controls_to_theme_settings.php`).
 
-## Video Library tables (Phase 8 — **planned**, approved 2026-12-02, not yet migrated)
+## Video Library tables (Phase 8 — implemented `2026-12-02`)
 
-Source: [`docs/VIDEOS-PLAN.md`](VIDEOS-PLAN.md) · [`ADR-0011`](adr/0011-youtube-video-library.md). Open owner decisions: `docs/OPEN-QUESTIONS.md` #27–#34 (defaults below follow the recommended options).
+Source: [`docs/VIDEOS-PLAN.md`](VIDEOS-PLAN.md) · [`ADR-0011`](adr/0011-youtube-video-library.md). Open owner decisions: `docs/OPEN-QUESTIONS.md` #27–#34.
 
 ### `VideoSettings` (`group = 'videos'`)
 | Property | Type | Notes |
@@ -330,6 +330,7 @@ Source: [`docs/VIDEOS-PLAN.md`](VIDEOS-PLAN.md) · [`ADR-0011`](adr/0011-youtube
 | `slug` | string, unique | `^[a-z0-9-]+$` |
 | `title` / `description` | json | Translatable (ar/en); imported into `ar`, `en` falls back |
 | `seo_title` / `seo_description` | json, nullable | Translatable |
+| `uploads_playlist_id` | string(40), nullable | Cached YouTube uploads playlist ID (`UU...`) |
 | `subscriber_count` / `video_count` | unsigned bigint, nullable | Snapshot from last sync |
 | `last_synced_at` | timestamp, nullable | |
 | `is_published` / `is_featured` | boolean | default `true` / `false` |
@@ -343,6 +344,7 @@ Source: [`docs/VIDEOS-PLAN.md`](VIDEOS-PLAN.md) · [`ADR-0011`](adr/0011-youtube
 | `id` | bigint | PK |
 | `channel_id` | FK → youtube_channels, nullable | **cascadeOnDelete** (owner decision #29, 2 Dec 2026: deleting a channel deletes all its videos & their Spatie Media files via Eloquent deleting hook); null = standalone video |
 | `youtube_video_id` | string(11), **unique** | `^[A-Za-z0-9_-]{11}$` — final duplicate guard |
+| `youtube_url` | string(255) | Canonical `https://www.youtube.com/watch?v={id}` |
 | `slug` | string, unique | |
 | `title` / `description` | json | Translatable; description rendered as escaped text with auto-linked URLs |
 | `seo_title` / `seo_description` | json, nullable | Translatable; fallback = title / first 160 chars of description |
@@ -355,10 +357,10 @@ Source: [`docs/VIDEOS-PLAN.md`](VIDEOS-PLAN.md) · [`ADR-0011`](adr/0011-youtube
 | `media` | Spatie Media Library | `thumbnail` (singleFile, downloaded from `i.ytimg.com` only), WebP `thumb`/`card`/`hero` |
 | `created_at` / `updated_at` | timestamps | Index: (`channel_id`, `is_published`, `published_at`) |
 
-### Planned access-matrix rows
+### Video Library access-matrix rows (79 total `AdminPermission` cases)
 | Resource / Page | Public Visitor | Active Admin (Required `AdminPermission` Keys) |
 |---|---|---|
-| `YoutubeChannel` | **Read only** where `is_published = true` | `videos.view`, `videos.create`, `videos.update`, `videos.delete` |
-| `YoutubeVideo` | **Read only** where `is_published = true` (and channel published when set) | `videos.view`, `videos.create`, `videos.update`, `videos.delete` |
+| `YoutubeChannel` | **Read only** where `is_published = true` | `videos.view`, `videos.create`, `videos.update`, `videos.delete`, `videos.reorder` |
+| `YoutubeVideo` | **Read only** where `is_published = true` (and channel published when set) | `videos.view`, `videos.create`, `videos.update`, `videos.delete`, `videos.reorder` |
 | `ImportYoutubeVideos` (page) | **No access** | `videos.import` (+ rate-limited fetch actions) |
-| `VideoSettings` | Indirect read of public fields only; API key **never** exposed | `settings.videos.manage` |
+| `VideoSettings` (`ManageVideoSettings`) | Indirect read of public fields only; API key **never** exposed | `settings.videos.manage` |
