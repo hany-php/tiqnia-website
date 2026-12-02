@@ -14,7 +14,11 @@ use App\Models\ProductCategory;
 use App\Models\Project;
 use App\Models\Service;
 use App\Models\Testimonial;
+use App\Models\YoutubeChannel;
+use App\Models\YoutubeVideo;
+use App\Services\Youtube\YoutubePublicCatalog;
 use App\Settings\StoreSettings;
+use App\Settings\VideoSettings;
 use App\Support\PageViewModel;
 use App\Support\TiqniaConfig;
 use Illuminate\Database\Eloquent\Collection;
@@ -508,6 +512,7 @@ final class PageViewDataResolver
                     ->all(),
             ],
             PageBlockType::StoreProducts => $this->resolveStoreProductsBlock($data, $locale),
+            PageBlockType::YoutubeVideos => $this->resolveYoutubeVideosBlock($data, $locale),
             PageBlockType::CustomBlock => $this->resolveCustomBlock($data, $locale),
             PageBlockType::FlexibleSection => $this->resolveFlexibleSection($data, $locale),
         };
@@ -1215,6 +1220,151 @@ final class PageViewDataResolver
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
+    private function resolveYoutubeVideosBlock(array $data, string $locale): array
+    {
+        $displayMode = $this->allowlistedOption(
+            $data['display_mode'] ?? null,
+            ['single_video', 'selected_videos', 'single_channel', 'selected_channels', 'latest_featured'],
+            'latest_featured',
+        );
+        $layoutStyle = $this->allowlistedOption($data['layout_style'] ?? null, ['grid', 'featured_list'], 'grid');
+        $columns = in_array((int) ($data['columns'] ?? 3), [2, 3, 4], true) ? (int) ($data['columns'] ?? 3) : 3;
+        $limit = max(1, min(12, (int) ($data['limit'] ?? 6)));
+        $onlyFeatured = (bool) ($data['only_featured'] ?? false);
+        $playInline = (bool) ($data['play_inline'] ?? false);
+        $showDescription = (bool) ($data['show_description'] ?? true);
+        $showDate = (bool) ($data['show_date'] ?? true);
+        $showViewAll = (bool) ($data['show_view_all'] ?? true);
+        $videosBasePath = $locale === 'en' ? '/en/videos' : '/videos';
+
+        $videos = [];
+        $channels = [];
+        $activeChannel = null;
+        $showSubscribers = false;
+
+        if (Schema::hasTable('youtube_videos') && Schema::hasTable('youtube_channels')) {
+            /** @var VideoSettings $videoSettings */
+            $videoSettings = app(VideoSettings::class);
+            /** @var YoutubePublicCatalog $catalog */
+            $catalog = app(YoutubePublicCatalog::class);
+            $hideShorts = ! $videoSettings->show_shorts;
+            $showSubscribers = $videoSettings->show_subscriber_count;
+
+            if ($displayMode === 'single_video') {
+                $videoId = is_numeric($data['video_id'] ?? null) ? (int) $data['video_id'] : null;
+                if ($videoId !== null) {
+                    $record = YoutubeVideo::query()
+                        ->published()
+                        ->excludingShorts($hideShorts)
+                        ->with(['media', 'channel.media'])
+                        ->whereKey($videoId)
+                        ->first();
+
+                    if ($record !== null) {
+                        $videos[] = $catalog->videoDto($record, $locale);
+                    }
+                }
+            } elseif ($displayMode === 'selected_videos') {
+                $selectedVideoIds = $this->extractIntIds($data['video_ids'] ?? []);
+                if ($selectedVideoIds !== []) {
+                    $videos = YoutubeVideo::query()
+                        ->published()
+                        ->excludingShorts($hideShorts)
+                        ->with(['media', 'channel.media'])
+                        ->whereIn('id', $selectedVideoIds)
+                        ->get()
+                        ->sortBy(static fn (YoutubeVideo $v): int => (int) array_search($v->id, $selectedVideoIds, true))
+                        ->map(static fn (YoutubeVideo $v): array => $catalog->videoDto($v, $locale))
+                        ->values()
+                        ->all();
+                }
+            } elseif ($displayMode === 'single_channel') {
+                $channelId = is_numeric($data['channel_id'] ?? null) ? (int) $data['channel_id'] : null;
+                if ($channelId !== null) {
+                    $channelRecord = YoutubeChannel::query()
+                        ->published()
+                        ->with('media')
+                        ->withCount(['videos as published_videos_count' => static function ($q) use ($hideShorts): void {
+                            $q->where('is_published', true)
+                                ->when($hideShorts, static fn ($nested) => $nested->where('is_short', false));
+                        }])
+                        ->whereKey($channelId)
+                        ->first();
+
+                    if ($channelRecord !== null) {
+                        $activeChannel = $catalog->channelDto($channelRecord, $locale);
+                        $videos = YoutubeVideo::query()
+                            ->where('channel_id', $channelRecord->id)
+                            ->where('is_published', true)
+                            ->excludingShorts($hideShorts)
+                            ->with(['media', 'channel.media'])
+                            ->ordered()
+                            ->limit($limit)
+                            ->get()
+                            ->map(static fn (YoutubeVideo $v): array => $catalog->videoDto($v, $locale))
+                            ->values()
+                            ->all();
+                    }
+                }
+            } elseif ($displayMode === 'selected_channels') {
+                $selectedChannelIds = $this->extractIntIds($data['channel_ids'] ?? []);
+                if ($selectedChannelIds !== []) {
+                    $channels = YoutubeChannel::query()
+                        ->published()
+                        ->with('media')
+                        ->withCount(['videos as published_videos_count' => static function ($q) use ($hideShorts): void {
+                            $q->where('is_published', true)
+                                ->when($hideShorts, static fn ($nested) => $nested->where('is_short', false));
+                        }])
+                        ->whereIn('id', $selectedChannelIds)
+                        ->get()
+                        ->sortBy(static fn (YoutubeChannel $c): int => (int) array_search($c->id, $selectedChannelIds, true))
+                        ->map(static fn (YoutubeChannel $c): array => $catalog->channelDto($c, $locale))
+                        ->values()
+                        ->all();
+                }
+            } else {
+                $videos = YoutubeVideo::query()
+                    ->published()
+                    ->excludingShorts($hideShorts)
+                    ->with(['media', 'channel.media'])
+                    ->when($onlyFeatured, static fn ($q) => $q->where('is_featured', true))
+                    ->orderByDesc('is_featured')
+                    ->ordered()
+                    ->limit($limit)
+                    ->get()
+                    ->map(static fn (YoutubeVideo $v): array => $catalog->videoDto($v, $locale))
+                    ->values()
+                    ->all();
+            }
+        }
+
+        return [
+            'heading' => $this->str($data['heading'] ?? null),
+            'subheading' => $this->str($data['subheading'] ?? null),
+            'display_mode' => $displayMode,
+            'layout_style' => $layoutStyle,
+            'columns' => $columns,
+            'play_inline' => $playInline,
+            'show_description' => $showDescription,
+            'show_date' => $showDate,
+            'show_view_all' => $showViewAll,
+            'show_subscribers' => $showSubscribers,
+            'videos_url' => $activeChannel !== null ? $activeChannel['url'] : $videosBasePath,
+            'view_all_label' => $activeChannel !== null
+                ? __('ui.videos_all_channel_videos', locale: $locale)
+                : __('ui.videos_view_all_btn', locale: $locale),
+            'active_channel' => $activeChannel,
+            'videos' => $videos,
+            'channels' => $channels,
+            'locale' => $locale,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
     private function resolveCustomBlock(array $data, string $locale): array
     {
         $blockId = is_numeric($data['content_block_id'] ?? null) ? (int) $data['content_block_id'] : null;
@@ -1345,6 +1495,7 @@ final class PageViewDataResolver
                 'size' => $this->allowlistedOption($data['size'] ?? null, ['sm', 'md', 'lg'], 'md'),
             ],
             'store_widget' => $this->resolveStoreProductsBlock($data + ['show_categories_bar' => false], $locale),
+            'video_library' => $this->resolveYoutubeVideosBlock($data, $locale),
             'services_widget' => [
                 'heading' => $this->str($data['heading'] ?? null),
                 'show_cta' => (bool) ($data['show_cta'] ?? true),

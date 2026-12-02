@@ -10,6 +10,8 @@ use App\Models\ProductCategory;
 use App\Models\Project;
 use App\Models\ProjectCategory;
 use App\Models\Service;
+use App\Models\YoutubeChannel;
+use App\Models\YoutubeVideo;
 use Illuminate\Support\Facades\Schema;
 
 final class SiteLinkCatalog
@@ -27,6 +29,8 @@ final class SiteLinkCatalog
             'service' => __('ui.link_type_service'),
             'project_category' => __('ui.link_type_project_category'),
             'project' => __('ui.link_type_project'),
+            'youtube_channel' => __('ui.link_type_youtube_channel'),
+            'youtube_video' => __('ui.link_type_youtube_video'),
             'anchor' => __('ui.link_type_anchor'),
             'external' => __('ui.link_type_external'),
             'empty' => __('ui.link_type_empty'),
@@ -49,7 +53,7 @@ final class SiteLinkCatalog
             return 'external';
         }
 
-        if (in_array($trimmed, ['/', '/shop', '/cart', '/checkout', '/services', '/portfolio', '/contact'], true)) {
+        if (in_array($trimmed, ['/', '/shop', '/cart', '/checkout', '/services', '/portfolio', '/videos', '/contact'], true)) {
             return 'core';
         }
 
@@ -73,6 +77,14 @@ final class SiteLinkCatalog
             return 'project';
         }
 
+        if (str_starts_with($trimmed, '/videos/channels/')) {
+            return 'youtube_channel';
+        }
+
+        if (str_starts_with($trimmed, '/videos/')) {
+            return 'youtube_video';
+        }
+
         return 'page';
     }
 
@@ -93,6 +105,7 @@ final class SiteLinkCatalog
                 '/checkout' => __('ui.store_checkout_title', locale: $loc),
                 '/services' => __('ui.nav_services', locale: $loc),
                 '/portfolio' => __('ui.nav_portfolio', locale: $loc),
+                '/videos' => __('ui.nav_videos', locale: $loc),
                 '/contact' => __('ui.nav_contact', locale: $loc),
             ],
             'page' => Schema::hasTable('pages')
@@ -157,6 +170,26 @@ final class SiteLinkCatalog
                     ])
                     ->all()
                 : [],
+            'youtube_channel' => Schema::hasTable('youtube_channels')
+                ? YoutubeChannel::query()
+                    ->published()
+                    ->ordered()
+                    ->get()
+                    ->mapWithKeys(static fn (YoutubeChannel $channel): array => [
+                        '/videos/channels/'.$channel->slug => $channel->localizedTitle($loc),
+                    ])
+                    ->all()
+                : [],
+            'youtube_video' => Schema::hasTable('youtube_videos')
+                ? YoutubeVideo::query()
+                    ->published()
+                    ->ordered()
+                    ->get()
+                    ->mapWithKeys(static fn (YoutubeVideo $video): array => [
+                        '/videos/'.$video->slug => $video->localizedTitle($loc),
+                    ])
+                    ->all()
+                : [],
             default => [],
         };
     }
@@ -179,6 +212,8 @@ final class SiteLinkCatalog
             __('ui.link_type_project_category', locale: $loc) => self::optionsForType('project_category', $loc),
             __('ui.link_type_product', locale: $loc) => self::optionsForType('product', $loc),
             __('ui.link_type_project', locale: $loc) => self::optionsForType('project', $loc),
+            __('ui.link_type_youtube_channel', locale: $loc) => self::optionsForType('youtube_channel', $loc),
+            __('ui.link_type_youtube_video', locale: $loc) => self::optionsForType('youtube_video', $loc),
         ], static fn (array $group): bool => $group !== []);
     }
 }

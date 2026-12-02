@@ -144,6 +144,8 @@
                                         <svg viewBox="0 0 64 44" fill="none"><rect width="64" height="44" rx="4" fill="#2c4c56"/><rect x="14" y="13" width="36" height="5" rx="2" fill="#e2e8f0"/><rect x="20" y="21" width="24" height="3" rx="1.5" fill="#94a3b8"/><rect x="22" y="28" width="20" height="6" rx="2" fill="#22d3ee"/></svg>
                                     @elseif ($item['type'] === 'store_products')
                                         <svg viewBox="0 0 64 44" fill="none"><rect x="4" y="8" width="16" height="28" rx="2" fill="#3a414d"/><rect x="24" y="8" width="16" height="28" rx="2" fill="#3a414d"/><rect x="44" y="8" width="16" height="28" rx="2" fill="#3a414d"/><rect x="7" y="11" width="10" height="10" rx="1.5" fill="#22d3ee" opacity="0.7"/><rect x="27" y="11" width="10" height="10" rx="1.5" fill="#22d3ee" opacity="0.7"/><rect x="47" y="11" width="10" height="10" rx="1.5" fill="#22d3ee" opacity="0.7"/></svg>
+                                    @elseif ($item['type'] === 'youtube_videos')
+                                        <svg viewBox="0 0 64 44" fill="none"><rect x="6" y="6" width="52" height="32" rx="4" fill="#2c4c56"/><circle cx="32" cy="22" r="9" fill="#22d3ee" opacity="0.9"/><path d="M29 17l8 5-8 5v-10z" fill="#0f172a"/></svg>
                                     @elseif ($item['type'] === 'about_split' || $item['type'] === 'flexible_section')
                                         <svg viewBox="0 0 64 44" fill="none"><rect x="4" y="8" width="26" height="28" rx="2" fill="#3a414d"/><rect x="34" y="10" width="24" height="4" rx="1.5" fill="#cbd5e1"/><rect x="34" y="18" width="20" height="3" rx="1.5" fill="#64748b"/><rect x="34" y="24" width="22" height="3" rx="1.5" fill="#64748b"/><rect x="8" y="13" width="18" height="18" rx="2" fill="#22d3ee" opacity="0.5"/></svg>
                                     @elseif ($item['type'] === 'media_gallery')
@@ -170,7 +172,7 @@
                                 class="tiqnia-odoo-card"
                             >
                                 <span class="tiqnia-odoo-card-svg" aria-hidden="true">
-                                    @if ($fwItem['type'] === 'youtube')
+                                    @if ($fwItem['type'] === 'youtube' || $fwItem['type'] === 'video_library')
                                         <svg viewBox="0 0 64 44" fill="none"><rect x="6" y="6" width="52" height="32" rx="4" fill="#2c4c56"/><circle cx="32" cy="22" r="8" fill="#e2e8f0"/><path d="M30 18l6 4-6 4v-8z" fill="#2c4c56"/></svg>
                                     @elseif ($fwItem['type'] === 'countdown_timer')
                                         <svg viewBox="0 0 64 44" fill="none"><circle cx="32" cy="22" r="13" stroke="#22d3ee" stroke-width="2.5"/><path d="M32 15v8l5 3" stroke="#e2e8f0" stroke-width="2.5" stroke-linecap="round"/></svg>

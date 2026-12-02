@@ -19,6 +19,7 @@ enum PageBlockType: string
     case MediaGallery = 'media_gallery';
     case MapContact = 'map_contact';
     case StoreProducts = 'store_products';
+    case YoutubeVideos = 'youtube_videos';
     case CustomBlock = 'custom_block';
     case FlexibleSection = 'flexible_section';
 
@@ -38,6 +39,7 @@ enum PageBlockType: string
             self::MediaGallery => __('ui.block_media_gallery'),
             self::MapContact => __('ui.block_map_contact'),
             self::StoreProducts => __('ui.block_store_products'),
+            self::YoutubeVideos => __('ui.block_youtube_videos'),
             self::CustomBlock => __('ui.block_custom_block'),
             self::FlexibleSection => __('ui.block_flexible_section'),
         };

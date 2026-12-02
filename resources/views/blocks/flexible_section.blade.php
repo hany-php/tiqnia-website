@@ -435,6 +435,21 @@
                                 @endif
                             </div>
 
+                        @elseif ($widgetType === 'video_library')
+                            <div class="space-y-6">
+                                @if (($widgetData['heading'] ?? '') !== '')
+                                    <h2 @class(['text-2xl font-bold', 'text-white' => $inverted, 'text-[var(--color-text)]' => ! $inverted])>
+                                        {{ $widgetData['heading'] }}
+                                    </h2>
+                                @endif
+                                @if (($widgetData['subheading'] ?? '') !== '')
+                                    <p @class(['text-sm sm:text-base', 'text-slate-200' => $inverted, 'text-[var(--color-text-muted)]' => ! $inverted])>
+                                        {{ $widgetData['subheading'] }}
+                                    </p>
+                                @endif
+                                <x-videos.library-content :data="$widgetData" :inverted="$inverted" :is-widget="true" :span="$span" />
+                            </div>
+
                         @elseif ($widgetType === 'services_widget')
                             @php
                                 $srvCols = (int) $span <= 6 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3';

@@ -51,6 +51,7 @@ final class FlexibleSectionWidgets
             self::quickBuyProductWidget(),
             self::spacerWidget(),
             self::storeWidget(),
+            self::videoLibraryWidget(),
             self::servicesWidget(),
             self::portfolioWidget(),
             self::testimonialsWidget(),
@@ -418,6 +419,17 @@ final class FlexibleSectionWidgets
                             ->label(__('ui.admin_store_block_show_view_all'))
                             ->default(true),
                     ]),
+            ]);
+    }
+
+    private static function videoLibraryWidget(): Block
+    {
+        return Block::make('video_library')
+            ->label(static fn (?array $state): string => self::formatLabel(__('ui.widget_video_library'), $state, 'heading'))
+            ->icon(Heroicon::OutlinedPlayCircle)
+            ->schema([
+                ...self::widgetControls('12'),
+                ...PageBuilderBlocks::youtubeLibraryFields(),
             ]);
     }
 

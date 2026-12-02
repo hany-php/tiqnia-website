@@ -14,6 +14,8 @@ use App\Models\Project;
 use App\Models\ProjectCategory;
 use App\Models\Service;
 use App\Models\Testimonial;
+use App\Models\YoutubeChannel;
+use App\Models\YoutubeVideo;
 use Filament\Forms\Components\Builder;
 use Filament\Forms\Components\Builder\Block;
 use Filament\Forms\Components\FileUpload;
@@ -49,6 +51,7 @@ final class PageBuilderBlocks
             self::mediaGalleryBlock(),
             self::mapContactBlock(),
             self::storeProductsBlock(),
+            self::youtubeVideosBlock(),
             self::customBlockBlock(),
         ];
     }
@@ -933,5 +936,150 @@ final class PageBuilderBlocks
                     ->reorderableWithButtons()
                     ->default([]),
             ]);
+    }
+
+    private static function youtubeVideosBlock(): Block
+    {
+        return Block::make(PageBlockType::YoutubeVideos->value)
+            ->label(static fn (?array $state): string => self::blockSummary(PageBlockType::YoutubeVideos->label(), $state, 'heading'))
+            ->icon(Heroicon::OutlinedPlayCircle)
+            ->schema([
+                ...self::commonControls('videos'),
+                ...self::youtubeLibraryFields(),
+            ]);
+    }
+
+    /**
+     * Shared schema fields for both the Page Builder `youtube_videos` block
+     * and the Flexible Section `video_library` widget.
+     *
+     * @return list<Component>
+     */
+    public static function youtubeLibraryFields(): array
+    {
+        return [
+            Grid::make(2)
+                ->schema([
+                    TextInput::make('heading')
+                        ->label(__('ui.admin_block_heading'))
+                        ->maxLength(180),
+                    Select::make('display_mode')
+                        ->label(__('ui.admin_video_block_mode'))
+                        ->options([
+                            'latest_featured' => __('ui.admin_video_block_mode_latest_featured'),
+                            'single_video' => __('ui.admin_video_block_mode_single_video'),
+                            'selected_videos' => __('ui.admin_video_block_mode_selected_videos'),
+                            'single_channel' => __('ui.admin_video_block_mode_single_channel'),
+                            'selected_channels' => __('ui.admin_video_block_mode_selected_channels'),
+                        ])
+                        ->default('latest_featured')
+                        ->live()
+                        ->required(),
+                    Select::make('video_id')
+                        ->label(__('ui.admin_video_block_select_video'))
+                        ->options(static fn (): array => YoutubeVideo::query()
+                            ->published()
+                            ->ordered()
+                            ->get()
+                            ->mapWithKeys(static fn (YoutubeVideo $video): array => [
+                                $video->id => $video->localizedTitle(app()->getLocale()),
+                            ])
+                            ->all())
+                        ->searchable()
+                        ->visible(static fn (Get $get): bool => $get('display_mode') === 'single_video')
+                        ->required(static fn (Get $get): bool => $get('display_mode') === 'single_video')
+                        ->columnSpanFull(),
+                    Select::make('video_ids')
+                        ->label(__('ui.admin_video_block_select_videos'))
+                        ->multiple()
+                        ->searchable()
+                        ->options(static fn (): array => YoutubeVideo::query()
+                            ->published()
+                            ->ordered()
+                            ->get()
+                            ->mapWithKeys(static fn (YoutubeVideo $video): array => [
+                                $video->id => $video->localizedTitle(app()->getLocale()),
+                            ])
+                            ->all())
+                        ->visible(static fn (Get $get): bool => $get('display_mode') === 'selected_videos')
+                        ->required(static fn (Get $get): bool => $get('display_mode') === 'selected_videos')
+                        ->columnSpanFull(),
+                    Select::make('channel_id')
+                        ->label(__('ui.admin_video_block_select_channel'))
+                        ->options(static fn (): array => YoutubeChannel::query()
+                            ->published()
+                            ->ordered()
+                            ->get()
+                            ->mapWithKeys(static fn (YoutubeChannel $channel): array => [
+                                $channel->id => $channel->localizedTitle(app()->getLocale()),
+                            ])
+                            ->all())
+                        ->searchable()
+                        ->visible(static fn (Get $get): bool => $get('display_mode') === 'single_channel')
+                        ->required(static fn (Get $get): bool => $get('display_mode') === 'single_channel')
+                        ->columnSpanFull(),
+                    Select::make('channel_ids')
+                        ->label(__('ui.admin_video_block_select_channels'))
+                        ->multiple()
+                        ->searchable()
+                        ->options(static fn (): array => YoutubeChannel::query()
+                            ->published()
+                            ->ordered()
+                            ->get()
+                            ->mapWithKeys(static fn (YoutubeChannel $channel): array => [
+                                $channel->id => $channel->localizedTitle(app()->getLocale()),
+                            ])
+                            ->all())
+                        ->visible(static fn (Get $get): bool => $get('display_mode') === 'selected_channels')
+                        ->required(static fn (Get $get): bool => $get('display_mode') === 'selected_channels')
+                        ->columnSpanFull(),
+                    Select::make('layout_style')
+                        ->label(__('ui.admin_video_block_layout_style'))
+                        ->options([
+                            'grid' => __('ui.admin_video_block_layout_grid'),
+                            'featured_list' => __('ui.admin_video_block_layout_featured_list'),
+                        ])
+                        ->default('grid')
+                        ->visible(static fn (Get $get): bool => ! in_array($get('display_mode'), ['single_video', 'selected_channels'], true))
+                        ->required(),
+                    Select::make('columns')
+                        ->label(__('ui.admin_block_columns'))
+                        ->options([2 => '2', 3 => '3', 4 => '4'])
+                        ->default(3)
+                        ->visible(static fn (Get $get): bool => $get('display_mode') !== 'single_video')
+                        ->required(),
+                    TextInput::make('limit')
+                        ->label(__('ui.admin_block_limit'))
+                        ->numeric()
+                        ->minValue(1)
+                        ->maxValue(12)
+                        ->default(6)
+                        ->visible(static fn (Get $get): bool => in_array($get('display_mode'), ['latest_featured', 'single_channel'], true))
+                        ->required(),
+                    Toggle::make('only_featured')
+                        ->label(__('ui.admin_video_block_only_featured'))
+                        ->default(false)
+                        ->visible(static fn (Get $get): bool => $get('display_mode') === 'latest_featured'),
+                    Textarea::make('subheading')
+                        ->label(__('ui.admin_block_subheading'))
+                        ->rows(2)
+                        ->maxLength(300)
+                        ->columnSpanFull(),
+                    Toggle::make('play_inline')
+                        ->label(__('ui.admin_video_block_play_inline'))
+                        ->default(false)
+                        ->visible(static fn (Get $get): bool => ! in_array($get('display_mode'), ['single_video', 'selected_channels'], true)),
+                    Toggle::make('show_description')
+                        ->label(__('ui.admin_video_block_show_desc'))
+                        ->default(true),
+                    Toggle::make('show_date')
+                        ->label(__('ui.admin_video_block_show_date'))
+                        ->default(true)
+                        ->visible(static fn (Get $get): bool => $get('display_mode') !== 'selected_channels'),
+                    Toggle::make('show_view_all')
+                        ->label(__('ui.admin_video_block_show_view_all'))
+                        ->default(true),
+                ]),
+        ];
     }
 }
