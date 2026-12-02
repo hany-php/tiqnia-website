@@ -10,6 +10,7 @@ use App\Filament\Pages\ManageNotificationSettings;
 use App\Filament\Pages\ManagePwaSettings;
 use App\Filament\Pages\ManageStoreSettings;
 use App\Filament\Pages\ManageThemeSettings;
+use App\Filament\Pages\ManageVideoSettings;
 use App\Filament\Resources\InquiryResource;
 use App\Filament\Resources\ProductResource\Pages\ListProducts;
 use App\Filament\Resources\UserResource;
@@ -46,8 +47,8 @@ it('sanitizes arbitrary permissions against the closed AdminPermission catalog',
         }
     }
 
-    expect(count(AdminPermission::cases()))->toBe(72)
-        ->and(count($allModulePermissions))->toBe(72)
+    expect(count(AdminPermission::cases()))->toBe(79)
+        ->and(count($allModulePermissions))->toBe(79)
         ->and(AdminPermission::sanitize([
             AdminPermission::ProductsView->value,
             'products.view',
@@ -100,6 +101,7 @@ it('enforces default-deny across all admin pages, resources, draft preview, and 
         ->and(ManageNotificationSettings::canAccess())->toBeFalse()
         ->and(ManageStoreSettings::canAccess())->toBeFalse()
         ->and(ManagePwaSettings::canAccess())->toBeFalse()
+        ->and(ManageVideoSettings::canAccess())->toBeFalse()
         ->and(ImportStoreInventory::canAccess())->toBeFalse()
         ->and(TiqniaOverviewWidget::canView())->toBeFalse()
         ->and(InquiryResource::getNavigationBadge())->toBeNull()
@@ -203,7 +205,8 @@ it('grants exact per-action permissions for products, orders, import/export, set
         ->and(ManageGeneralSettings::canAccess())->toBeFalse()
         ->and(ManageThemeSettings::canAccess())->toBeFalse()
         ->and(ManageNotificationSettings::canAccess())->toBeFalse()
-        ->and(ManagePwaSettings::canAccess())->toBeFalse();
+        ->and(ManagePwaSettings::canAccess())->toBeFalse()
+        ->and(ManageVideoSettings::canAccess())->toBeFalse();
 });
 
 it('allows a super admin to create, edit, assign granular permissions, and delete staff users via Filament UserResource', function (): void {

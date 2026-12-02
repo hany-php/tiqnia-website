@@ -10,6 +10,7 @@ enum AdminNavigationGroup: string implements HasLabel
 {
     case Content = 'content';
     case Catalog = 'catalog';
+    case Videos = 'videos';
     case Engagement = 'engagement';
     case Settings = 'settings';
 
@@ -18,6 +19,7 @@ enum AdminNavigationGroup: string implements HasLabel
         return match ($this) {
             self::Content => __('ui.admin_nav_group_content'),
             self::Catalog => __('ui.admin_nav_group_catalog'),
+            self::Videos => __('ui.admin_nav_group_videos'),
             self::Engagement => __('ui.admin_nav_group_engagement'),
             self::Settings => __('ui.admin_nav_group_settings'),
         };

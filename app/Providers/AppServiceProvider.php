@@ -73,5 +73,10 @@ class AppServiceProvider extends ServiceProvider
                         ->setStatusCode(429);
                 });
         });
+        RateLimiter::for('youtube-api', static function (Request $request): Limit {
+            $actor = $request->user()?->getAuthIdentifier() ?? $request->ip();
+
+            return Limit::perMinute(20)->by((string) $actor);
+        });
     }
 }

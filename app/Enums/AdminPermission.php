@@ -48,6 +48,14 @@ enum AdminPermission: string
     case ProjectCategoriesDelete = 'project_categories.delete';
     case ProjectCategoriesReorder = 'project_categories.reorder';
 
+    // Videos — YouTube Channels & Videos
+    case VideosView = 'videos.view';
+    case VideosCreate = 'videos.create';
+    case VideosUpdate = 'videos.update';
+    case VideosDelete = 'videos.delete';
+    case VideosReorder = 'videos.reorder';
+    case VideosImport = 'videos.import';
+
     // Store — Products
     case ProductsView = 'products.view';
     case ProductsCreate = 'products.create';
@@ -99,6 +107,7 @@ enum AdminPermission: string
     case SettingsNotificationsManage = 'settings.notifications.manage';
     case SettingsStoreManage = 'settings.store.manage';
     case SettingsPwaManage = 'settings.pwa.manage';
+    case SettingsVideosManage = 'settings.videos.manage';
 
     // Access Control — Users
     case UsersView = 'users.view';
@@ -210,6 +219,17 @@ enum AdminPermission: string
                     self::ProjectCategoriesReorder,
                 ],
             ],
+            'videos' => [
+                'labelKey' => 'ui.admin_videos_label',
+                'permissions' => [
+                    self::VideosView,
+                    self::VideosCreate,
+                    self::VideosUpdate,
+                    self::VideosDelete,
+                    self::VideosReorder,
+                    self::VideosImport,
+                ],
+            ],
             'products' => [
                 'labelKey' => 'ui.admin_products_label',
                 'permissions' => [
@@ -281,6 +301,7 @@ enum AdminPermission: string
                     self::SettingsNotificationsManage,
                     self::SettingsStoreManage,
                     self::SettingsPwaManage,
+                    self::SettingsVideosManage,
                 ],
             ],
             'users' => [
@@ -352,6 +373,11 @@ enum AdminPermission: string
                 self::FaqsView->value,
                 self::FaqsCreate->value,
                 self::FaqsUpdate->value,
+                self::VideosView->value,
+                self::VideosCreate->value,
+                self::VideosUpdate->value,
+                self::VideosReorder->value,
+                self::VideosImport->value,
             ],
             'store_manager' => [
                 self::ProductsView->value,
@@ -398,6 +424,7 @@ enum AdminPermission: string
                 self::InquiriesView->value,
                 self::TestimonialsView->value,
                 self::FaqsView->value,
+                self::VideosView->value,
             ],
         ];
     }
@@ -423,6 +450,7 @@ enum AdminPermission: string
             self::SettingsNotificationsManage => __('ui.admin_notification_settings_nav'),
             self::SettingsStoreManage => __('ui.admin_store_settings_nav'),
             self::SettingsPwaManage => __('ui.admin_pwa_settings_nav'),
+            self::SettingsVideosManage => __('ui.admin_video_settings_nav'),
             default => $this->actionLabel(),
         };
     }

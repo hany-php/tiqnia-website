@@ -7,6 +7,7 @@ use App\Settings\NotificationSettings;
 use App\Settings\PwaSettings;
 use App\Settings\StoreSettings;
 use App\Settings\ThemeSettings;
+use App\Settings\VideoSettings;
 use Spatie\LaravelSettings\SettingsCasts\DateTimeInterfaceCast;
 use Spatie\LaravelSettings\SettingsCasts\DateTimeZoneCast;
 use Spatie\LaravelSettings\SettingsRepositories\DatabaseSettingsRepository;
@@ -21,6 +22,7 @@ return [
         NotificationSettings::class,
         StoreSettings::class,
         PwaSettings::class,
+        VideoSettings::class,
     ],
 
     'setting_class_path' => app_path('Settings'),
