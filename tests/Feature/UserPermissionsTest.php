@@ -9,6 +9,7 @@ use App\Filament\Pages\ImportYoutubeVideos;
 use App\Filament\Pages\ManageGeneralSettings;
 use App\Filament\Pages\ManageNotificationSettings;
 use App\Filament\Pages\ManagePwaSettings;
+use App\Filament\Pages\ManageSecurityCenter;
 use App\Filament\Pages\ManageStoreSettings;
 use App\Filament\Pages\ManageThemeSettings;
 use App\Filament\Pages\ManageVideoSettings;
@@ -50,8 +51,8 @@ it('sanitizes arbitrary permissions against the closed AdminPermission catalog',
         }
     }
 
-    expect(count(AdminPermission::cases()))->toBe(79)
-        ->and(count($allModulePermissions))->toBe(79)
+    expect(count(AdminPermission::cases()))->toBe(80)
+        ->and(count($allModulePermissions))->toBe(80)
         ->and(AdminPermission::sanitize([
             AdminPermission::ProductsView->value,
             'products.view',
@@ -105,6 +106,7 @@ it('enforces default-deny across all admin pages, resources, draft preview, and 
         ->and(ManageStoreSettings::canAccess())->toBeFalse()
         ->and(ManagePwaSettings::canAccess())->toBeFalse()
         ->and(ManageVideoSettings::canAccess())->toBeFalse()
+        ->and(ManageSecurityCenter::canAccess())->toBeFalse()
         ->and(ImportStoreInventory::canAccess())->toBeFalse()
         ->and(ImportYoutubeVideos::canAccess())->toBeFalse()
         ->and(TiqniaOverviewWidget::canView())->toBeFalse()

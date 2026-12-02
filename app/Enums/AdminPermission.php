@@ -108,6 +108,7 @@ enum AdminPermission: string
     case SettingsStoreManage = 'settings.store.manage';
     case SettingsPwaManage = 'settings.pwa.manage';
     case SettingsVideosManage = 'settings.videos.manage';
+    case SecurityAuditManage = 'security.audit.manage';
 
     // Access Control — Users
     case UsersView = 'users.view';
@@ -302,6 +303,7 @@ enum AdminPermission: string
                     self::SettingsStoreManage,
                     self::SettingsPwaManage,
                     self::SettingsVideosManage,
+                    self::SecurityAuditManage,
                 ],
             ],
             'users' => [
@@ -451,6 +453,7 @@ enum AdminPermission: string
             self::SettingsStoreManage => __('ui.admin_store_settings_nav'),
             self::SettingsPwaManage => __('ui.admin_pwa_settings_nav'),
             self::SettingsVideosManage => __('ui.admin_video_settings_nav'),
+            self::SecurityAuditManage => __('ui.admin_security_center_nav'),
             default => $this->actionLabel(),
         };
     }

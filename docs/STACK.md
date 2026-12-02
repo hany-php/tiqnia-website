@@ -34,12 +34,12 @@ Because `spatie/laravel-translatable` (`6.15.0`), `spatie/laravel-sitemap` (`8.2
 |---|---|---|---|
 | `laravel/framework` | `13.43.0` | Core web framework, routing, validation, mail, policies | Requires `php:^8.3` |
 | `laravel/tinker` | `3.2.0` | Artisan interactive REPL (`php artisan tinker`) | Installed in Phase 0 skeleton |
-| `filament/filament` | `5.11.4` | Admin panel (`/admin`), Form Builder, Tables, 2FA, Arabic RTL UI | Paired with `livewire/livewire` (`4.4.9`) |
-| `livewire/livewire` | `4.4.9` | Reactive server-driven admin components (Filament dependency) | Required by Filament `5.11.4` |
+| `filament/filament` | `5.12.4` | Admin panel (`/admin`), Form Builder, Tables, 2FA, Arabic RTL UI | Paired with `livewire/livewire` (`4.4.9`); upgraded from `5.11.4` on 2 Dec 2026 to resolve security advisories |
+| `livewire/livewire` | `4.4.9` | Reactive server-driven admin components (Filament dependency) | Required by Filament `5.12.4` |
 | `spatie/laravel-settings` | `3.10.2` | Strongly-typed persisted settings (General, Theme, Notification, SEO) | Installed & verified in Phase 1 |
-| `filament/spatie-laravel-settings-plugin` | `5.11.4` | Filament settings pages UI | Installed & verified in Phase 1 |
+| `filament/spatie-laravel-settings-plugin` | `5.12.4` | Filament settings pages UI | Installed & verified in Phase 1 |
 | `spatie/laravel-medialibrary` | `11.23.13` | Media uploads, responsive images, automatic `WebP` conversions | Installed & verified in Phase 3 (`GD WebP`, sync non-queued) |
-| `filament/spatie-laravel-media-library-plugin` | `5.11.4` | Filament media picker / upload fields | Installed & verified in Phase 3 (`filament/filament` `5.11.4`) |
+| `filament/spatie-laravel-media-library-plugin` | `5.12.4` | Filament media picker / upload fields | Installed & verified in Phase 3 (`filament/filament` `5.12.4`) |
 | `spatie/laravel-translatable` | `6.15.0` | JSON-column bilingual (`ar`/`en`) model attributes | Installed & verified in Phase 1 |
 | `lara-zeus/spatie-translatable` | `2.1.3` | Filament 5 locale switcher integration for `spatie/laravel-translatable` | Installed & verified in Phase 1 (`^2.1.3`) |
 | `mcamara/laravel-localization` | `2.4.2` | Canonical bilingual config & route localization (`/` for `ar`, `/en/...` for `en`) | Installed & verified in Phase 1 |

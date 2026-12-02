@@ -16,3 +16,8 @@ Artisan::command('inspire', function (): void {
 Schedule::command('inquiries:prune')
     ->dailyAt('03:00')
     ->withoutOverlapping();
+
+// Automated daily security advisory scan for the Admin Security Center.
+Schedule::command('security:audit')
+    ->dailyAt('04:00')
+    ->withoutOverlapping();

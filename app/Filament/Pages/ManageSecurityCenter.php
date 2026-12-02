@@ -1,0 +1,150 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Pages;
+
+use App\Enums\AdminNavigationGroup;
+use App\Enums\AdminPermission;
+use App\Models\User;
+use App\Services\SecurityAuditService;
+use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Notifications\Notification;
+use Filament\Pages\Page;
+use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
+use UnitEnum;
+
+class ManageSecurityCenter extends Page
+{
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShieldCheck;
+
+    protected static ?int $navigationSort = 16;
+
+    protected string $view = 'filament.pages.manage-security-center';
+
+    /** @var array<string, mixed>|null */
+    public ?array $report = null;
+
+    public string $lastUpdateOutput = '';
+
+    public static function canAccess(): bool
+    {
+        $user = auth()->user();
+
+        return $user instanceof User && $user->hasPermission(AdminPermission::SecurityAuditManage);
+    }
+
+    public static function getNavigationGroup(): string|UnitEnum|null
+    {
+        return AdminNavigationGroup::Settings;
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('ui.admin_security_center_nav');
+    }
+
+    public function getTitle(): string|Htmlable
+    {
+        return __('ui.admin_security_center_title');
+    }
+
+    public static function getNavigationBadge(): ?string
+    {
+        if (! static::canAccess()) {
+            return null;
+        }
+
+        $latest = app(SecurityAuditService::class)->latestReport();
+        $count = is_array($latest) ? (int) ($latest['advisoryCount'] ?? 0) : 0;
+
+        return $count > 0 ? (string) $count : null;
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'danger';
+    }
+
+    public function mount(SecurityAuditService $auditService): void
+    {
+        $this->report = $auditService->ensureFreshAutomaticScan(24);
+    }
+
+    public function canApplyUpdate(): bool
+    {
+        $user = auth()->user();
+
+        return $user instanceof User
+            && $user->is_active
+            && $user->is_super_admin
+            && (bool) ($this->report['canApplyLiveUpdate'] ?? false)
+            && is_array($this->report['recommendedPackages'] ?? null)
+            && $this->report['recommendedPackages'] !== [];
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('runScanNow')
+                ->label(__('ui.admin_security_run_scan_btn'))
+                ->icon(Heroicon::OutlinedMagnifyingGlass)
+                ->color('info')
+                ->action(function (SecurityAuditService $auditService): void {
+                    $this->report = $auditService->runScan(true);
+                    $count = (int) ($this->report['advisoryCount'] ?? 0);
+
+                    if ($count > 0) {
+                        Notification::make()
+                            ->title(__('ui.admin_security_scan_found', ['count' => $count]))
+                            ->warning()
+                            ->send();
+
+                        return;
+                    }
+
+                    Notification::make()
+                        ->title(__('ui.admin_security_scan_clean'))
+                        ->success()
+                        ->send();
+                }),
+            Action::make('applySecurityUpdate')
+                ->label(__('ui.admin_security_apply_update_btn'))
+                ->icon(Heroicon::OutlinedArrowUpCircle)
+                ->color('danger')
+                ->requiresConfirmation()
+                ->modalHeading(__('ui.admin_security_confirm_heading'))
+                ->modalDescription(function (): string {
+                    /** @var list<array{name: string, current: string, target: string}> $targets */
+                    $targets = is_array($this->report['recommendedPackages'] ?? null)
+                        ? $this->report['recommendedPackages']
+                        : [];
+
+                    $summary = implode(', ', array_map(
+                        static fn (array $t): string => $t['name'].' ('.$t['current'].' → '.$t['target'].')',
+                        $targets,
+                    ));
+
+                    return __('ui.admin_security_confirm_desc', ['packages' => $summary]);
+                })
+                ->modalSubmitActionLabel(__('ui.admin_security_confirm_yes'))
+                ->visible(fn (): bool => $this->canApplyUpdate())
+                ->action(function (SecurityAuditService $auditService): void {
+                    $actor = auth()->user();
+                    $result = $auditService->applySecurityUpdate($actor instanceof User ? $actor : null);
+                    $this->report = $result['report'];
+                    $this->lastUpdateOutput = $result['output'];
+
+                    $notification = Notification::make()->title($result['message']);
+                    if ($result['ok']) {
+                        $notification->success();
+                    } else {
+                        $notification->danger();
+                    }
+                    $notification->send();
+                }),
+        ];
+    }
+}

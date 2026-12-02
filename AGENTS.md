@@ -27,7 +27,7 @@ Instructions for any AI coding agent and human developer working in this reposit
 If any doc and the code disagree, stop and resolve the mismatch before proceeding.
 
 ## 3. Stack (Pinned — Change Only via ADR)
-PHP `8.6.0` (`dunglas/frankenphp:1.14.0-php8.6-alpine`) · Laravel `13.43.0` · Filament `5.11.4` · Livewire `4.4.9` · SQLite (WAL mode) · Node `24.22.3` · Vite `8.3.8` · Tailwind CSS `4.3.5` · Alpine.js `3.17.5` · Pint `1.32.3` · Larastan `3.15.0` · Pest `5.3.7` · Playwright `1.65.1`.
+PHP `8.6.0` (`dunglas/frankenphp:1.14.0-php8.6-alpine`) · Laravel `13.43.0` · Filament `5.12.4` · Livewire `4.4.9` · SQLite (WAL mode) · Node `24.22.3` · Vite `8.3.8` · Tailwind CSS `4.3.5` · Alpine.js `3.17.5` · Pint `1.32.3` · Larastan `3.15.0` · Pest `5.3.7` · Playwright `1.65.1`.
 
 Exact pinned versions, compatibility constraints, and verification dates: [`docs/STACK.md`](docs/STACK.md) and [`docs/adr/0007-php-runtime-security-upgrade-nov-2026.md`](docs/adr/0007-php-runtime-security-upgrade-nov-2026.md).
 
@@ -101,6 +101,7 @@ npx playwright test
 4. Write tests as part of every task, never as an afterthought.
 5. **Mandatory Documentation Rule (Owner Requirement):** Whenever any feature, file, configuration, dependency, or behavior is **added, modified, or deleted**, you MUST immediately record the change in [`docs/CHANGELOG.md`](docs/CHANGELOG.md), keep [`README.md`](README.md) (both Arabic & English sections) up to date, AND update all affected technical/owner docs (`docs/ROADMAP.md`, `docs/STACK.md`, `docs/ARCHITECTURE.md`, `docs/DATA-MODEL.md`, `AGENTS.md`, etc.) in the **same commit/PR**. Never end a task without updating documentation.
 6. **Ask the owner before:** adding/removing any dependency, changing the stack or data model, deleting data/files, changing public URLs, running destructive commands, or touching the production VPS.
+   - *Security Update Exception (Owner Directive, 2026-12-02):* When `composer audit` or `npm audit` discovers a security advisory with an available patch/minor fix, notify the owner explicitly (*"there is a security update — would you like to update?"*) and apply/verify it upon confirmation (or review in `/admin/manage-security-center`).
 
 ## 7. Definition of Done
 - [ ] Unified local quality gate passes (`pint --test`, `phpstan`, `pest`, `npm run build`, `playwright`)

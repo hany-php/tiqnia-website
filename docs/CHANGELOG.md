@@ -4,6 +4,15 @@
 
 ---
 
+## [2026-12-02] — Filament Security Upgrade (`5.12.4`) & Admin Security Audit / Update Center
+
+### Upgraded & Added
+- **Upgraded** `filament/filament`, `filament/spatie-laravel-media-library-plugin`, and `filament/spatie-laravel-settings-plugin` from `5.11.4` to `5.12.4` (owner-approved) — resolved all `2026-11-28` Filament advisories; `composer audit` now passes with 0 advisories. Updated pinned versions in `composer.json`, `composer.lock`, [`docs/STACK.md`](STACK.md), [`AGENTS.md`](../AGENTS.md), and [`README.md`](../README.md).
+- **Added** [`SecurityAuditService.php`](../app/Services/SecurityAuditService.php), [`RunSecurityAuditCommand.php`](../app/Console/Commands/RunSecurityAuditCommand.php) (`security:audit` scheduled daily in [`routes/console.php`](../routes/console.php)), [`ManageSecurityCenter.php`](../app/Filament/Pages/ManageSecurityCenter.php), [`manage-security-center.blade.php`](../resources/views/filament/pages/manage-security-center.blade.php), [`security-alert-banner.blade.php`](../resources/views/filament/security-alert-banner.blade.php) (`PanelsRenderHook::CONTENT_START`), and `AdminPermission::SecurityAuditManage` (`security.audit.manage`, 80 total permissions).
+- **Added** [`tests/Feature/SecurityCenterTest.php`](../tests/Feature/SecurityCenterTest.php) and updated [`tests/Feature/UserPermissionsTest.php`](../tests/Feature/UserPermissionsTest.php).
+
+---
+
 ## [2026-12-02] — Phase 8 Implemented: YouTube Video Library (Channels, Curated Importer, 3-Layer Duplicate Guard, Public `/videos`, SEO, CMS & Dropdown Integration)
 
 ### Added & Updated

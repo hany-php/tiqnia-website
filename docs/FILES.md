@@ -702,3 +702,9 @@ All 10 previously recorded gaps have been resolved:
 - **Admin UI:** `app/Filament/Pages/ManageVideoSettings.php`, `app/Filament/Pages/ImportYoutubeVideos.php`, `resources/views/filament/pages/import-youtube-videos.blade.php`, `app/Filament/Resources/YoutubeChannelResource.php` (+ Pages), `app/Filament/Resources/YoutubeVideoResource.php` (+ Pages)
 - **Public UI, SEO & CMS Integration:** `app/Http/Controllers/VideoController.php`, `resources/views/videos/{index,channel,show}.blade.php`, `resources/views/components/videos/{player,video-card,channel-card,library-content}.blade.php`, `resources/views/blocks/youtube_videos.blade.php`, `PageBlockType::YoutubeVideos`, `FlexibleSectionWidgets::videoLibraryWidget`, `SiteLinkCatalog`, `JsonLdBuilder`, `SitemapController`
 - **Tests:** `tests/Unit/YoutubeUrlParserTest.php`, `tests/Feature/{YoutubeApiClientTest,ManageVideoSettingsTest,YoutubeVideosAdminTest,PublicVideosAndSeoTest,YoutubePageBuilderAndNavigationTest}.php`, `tests/e2e/smoke.spec.ts` (Phase 8 block)
+
+## Added Security Audit & Filament Upgrade (`2026-12-02`)
+- `app/Services/SecurityAuditService.php` — Composer advisory & outdated direct dependency scanner, runtime posture checks, and super-admin-gated allowlisted live update runner.
+- `app/Console/Commands/RunSecurityAuditCommand.php` — Daily scheduled `security:audit` Artisan command (`routes/console.php`).
+- `app/Filament/Pages/ManageSecurityCenter.php`, `resources/views/filament/pages/manage-security-center.blade.php`, `resources/views/filament/security-alert-banner.blade.php` — Admin Security & Updates Center + panel-wide advisory alert banner (`AdminPermission::SecurityAuditManage`).
+- `tests/Feature/SecurityCenterTest.php` — Permission isolation, `Process::fake()` automatic scan/alert/update flow, and live `composer audit` zero-advisory check.

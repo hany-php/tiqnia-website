@@ -357,10 +357,11 @@ Source: [`docs/VIDEOS-PLAN.md`](VIDEOS-PLAN.md) · [`ADR-0011`](adr/0011-youtube
 | `media` | Spatie Media Library | `thumbnail` (singleFile, downloaded from `i.ytimg.com` only), WebP `thumb`/`card`/`hero` |
 | `created_at` / `updated_at` | timestamps | Index: (`channel_id`, `is_published`, `published_at`) |
 
-### Video Library access-matrix rows (79 total `AdminPermission` cases)
+### Video Library & Security Center access-matrix rows (80 total `AdminPermission` cases)
 | Resource / Page | Public Visitor | Active Admin (Required `AdminPermission` Keys) |
 |---|---|---|
 | `YoutubeChannel` | **Read only** where `is_published = true` | `videos.view`, `videos.create`, `videos.update`, `videos.delete`, `videos.reorder` |
 | `YoutubeVideo` | **Read only** where `is_published = true` (and channel published when set) | `videos.view`, `videos.create`, `videos.update`, `videos.delete`, `videos.reorder` |
 | `ImportYoutubeVideos` (page) | **No access** | `videos.import` (+ rate-limited fetch actions) |
 | `VideoSettings` (`ManageVideoSettings`) | Indirect read of public fields only; API key **never** exposed | `settings.videos.manage` |
+| `ManageSecurityCenter` (page) | **No access** | `security.audit.manage` (view/scan); applying package updates requires active `is_super_admin = true` |

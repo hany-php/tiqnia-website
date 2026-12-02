@@ -1,0 +1,140 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Enums\AdminPermission;
+use App\Filament\Pages\ManageSecurityCenter;
+use App\Models\User;
+use App\Services\SecurityAuditService;
+use Database\Seeders\DatabaseSeeder;
+use Filament\Facades\Filament;
+use Illuminate\Process\PendingProcess;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Process;
+use Livewire\Livewire;
+
+afterEach(function (): void {
+    Cache::forget(SecurityAuditService::CACHE_KEY);
+    $path = storage_path('app/security-audit-report.json');
+    if (is_file($path)) {
+        @unlink($path);
+    }
+});
+
+it('enforces security.audit.manage permission and restricts package updates to super-admins', function (): void {
+    $this->seed(DatabaseSeeder::class);
+    Filament::setCurrentPanel('admin');
+
+    $this->get('/admin/manage-security-center')->assertRedirect('/admin/login');
+
+    $noPerm = User::factory()->withoutPermissions()->create();
+    $this->actingAs($noPerm);
+    expect(ManageSecurityCenter::canAccess())->toBeFalse();
+    $this->get('/admin/manage-security-center')->assertForbidden();
+
+    Process::fake([
+        '*' => Process::result(output: json_encode(['advisories' => [], 'installed' => []], JSON_THROW_ON_ERROR)),
+    ]);
+
+    $auditor = User::factory()->withPermissions([AdminPermission::SecurityAuditManage])->create();
+    $this->actingAs($auditor);
+    expect(ManageSecurityCenter::canAccess())->toBeTrue();
+
+    Livewire::test(ManageSecurityCenter::class)
+        ->assertOk()
+        ->assertSee(__('ui.admin_security_scan_clean'));
+
+    $updateResult = app(SecurityAuditService::class)->applySecurityUpdate($auditor);
+    expect($updateResult['ok'])->toBeFalse()
+        ->and($updateResult['message'])->toBe(__('ui.admin_security_super_admin_only'));
+});
+
+it('runs automatic security:audit scan, prompts the super-admin in the panel, and applies allowlisted updates cleanly', function (): void {
+    $this->seed(DatabaseSeeder::class);
+    Filament::setCurrentPanel('admin');
+
+    $advisoryPayload = json_encode([
+        'advisories' => [
+            'filament/actions' => [[
+                'advisoryId' => 'PKSA-test-0001',
+                'packageName' => 'filament/actions',
+                'affectedVersions' => '>=5.0.0,<5.12.1',
+                'title' => 'Mounted action authorization can be bypassed',
+                'cve' => null,
+                'link' => 'https://github.com/filamentphp/filament/security/advisories/GHSA-qvqf-qc49-v7f8',
+                'reportedAt' => '2026-11-28T00:00:00+00:00',
+            ]],
+        ],
+    ], JSON_THROW_ON_ERROR);
+
+    $outdatedPayload = json_encode([
+        'installed' => [
+            [
+                'name' => 'filament/filament',
+                'version' => '5.11.4',
+                'latest' => '5.12.4',
+                'latest-status' => 'semver-safe-update',
+                'description' => 'Admin panel',
+            ],
+        ],
+    ], JSON_THROW_ON_ERROR);
+
+    $cleanAudit = json_encode(['advisories' => []], JSON_THROW_ON_ERROR);
+    $cleanOutdated = json_encode(['installed' => []], JSON_THROW_ON_ERROR);
+
+    $updated = false;
+    Process::fake(static function (PendingProcess $process) use ($advisoryPayload, $outdatedPayload, $cleanAudit, $cleanOutdated, &$updated) {
+        $cmd = is_array($process->command) ? implode(' ', $process->command) : (string) $process->command;
+
+        if (str_contains($cmd, 'composer require')) {
+            $updated = true;
+
+            return Process::result(output: 'Upgraded filament/filament to 5.12.4');
+        }
+
+        if (str_contains($cmd, 'composer audit')) {
+            return Process::result(
+                output: $updated ? $cleanAudit : $advisoryPayload,
+                exitCode: $updated ? 0 : 1,
+            );
+        }
+
+        if (str_contains($cmd, 'composer outdated')) {
+            return Process::result(output: $updated ? $cleanOutdated : $outdatedPayload);
+        }
+
+        return Process::result(output: '');
+    });
+
+    $this->artisan('security:audit')->assertFailed();
+
+    $superAdmin = User::query()->where('is_super_admin', true)->firstOrFail();
+    $this->actingAs($superAdmin);
+
+    $bannerHtml = view('filament.security-alert-banner')->render();
+    expect($bannerHtml)->toContain(__('ui.admin_security_banner_cta'));
+
+    Livewire::test(ManageSecurityCenter::class)
+        ->assertOk()
+        ->assertSee('filament/actions')
+        ->assertSee('Mounted action authorization can be bypassed')
+        ->assertSee(__('ui.admin_security_apply_update_btn'))
+        ->callAction('applySecurityUpdate')
+        ->assertNotified(__('ui.admin_security_update_success'))
+        ->assertSee(__('ui.admin_security_scan_clean'));
+
+    Process::assertRan(static function (PendingProcess $process): bool {
+        $cmd = is_array($process->command) ? implode(' ', $process->command) : (string) $process->command;
+
+        return str_contains($cmd, 'composer require filament/filament:5.12.4');
+    });
+});
+
+it('reports zero composer advisories on the upgraded Filament 5.12.4 lockfile', function (): void {
+    $report = app(SecurityAuditService::class)->runScan(false);
+
+    expect($report['composerAvailable'])->toBeTrue()
+        ->and($report['advisoryCount'])->toBe(0)
+        ->and(File::exists(storage_path('app/security-audit-report.json')))->toBeTrue();
+});

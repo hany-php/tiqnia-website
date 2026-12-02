@@ -132,3 +132,11 @@ Set on all public and admin responses:
 5. **Output escaping.** Imported titles/descriptions are untrusted text: rendered escaped, URLs auto-linked with `rel="nofollow noopener ugc"` and `target="_blank"`; no imported HTML is ever rendered.
 6. **Embeds.** Player uses the existing CSP `frame-src` allowance for `https://www.youtube-nocookie.com` and loads the iframe only after user interaction. No CSP widening is required because thumbnails are served locally.
 7. **Authorization.** Default-deny policies for `YoutubeChannel` / `YoutubeVideo`, `videos.import` for the import page, `settings.videos.manage` for settings; fetch/import actions are rate-limited per admin to protect quota.
+
+---
+
+## 11. Automated Security Audit & Safe Update Center (`2026-12-02`)
+
+1. **Automated scanning:** `php artisan security:audit` runs daily via `routes/console.php` (`04:00`) and automatically on `/admin/manage-security-center` when the cached report is missing or older than 24 hours (`SecurityAuditService`).
+2. **Allowlisted execution:** `SecurityAuditService` uses Symfony/Laravel `Process` with hardcoded array arguments (never shell interpolation). Package updates require active `is_super_admin = true` + `security.audit.manage` + explicit UI confirmation, only run when `APP_ENV !== 'production'` and `composer.json`/`composer.lock`/`vendor` are writable, and only target allowlisted direct packages (`^[a-z0-9-]+/[a-z0-9-]+$`) matched from the active `composer audit` report.
+3. **Panel alert banner:** `resources/views/filament/security-alert-banner.blade.php` (`PanelsRenderHook::CONTENT_START`) notifies authorized admins across `/admin` whenever `advisoryCount > 0` and prompts them to review and confirm the update.

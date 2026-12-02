@@ -68,6 +68,10 @@ class AdminPanelProvider extends PanelProvider
                 PanelsRenderHook::USER_MENU_BEFORE,
                 static fn (): View => view('filament.topbar-theme-switcher'),
             )
+            ->renderHook(
+                PanelsRenderHook::CONTENT_START,
+                static fn (): View => view('filament.security-alert-banner'),
+            )
             ->plugin(
                 SpatieTranslatablePlugin::make()
                     ->defaultLocales(['ar', 'en'])
