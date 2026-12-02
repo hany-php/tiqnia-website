@@ -306,3 +306,59 @@ All admin authorization is **default-deny**. Active super-admins (`is_active = t
 
 ## Extended ThemeSettings (`2026-11-28`)
 - Added `color_preset`, `page_layout`, `body_font_size`, `body_line_height`, `heading_font_family`, `heading_scale`, `button_style`, `button_radius`, `link_style`, `input_border_width`, `input_radius`, `success_color`, `error_color` to `ThemeSettings` (`database/settings/2026_11_28_000107_add_odoo_theme_controls_to_theme_settings.php`).
+
+## Video Library tables (Phase 8 — **planned**, approved 2026-12-02, not yet migrated)
+
+Source: [`docs/VIDEOS-PLAN.md`](VIDEOS-PLAN.md) · [`ADR-0011`](adr/0011-youtube-video-library.md). Open owner decisions: `docs/OPEN-QUESTIONS.md` #27–#34 (defaults below follow the recommended options).
+
+### `VideoSettings` (`group = 'videos'`)
+| Property | Type | Notes |
+|---|---|---|
+| `youtube_api_key` | string, nullable | **`encrypted()`**; server-side only, never rendered or logged. Null ⇒ RSS fallback (latest 15 videos) |
+| `index_seo_title` / `index_seo_description` | array (ar/en) | SEO for `/videos` |
+| `per_page` | int, default 12 | Public index pagination (allowlist 6–48) |
+| `show_shorts` | bool, default true | Public visibility of `is_short` videos |
+| `show_subscriber_count` | bool, default false | Channel cards/pages |
+
+### `youtube_channels`
+| Column | Type | Notes |
+|---|---|---|
+| `id` | bigint | PK |
+| `youtube_channel_id` | string(24), **unique** | `^UC[A-Za-z0-9_-]{22}$` |
+| `handle` | string, nullable | `@handle` |
+| `url` | string | Canonical channel URL |
+| `slug` | string, unique | `^[a-z0-9-]+$` |
+| `title` / `description` | json | Translatable (ar/en); imported into `ar`, `en` falls back |
+| `seo_title` / `seo_description` | json, nullable | Translatable |
+| `subscriber_count` / `video_count` | unsigned bigint, nullable | Snapshot from last sync |
+| `last_synced_at` | timestamp, nullable | |
+| `is_published` / `is_featured` | boolean | default `true` / `false` |
+| `sort_order` | unsigned int, default 0 | |
+| `media` | Spatie Media Library | `avatar` (singleFile), `banner` (singleFile), WebP conversions |
+| `created_at` / `updated_at` | timestamps | |
+
+### `youtube_videos`
+| Column | Type | Notes |
+|---|---|---|
+| `id` | bigint | PK |
+| `channel_id` | FK → youtube_channels, nullable | **cascadeOnDelete** (owner decision #29, 2 Dec 2026: deleting a channel deletes all its videos & their Spatie Media files via Eloquent deleting hook); null = standalone video |
+| `youtube_video_id` | string(11), **unique** | `^[A-Za-z0-9_-]{11}$` — final duplicate guard |
+| `slug` | string, unique | |
+| `title` / `description` | json | Translatable; description rendered as escaped text with auto-linked URLs |
+| `seo_title` / `seo_description` | json, nullable | Translatable; fallback = title / first 160 chars of description |
+| `published_at` | timestamp, nullable | YouTube upload date (`VideoObject.uploadDate`) |
+| `duration_seconds` | unsigned int, nullable | `VideoObject.duration` (ISO 8601 on output) |
+| `is_short` | boolean, default false | |
+| `is_published` / `is_featured` | boolean | default `true` / `false` (import may save as draft) |
+| `sort_order` | unsigned int, default 0 | |
+| `synced_at` | timestamp, nullable | Last metadata refresh; re-sync never overwrites edited text unless explicitly chosen |
+| `media` | Spatie Media Library | `thumbnail` (singleFile, downloaded from `i.ytimg.com` only), WebP `thumb`/`card`/`hero` |
+| `created_at` / `updated_at` | timestamps | Index: (`channel_id`, `is_published`, `published_at`) |
+
+### Planned access-matrix rows
+| Resource / Page | Public Visitor | Active Admin (Required `AdminPermission` Keys) |
+|---|---|---|
+| `YoutubeChannel` | **Read only** where `is_published = true` | `videos.view`, `videos.create`, `videos.update`, `videos.delete` |
+| `YoutubeVideo` | **Read only** where `is_published = true` (and channel published when set) | `videos.view`, `videos.create`, `videos.update`, `videos.delete` |
+| `ImportYoutubeVideos` (page) | **No access** | `videos.import` (+ rate-limited fetch actions) |
+| `VideoSettings` | Indirect read of public fields only; API key **never** exposed | `settings.videos.manage` |

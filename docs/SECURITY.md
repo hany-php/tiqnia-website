@@ -120,3 +120,15 @@ Set on all public and admin responses:
 9. **PII.** Orders add customer name / phone / address to the PDPL scope (Law 151/2020). Same handling as inquiries: consent timestamp stored, no PII in logs, admin-only access, retention rules to be confirmed with the owner before launch.
 10. **New dependency.** `phpoffice/phpspreadsheet` (approved by the owner 22 Nov 2026 18:29) is required for `.xlsx` import/export. Pin it in `composer.lock`, run `composer audit`, and record the decision in `docs/STACK.md` + ADR-0009.
 11. **Stock lifecycle.** Deduct once at placement (checkout or manual panel order, same service, same transaction). Admin confirm changes status only. Cancel restores stock once, guarded by `orders.stock_restored_at`; a second cancel restores nothing.
+
+---
+
+## 10. Video library controls (Phase 8 — planned, ADR-0011)
+
+1. **API key is a secret.** `VideoSettings::youtube_api_key` is stored with Spatie `encrypted()`, is never rendered in Blade/JSON/Livewire state after save (masked input), and is never written to logs or exception messages.
+2. **Outbound allowlist (SSRF).** Server-side requests go only to `https://www.googleapis.com/youtube/v3/*` and the channel RSS endpoint on `https://www.youtube.com/feeds/videos.xml`; thumbnails are downloaded only from `https://i.ytimg.com/`. Admin-supplied URLs are parsed to IDs and never fetched directly. All requests use short timeouts and size limits.
+3. **Strict identifiers.** Video IDs `^[A-Za-z0-9_-]{11}$`, channel IDs `^UC[A-Za-z0-9_-]{22}$`; anything else is rejected before any network call or DB write.
+4. **Duplicate guard.** `youtube_videos.youtube_video_id` and `youtube_channels.youtube_channel_id` are DB-unique; the `UniqueYoutubeVideo` rule (ignoring the current record on edit) runs on every create/update/import path.
+5. **Output escaping.** Imported titles/descriptions are untrusted text: rendered escaped, URLs auto-linked with `rel="nofollow noopener ugc"` and `target="_blank"`; no imported HTML is ever rendered.
+6. **Embeds.** Player uses the existing CSP `frame-src` allowance for `https://www.youtube-nocookie.com` and loads the iframe only after user interaction. No CSP widening is required because thumbnails are served locally.
+7. **Authorization.** Default-deny policies for `YoutubeChannel` / `YoutubeVideo`, `videos.import` for the import page, `settings.videos.manage` for settings; fetch/import actions are rate-limited per admin to protect quota.

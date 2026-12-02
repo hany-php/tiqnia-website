@@ -37,6 +37,7 @@
 - **المرحلة 5 (السيو `SEO` و`JSON-LD` وخرائط الموقع والخصوصية وفحص Lighthouse الشامل):** مكتملة ومعتمدة ✅
 - **المرحلة 6 (النشر على الـ VPS وإطلاق الدومين `tiqniacom.com`):** مكتملة ✅
 - **المرحلة 7أ (المتجر الإلكتروني: كتالوج متطور بـ 37 نمطاً تعبيرياً + مكتبة Google Material Symbols الكاملة 3,945 أيقونة مستضافة محلياً تُحمّل عند الطلب فقط وفلاتر فورية حسب الشركة والموديل والسعر والتوفر، مركز إعدادات كامل بأزرار ترتيب وسحب وإفلات للتحكم في كل بلوكات وأنماط المتجر والسلة، سلة تسوق مطوّرة بتفريغ كامل وحذف منتج، طلب كاش عند الاستلام، صورة أساسية + معرض للصور، ومركز استيراد/تصدير Excel/CSV وZIP للصور):** قيد الاختبار والمراجعة النهائية 🧪
+- **المرحلة 8 (مكتبة الفيديو — قنوات وفيديوهات يوتيوب: استيراد من رابط القناة والاختيار منها، منع التكرار مع رسالة باسم القناة، صفحات `/videos` وربطها بقسم الصفحات والقوائم بنفس نمط المتجر، سيو `VideoObject`):** الخطة معتمدة وموثّقة في [`docs/VIDEOS-PLAN.md`](docs/VIDEOS-PLAN.md) و[`ADR-0011`](docs/adr/0011-youtube-video-library.md) ⬜
 
 ---
 
@@ -131,7 +132,7 @@ It replaces the archived 5-page static HTML site (kept read-only under [`legacy/
 - **Frontend & Icons:** `Tailwind CSS 4.3.5` (logical properties only), `Vite 8.3.8`, `Alpine.js 3.17.5`, self-hosted `@fontsource/ibm-plex-sans-arabic` & `@fontsource-variable/cairo`, and **Google Material Symbols Outlined** via [`<x-ui.material-icon>`](resources/views/components/ui/material-icon.blade.php).
 - **Packages:** `spatie/laravel-medialibrary` (`11.23.13`), `filament/spatie-laravel-media-library-plugin` (`5.11.4`), `spatie/laravel-honeypot` (`4.7.3`), `spatie/laravel-sitemap` (`8.2.0`), `phpoffice/phpspreadsheet` (`5.12.0`), `spatie/laravel-settings` (`3.10.2`), `spatie/laravel-translatable` (`6.15.0`), `lara-zeus/spatie-translatable` (`2.1.3`), `mcamara/laravel-localization` (`2.4.2`).
 - **Quality & Testing:** `Laravel Pint` (`1.32.3`), `Larastan` level 6 (`3.15.0`), `Pest` (`5.3.7`), `Playwright` (`1.65.1`) + `@axe-core/playwright` (`4.14.0`).
-- **Progress:** Phase 0 ✅ · Phase 1 ✅ · Phase 2 ✅ · Phase 3 ✅ · Phase 4 ✅ · Phase 5 ✅ · Phase 6 ✅ · Phase 7a 🧪.
+- **Progress:** Phase 0 ✅ · Phase 1 ✅ · Phase 2 ✅ · Phase 3 ✅ · Phase 4 ✅ · Phase 5 ✅ · Phase 6 ✅ · Phase 7a 🧪 · Phase 8 (YouTube Video Library — plan approved & documented in [`docs/VIDEOS-PLAN.md`](docs/VIDEOS-PLAN.md) / [`ADR-0011`](docs/adr/0011-youtube-video-library.md)) ⬜.
 
 ### 3. Docker Setup & Running Locally
 
@@ -215,7 +216,7 @@ docker compose exec app sqlite3 /data/database/database.sqlite ".backup '/data/d
 ```
 
 - **AI agents & developers:** [`AGENTS.md`](AGENTS.md) · [`CLAUDE.md`](CLAUDE.md) · [`docs/FILES.md`](docs/FILES.md) · [`docs/STACK.md`](docs/STACK.md) · [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/DATA-MODEL.md`](docs/DATA-MODEL.md) · [`docs/DESIGN-SYSTEM.md`](docs/DESIGN-SYSTEM.md) · [`docs/CODING-STANDARDS.md`](docs/CODING-STANDARDS.md)
-- **Project owner (Arabic):** [`docs/README.md`](docs/README.md) · [`docs/PRD.md`](docs/PRD.md) · [`docs/ROADMAP.md`](docs/ROADMAP.md) · [`docs/CHANGELOG.md`](docs/CHANGELOG.md)
+- **Project owner (Arabic):** [`docs/README.md`](docs/README.md) · [`docs/PRD.md`](docs/PRD.md) · [`docs/ROADMAP.md`](docs/ROADMAP.md) · [`docs/STORE-PLAN.md`](docs/STORE-PLAN.md) · [`docs/VIDEOS-PLAN.md`](docs/VIDEOS-PLAN.md) · [`docs/CHANGELOG.md`](docs/CHANGELOG.md)
 
 <!-- Updated 2026-11-28: Dynamic homepage selection (`is_homepage`), super-admin `is_system` control, `store_products` & `custom_block` Page Builder blocks, and `ContentBlockResource` custom blocks manager (72 granular permissions). -->
 

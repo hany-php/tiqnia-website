@@ -127,3 +127,11 @@ sequenceDiagram
 ## Flexible Section & Widget Registry Rule (`2026-11-28`)
 - `PageBlockType::FlexibleSection` (`flexible_section`) hosts a 12-column responsive CSS Grid (`100%` / `50%` / `33%` / `25%` per widget) powered by `App\Filament\Blocks\FlexibleSectionWidgets`.
 - **Mandatory Rule**: Every public content module added to the site MUST expose a corresponding widget inside `FlexibleSectionWidgets` (alongside `PageViewDataResolver` and `resources/views/blocks/flexible_section.blade.php`) so pages can compose any mix of design elements and live modules freely.
+
+## Video Library Module Architecture (Phase 8 — Planned, `2026-12-02`)
+- **Decision:** [`ADR-0011`](adr/0011-youtube-video-library.md) · **Owner plan:** [`docs/VIDEOS-PLAN.md`](VIDEOS-PLAN.md).
+- **Layering:** All YouTube URL normalization, Data API v3 calls (with channel RSS fallback), thumbnail fetching (`i.ytimg.com` allowlist → Media Library WebP), and transactional duplicate-safe importing live under `app/Services/Youtube/` (`YoutubeUrlParser`, `YoutubeApiClient`, `YoutubeVideoImporter`). Filament resources/pages (`YoutubeChannelResource`, `YoutubeVideoResource`, `ImportYoutubeVideos`, `ManageVideoSettings`) and public controllers (`VideoController`) stay thin.
+- **Store-parity integration:** Mirrors the Store module (`ShopController` + `PageBlockType::StoreProducts`):
+  - Dedicated public routes `/videos`, `/videos/{slug}`, and `/videos/channels/{slug}` (both `ar` and `en`), reserving the `videos` slug in `PageController`.
+  - CMS Pages integration via `PageBlockType::YoutubeVideos` (`youtube_videos`) in the Page Builder "Add Section" dropdown (modes: single video, selected videos, single channel, selected channels, latest/featured) plus the matching `video_library` widget in `FlexibleSectionWidgets` / `PageViewDataResolver` / `flexible_section.blade.php`.
+  - Navigation integration via `SiteLinkCatalog` (videos index, published channels, published videos).

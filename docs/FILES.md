@@ -693,3 +693,7 @@ All 10 previously recorded gaps have been resolved:
 ## Added Files (`2026-11-28` — Unified Frontend Link Catalog & Dropdown Navigation)
 - `database/migrations/2026_11_28_000003_add_parent_id_to_navigation_items_table.php`
 - `app/Services/SiteLinkCatalog.php`
+
+## Added Documentation (`2026-12-02` — Phase 8 YouTube Video Library Plan)
+- `docs/VIDEOS-PLAN.md` — Arabic owner-facing plan for Phase 8 (YouTube channels & curated video import, duplicate-video guard, public `/videos` pages, Store-parity Pages linking via `youtube_videos` block & `video_library` widget, SEO, security, and test gate).
+- `docs/adr/0011-youtube-video-library.md` — Architecture Decision Record for zero-dependency YouTube Data API v3 integration (with RSS fallback), 3-layer duplicate prevention, encrypted API key settings, and Store-parity CMS/Navigation integration.

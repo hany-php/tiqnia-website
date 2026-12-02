@@ -4,6 +4,17 @@
 
 ---
 
+## [2026-12-02] — Phase 8 Plan Approved & Documented: YouTube Video Library (`VIDEOS-PLAN` + `ADR-0011`)
+
+### Added & Documented
+- **Added** [`docs/VIDEOS-PLAN.md`](VIDEOS-PLAN.md): Approved Arabic owner plan for Phase 8 (YouTube channel URL import fetching all videos via YouTube Data API v3 with RSS fallback, admin curation table with thumbnail/title/description import, full CRUD, 3-layer duplicate-video guard naming the owning channel and linking to edit, public `/videos`, `/videos/{slug}`, and `/videos/channels/{slug}` pages mirroring the Store pattern, CMS Pages linking via `youtube_videos` Page Builder block and `video_library` Flexible Section widget, Navigation dropdown support via `SiteLinkCatalog`, full `VideoObject` SEO & sitemap, and test gate).
+- **Added** [`docs/adr/0011-youtube-video-library.md`](adr/0011-youtube-video-library.md): Architecture Decision Record for zero-dependency YouTube Data API v3 integration, encrypted API key storage in `VideoSettings`, `i.ytimg.com` thumbnail allowlist → local WebP conversions, default-deny `AdminPermission` keys, and Store-parity CMS/Navigation integration.
+- **Updated** [`docs/ROADMAP.md`](ROADMAP.md) (added Phase 8 tasks 8.1–8.8 and Test Gate), [`docs/OPEN-QUESTIONS.md`](OPEN-QUESTIONS.md) (added open owner decisions #27–#34), [`docs/DATA-MODEL.md`](DATA-MODEL.md) (planned `VideoSettings`, `youtube_channels`, `youtube_videos`, and access-matrix rows), [`docs/ARCHITECTURE.md`](ARCHITECTURE.md), [`docs/SEO.md`](SEO.md), [`docs/SECURITY.md`](SECURITY.md), [`docs/FILES.md`](FILES.md), [`docs/README.md`](README.md), and [`README.md`](../README.md).
+- **Recorded owner decisions (`2026-12-02`):** Full cascade deletion when deleting a channel (deletes channel + all its videos + all associated media files after confirmation), full YouTube API key management from `/admin` (`ManageVideoSettings` with encrypted save, Test Connection button, status badge, and inline guide), and working directly on `main` for Phase 8.
+- *Note:* Documentation-only change per owner approval — no application code or migrations written yet.
+
+---
+
 ## [2026-11-29] — Group 2 QA Fixes: Filament FilePond Previews, Service/Project Image Fallbacks, Inquiry Labels & Eager First-Paint Images
 
 ### Fixed & Improved
