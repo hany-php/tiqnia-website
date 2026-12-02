@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Enums\AdminPermission;
 use App\Enums\FulfilmentMethod;
 use App\Filament\Pages\ImportStoreInventory;
+use App\Filament\Pages\ImportYoutubeVideos;
 use App\Filament\Pages\ManageGeneralSettings;
 use App\Filament\Pages\ManageNotificationSettings;
 use App\Filament\Pages\ManagePwaSettings;
@@ -31,6 +32,8 @@ use App\Models\ProjectCategory;
 use App\Models\Service;
 use App\Models\Testimonial;
 use App\Models\User;
+use App\Models\YoutubeChannel;
+use App\Models\YoutubeVideo;
 use App\Services\OrderPlacementService;
 use Database\Seeders\DatabaseSeeder;
 use Filament\Facades\Filament;
@@ -103,6 +106,7 @@ it('enforces default-deny across all admin pages, resources, draft preview, and 
         ->and(ManagePwaSettings::canAccess())->toBeFalse()
         ->and(ManageVideoSettings::canAccess())->toBeFalse()
         ->and(ImportStoreInventory::canAccess())->toBeFalse()
+        ->and(ImportYoutubeVideos::canAccess())->toBeFalse()
         ->and(TiqniaOverviewWidget::canView())->toBeFalse()
         ->and(InquiryResource::getNavigationBadge())->toBeNull()
         ->and($staff->can('viewAny', Page::class))->toBeFalse()
@@ -117,6 +121,8 @@ it('enforces default-deny across all admin pages, resources, draft preview, and 
         ->and($staff->can('viewAny', Inquiry::class))->toBeFalse()
         ->and($staff->can('viewAny', Testimonial::class))->toBeFalse()
         ->and($staff->can('viewAny', Faq::class))->toBeFalse()
+        ->and($staff->can('viewAny', YoutubeChannel::class))->toBeFalse()
+        ->and($staff->can('viewAny', YoutubeVideo::class))->toBeFalse()
         ->and($staff->can('viewAny', User::class))->toBeFalse();
 
     $this->get('/admin/users')->assertForbidden();
