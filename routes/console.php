@@ -17,6 +17,11 @@ Schedule::command('inquiries:prune')
     ->dailyAt('03:00')
     ->withoutOverlapping();
 
+// Automated PDPL Law 151/2020 36-month PII anonymization on closed store orders (preserves accounting totals).
+Schedule::command('orders:anonymize-old')
+    ->monthlyOn(1, '03:30')
+    ->withoutOverlapping();
+
 // Automated daily security advisory scan for the Admin Security Center.
 Schedule::command('security:audit')
     ->dailyAt('04:00')

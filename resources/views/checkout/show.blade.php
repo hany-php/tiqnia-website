@@ -221,12 +221,21 @@
                                 <span role="img" aria-label="{{ __('ui.error_prefix') }}">⚠</span>
                                 <span>{{ $errors->first('consent') ?: __('ui.store_checkout_error_consent') }}</span>
                             </p>
-                            <p id="checkout-privacy-note" class="mt-1.5 text-xs text-[var(--color-text-muted)]">
+                            <p id="checkout-privacy-note" class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--color-text-muted)]">
                                 <a
                                     href="{{ $locale === 'en' ? '/en/privacy' : '/privacy' }}"
+                                    data-testid="checkout-privacy-link"
                                     class="font-semibold text-[var(--color-primary)] underline underline-offset-4 hover:text-[var(--color-primary-hover)]"
                                 >
                                     {{ __('ui.privacy_policy_link') }}
+                                </a>
+                                <span aria-hidden="true">·</span>
+                                <a
+                                    href="{{ $locale === 'en' ? '/en/return-policy' : '/return-policy' }}"
+                                    data-testid="checkout-return-policy-link"
+                                    class="font-semibold text-[var(--color-primary)] underline underline-offset-4 hover:text-[var(--color-primary-hover)]"
+                                >
+                                    {{ __('ui.return_policy_link') }}
                                 </a>
                             </p>
                         </div>

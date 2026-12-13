@@ -14,7 +14,7 @@
 | Feature & Auth Tests | Pest + `pest-plugin-laravel` + `pest-plugin-livewire` | `tests/Feature/` | HTTP routes, 301 redirects, Filament resources, Policies (Access Matrix), Inquiry DB + Mail fake, Honeypot & rate limits |
 | E2E & Visual RTL/LTR | Playwright `1.65.1` | `tests/e2e/` | Real browser flows: mobile menu, language switch, portfolio filter, contact form submission, zero horizontal overflow |
 | Accessibility | `@axe-core/playwright` `4.14.0` | `tests/e2e/a11y.spec.ts` | Automated WCAG 2.1 AA scan (`0` critical/serious violations) |
-| Performance & SEO | Lighthouse CLI (local against Docker) | `scripts/lighthouse.sh` | Verify Core Web Vitals, page weight `< 1 MB`, SEO `= 100`, A11y `>= 95` at Phase 3 & 5 gates |
+| Performance & SEO | Lighthouse CLI (local against Docker) | [`scripts/lighthouse.sh`](../scripts/lighthouse.sh) | Verify Core Web Vitals, page weight `< 1 MB`, Performance `>= 90`, A11y `>= 95`, Best Practices `>= 90`, SEO `>= 95` (`100` target) across core, Store (`/shop`), and Videos (`/videos`) |
 | Dependency Security | `composer audit` & `npm audit` | `./scripts/check.sh` | Flag known CVEs before merge/deploy |
 
 ---

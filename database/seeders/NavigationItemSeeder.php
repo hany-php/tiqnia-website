@@ -124,6 +124,15 @@ class NavigationItemSeeder extends Seeder
                 'is_visible' => true,
                 'sort_order' => 50,
             ],
+            [
+                'location' => NavigationLocation::FooterQuick,
+                'label' => ['ar' => 'سياسة الاسترجاع والضمان', 'en' => 'Return & Warranty Policy'],
+                'url' => '/return-policy',
+                'open_in_new_tab' => false,
+                'is_cta' => false,
+                'is_visible' => true,
+                'sort_order' => 55,
+            ],
 
             // Footer: Core Services
             [

@@ -464,7 +464,7 @@
                                             @if (! empty($widgetData['show_cta']) && ! empty($item['url']))
                                                 <div class="pt-4 mt-4 border-t border-[var(--color-border)]">
                                                     <a href="{{ $item['url'] }}" class="tiqnia-card-link inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--color-secondary-dark)] hover:text-[var(--color-primary)]">
-                                                        <span>{{ __('ui.learn_more') }}</span>
+                                                        <span>{{ __('ui.learn_more') }}<span class="sr-only">: {{ $item['title'] }}</span></span>
                                                         <x-ui.material-icon name="arrow_forward" class="w-4 h-4 shrink-0" />
                                                     </a>
                                                 </div>

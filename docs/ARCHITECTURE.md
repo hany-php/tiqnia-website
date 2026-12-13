@@ -6,7 +6,7 @@
 flowchart LR
     V["Visitor / Admin Browser"] -->|"HTTPS 443"| CF["Optional Cloudflare<br/>(Full Strict SSL)"]
     CF --> RP["Shared VPS Reverse Proxy<br/>(Traefik / Nginx Proxy Manager)<br/>Owns host :80/:443"]
-    RP -->|"Docker external proxy network -> :8080"| APP["Tiqnia Container (FrankenPHP)<br/>Caddy + PHP 8.4 + Laravel 13 + Filament 5"]
+    RP -->|"Docker external proxy network -> :8080"| APP["Tiqnia Container (FrankenPHP)<br/>Caddy + PHP 8.6 + Laravel 13 + Filament 5"]
     APP -->|"Bind Mount /data"| HOST["Host Persistent Folder (/opt/tiqnia/data)<br/>SQLite WAL + Media WebP + Logs"]
     APP -->|"SMTP (587/465 or local :1025)"| MAIL["SMTP Provider / Local Mailpit"]
 ```
@@ -33,7 +33,7 @@ app/
 ├── Filament/
 │   ├── Pages/             # ManageGeneralSettings, ManageThemeSettings, ManageNotificationSettings
 │   ├── Resources/         # PageResource, ServiceResource, ProjectResource, Category, Testimonial, Faq, NavigationItem, Inquiry, User
-│   └── Blocks/            # 12 Page Builder block schemas (shared structure & validation)
+│   └── Blocks/            # 16 Page Builder block schemas (12 core + store_products, youtube_videos, custom_block, flexible_section)
 ├── Http/
 │   ├── Controllers/       # Public page, service, portfolio, inquiry, sitemap, redirect controllers
 │   ├── Middleware/        # LocaleDirection, SecurityHeaders, ForceHttpsIfProxied
@@ -48,7 +48,7 @@ resources/
 ├── views/
 │   ├── layouts/           # app.blade.php (RTL/LTR dynamic shell, nav, footer, mobile bar, WhatsApp FAB)
 │   ├── components/        # Reusable UI primitives (button, badge, card, breadcrumb, media-image)
-│   ├── blocks/            # 12 Blade partials matching Filament/Blocks 1-to-1
+│   ├── blocks/            # 16 Blade partials matching Filament/Blocks 1-to-1
 │   └── pages/             # services/, portfolio/, contact, privacy, errors/404
 ```
 
@@ -63,8 +63,8 @@ resources/
 ## 4. Bilingual i18n (`ar` RTL + `en` LTR)
 
 - **URL structure** (`mcamara/laravel-localization`):
-  - Arabic (default, `hideDefaultLocaleInURL = true`): `/`, `/about`, `/services`, `/services/{slug}`, `/portfolio`, `/contact`, `/privacy`
-  - English (`en`): `/en`, `/en/about`, `/en/services`, `/en/services/{slug}`, `/en/portfolio`, `/en/contact`, `/en/privacy`
+  - Arabic (default, `hideDefaultLocaleInURL = true`): `/`, `/about`, `/services`, `/services/{slug}`, `/portfolio`, `/shop`, `/videos`, `/contact`, `/privacy`, `/return-policy`
+  - English (`en`): `/en`, `/en/about`, `/en/services`, `/en/services/{slug}`, `/en/portfolio`, `/en/shop`, `/en/videos`, `/en/contact`, `/en/privacy`, `/en/return-policy`
 - **HTML attributes:** `<html lang="{{ app()->getLocale() }}" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">`
 - **Translatable content:** Database text columns (`title`, `subtitle`, `body`, `seo_title`, etc.) store `{"ar": "...", "en": "..."}` JSON via `spatie/laravel-translatable` and are edited side-by-side in Filament via `lara-zeus/spatie-translatable`.
 - **Static UI chrome:** Navigation hints, form labels, buttons, and error messages live in `lang/ar/*.php` and `lang/en/*.php`.
@@ -105,7 +105,7 @@ sequenceDiagram
 ## 6. Authentication & Roles Summary
 
 - Public site requires no authentication.
-- Admin panel (`/admin`) uses Filament session auth (`web` guard) with mandatory rate limiting on login and **TOTP 2FA** (`filament()->multiFactorAuthentication(...)` / Filament 5 built-in 2FA).
+- Admin panel (`/admin`) uses Filament session auth (`web` guard) with mandatory rate limiting on login and **optional per-admin TOTP 2FA + recovery codes** (`AppAuthentication::make()->recoverable()` via `/admin/profile`, `isRequired: false`).
 - Only seeded/admin users (`User`) may access `/admin`. Registration is disabled publicly; new users are created strictly by an existing admin.
 
 ---

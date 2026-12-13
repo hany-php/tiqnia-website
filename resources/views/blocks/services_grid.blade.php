@@ -59,7 +59,7 @@
                                     href="{{ $item['url'] }}"
                                     class="tiqnia-card-link inline-flex items-center gap-1.5 min-h-[44px] text-sm font-semibold text-[var(--color-secondary-dark)] hover:text-[var(--color-primary)] transition-colors"
                                 >
-                                    <span>{{ __('ui.learn_more') }}</span>
+                                    <span>{{ __('ui.learn_more') }}<span class="sr-only">: {{ $item['title'] }}</span></span>
                                     <x-ui.material-icon name="arrow_forward" class="w-4 h-4 shrink-0" />
                                 </a>
                             </div>

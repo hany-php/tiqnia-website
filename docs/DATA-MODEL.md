@@ -94,22 +94,25 @@
 | `is_super_admin` | boolean, default `false` | Full unrestricted access; existing accounts backfilled to `true` in migration; cannot remove/deactivate the last active super-admin |
 | `permissions` | json, nullable | Allowlisted array of `App\Enums\AdminPermission` string keys (ignored when `is_super_admin = true`) |
 | `email_verified_at` / `remember_token` | nullable | Standard Laravel auth columns |
+| `app_authentication_secret` | text, nullable | Encrypted TOTP 2FA secret (Filament 5 `HasAppAuthentication`), hidden from serialization |
+| `app_authentication_recovery_codes` | text, nullable | Encrypted JSON array of single-use hashed recovery codes (`HasAppAuthenticationRecovery`), hidden from serialization |
 | `created_at` / `updated_at` | timestamps | |
 
 ### `pages` (Section-Based Page Builder)
 | Column | Type | Notes |
 |---|---|---|
 | `id` | primary key | |
-| `slug` | string unique | `home` maps to `/` and `/en`; `about`, `privacy`, or custom pages map to `/{slug}` |
+| `slug` | string unique | `home` maps to `/` and `/en`; `about`, `privacy`, `return-policy`, or custom pages map to `/{slug}` |
 | `title` | translatable string | Page display title |
 | `sections` | JSON (Filament `Builder`) | Ordered array of block objects `{type, is_visible, variant, background, data}` |
 | `seo_title` | translatable nullable string | Overrides default `<title>` |
 | `seo_description` | translatable nullable text | Meta description |
-| `is_system` | boolean | Protects core pages (`home`, `about`, `privacy`) from accidental deletion |
+| `is_system` | boolean | Protects core pages (`home`, `about`, `privacy`, `return-policy`) from accidental deletion |
+| `is_homepage` | boolean | Marks which published page serves `/` and `/en` (single active homepage) |
 | `is_published` | boolean | Drafts return `404` to public visitors |
 | `published_at` | nullable timestamp | |
 
-#### Supported Page Builder Block Types (12 Blocks)
+#### Supported Page Builder Block Types (16 Blocks)
 Each block shares common controls: `is_visible` (boolean), `background` (`default` | `muted` | `brand_gradient` | `dark`), and `anchor_id` (optional ASCII slug).
 
 | # | Block Key | Fields (Translatable where textual) |
@@ -126,6 +129,10 @@ Each block shares common controls: `is_visible` (boolean), `background` (`defaul
 | 10 | `cta_banner` | `heading`, `body`, `cta_label`, `cta_url`, `show_phone_button`, `show_whatsapp_button` |
 | 11 | `media_gallery` | `heading`, `subheading`, `layout` (`grid` \| `carousel`), `images[]` (captions) |
 | 12 | `map_contact` | `heading`, `subheading`, `show_map`, `show_hours`, `show_contact_form` |
+| 13 | `store_products` | `heading`, `subheading`, `mode` (`latest` \| `featured` \| `category` \| `selected`), `category_id`, `product_ids[]`, `limit`, `show_prices`, `show_cta` |
+| 14 | `youtube_videos` | `heading`, `subheading`, `mode` (`latest` \| `featured` \| `channel` \| `channels` \| `selected`), `channel_id`, `channel_ids[]`, `video_ids[]`, `limit`, `show_cta` |
+| 15 | `custom_block` | `content_block_id` (embeds reusable `content_blocks` library entry) |
+| 16 | `flexible_section` | `padding`, `widgets[]` (12-column responsive grid supporting rich text, buttons, images, stats, alert banner, countdown timer, progress bars, blockquote, quick-buy product, store products, video library, safe HTML, etc.) |
 
 ### `navigation_items`
 | Column | Type | Notes |
@@ -246,9 +253,10 @@ Derived, never stored: margin (`sale_price − cost_price`), stock value (`sale_
 |---|---|---|
 | `id` | bigint | PK |
 | `reference` | string, unique | `TQ-XXXXXX` |
-| `customer_name` | string | |
-| `customer_phone` | string | |
-| `delivery_address` | string, nullable | Required for Tahta delivery |
+| `customer_name` | string | Redacted to `Anonymized Customer` by `orders:anonymize-old` after 36 months on closed orders |
+| `customer_phone` | string | Redacted to `REDACTED` by `orders:anonymize-old` after 36 months on closed orders |
+| `customer_email` | string, nullable | Optional customer email; cleared by `orders:anonymize-old` after 36 months on closed orders |
+| `delivery_address` | string, nullable | Required for Tahta delivery; cleared by `orders:anonymize-old` after 36 months on closed orders |
 | `fulfilment` | string | Enum `FulfilmentMethod`: pickup / tahta_delivery |
 | `status` | string, default `new` | Enum `OrderStatus`: new → confirmed → preparing → out_for_delivery → delivered / cancelled |
 | `subtotal` | unsigned int | Piasters |

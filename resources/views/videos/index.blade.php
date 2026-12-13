@@ -122,6 +122,7 @@
 
     <section class="w-full py-12 md:py-16">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 class="sr-only">{{ __('ui.videos_page_title') }}</h2>
             @if (count($videos) === 0)
                 <div class="max-w-xl mx-auto text-center p-8 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)]">
                     <p class="text-base text-[var(--color-text-muted)] mb-5">

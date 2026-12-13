@@ -14,7 +14,7 @@
 
 يستبدل المشروع الموقع القديم المكوّن من 5 صفحات HTML ثابتة (المؤرشف للقراءة فقط داخل [`legacy/`](legacy/README.md)) بتطبيق سريع يركز على التحويل والتواصل المباشر (واتساب، اتصال هاتفي، ونموذج تواصل متصل بصندوق رسائل وإشعارات بريدية)، مع تحكم كامل لصاحب المشروع من لوحة الإدارة دون تعديل الكود:
 - **الهوية والألوان والخطوط:** تغيير اسم الشركة، الشعار، الأيقونة، ألوان الهوية (مع تحقق أمني صارم وتباين متوافق مع WCAG)، والخطوط المستضافة محلياً (`IBM Plex Sans Arabic` و`Cairo Variable`)، مع خيار تفعيل الوضع الليلي.
-- **منشئ الصفحات (12 قسماً):** بناء وترتيب وإخفاء/إظهار أقسام الصفحات عبر 12 قالباً جاهزاً (المرحلة 2).
+- **منشئ الصفحات (16 قسماً + القسم المرن):** بناء وترتيب وإخفاء/إظهار أقسام الصفحات عبر 16 قالباً جاهزاً (12 قسماً أساسياً + `store_products` و`youtube_videos` و`custom_block` و`flexible_section`) مع استوديو المعاينة المباشرة (`PageStudio`).
 - **الخدمات ومعرض الأعمال:** تغطي مسارات الشركة الخمسة (التجهيزات والكمبيوتر، كاميرات المراقبة، إنذار الحريق، الحلول البرمجية، وإدارة وسائل التواصل الاجتماعي) مع صور WebP تلقائية (المرحلة 3).
 - **التواصل والـ SEO:** صندوق طلبات مع حماية ضد السبام وبريد إشعارات قابل للتعديل (المرحلة 4)، وخرائط موقع ثنائية اللغة وبيانات `LocalBusiness` (المرحلة 5).
 - **إدارة المستخدمين والصلاحيات التفصيلية والمصادقة الثنائية:** إدارة كاملة لحسابات لوحة التحكم (إضافة، تعديل، تفعيل/تعطيل، حذف) مع مصفوفة صلاحيات دقيقة (80 صلاحية عبر جميع أقسام الموقع والمتجر والفيديوهات والأمان والإعدادات) للتحكم في كل إجراء لكل مستخدم على حدة ([`ADR-0010`](docs/adr/0010-user-management-and-granular-permissions.md))، مع دعم **المصادقة الثنائية الاختيارية (`TOTP 2FA` + رموز الاسترداد)** من ملف كل مدير (`/admin/profile`).
@@ -119,7 +119,7 @@
 
 It replaces the archived 5-page static HTML site (kept read-only under [`legacy/`](legacy/README.md)) with a fast, conversion-focused web application (WhatsApp, click-to-call, and contact form with database inbox + configurable notifications) managed entirely from `/admin`:
 - **Dynamic Brand & Theme Controls:** Manage company identity, contact info, Google Maps embed URL (strictly allowlisted), social links, palette hex colors (WCAG contrast-checked via `ThemeCssGenerator`), self-hosted fonts (`IBM Plex Sans Arabic` / `Cairo Variable`), and an optional visitor dark-mode toggle.
-- **12-Section Page Builder (Phase 2):** Build, reorder, toggle visibility, and preview bilingual pages from 12 reusable content blocks.
+- **16-Section Page Builder & Visual Studio:** Build, reorder, toggle visibility, and preview bilingual pages from 16 reusable blocks (12 core + `store_products`, `youtube_videos`, `custom_block`, `flexible_section`) with split-screen live preview.
 - **Services, Portfolio & Media (Phase 3):** Dedicated pages for Tiqnia's 5 core tracks (Hardware & IT, CCTV, Fire Alarms, Software Development, Digital Marketing), filterable portfolio with sample badges, and automated `WebP` conversions.
 - **Leads, Anti-Spam & Local SEO:** Contact form with honeypot, timing check, rate limiting, optional Turnstile, and database inbox (Phase 4), plus bilingual `sitemap.xml`, `LocalBusiness` JSON-LD, and HTTP `301` redirects from legacy URLs (Phase 5).
 - **Admin Users, Granular Permissions & Optional TOTP 2FA:** Full Filament user management (create, edit, activate/deactivate, delete) with 80 granular per-user permissions across every admin resource, setting, and action, quick role presets, anti-escalation / last-super-admin protection ([`ADR-0010`](docs/adr/0010-user-management-and-granular-permissions.md)), and optional per-admin TOTP 2FA with recovery codes inside `/admin/profile`.
@@ -213,7 +213,7 @@ docker compose down && docker compose up -d --build
 ├── lang/                     # Bilingual UI translations (ar/ and en/)
 ├── legacy/                   # Read-only archive of the original static HTML site
 ├── resources/                # Tailwind v4 CSS, JS, Blade layouts, components & pages
-├── scripts/                  # Quality gate (check.ps1 / check.sh), backups (backup.sh) & VPS update (update.sh)
+├── scripts/                  # Quality gate (check.ps1 / check.sh), Lighthouse (lighthouse.sh), backups (backup.sh) & VPS update (update.sh)
 └── tests/                    # Pest (Unit/Feature) & Playwright + Axe (e2e/) suites
 ```
 

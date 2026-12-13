@@ -76,8 +76,8 @@ class PageSeeder extends Seeder
                     'en' => 'Privacy Policy & Data Protection | Tiqnia',
                 ],
                 'seo_description' => [
-                    'ar' => 'سياسة الخصوصية لشركة تقنية بطهطا وسوهاج وفق قانون حماية البيانات الشخصية المصري رقم 151 لسنة 2020 ومدة الاحتفاظ بالطلبات.',
-                    'en' => 'Tiqnia privacy policy explaining contact data collection, 24-month retention, and user rights under Egyptian Data Protection Law No. 151 of 2020.',
+                    'ar' => 'سياسة الخصوصية لشركة تقنية بطهطا وسوهاج وفق قانون حماية البيانات الشخصية المصري رقم 151 لسنة 2020 لطلبات التواصل وطلبات المتجر.',
+                    'en' => 'Tiqnia privacy policy explaining contact inquiry and store order data collection, retention periods, and user rights under Egyptian Data Protection Law No. 151 of 2020.',
                 ],
                 'is_system' => true,
                 'is_published' => true,
@@ -88,6 +88,42 @@ class PageSeeder extends Seeder
                 ],
             ],
         );
+
+        Page::query()->updateOrCreate(
+            ['slug' => 'return-policy'],
+            self::returnPolicyPageAttributes(),
+        );
+    }
+
+    /**
+     * Shared default attributes for the bilingual Return, Exchange & Warranty
+     * Policy CMS page (used by PageSeeder and the safe production migration).
+     *
+     * @return array<string, mixed>
+     */
+    public static function returnPolicyPageAttributes(): array
+    {
+        return [
+            'title' => [
+                'ar' => 'سياسة الاسترجاع والاستبدال والضمان',
+                'en' => 'Return, Exchange & Warranty Policy',
+            ],
+            'seo_title' => [
+                'ar' => 'سياسة الاسترجاع والاستبدال والضمان | متجر تقنية',
+                'en' => 'Return, Exchange & Warranty Policy | Tiqnia Store',
+            ],
+            'seo_description' => [
+                'ar' => 'شروط الاسترجاع والاستبدال خلال 14 يوماً والضمان المعتمد على الأجهزة وكاميرات المراقبة من متجر تقنية بطهطا وسوهاج وفق قانون حماية المستهلك المصري 181 لسنة 2018.',
+                'en' => '14-day return and exchange terms, 30-day defect replacement, and official hardware warranty for Tiqnia Store (Tahta, Sohag) under Egyptian Consumer Protection Law No. 181 of 2018.',
+            ],
+            'is_system' => true,
+            'is_published' => true,
+            'published_at' => now(),
+            'sections' => [
+                'ar' => self::returnPolicySectionsAr(),
+                'en' => self::returnPolicySectionsEn(),
+            ],
+        ];
     }
 
     /**
@@ -691,17 +727,17 @@ class PageSeeder extends Seeder
                         [
                             'icon' => 'shield',
                             'title' => 'البيانات التي نجمعها',
-                            'description' => 'يقتصر نموذج التواصل على الاسم، رقم الهاتف، البريد الإلكتروني (اختياري)، الخدمة المطلوبة، تفاصيل الطلب، وتاريخ موافقتك. لا نجمع بيانات بطاقات بنكية أو أرقام هوية أو ملفات تتبع إعلانية.',
+                            'description' => 'يجمع نموذج التواصل الاسم، رقم الهاتف، البريد الإلكتروني (اختياري)، الخدمة المطلوبة، وتفاصيل الطلب. كما تجمع طلبات المتجر الاسم، الهاتف، البريد الإلكتروني (اختياري)، وطريقة الاستلام أو عنوان التوصيل بطهطا مع توقيت الموافقة. لا نجمع بيانات بطاقات بنكية (الدفع عند الاستلام فقط) أو أرقام هوية أو ملفات تتبع إعلانية.',
                         ],
                         [
                             'icon' => 'verified',
                             'title' => 'الغرض والأساس القانوني',
-                            'description' => 'تُستخدم البيانات حصراً للرد على استفسارك وتنسيق المعاينات وعروض الأسعار بناءً على موافقتك الصريحة وفق أحكام قانون حماية البيانات الشخصية المصري رقم 151 لسنة 2020.',
+                            'description' => 'تُستخدم البيانات حصراً للرد على استفسارك وتنسيق المعاينات وعروض الأسعار وتجهيز وتسليم طلبات المتجر ومتابعة الضمان بناءً على موافقتك الصريحة وفق قانون حماية البيانات الشخصية المصري رقم 151 لسنة 2020.',
                         ],
                         [
                             'icon' => 'schedule',
-                            'title' => 'الحفظ ومدة الاحتفاظ (24 شهراً)',
-                            'description' => 'تُحفظ الطلبات في قاعدة بيانات محمية عبر اتصال مشفّر HTTPS، وتُحذف أو تُؤرشف تلقائياً بعد مرور 24 شهراً بحد أقصى ما لم تطلب حذفها قبل ذلك.',
+                            'title' => 'الحفظ ومدد الاحتفاظ (24 شهراً للاستفسارات / 36 شهراً للطلبات)',
+                            'description' => 'تُحفظ البيانات عبر اتصال مشفّر HTTPS؛ تُحذف استفسارات التواصل تلقائياً بعد 24 شهراً بحد أقصى، وتُخفى بيانات الاتصال الشخصية للطلبات المكتملة أو الملغاة بعد 36 شهراً مع الاحتفاظ بالمرجع المحاسبي فقط، ما لم تطلب الحذف قبل ذلك.',
                         ],
                         [
                             'icon' => 'support_agent',
@@ -784,17 +820,17 @@ class PageSeeder extends Seeder
                         [
                             'icon' => 'shield',
                             'title' => 'Data We Collect',
-                            'description' => 'Our contact form collects your name, phone number, optional email, requested service, message details, and consent timestamp. We never collect national IDs, payment data, or third-party ad tracking pixels.',
+                            'description' => 'Our contact form collects your name, phone number, optional email, requested service, and message. Store orders collect your name, phone number, optional email, fulfilment choice, and Tahta delivery address (if delivery is selected) alongside your consent timestamp. We never collect national IDs, payment card numbers (cash on delivery only), or third-party ad tracking pixels.',
                         ],
                         [
                             'icon' => 'verified',
                             'title' => 'Purpose & Legal Basis',
-                            'description' => 'Your details are processed strictly to reply to your inquiry, schedule site surveys, and prepare quotations based on your explicit consent under Egyptian Law No. 151 of 2020.',
+                            'description' => 'Your details are processed strictly to reply to inquiries, schedule site surveys, fulfil store orders, and support hardware warranties based on your explicit consent under Egyptian Law No. 151 of 2020.',
                         ],
                         [
                             'icon' => 'schedule',
-                            'title' => 'Storage & 24-Month Retention',
-                            'description' => 'Inquiries are stored securely over HTTPS and automatically pruned after a maximum retention period of 24 months unless you request earlier deletion.',
+                            'title' => 'Storage & Retention (24 Months Inquiries / 36 Months Orders)',
+                            'description' => 'Records are stored securely over HTTPS. Contact inquiries are automatically pruned after 24 months, and personal contact fields on closed store orders are anonymized after 36 months (retaining only non-personal accounting totals) unless you request earlier deletion.',
                         ],
                         [
                             'icon' => 'support_agent',
@@ -832,6 +868,192 @@ class PageSeeder extends Seeder
                     'heading' => 'Need to Access, Update, or Delete Your Inquiry Data?',
                     'body' => 'Reach out via phone, WhatsApp, or our contact page and our team will handle your request promptly.',
                     'cta_label' => 'Go to Contact Page',
+                    'cta_url' => '/en/contact',
+                    'show_phone_button' => true,
+                    'show_whatsapp_button' => true,
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private static function returnPolicySectionsAr(): array
+    {
+        return [
+            [
+                'type' => PageBlockType::Hero->value,
+                'data' => [
+                    'is_visible' => true,
+                    'background' => BlockBackground::Default->value,
+                    'anchor_id' => 'return-policy-top',
+                    'layout' => 'centered',
+                    'badge' => 'قانون حماية المستهلك المصري رقم 181 لسنة 2018',
+                    'heading' => 'سياسة الاسترجاع والاستبدال والضمان',
+                    'highlight_text' => '',
+                    'subheading' => 'تضمن شركة تقنية (طهطا، سوهاج) حقك الكامل في المعاينة عند الاستلام، والاسترجاع أو الاستبدال، والضمان المعتمد على جميع الأجهزة والأنظمة الأصلية.',
+                    'primary_cta_label' => 'تصفح منتجات المتجر',
+                    'primary_cta_url' => '/shop',
+                    'secondary_cta_label' => 'تواصل مع خدمة العملاء',
+                    'secondary_cta_url' => '/contact',
+                    'image' => null,
+                ],
+            ],
+            [
+                'type' => PageBlockType::FeaturesGrid->value,
+                'data' => [
+                    'is_visible' => true,
+                    'background' => BlockBackground::Muted->value,
+                    'anchor_id' => 'return-rules',
+                    'heading' => 'ضوابط الاسترجاع والاستبدال والضمان',
+                    'subheading' => 'شروط واضحة وعادلة لحماية مشترياتك من متجر تقنية.',
+                    'columns' => 2,
+                    'items' => [
+                        [
+                            'icon' => 'assignment_return',
+                            'title' => 'الاسترجاع أو الاستبدال خلال 14 يوماً',
+                            'description' => 'يحق للعميل استرجاع أو استبدال المنتج خلال 14 يوماً من تاريخ الاستلام بشرط أن يكون بحالته الأصلية غير مستخدم، وبكامل عبوته وملحقاته وفاتورة الشراء.',
+                        ],
+                        [
+                            'icon' => 'verified',
+                            'title' => 'عيوب الصناعة خلال 30 يوماً',
+                            'description' => 'في حال وجود عيب صناعة مؤكد خلال 30 يوماً من تاريخ الشراء، يتم الاستبدال الفوري أو استرداد كامل القيمة دون أي مصاريف إضافية وفق القانون.',
+                        ],
+                        [
+                            'icon' => 'build_circle',
+                            'title' => 'الضمان المعتمد والدعم المحلي',
+                            'description' => 'تخضع الأجهزة وكاميرات المراقبة ومستلزمات الكمبيوتر لضمان الوكيل المعتمد أو ضمان تقنية الموضح بالفاتورة، مع استقبال طلبات الصيانة مباشرة بمقرنا في طهطا.',
+                        ],
+                        [
+                            'icon' => 'local_shipping',
+                            'title' => 'المعاينة عند الاستلام والاستثناءات',
+                            'description' => 'يمكنك معاينة الطلب عند الاستلام من المقر أو عند التوصيل داخل طهطا قبل السداد النقدي. لا يشمل الاسترجاع البرمجيات المفعّلة، الكابلات المقصوصة حسب الطلب، أو الأعطال الناتجة عن سوء الاستخدام أو الكسر.',
+                        ],
+                    ],
+                ],
+            ],
+            [
+                'type' => PageBlockType::AboutSplit->value,
+                'data' => [
+                    'is_visible' => true,
+                    'background' => BlockBackground::Default->value,
+                    'anchor_id' => 'return-steps',
+                    'eyebrow' => 'خطوات سريعة وواضحة',
+                    'heading' => 'كيف تطلب الاسترجاع أو خدمة الضمان؟',
+                    'body' => "تواصل معنا عبر الهاتف أو واتساب مع ذكر رقم الطلب المرجعي (مثل TQ-XXXXXX) أو إحضار الفاتورة إلى مقر شركة تقنية بطهطا، وسيتولى فريقنا الفحص الفني وتنفيذ الاستبدال أو رد القيمة نقداً فور التحقق.\n\nيمكن لإدارة المتجر تعديل هذه السياسة وتفاصيل فترات الضمان لكل فئة منتجات في أي وقت من لوحة التحكم لتعكس أحدث شروط الوكلاء.",
+                    'image_position' => 'end',
+                    'image' => null,
+                    'highlights' => [
+                        ['text' => 'معاينة المنتج قبل الدفع النقدي عند الاستلام'],
+                        ['text' => 'استرجاع واستبدال خلال 14 يوماً للحالة الأصلية'],
+                        ['text' => 'استبدال فوري لعيوب الصناعة خلال 30 يوماً'],
+                        ['text' => 'خدمة ضمان وصيانة محلية مباشرة في طهطا وسوهاج'],
+                    ],
+                ],
+            ],
+            [
+                'type' => PageBlockType::CtaBanner->value,
+                'data' => [
+                    'is_visible' => true,
+                    'background' => BlockBackground::BrandGradient->value,
+                    'anchor_id' => 'return-cta',
+                    'heading' => 'هل لديك استفسار حول ضمان منتج أو طلب استبدال؟',
+                    'body' => 'فريق تقنية جاهز لمساعدتك فوراً عبر الهاتف أو واتساب أو زيارة المقر بطهطا.',
+                    'cta_label' => 'تواصل معنا الآن',
+                    'cta_url' => '/contact',
+                    'show_phone_button' => true,
+                    'show_whatsapp_button' => true,
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private static function returnPolicySectionsEn(): array
+    {
+        return [
+            [
+                'type' => PageBlockType::Hero->value,
+                'data' => [
+                    'is_visible' => true,
+                    'background' => BlockBackground::Default->value,
+                    'anchor_id' => 'return-policy-top',
+                    'layout' => 'centered',
+                    'badge' => 'Egyptian Consumer Protection Law No. 181 of 2018',
+                    'heading' => 'Return, Exchange & Warranty Policy',
+                    'highlight_text' => '',
+                    'subheading' => 'Tiqnia (Tahta, Sohag) guarantees inspection on delivery, clear return and exchange windows, and official warranty support on all genuine IT hardware and security equipment.',
+                    'primary_cta_label' => 'Browse Store Products',
+                    'primary_cta_url' => '/en/shop',
+                    'secondary_cta_label' => 'Contact Customer Support',
+                    'secondary_cta_url' => '/en/contact',
+                    'image' => null,
+                ],
+            ],
+            [
+                'type' => PageBlockType::FeaturesGrid->value,
+                'data' => [
+                    'is_visible' => true,
+                    'background' => BlockBackground::Muted->value,
+                    'anchor_id' => 'return-rules',
+                    'heading' => 'Return, Exchange & Warranty Terms',
+                    'subheading' => 'Transparent protection for every purchase from Tiqnia Store.',
+                    'columns' => 2,
+                    'items' => [
+                        [
+                            'icon' => 'assignment_return',
+                            'title' => '14-Day Return or Exchange',
+                            'description' => 'Unopened and unused items may be returned or exchanged within 14 days of receipt in their original packaging with all accessories and invoice.',
+                        ],
+                        [
+                            'icon' => 'verified',
+                            'title' => '30-Day Manufacturing Defect Coverage',
+                            'description' => 'Items with a verified manufacturing defect within 30 days of purchase qualify for prompt replacement or a full refund at no extra fee under Egyptian law.',
+                        ],
+                        [
+                            'icon' => 'build_circle',
+                            'title' => 'Official & Local Warranty Support',
+                            'description' => 'Devices, CCTV cameras, and accessories carry the authorized distributor or Tiqnia invoice warranty, with convenient local drop-off and support at our Tahta office.',
+                        ],
+                        [
+                            'icon' => 'local_shipping',
+                            'title' => 'Inspection on Delivery & Exclusions',
+                            'description' => 'Inspect your order at our Tahta showroom or upon local delivery before paying cash. Activated software licenses, custom-cut cables, and physical/misuse damage are excluded.',
+                        ],
+                    ],
+                ],
+            ],
+            [
+                'type' => PageBlockType::AboutSplit->value,
+                'data' => [
+                    'is_visible' => true,
+                    'background' => BlockBackground::Default->value,
+                    'anchor_id' => 'return-steps',
+                    'eyebrow' => 'Fast, Straightforward Process',
+                    'heading' => 'How to Request a Return or Warranty Service',
+                    'body' => "Reach out by phone or WhatsApp with your order reference (e.g. TQ-XXXXXX) or bring your invoice to Tiqnia's office in Tahta. Our technical team inspects the item and completes the exchange or cash refund promptly.\n\nStore administrators can customize this policy and category warranty notes anytime directly from the CMS.",
+                    'image_position' => 'end',
+                    'image' => null,
+                    'highlights' => [
+                        ['text' => 'Inspect items before paying cash on delivery'],
+                        ['text' => '14-day return or exchange in original condition'],
+                        ['text' => '30-day replacement for confirmed manufacturing defects'],
+                        ['text' => 'Direct local technical support in Tahta & Sohag'],
+                    ],
+                ],
+            ],
+            [
+                'type' => PageBlockType::CtaBanner->value,
+                'data' => [
+                    'is_visible' => true,
+                    'background' => BlockBackground::BrandGradient->value,
+                    'anchor_id' => 'return-cta',
+                    'heading' => 'Need Help With a Product Warranty or Exchange?',
+                    'body' => 'Our Tahta support team is ready to assist by phone, WhatsApp, or in person.',
+                    'cta_label' => 'Contact Us Now',
                     'cta_url' => '/en/contact',
                     'show_phone_button' => true,
                     'show_whatsapp_button' => true,

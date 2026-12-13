@@ -106,7 +106,7 @@ Rules enforced by tests (`tests/Unit/ArchitectureTest.php`): `declare(strict_typ
 | `app/Enums/ThemeFont.php` | Allowlisted theme font families and the CSS stack each produces. | `IbmPlexSansArabic` (`ibm_plex_sans_arabic`), `Cairo` (`cairo`); `tryFromOrDefault()`, `label()`, `cssStack()`, `options()` |
 | `app/Enums/BorderRadiusStyle.php` | Allowlisted corner-radius tokens mapped to CSS length values. | `Rounded` (`1rem`), `Sharp` (`0.375rem`), `Pill` (`1.5rem`); `tryFromOrDefault()`, `label()`, `cssValue()`, `options()` |
 | `app/Enums/BlockBackground.php` | Background treatment of a page-builder section + whether text must invert. | `Default`, `Muted`, `BrandGradient`, `Dark`; `isInverted()` (true for gradient/dark), `sectionClasses()`, `label()`, `options()` |
-| `app/Enums/PageBlockType.php` | The 12 page-builder block types, each mapping to a Blade view and a translated label. | `Hero`, `AboutSplit`, `ServicesGrid`, `FeaturesGrid`, `ProcessSteps`, `StatsBand`, `FeaturedPortfolio`, `Testimonials`, `FaqAccordion`, `CtaBanner`, `MediaGallery`, `MapContact`; `label()`, `viewName()` → `blocks.{key}` |
+| `app/Enums/PageBlockType.php` | The 16 page-builder block types (12 core + `store_products`, `youtube_videos`, `custom_block`, `flexible_section`), each mapping to a Blade view and a translated label. | `label()`, `viewName()` → `blocks.{key}` |
 | `app/Enums/NavigationLocation.php` | The three editable navigation regions. | `Header`, `FooterQuick`, `FooterServices`; `label()` (`ui.nav_location_*`), `options()` |
 | `app/Enums/InquiryStatus.php` | Lead workflow states with Filament badge colours. | `New` (warning), `Contacted` (info), `Completed` (success), `Archived` (gray); `getLabel()`, `getColor()`, `options()` |
 | `app/Enums/AdminNavigationGroup.php` | Sidebar grouping for the admin panel. | `Content`, `Catalog`, `Engagement`, `Settings`; `getLabel()` (`ui.admin_nav_group_*`) |
@@ -307,6 +307,7 @@ All are thin subclasses whose form/table comes from the parent resource; the onl
 | File | What it does | Key symbols |
 |---|---|---|
 | `app/Console/Commands/PruneOldInquiriesCommand.php` | Deletes inquiries older than N months to honour PDPL retention; `--months` clamped to `max(1, …)`. | `inquiries:prune {--months=24}`; hard bulk delete (no archive state) |
+| `app/Console/Commands/AnonymizeOldOrdersCommand.php` | Redacts customer PII (`customer_name`, `customer_phone`, `customer_email`, `delivery_address`) on closed (`delivered`/`cancelled`) store orders older than N months while preserving accounting totals. | `orders:anonymize-old {--months=36} {--dry-run}`; scheduled monthly in `routes/console.php` |
 
 ---
 
@@ -317,7 +318,7 @@ All are thin subclasses whose form/table comes from the parent resource; the onl
 | `bootstrap/app.php` | Application bootstrap: web/console routing, `/up` health check, trusted proxies (`127.0.0.1`, `::1`, `10/8`, `172.16/12`, `192.168/16`), global middleware, alias registration, JSON error rendering. | `withRouting(health: '/up')`, `trustProxies()`, `prepend(NormalizeTrailingSlash)`, `append(SecurityHeaders)`; aliases `setLocale`, `localize`, `localizationRedirect`, `localeViewPath` |
 | `bootstrap/providers.php` | Provider manifest: `AppServiceProvider` + `AdminPanelProvider` only. | Everything else is package auto-discovery |
 | `routes/web.php` | All public routing, hand-written: sitemap, robots, 5 legacy `.html` 301s (+ `/en` mirrors), `/ar/*` → `/` 301, then the same public set twice (unprefixed `ar`, `/en` prefix). | `public.*` and `public.en.*` names; `POST /contact` uses `ProtectAgainstSpam` + `throttle:inquiries`; `/{slug}` excludes `admin`, `up`, `livewire`, `storage`, `en`, `ar` |
-| `routes/console.php` | Scheduled Artisan commands: daily PDPL `inquiries:prune` (`03:00`) and daily `security:audit` (`04:00`), both `withoutOverlapping()`. | `Schedule::command('inquiries:prune')`, `Schedule::command('security:audit')` |
+| `routes/console.php` | Scheduled Artisan commands: daily PDPL `inquiries:prune` (`03:00`), monthly PDPL `orders:anonymize-old` (1st at `03:30`), and daily `security:audit` (`04:00`), all `withoutOverlapping()`. | `Schedule::command('inquiries:prune')`, `Schedule::command('orders:anonymize-old')`, `Schedule::command('security:audit')` |
 | `bootstrap/cache/.gitignore` | Keeps the compiled-cache directory in Git while ignoring its contents. | — |
 
 ### Route map
@@ -713,3 +714,9 @@ All 10 previously recorded gaps have been resolved:
 - `scripts/backup.sh` — Nightly WAL-safe atomic SQLite + media backup script with `chmod 700`/`600`, 14-daily / 4-weekly retention rotation, and non-destructive `--restore-drill`.
 - `database/migrations/2026_12_13_000001_add_app_authentication_columns_to_users_table.php` — Adds nullable `app_authentication_secret` and `app_authentication_recovery_codes` columns to `users`.
 - `tests/Feature/AdminTwoFactorAuthTest.php` — Verifies optional per-admin Filament 5 TOTP 2FA (`/admin/profile`), encrypted-at-rest storage, hidden serialization, TOTP/recovery code checks, and inactive-user lockout.
+
+## Added Store Compliance, Return Policy, Order PDPL Anonymization & Lighthouse Gate (`2026-12-13`)
+- `database/migrations/2026_12_13_000002_seed_return_policy_page_and_nav_item.php` — Safe non-destructive production migration inserting the bilingual `/return-policy` CMS page and footer quick link if not already present.
+- `app/Console/Commands/AnonymizeOldOrdersCommand.php` — Monthly scheduled PDPL `orders:anonymize-old {--months=36} {--dry-run}` command redacting PII on closed orders while keeping accounting totals intact.
+- `scripts/lighthouse.sh` — Portable Lighthouse CLI gate auditing Performance, Accessibility, Best Practices, SEO, and transfer weight (`< 1 MB`) using Playwright Chromium or system Chrome.
+- `tests/Feature/StoreComplianceAndPolicyTest.php` — Verifies `/return-policy` & `/en/return-policy`, `/privacy` store-order disclosure, sitemap & checkout links, and `orders:anonymize-old` dry-run & terminal-only behavior.

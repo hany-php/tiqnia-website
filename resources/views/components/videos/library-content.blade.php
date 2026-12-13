@@ -102,7 +102,7 @@
                     'border border-[var(--color-border)] bg-[var(--color-surface-card)] text-[var(--color-text)] hover:border-[var(--color-primary)]' => ! $inverted,
                 ])
             >
-                <span>{{ __('ui.learn_more') }}</span>
+                <span>{{ __('ui.learn_more') }}<span class="sr-only">: {{ $single['title'] }}</span></span>
                 <x-ui.material-icon name="arrow_forward" class="h-4 w-4" />
             </a>
         </div>
