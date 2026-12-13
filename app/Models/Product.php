@@ -60,6 +60,13 @@ class Product extends Model implements HasMedia
 
     protected static function booted(): void
     {
+        static::saving(static function (self $product): void {
+            if (is_string($product->barcode)) {
+                $trimmed = trim($product->barcode);
+                $product->barcode = $trimmed !== '' ? $trimmed : null;
+            }
+        });
+
         static::saved(static function (): void {
             SiteShellData::flushCache();
         });

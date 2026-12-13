@@ -719,4 +719,5 @@ All 10 previously recorded gaps have been resolved:
 - `database/migrations/2026_12_13_000002_seed_return_policy_page_and_nav_item.php` — Safe non-destructive production migration inserting the bilingual `/return-policy` CMS page and footer quick link if not already present.
 - `app/Console/Commands/AnonymizeOldOrdersCommand.php` — Monthly scheduled PDPL `orders:anonymize-old {--months=36} {--dry-run}` command redacting PII on closed orders while keeping accounting totals intact.
 - `scripts/lighthouse.sh` — Portable Lighthouse CLI gate auditing Performance, Accessibility, Best Practices, SEO, and transfer weight (`< 1 MB`) using Playwright Chromium or system Chrome.
-- `tests/Feature/StoreComplianceAndPolicyTest.php` — Verifies `/return-policy` & `/en/return-policy`, `/privacy` store-order disclosure, sitemap & checkout links, and `orders:anonymize-old` dry-run & terminal-only behavior.
+- `tests/Feature/StoreComplianceAndPolicyTest.php` — Verifies `/return-policy` & `/en/return-policy`, `/privacy` store-order disclosure, sitemap & checkout links, `orders:anonymize-old`, and nullable-safe `products.barcode` uniqueness.
+- `database/migrations/2026_12_13_000003_add_unique_index_to_products_barcode.php` — Normalizes blank barcodes to `NULL` and upgrades `products.barcode` from plain index to nullable-safe `UNIQUE`.

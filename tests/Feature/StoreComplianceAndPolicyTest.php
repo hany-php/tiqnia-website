@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use Database\Seeders\DatabaseSeeder;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Artisan;
 
 it('renders bilingual return, exchange, and warranty policy pages and includes them in sitemap and checkout', function (): void {
@@ -140,4 +141,60 @@ it('anonymizes personal contact fields only on old terminal orders while preserv
         ->and($oldDelivered->total)->toBe(253000)
         ->and($oldOpen->customer_name)->toBe('عميل مفتوح')
         ->and($recentDelivered->customer_name)->toBe('عميل حديث');
+});
+
+it('enforces nullable-safe UNIQUE constraint on products.barcode and normalizes blank barcodes to null', function (): void {
+    $category = ProductCategory::query()->create([
+        'slug' => 'barcode-unique-cat',
+        'name' => ['ar' => 'تصنيف باركود', 'en' => 'Barcode Category'],
+        'is_visible' => true,
+        'sort_order' => 1,
+    ]);
+
+    // Multiple products with blank/null barcodes are allowed cleanly.
+    $firstBlank = Product::query()->create([
+        'product_category_id' => $category->id,
+        'slug' => 'blank-barcode-1',
+        'barcode' => '   ',
+        'name' => ['ar' => 'منتج بلا باركود 1', 'en' => 'No Barcode 1'],
+        'sale_price' => 10000,
+        'stock_quantity' => 2,
+        'is_published' => true,
+    ]);
+
+    $secondBlank = Product::query()->create([
+        'product_category_id' => $category->id,
+        'slug' => 'blank-barcode-2',
+        'barcode' => '',
+        'name' => ['ar' => 'منتج بلا باركود 2', 'en' => 'No Barcode 2'],
+        'sale_price' => 10000,
+        'stock_quantity' => 2,
+        'is_published' => true,
+    ]);
+
+    expect($firstBlank->barcode)->toBeNull()
+        ->and($secondBlank->barcode)->toBeNull();
+
+    // Non-null barcode is trimmed and uniquely enforced at the DB level.
+    $coded = Product::query()->create([
+        'product_category_id' => $category->id,
+        'slug' => 'coded-product-1',
+        'barcode' => '  DH-IPC-123  ',
+        'name' => ['ar' => 'كاميرا 1', 'en' => 'Camera 1'],
+        'sale_price' => 50000,
+        'stock_quantity' => 5,
+        'is_published' => true,
+    ]);
+
+    expect($coded->barcode)->toBe('DH-IPC-123');
+
+    expect(fn () => Product::query()->create([
+        'product_category_id' => $category->id,
+        'slug' => 'coded-product-2',
+        'barcode' => 'DH-IPC-123',
+        'name' => ['ar' => 'كاميرا 2', 'en' => 'Camera 2'],
+        'sale_price' => 50000,
+        'stock_quantity' => 5,
+        'is_published' => true,
+    ]))->toThrow(QueryException::class);
 });

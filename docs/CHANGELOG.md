@@ -4,6 +4,15 @@
 
 ---
 
+## [2026-12-13] — Enforce Nullable-Safe `UNIQUE` Constraint on `products.barcode` (`#23`)
+
+### Added & Updated
+- **Added** [`database/migrations/2026_12_13_000003_add_unique_index_to_products_barcode.php`](../database/migrations/2026_12_13_000003_add_unique_index_to_products_barcode.php) normalizing blank barcodes to `NULL` and replacing the plain `barcode` index with a nullable-safe `UNIQUE` constraint (after verifying all 164 products have 0 duplicate barcodes).
+- **Updated** [`app/Models/Product.php`](../app/Models/Product.php) (`saving` hook trims and converts blank `barcode` strings to `null`) and [`app/Filament/Resources/ProductResource.php`](../app/Filament/Resources/ProductResource.php) (`->unique(ignoreRecord: true)` validation).
+- **Added** regression tests in [`tests/Feature/StoreComplianceAndPolicyTest.php`](../tests/Feature/StoreComplianceAndPolicyTest.php) and updated [`docs/OPEN-QUESTIONS.md`](OPEN-QUESTIONS.md) (`#23` → `✅`), [`docs/DATA-MODEL.md`](DATA-MODEL.md), and [`docs/FILES.md`](FILES.md).
+
+---
+
 ## [2026-12-13] — Phase 3 Progress: Closed 13 Verified Decisions in `OPEN-QUESTIONS.md`
 
 ### Updated

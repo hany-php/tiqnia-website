@@ -230,7 +230,7 @@ Each block shares common controls: `is_visible` (boolean), `background` (`defaul
 | `id` | bigint | PK |
 | `product_category_id` | FK → product_categories | restrictOnDelete |
 | `slug` | string, unique | |
-| `barcode` | string, nullable, indexed | **No unique() yet** — verify the 160-row file first |
+| `barcode` | string, nullable, unique | Nullable-safe `UNIQUE` index (`products_barcode_unique`); blank strings normalized to `NULL` on save |
 | `name` | json | Translatable (ar/en) |
 | `description` | json, nullable | Translatable (ar/en) |
 | `sale_price` | unsigned int | **Piasters** (EGP × 100). Public. |

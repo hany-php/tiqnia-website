@@ -133,7 +133,8 @@ class ProductResource extends Resource
                                             ->required(),
                                         TextInput::make('barcode')
                                             ->label(__('ui.admin_product_barcode'))
-                                            ->maxLength(100),
+                                            ->maxLength(100)
+                                            ->unique(ignoreRecord: true),
                                         Textarea::make('description')
                                             ->label(__('ui.admin_product_description'))
                                             ->rows(3)
