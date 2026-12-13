@@ -4,6 +4,13 @@
 
 ---
 
+## [2026-12-13] — Phase 3 Progress: Closed 13 Verified Decisions in `OPEN-QUESTIONS.md`
+
+### Updated
+- **Closed** 13 owner-confirmed items (`#1`, `#2`, `#6`, `#10`, `#16`, `#20`, `#21`, `#22`, `#28`, `#30`, `#31`, `#32`, `#34`) as `✅` in [`docs/OPEN-QUESTIONS.md`](OPEN-QUESTIONS.md), leaving only live production content/credentials (`#3`, `#4`, `#5`, `#8`, `#9`, `#23`, `#24`, `#27`) and optional post-launch enhancements (`#12`, `#33`).
+
+---
+
 ## [2026-12-13] — Phase 2: Store Legal/PDPL Compliance, Return Policy, Lighthouse Gate & Full Documentation Sync
 
 ### Added, Fixed & Reconciled
