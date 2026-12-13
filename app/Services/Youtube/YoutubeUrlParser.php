@@ -36,6 +36,10 @@ final class YoutubeUrlParser
     /** @var list<string> */
     private const ALLOWED_IMAGE_HOSTS = [
         'i.ytimg.com',
+        'i1.ytimg.com',
+        'i2.ytimg.com',
+        'i3.ytimg.com',
+        'i4.ytimg.com',
         'i9.ytimg.com',
         'yt3.ggpht.com',
         'yt3.googleusercontent.com',

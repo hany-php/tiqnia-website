@@ -1928,3 +1928,1623 @@ tr.fi-sortable-ghost {
   gap: 0.35rem;
   padding-top: 0.45rem;
 }
+
+/* ==========================================================================
+   YouTube Channel Video Importer Workspace (RTL & LTR, Light & Dark Mode)
+   ========================================================================== */
+.tiqnia-yt-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.tiqnia-yt-card {
+  background-color: var(--tiqnia-admin-surface);
+  border: 1px solid var(--tiqnia-admin-border);
+  border-radius: 1rem;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 1.5rem;
+}
+
+:root.dark .tiqnia-yt-card,
+:root.dark .tiqnia-yt-workspace,
+:root.dark .tiqnia-yt-empty {
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+}
+
+.tiqnia-yt-card-head {
+  align-items: flex-start;
+  display: flex;
+  gap: 0.875rem;
+}
+
+.tiqnia-yt-head-icon {
+  align-items: center;
+  background-color: var(--tiqnia-admin-primary-soft);
+  border-radius: 0.75rem;
+  color: var(--tiqnia-admin-primary);
+  display: inline-flex;
+  flex-shrink: 0;
+  block-size: 2.75rem;
+  inline-size: 2.75rem;
+  justify-content: center;
+}
+
+.tiqnia-yt-head-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-inline-size: 0;
+}
+
+.tiqnia-yt-card-title {
+  color: var(--tiqnia-admin-ink);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.tiqnia-yt-card-desc {
+  color: var(--tiqnia-admin-muted);
+  font-size: 0.875rem;
+  line-height: 1.55;
+  margin: 0;
+}
+
+.tiqnia-yt-source-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+}
+
+.tiqnia-yt-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-inline-size: 0;
+}
+
+.tiqnia-yt-label {
+  color: var(--tiqnia-admin-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.tiqnia-yt-control {
+  background-color: var(--tiqnia-admin-bg);
+  border: 1px solid var(--tiqnia-admin-border);
+  border-radius: 0.625rem;
+  color: var(--tiqnia-admin-ink);
+  font-size: 0.875rem;
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  padding-block: 0.5rem;
+  padding-inline: 0.875rem;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.tiqnia-yt-control:focus {
+  border-color: var(--tiqnia-admin-primary);
+  box-shadow: 0 0 0 3px var(--tiqnia-admin-primary-soft);
+  outline: none;
+}
+
+.tiqnia-yt-url-input {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8125rem;
+}
+
+.tiqnia-yt-source-actions {
+  align-items: center;
+  border-block-start: 1px solid var(--tiqnia-admin-border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding-block-start: 1rem;
+}
+
+.tiqnia-yt-loading-hint {
+  color: var(--tiqnia-admin-primary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+/* Workspace Shell */
+.tiqnia-yt-workspace {
+  background-color: var(--tiqnia-admin-surface);
+  border: 1px solid var(--tiqnia-admin-border);
+  border-radius: 1rem;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+  display: flex;
+  flex-direction: column;
+  overflow: clip;
+}
+
+.tiqnia-yt-header {
+  align-items: flex-start;
+  border-block-end: 1px solid var(--tiqnia-admin-border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  justify-content: space-between;
+  padding: 1.25rem 1.5rem;
+}
+
+.tiqnia-yt-header-info {
+  display: flex;
+  flex: 1 1 20rem;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-inline-size: 0;
+}
+
+.tiqnia-yt-channel-row {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+}
+
+.tiqnia-yt-channel-title {
+  color: var(--tiqnia-admin-ink);
+  font-size: 1.125rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.tiqnia-yt-source-badge {
+  border-radius: 9999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.1875rem 0.625rem;
+  white-space: nowrap;
+}
+
+.tiqnia-yt-source-badge.is-api {
+  background-color: #dcfce7;
+  color: #166534;
+}
+
+.tiqnia-yt-source-badge.is-rss {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+
+:root.dark .tiqnia-yt-source-badge.is-api {
+  background-color: rgba(34, 197, 94, 0.18);
+  color: #86efac;
+}
+
+:root.dark .tiqnia-yt-source-badge.is-rss {
+  background-color: rgba(245, 158, 11, 0.18);
+  color: #fcd34d;
+}
+
+.tiqnia-yt-source-meta {
+  color: var(--tiqnia-admin-muted);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.tiqnia-yt-truncated-note {
+  background-color: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 0.5rem;
+  color: #92400e;
+  font-size: 0.75rem;
+  font-weight: 600;
+  margin: 0;
+  padding: 0.375rem 0.625rem;
+  inline-size: fit-content;
+}
+
+:root.dark .tiqnia-yt-truncated-note {
+  background-color: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.35);
+  color: #fcd34d;
+}
+
+.tiqnia-yt-stats {
+  display: flex;
+  flex-wrap: wrap;
+  flex-wrap: balance;
+  gap: 0.5rem;
+  padding-block-start: 0.25rem;
+}
+
+.tiqnia-yt-stat-chip {
+  background-color: var(--tiqnia-admin-bg);
+  border: 1px solid var(--tiqnia-admin-border);
+  border-radius: 0.5rem;
+  color: var(--tiqnia-admin-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  padding: 0.25rem 0.625rem;
+}
+
+.tiqnia-yt-stat-chip.is-available {
+  background-color: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #065f46;
+}
+
+.tiqnia-yt-stat-chip.is-existing {
+  background-color: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #475569;
+}
+
+.tiqnia-yt-stat-chip.is-selected {
+  background-color: var(--tiqnia-admin-primary-soft);
+  border-color: var(--tiqnia-admin-primary);
+  color: var(--tiqnia-admin-primary);
+}
+
+:root.dark .tiqnia-yt-stat-chip.is-available {
+  background-color: rgba(16, 185, 129, 0.14);
+  border-color: rgba(16, 185, 129, 0.32);
+  color: #6ee7b7;
+}
+
+:root.dark .tiqnia-yt-stat-chip.is-existing {
+  background-color: rgba(148, 163, 184, 0.12);
+  border-color: rgba(148, 163, 184, 0.25);
+  color: #cbd5e1;
+}
+
+.tiqnia-yt-header-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.tiqnia-yt-publish-toggle {
+  align-items: center;
+  background-color: var(--tiqnia-admin-bg);
+  border: 1px solid var(--tiqnia-admin-border);
+  border-radius: 0.625rem;
+  color: var(--tiqnia-admin-ink);
+  cursor: pointer;
+  display: inline-flex;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  gap: 0.5rem;
+  min-block-size: 2.5rem;
+  padding-block: 0.375rem;
+  padding-inline: 0.75rem;
+}
+
+.tiqnia-yt-checkbox {
+  accent-color: var(--tiqnia-admin-primary);
+  block-size: 1.125rem;
+  border-radius: 0.25rem;
+  cursor: pointer;
+  inline-size: 1.125rem;
+  margin: 0;
+}
+
+.tiqnia-yt-checkbox:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+/* Filter Pills & Search Toolbar */
+.tiqnia-yt-toolbar {
+  align-items: center;
+  background-color: var(--tiqnia-admin-bg);
+  border-block-end: 1px solid var(--tiqnia-admin-border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.875rem;
+  justify-content: space-between;
+  padding: 0.875rem 1.5rem;
+}
+
+.tiqnia-yt-pills {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  flex-wrap: balance;
+  gap: 0.5rem;
+}
+
+.tiqnia-yt-pill {
+  align-items: center;
+  background-color: var(--tiqnia-admin-surface);
+  border: 1px solid var(--tiqnia-admin-border);
+  border-radius: 9999px;
+  color: var(--tiqnia-admin-ink);
+  cursor: pointer;
+  display: inline-flex;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  gap: 0.4rem;
+  min-block-size: 2.125rem;
+  padding-block: 0.25rem;
+  padding-inline: 0.85rem;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.tiqnia-yt-pill:hover {
+  border-color: var(--tiqnia-admin-primary);
+}
+
+.tiqnia-yt-pill.is-active {
+  background-color: var(--tiqnia-admin-primary);
+  border-color: var(--tiqnia-admin-primary);
+  color: #ffffff;
+}
+
+.tiqnia-yt-pill-count {
+  background-color: rgba(15, 23, 42, 0.08);
+  border-radius: 9999px;
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  padding: 0.05rem 0.45rem;
+}
+
+:root.dark .tiqnia-yt-pill-count {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.tiqnia-yt-pill.is-active .tiqnia-yt-pill-count {
+  background-color: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.tiqnia-yt-tools {
+  align-items: center;
+  display: flex;
+  flex: 1 1 20rem;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  justify-content: flex-end;
+}
+
+.tiqnia-yt-search-wrap {
+  flex: 1 1 13rem;
+  max-inline-size: 20rem;
+  min-inline-size: 0;
+}
+
+.tiqnia-yt-search {
+  background-color: var(--tiqnia-admin-surface);
+  border: 1px solid var(--tiqnia-admin-border);
+  border-radius: 0.625rem;
+  color: var(--tiqnia-admin-ink);
+  font-size: 0.8125rem;
+  inline-size: 100%;
+  min-block-size: 2.25rem;
+  padding-block: 0.375rem;
+  padding-inline: 0.875rem;
+}
+
+.tiqnia-yt-search:focus {
+  border-color: var(--tiqnia-admin-primary);
+  box-shadow: 0 0 0 3px var(--tiqnia-admin-primary-soft);
+  outline: none;
+}
+
+.tiqnia-yt-bulk-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.tiqnia-yt-tool-btn {
+  background-color: var(--tiqnia-admin-surface);
+  border: 1px solid var(--tiqnia-admin-border);
+  border-radius: 0.625rem;
+  color: var(--tiqnia-admin-ink);
+  cursor: pointer;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  min-block-size: 2.25rem;
+  padding-block: 0.375rem;
+  padding-inline: 0.875rem;
+  transition: background-color 150ms ease, border-color 150ms ease, opacity 150ms ease;
+}
+
+.tiqnia-yt-tool-btn:hover:not(:disabled) {
+  background-color: var(--tiqnia-admin-bg);
+}
+
+.tiqnia-yt-tool-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.tiqnia-yt-tool-btn.is-primary {
+  background-color: var(--tiqnia-admin-primary-soft);
+  border-color: var(--tiqnia-admin-primary);
+  color: var(--tiqnia-admin-primary);
+}
+
+/* Video Catalog List */
+.tiqnia-yt-list {
+  display: flex;
+  flex-direction: column;
+  max-block-size: 42rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.tiqnia-yt-row {
+  align-items: start;
+  border-block-end: 1px solid var(--tiqnia-admin-border);
+  border-inline-start: 3px solid transparent;
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: 2.75rem 10.5rem minmax(0, 1fr) auto;
+  padding: 1rem 1.25rem;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.tiqnia-yt-row:last-child {
+  border-block-end: 0;
+}
+
+.tiqnia-yt-row:hover {
+  background-color: rgba(148, 163, 184, 0.06);
+}
+
+.tiqnia-yt-row.is-selected {
+  background-color: var(--tiqnia-admin-primary-soft);
+  border-inline-start-color: var(--tiqnia-admin-primary);
+}
+
+.tiqnia-yt-row.is-existing {
+  background-color: rgba(148, 163, 184, 0.08);
+}
+
+.tiqnia-yt-check-cell {
+  display: flex;
+  justify-content: center;
+  padding-block-start: 0.125rem;
+}
+
+.tiqnia-yt-check-hit {
+  align-items: center;
+  block-size: 2.75rem;
+  cursor: pointer;
+  display: inline-flex;
+  inline-size: 2.75rem;
+  justify-content: center;
+}
+
+.tiqnia-yt-thumb-wrap {
+  aspect-ratio: 16 / 9;
+  background-color: #0f172a;
+  border: 1px solid var(--tiqnia-admin-border);
+  border-radius: 0.625rem;
+  inline-size: 100%;
+  overflow: clip;
+  position: relative;
+}
+
+.tiqnia-yt-thumb {
+  block-size: 100%;
+  display: block;
+  inline-size: 100%;
+  object-fit: cover;
+}
+
+.tiqnia-yt-thumb-placeholder {
+  align-items: center;
+  block-size: 100%;
+  color: #94a3b8;
+  display: flex;
+  inline-size: 100%;
+  justify-content: center;
+}
+
+.tiqnia-yt-thumb-short {
+  background-color: #d97706;
+  border-radius: 0.375rem;
+  color: #ffffff;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  inset-block-start: 0.375rem;
+  inset-inline-start: 0.375rem;
+  line-height: 1.2;
+  padding: 0.125rem 0.4rem;
+  position: absolute;
+}
+
+.tiqnia-yt-thumb-duration {
+  background-color: rgba(2, 6, 23, 0.86);
+  border-radius: 0.375rem;
+  color: #ffffff;
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  inset-block-end: 0.375rem;
+  inset-inline-end: 0.375rem;
+  line-height: 1.2;
+  padding: 0.125rem 0.4rem;
+  position: absolute;
+}
+
+.tiqnia-yt-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-inline-size: 0;
+}
+
+.tiqnia-yt-title-row {
+  align-items: flex-start;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.tiqnia-yt-video-title {
+  color: var(--tiqnia-admin-ink);
+  display: -webkit-box;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.45;
+  margin: 0;
+  overflow: clip;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.tiqnia-yt-video-title.is-clickable {
+  cursor: pointer;
+}
+
+.tiqnia-yt-video-title.is-clickable:hover {
+  color: var(--tiqnia-admin-primary);
+}
+
+.tiqnia-yt-video-desc {
+  color: var(--tiqnia-admin-muted);
+  display: -webkit-box;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  margin: 0;
+  overflow: clip;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.tiqnia-yt-row-links {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  padding-block-start: 0.125rem;
+}
+
+.tiqnia-yt-ext-link {
+  align-items: center;
+  color: var(--tiqnia-admin-accent);
+  display: inline-flex;
+  font-size: 0.75rem;
+  font-weight: 600;
+  gap: 0.25rem;
+  text-decoration: none;
+}
+
+.tiqnia-yt-ext-link:hover {
+  text-decoration: underline;
+}
+
+.tiqnia-yt-duplicate-note {
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 0.375rem;
+  color: #b91c1c;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.15rem 0.5rem;
+}
+
+:root.dark .tiqnia-yt-duplicate-note {
+  background-color: rgba(239, 68, 68, 0.16);
+  border-color: rgba(239, 68, 68, 0.35);
+  color: #fca5a5;
+}
+
+.tiqnia-yt-edit-link {
+  color: var(--tiqnia-admin-primary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.tiqnia-yt-edit-link:hover {
+  text-decoration: none;
+}
+
+.tiqnia-yt-aside {
+  align-items: flex-end;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  white-space: nowrap;
+}
+
+.tiqnia-yt-status-badge {
+  border-radius: 9999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.1875rem 0.625rem;
+}
+
+.tiqnia-yt-status-badge.is-ready {
+  background-color: #ecfdf5;
+  color: #065f46;
+}
+
+.tiqnia-yt-status-badge.is-selected {
+  background-color: var(--tiqnia-admin-primary);
+  color: #ffffff;
+}
+
+.tiqnia-yt-status-badge.is-added {
+  background-color: #e2e8f0;
+  color: #334155;
+}
+
+:root.dark .tiqnia-yt-status-badge.is-ready {
+  background-color: rgba(16, 185, 129, 0.18);
+  color: #6ee7b7;
+}
+
+:root.dark .tiqnia-yt-status-badge.is-added {
+  background-color: rgba(148, 163, 184, 0.2);
+  color: #cbd5e1;
+}
+
+.tiqnia-yt-date {
+  color: var(--tiqnia-admin-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sticky Footer Bar */
+.tiqnia-yt-footer {
+  align-items: center;
+  background-color: var(--tiqnia-admin-bg);
+  border-block-start: 1px solid var(--tiqnia-admin-border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: space-between;
+  padding: 1rem 1.5rem;
+}
+
+.tiqnia-yt-footer-summary {
+  align-items: center;
+  color: var(--tiqnia-admin-muted);
+  display: inline-flex;
+  flex-wrap: wrap;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  gap: 0.5rem;
+}
+
+.tiqnia-yt-footer-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+}
+
+/* Empty & No-Match States */
+.tiqnia-yt-empty {
+  align-items: center;
+  background-color: var(--tiqnia-admin-surface);
+  border: 1px dashed var(--tiqnia-admin-border);
+  border-radius: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  justify-content: center;
+  padding: 3rem 1.5rem;
+  text-align: center;
+}
+
+.tiqnia-yt-empty-icon {
+  align-items: center;
+  background-color: var(--tiqnia-admin-primary-soft);
+  border-radius: 9999px;
+  color: var(--tiqnia-admin-primary);
+  display: inline-flex;
+  block-size: 3.25rem;
+  inline-size: 3.25rem;
+  justify-content: center;
+}
+
+.tiqnia-yt-empty-text {
+  color: var(--tiqnia-admin-muted);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  margin: 0;
+  max-inline-size: 34rem;
+}
+
+.tiqnia-yt-no-matches {
+  color: var(--tiqnia-admin-muted);
+  font-size: 0.875rem;
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+}
+
+@media (max-width: 767px) {
+  .tiqnia-yt-card,
+  .tiqnia-yt-header,
+  .tiqnia-yt-toolbar,
+  .tiqnia-yt-footer {
+    padding-inline: 1rem;
+  }
+
+  .tiqnia-yt-tools {
+    justify-content: flex-start;
+  }
+
+  .tiqnia-yt-row {
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    padding: 0.875rem 1rem;
+  }
+
+  .tiqnia-yt-thumb-wrap {
+    grid-column: 2;
+    max-inline-size: 16rem;
+  }
+
+  .tiqnia-yt-meta {
+    grid-column: 1 / -1;
+  }
+
+  .tiqnia-yt-aside {
+    align-items: center;
+    flex-direction: row;
+    grid-column: 1 / -1;
+    justify-content: space-between;
+  }
+}
+
+/* ==========================================================================
+   Security Audit & Safe Update Center + Global Alert Banner (RTL/LTR & Dark)
+   ========================================================================== */
+.tiqnia-sec-banner {
+  align-items: center;
+  background-color: #fef2f2;
+  border: 1px solid #fca5a5;
+  border-inline-start: 4px solid #dc2626;
+  border-radius: 0.875rem;
+  box-shadow: 0 2px 8px rgba(220, 38, 38, 0.08);
+  color: #7f1d1d;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  justify-content: space-between;
+  margin-block-end: 1.25rem;
+  padding: 0.875rem 1.25rem;
+}
+
+:root.dark .tiqnia-sec-banner {
+  background-color: rgba(220, 38, 38, 0.14);
+  border-color: rgba(248, 113, 113, 0.35);
+  border-inline-start-color: #f87171;
+  color: #fee2e2;
+}
+
+.tiqnia-sec-banner-main {
+  align-items: center;
+  display: flex;
+  gap: 0.625rem;
+  min-inline-size: 0;
+}
+
+.tiqnia-sec-banner-icon {
+  align-items: center;
+  color: #dc2626;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+:root.dark .tiqnia-sec-banner-icon {
+  color: #fca5a5;
+}
+
+.tiqnia-sec-banner-text {
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.tiqnia-sec-banner-cta {
+  align-items: center;
+  background-color: #dc2626;
+  border-radius: 0.625rem;
+  color: #ffffff;
+  display: inline-flex;
+  flex-shrink: 0;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  min-block-size: 2.25rem;
+  padding: 0.375rem 0.95rem;
+  text-decoration: none;
+  transition: background-color 150ms ease;
+}
+
+.tiqnia-sec-banner-cta:hover {
+  background-color: #b91c1c;
+}
+
+.tiqnia-sec-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+/* Hero Status Card */
+.tiqnia-sec-hero {
+  align-items: center;
+  border: 1px solid var(--tiqnia-admin-border);
+  border-radius: 1rem;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  justify-content: space-between;
+  padding: 1.5rem;
+}
+
+.tiqnia-sec-hero.is-clean {
+  background-color: #ecfdf5;
+  border-color: #86efac;
+  border-inline-start: 4px solid #16a34a;
+  color: #064e3b;
+}
+
+.tiqnia-sec-hero.is-danger {
+  background-color: #fef2f2;
+  border-color: #fca5a5;
+  border-inline-start: 4px solid #dc2626;
+  color: #7f1d1d;
+}
+
+:root.dark .tiqnia-sec-hero.is-clean {
+  background-color: rgba(22, 163, 74, 0.13);
+  border-color: rgba(74, 222, 128, 0.32);
+  border-inline-start-color: #4ade80;
+  color: #dcfce7;
+}
+
+:root.dark .tiqnia-sec-hero.is-danger {
+  background-color: rgba(220, 38, 38, 0.14);
+  border-color: rgba(248, 113, 113, 0.35);
+  border-inline-start-color: #f87171;
+  color: #fee2e2;
+}
+
+.tiqnia-sec-hero-body {
+  align-items: flex-start;
+  display: flex;
+  flex: 1 1 24rem;
+  gap: 1rem;
+  min-inline-size: 0;
+}
+
+.tiqnia-sec-hero-icon {
+  align-items: center;
+  block-size: 3rem;
+  border-radius: 0.875rem;
+  display: inline-flex;
+  flex-shrink: 0;
+  inline-size: 3rem;
+  justify-content: center;
+}
+
+.tiqnia-sec-hero-icon.is-clean {
+  background-color: #dcfce7;
+  color: #15803d;
+}
+
+.tiqnia-sec-hero-icon.is-danger {
+  background-color: #fee2e2;
+  color: #dc2626;
+}
+
+:root.dark .tiqnia-sec-hero-icon.is-clean {
+  background-color: rgba(34, 197, 94, 0.2);
+  color: #86efac;
+}
+
+:root.dark .tiqnia-sec-hero-icon.is-danger {
+  background-color: rgba(239, 68, 68, 0.22);
+  color: #fca5a5;
+}
+
+.tiqnia-sec-hero-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-inline-size: 0;
+}
+
+.tiqnia-sec-hero-head {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.875rem;
+}
+
+.tiqnia-sec-hero-title {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.4;
+  margin: 0;
+}
+
+.tiqnia-sec-time-pill {
+  background-color: rgba(15, 23, 42, 0.08);
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  padding: 0.1875rem 0.625rem;
+  white-space: nowrap;
+}
+
+:root.dark .tiqnia-sec-time-pill {
+  background-color: rgba(255, 255, 255, 0.12);
+}
+
+.tiqnia-sec-hero-desc {
+  font-size: 0.875rem;
+  line-height: 1.55;
+  margin: 0;
+  opacity: 0.92;
+}
+
+.tiqnia-sec-targets {
+  display: flex;
+  flex-wrap: wrap;
+  flex-wrap: balance;
+  gap: 0.45rem;
+  padding-block-start: 0.25rem;
+}
+
+.tiqnia-sec-target-pill {
+  background-color: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(185, 28, 28, 0.25);
+  border-radius: 0.5rem;
+  color: #991b1b;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.25rem 0.6rem;
+}
+
+:root.dark .tiqnia-sec-target-pill {
+  background-color: rgba(15, 23, 42, 0.65);
+  border-color: rgba(248, 113, 113, 0.35);
+  color: #fecaca;
+}
+
+.tiqnia-sec-hero-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.tiqnia-sec-lock-note {
+  background-color: rgba(220, 38, 38, 0.12);
+  border-radius: 0.625rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  padding: 0.5rem 0.85rem;
+}
+
+.tiqnia-sec-cmd-box {
+  background-color: var(--tiqnia-admin-surface);
+  border: 1px solid var(--tiqnia-admin-border);
+  border-radius: 0.75rem;
+  color: var(--tiqnia-admin-ink);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  max-inline-size: 100%;
+  padding: 0.75rem 1rem;
+}
+
+.tiqnia-sec-cmd-label {
+  color: var(--tiqnia-admin-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.tiqnia-sec-cmd-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
+}
+
+/* 4-Card KPI Strip */
+.tiqnia-sec-kpis {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+}
+
+.tiqnia-sec-kpi {
+  background-color: var(--tiqnia-admin-surface);
+  border: 1px solid var(--tiqnia-admin-border);
+  border-radius: 0.875rem;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 1.125rem 1.25rem;
+}
+
+:root.dark .tiqnia-sec-kpi,
+:root.dark .tiqnia-sec-card {
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.24);
+}
+
+.tiqnia-sec-kpi-label {
+  color: var(--tiqnia-admin-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.tiqnia-sec-kpi-value {
+  color: var(--tiqnia-admin-ink);
+  font-size: 1.625rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.tiqnia-sec-kpi.is-success .tiqnia-sec-kpi-value {
+  color: #15803d;
+}
+
+.tiqnia-sec-kpi.is-danger .tiqnia-sec-kpi-value {
+  color: #dc2626;
+}
+
+.tiqnia-sec-kpi.is-warning .tiqnia-sec-kpi-value {
+  color: #d97706;
+}
+
+:root.dark .tiqnia-sec-kpi.is-success .tiqnia-sec-kpi-value {
+  color: #4ade80;
+}
+
+:root.dark .tiqnia-sec-kpi.is-danger .tiqnia-sec-kpi-value {
+  color: #f87171;
+}
+
+:root.dark .tiqnia-sec-kpi.is-warning .tiqnia-sec-kpi-value {
+  color: #fbbf24;
+}
+
+.tiqnia-sec-kpi-mode {
+  color: var(--tiqnia-admin-primary);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+/* Warning & Terminal Output */
+.tiqnia-sec-warning {
+  align-items: center;
+  background-color: #fffbeb;
+  border: 1px solid #fcd34d;
+  border-radius: 0.875rem;
+  color: #92400e;
+  display: flex;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+}
+
+:root.dark .tiqnia-sec-warning {
+  background-color: rgba(245, 158, 11, 0.14);
+  border-color: rgba(251, 191, 36, 0.35);
+  color: #fde68a;
+}
+
+.tiqnia-sec-warning-text {
+  font-size: 0.875rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.tiqnia-sec-terminal {
+  background-color: #0b1120;
+  border: 1px solid #1e293b;
+  border-radius: 1rem;
+  color: #e2e8f0;
+  overflow: clip;
+}
+
+.tiqnia-sec-terminal-head {
+  align-items: center;
+  background-color: #111827;
+  border-block-end: 1px solid #1e293b;
+  color: #94a3b8;
+  display: flex;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+}
+
+.tiqnia-sec-terminal-pre {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+  line-height: 1.55;
+  margin: 0;
+  max-block-size: 18rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 1rem;
+  scrollbar-gutter: stable;
+  white-space: pre-wrap;
+}
+
+/* Cards & Two-Column Details Grid */
+.tiqnia-sec-grid {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  align-items: start;
+}
+
+.tiqnia-sec-card {
+  background-color: var(--tiqnia-admin-surface);
+  border: 1px solid var(--tiqnia-admin-border);
+  border-radius: 1rem;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  display: flex;
+  flex-direction: column;
+  overflow: clip;
+}
+
+.tiqnia-sec-card-head {
+  align-items: center;
+  border-block-end: 1px solid var(--tiqnia-admin-border);
+  display: flex;
+  gap: 0.75rem;
+  justify-content: space-between;
+  padding: 1rem 1.25rem;
+}
+
+.tiqnia-sec-card-title-group {
+  align-items: center;
+  display: flex;
+  gap: 0.625rem;
+  min-inline-size: 0;
+}
+
+.tiqnia-sec-card-icon {
+  align-items: center;
+  block-size: 2.25rem;
+  border-radius: 0.625rem;
+  display: inline-flex;
+  flex-shrink: 0;
+  inline-size: 2.25rem;
+  justify-content: center;
+}
+
+.tiqnia-sec-card-icon.is-primary {
+  background-color: var(--tiqnia-admin-primary-soft);
+  color: var(--tiqnia-admin-primary);
+}
+
+.tiqnia-sec-card-icon.is-info {
+  background-color: rgba(2, 132, 199, 0.12);
+  color: #0284c7;
+}
+
+.tiqnia-sec-card-icon.is-danger {
+  background-color: rgba(220, 38, 38, 0.12);
+  color: #dc2626;
+}
+
+:root.dark .tiqnia-sec-card-icon.is-info {
+  background-color: rgba(56, 189, 248, 0.16);
+  color: #38bdf8;
+}
+
+:root.dark .tiqnia-sec-card-icon.is-danger {
+  background-color: rgba(248, 113, 113, 0.16);
+  color: #f87171;
+}
+
+.tiqnia-sec-card-title {
+  color: var(--tiqnia-admin-ink);
+  font-size: 1rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.tiqnia-sec-count-badge {
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  padding: 0.2rem 0.65rem;
+  white-space: nowrap;
+}
+
+.tiqnia-sec-count-badge.is-success {
+  background-color: #dcfce7;
+  color: #166534;
+}
+
+.tiqnia-sec-count-badge.is-warning {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+
+.tiqnia-sec-count-badge.is-danger {
+  background-color: #fee2e2;
+  color: #991b1b;
+}
+
+.tiqnia-sec-count-badge.is-neutral {
+  background-color: var(--tiqnia-admin-bg);
+  border: 1px solid var(--tiqnia-admin-border);
+  color: var(--tiqnia-admin-muted);
+}
+
+:root.dark .tiqnia-sec-count-badge.is-success {
+  background-color: rgba(34, 197, 94, 0.18);
+  color: #86efac;
+}
+
+:root.dark .tiqnia-sec-count-badge.is-warning {
+  background-color: rgba(245, 158, 11, 0.18);
+  color: #fcd34d;
+}
+
+:root.dark .tiqnia-sec-count-badge.is-danger {
+  background-color: rgba(239, 68, 68, 0.2);
+  color: #fca5a5;
+}
+
+/* Advisories Table */
+.tiqnia-sec-table-wrap {
+  inline-size: 100%;
+  overflow-x: auto;
+}
+
+.tiqnia-sec-table {
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  inline-size: 100%;
+  text-align: start;
+}
+
+.tiqnia-sec-table thead th {
+  background-color: var(--tiqnia-admin-bg);
+  border-block-end: 1px solid var(--tiqnia-admin-border);
+  color: var(--tiqnia-admin-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.75rem 1rem;
+  text-align: start;
+  white-space: nowrap;
+}
+
+.tiqnia-sec-table tbody td {
+  border-block-end: 1px solid var(--tiqnia-admin-border);
+  color: var(--tiqnia-admin-ink);
+  padding: 0.875rem 1rem;
+  vertical-align: middle;
+}
+
+.tiqnia-sec-table tbody tr:last-child td {
+  border-block-end: 0;
+}
+
+.tiqnia-sec-pkg {
+  color: #dc2626;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+:root.dark .tiqnia-sec-pkg {
+  color: #fca5a5;
+}
+
+.tiqnia-sec-adv-title {
+  line-height: 1.45;
+  min-inline-size: 14rem;
+}
+
+.tiqnia-sec-sev-badge {
+  border-radius: 9999px;
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.15rem 0.55rem;
+  white-space: nowrap;
+}
+
+.tiqnia-sec-sev-badge.is-critical {
+  background-color: #991b1b;
+  color: #ffffff;
+}
+
+.tiqnia-sec-sev-badge.is-high {
+  background-color: #fee2e2;
+  color: #b91c1c;
+}
+
+.tiqnia-sec-sev-badge.is-medium {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+
+.tiqnia-sec-sev-badge.is-low,
+.tiqnia-sec-sev-badge.is-unknown {
+  background-color: #e2e8f0;
+  color: #334155;
+}
+
+:root.dark .tiqnia-sec-sev-badge.is-high {
+  background-color: rgba(239, 68, 68, 0.22);
+  color: #fca5a5;
+}
+
+:root.dark .tiqnia-sec-sev-badge.is-medium {
+  background-color: rgba(245, 158, 11, 0.22);
+  color: #fcd34d;
+}
+
+:root.dark .tiqnia-sec-sev-badge.is-low,
+:root.dark .tiqnia-sec-sev-badge.is-unknown {
+  background-color: rgba(148, 163, 184, 0.2);
+  color: #cbd5e1;
+}
+
+.tiqnia-sec-ver-pill {
+  background-color: var(--tiqnia-admin-bg);
+  border: 1px solid var(--tiqnia-admin-border);
+  border-radius: 0.375rem;
+  color: var(--tiqnia-admin-ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  padding: 0.15rem 0.5rem;
+  white-space: nowrap;
+}
+
+.tiqnia-sec-ref-link {
+  color: var(--tiqnia-admin-primary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-decoration: underline;
+  white-space: nowrap;
+}
+
+.tiqnia-sec-ref-link:hover {
+  text-decoration: none;
+}
+
+.tiqnia-sec-ref-text {
+  color: var(--tiqnia-admin-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+/* Posture & Outdated Lists */
+.tiqnia-sec-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tiqnia-sec-list.is-scrollable {
+  max-block-size: 26rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.tiqnia-sec-list-item,
+.tiqnia-sec-outdated-item {
+  align-items: center;
+  border-block-end: 1px solid var(--tiqnia-admin-border);
+  display: flex;
+  gap: 0.75rem 1rem;
+  justify-content: space-between;
+  padding: 0.875rem 1.25rem;
+}
+
+.tiqnia-sec-list-item:last-child,
+.tiqnia-sec-outdated-item:last-child {
+  border-block-end: 0;
+}
+
+.tiqnia-sec-check-main {
+  align-items: center;
+  display: flex;
+  gap: 0.625rem;
+  min-inline-size: 0;
+}
+
+.tiqnia-sec-check-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.tiqnia-sec-check-icon.is-ok {
+  color: #16a34a;
+}
+
+.tiqnia-sec-check-icon.is-fail {
+  color: #dc2626;
+}
+
+:root.dark .tiqnia-sec-check-icon.is-ok {
+  color: #4ade80;
+}
+
+:root.dark .tiqnia-sec-check-icon.is-fail {
+  color: #f87171;
+}
+
+.tiqnia-sec-check-label {
+  color: var(--tiqnia-admin-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.tiqnia-sec-status-pill {
+  border-radius: 9999px;
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.2rem 0.7rem;
+  white-space: nowrap;
+}
+
+.tiqnia-sec-status-pill.is-ok {
+  background-color: #dcfce7;
+  color: #166534;
+}
+
+.tiqnia-sec-status-pill.is-fail {
+  background-color: #fee2e2;
+  color: #991b1b;
+}
+
+:root.dark .tiqnia-sec-status-pill.is-ok {
+  background-color: rgba(34, 197, 94, 0.18);
+  color: #86efac;
+}
+
+:root.dark .tiqnia-sec-status-pill.is-fail {
+  background-color: rgba(239, 68, 68, 0.2);
+  color: #fca5a5;
+}
+
+.tiqnia-sec-outdated-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-inline-size: 0;
+}
+
+.tiqnia-sec-outdated-name {
+  color: var(--tiqnia-admin-ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.tiqnia-sec-outdated-desc {
+  color: var(--tiqnia-admin-muted);
+  display: -webkit-box;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  overflow: clip;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
+
+.tiqnia-sec-outdated-right {
+  align-items: flex-end;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 0.3rem;
+}
+
+.tiqnia-sec-semver-badge {
+  border-radius: 9999px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  padding: 0.1rem 0.5rem;
+  white-space: nowrap;
+}
+
+.tiqnia-sec-semver-badge.is-safe {
+  background-color: rgba(2, 132, 199, 0.12);
+  color: #0369a1;
+}
+
+.tiqnia-sec-semver-badge.is-major {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+
+:root.dark .tiqnia-sec-semver-badge.is-safe {
+  background-color: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
+}
+
+:root.dark .tiqnia-sec-semver-badge.is-major {
+  background-color: rgba(245, 158, 11, 0.18);
+  color: #fcd34d;
+}
+
+.tiqnia-sec-empty-card {
+  align-items: center;
+  color: #16a34a;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  justify-content: center;
+  padding: 2.25rem 1.25rem;
+  text-align: center;
+}
+
+.tiqnia-sec-empty-card p {
+  color: var(--tiqnia-admin-muted);
+  font-size: 0.875rem;
+  margin: 0;
+}
+
+:root.dark .tiqnia-sec-empty-card {
+  color: #4ade80;
+}
+
+@media (max-width: 639px) {
+  .tiqnia-sec-hero,
+  .tiqnia-sec-card-head,
+  .tiqnia-sec-list-item,
+  .tiqnia-sec-outdated-item {
+    padding-inline: 1rem;
+  }
+
+  .tiqnia-sec-outdated-item {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .tiqnia-sec-outdated-right {
+    align-items: center;
+    flex-direction: row;
+  }
+}

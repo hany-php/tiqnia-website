@@ -64,10 +64,10 @@ Set on all public and admin responses:
   - `default-src 'self'`
   - `script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com` on public pages (`'unsafe-eval'` added strictly on `/admin*` and `/livewire*` where Filament/Livewire evaluates dynamic expressions)
   - `style-src 'self' 'unsafe-inline'` (all fonts self-hosted — zero external `fonts.googleapis.com` calls!)
-  - `img-src 'self' data: blob:`
+  - `img-src 'self' data: blob:` on public pages (official YouTube thumbnail/avatar hosts `i.ytimg.com`, `i1..i4.ytimg.com`, `i9.ytimg.com`, `yt3.ggpht.com`, `yt3.googleusercontent.com` added strictly on `/admin*` and `/livewire*` for YouTube channel import previews)
   - `font-src 'self' data:`
-  - `connect-src 'self' https://challenges.cloudflare.com`
-  - `frame-src 'self' https://www.google.com https://maps.google.com https://challenges.cloudflare.com`
+  - `connect-src 'self' https://challenges.cloudflare.com` (`blob: data:` added strictly on `/admin*` and `/livewire*` for Filament FilePond previews)
+  - `frame-src 'self' https://www.google.com https://challenges.cloudflare.com https://www.youtube-nocookie.com https://www.youtube.com`
   - `frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'`
 - `X-Robots-Tag: noindex, nofollow` on `/admin*`, `/livewire*`, `?preview=1`, and `404` responses.
 

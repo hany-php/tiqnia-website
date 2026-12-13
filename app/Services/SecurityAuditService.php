@@ -27,10 +27,12 @@ final class SecurityAuditService
     /**
      * @return array{
      *     scannedAt: string,
+     *     lockMtime: ?int,
      *     advisoryCount: int,
-     *     advisories: list<array{package: string, advisoryId: string, cve: ?string, title: string, affectedVersions: string, url: ?string, reportedAt: ?string}>,
+     *     advisories: list<array{package: string, advisoryId: string, cve: ?string, severity: ?string, title: string, affectedVersions: string, url: ?string, reportedAt: ?string}>,
      *     outdatedDirect: list<array{name: string, version: string, latest: string, latestStatus: string, description: string}>,
      *     recommendedPackages: list<array{name: string, current: string, target: string}>,
+     *     updatableTransitivePackages: list<string>,
      *     posture: list<array{key: string, label: string, ok: bool, detail: string}>,
      *     composerAvailable: bool,
      *     canApplyLiveUpdate: bool,
@@ -47,11 +49,10 @@ final class SecurityAuditService
         try {
             $auditResult = Process::path(base_path())
                 ->timeout(60)
-                ->env(['COMPOSER_ALLOW_SUPERUSER' => '1'])
+                ->env(['COMPOSER_ALLOW_SUPERUSER' => '1', 'COMPOSER_NO_INTERACTION' => '1'])
                 ->run(['composer', 'audit', '--no-interaction', '--format=json']);
 
-            $rawAudit = trim($auditResult->output());
-            $decodedAudit = $rawAudit !== '' ? json_decode($rawAudit, true) : null;
+            $decodedAudit = $this->decodeJsonPayload($auditResult->output());
 
             if (is_array($decodedAudit)) {
                 $advisories = $this->normalizeAdvisories($decodedAudit);
@@ -68,11 +69,10 @@ final class SecurityAuditService
             try {
                 $outdatedResult = Process::path(base_path())
                     ->timeout(60)
-                    ->env(['COMPOSER_ALLOW_SUPERUSER' => '1'])
+                    ->env(['COMPOSER_ALLOW_SUPERUSER' => '1', 'COMPOSER_NO_INTERACTION' => '1'])
                     ->run(['composer', 'outdated', '--direct', '--no-interaction', '--format=json']);
 
-                $rawOutdated = trim($outdatedResult->output());
-                $decodedOutdated = $rawOutdated !== '' ? json_decode($rawOutdated, true) : null;
+                $decodedOutdated = $this->decodeJsonPayload($outdatedResult->output());
                 if (is_array($decodedOutdated)) {
                     $outdatedDirect = $this->normalizeOutdated($decodedOutdated);
                 }
@@ -81,12 +81,17 @@ final class SecurityAuditService
             }
         }
 
+        $recommendedPackages = $this->resolveRecommendedUpdates($advisories, $outdatedDirect);
+        $updatableTransitivePackages = $this->resolveTransitiveUpdates($advisories, $recommendedPackages);
+
         $report = [
             'scannedAt' => now()->toIso8601String(),
+            'lockMtime' => $this->composerLockMtime(),
             'advisoryCount' => count($advisories),
             'advisories' => $advisories,
             'outdatedDirect' => $outdatedDirect,
-            'recommendedPackages' => $this->resolveRecommendedUpdates($advisories, $outdatedDirect),
+            'recommendedPackages' => $recommendedPackages,
+            'updatableTransitivePackages' => $updatableTransitivePackages,
             'posture' => $this->collectPostureChecks(),
             'composerAvailable' => $composerAvailable,
             'canApplyLiveUpdate' => $this->canApplyLiveUpdates(),
@@ -131,11 +136,18 @@ final class SecurityAuditService
     public function ensureFreshAutomaticScan(int $maxAgeHours = 24): array
     {
         $existing = $this->latestReport();
+        $currentLockMtime = $this->composerLockMtime();
 
         if ($existing !== null && is_string($existing['scannedAt'] ?? null)) {
+            $cachedLockMtime = is_int($existing['lockMtime'] ?? null) ? $existing['lockMtime'] : null;
+            $lockUnchanged = $cachedLockMtime !== null && $cachedLockMtime === $currentLockMtime;
+
             try {
                 $scannedAt = CarbonImmutable::parse($existing['scannedAt']);
-                if ($scannedAt->gt(now()->subHours($maxAgeHours))) {
+                if ($lockUnchanged && $scannedAt->gt(now()->subHours($maxAgeHours))) {
+                    $existing['posture'] = $this->collectPostureChecks();
+                    $existing['canApplyLiveUpdate'] = $this->canApplyLiveUpdates();
+
                     return $existing;
                 }
             } catch (Throwable) {
@@ -185,15 +197,7 @@ final class SecurityAuditService
 
         $currentReport = $this->runScan(true);
         $targets = $currentReport['recommendedPackages'];
-
-        if ($targets === []) {
-            return [
-                'ok' => false,
-                'message' => __('ui.admin_security_no_updatable_packages'),
-                'output' => '',
-                'report' => $currentReport,
-            ];
-        }
+        $transitiveTargets = $currentReport['updatableTransitivePackages'];
 
         $specs = [];
         foreach ($targets as $target) {
@@ -207,7 +211,14 @@ final class SecurityAuditService
             $specs[] = $name.':'.$version;
         }
 
-        if ($specs === []) {
+        $safeTransitives = [];
+        foreach ($transitiveTargets as $pkg) {
+            if (preg_match(self::PACKAGE_PATTERN, $pkg) === 1) {
+                $safeTransitives[] = $pkg;
+            }
+        }
+
+        if ($specs === [] && $safeTransitives === []) {
             return [
                 'ok' => false,
                 'message' => __('ui.admin_security_no_updatable_packages'),
@@ -216,16 +227,22 @@ final class SecurityAuditService
             ];
         }
 
-        $command = array_merge(
-            ['composer', 'require'],
-            $specs,
-            ['--with-all-dependencies', '--no-interaction'],
-        );
+        $command = $specs !== []
+            ? array_merge(
+                ['composer', 'require'],
+                $specs,
+                ['--with-all-dependencies', '--no-interaction'],
+            )
+            : array_merge(
+                ['composer', 'update'],
+                $safeTransitives,
+                ['--with-dependencies', '--no-interaction'],
+            );
 
         try {
             $updateResult = Process::path(base_path())
                 ->timeout(180)
-                ->env(['COMPOSER_ALLOW_SUPERUSER' => '1'])
+                ->env(['COMPOSER_ALLOW_SUPERUSER' => '1', 'COMPOSER_NO_INTERACTION' => '1'])
                 ->run($command);
         } catch (Throwable $exception) {
             return [
@@ -262,7 +279,7 @@ final class SecurityAuditService
 
     /**
      * @param  array<string, mixed>  $decodedAudit
-     * @return list<array{package: string, advisoryId: string, cve: ?string, title: string, affectedVersions: string, url: ?string, reportedAt: ?string}>
+     * @return list<array{package: string, advisoryId: string, cve: ?string, severity: ?string, title: string, affectedVersions: string, url: ?string, reportedAt: ?string}>
      */
     private function normalizeAdvisories(array $decodedAudit): array
     {
@@ -287,10 +304,14 @@ final class SecurityAuditService
                     $url = null;
                 }
 
+                $rawSeverity = is_string($entry['severity'] ?? null) ? strtolower(trim($entry['severity'])) : null;
+                $severity = in_array($rawSeverity, ['critical', 'high', 'medium', 'low'], true) ? $rawSeverity : null;
+
                 $items[] = [
                     'package' => is_string($entry['packageName'] ?? null) ? $entry['packageName'] : (string) $packageName,
                     'advisoryId' => (string) ($entry['advisoryId'] ?? ''),
                     'cve' => is_string($entry['cve'] ?? null) ? $entry['cve'] : null,
+                    'severity' => $severity,
                     'title' => (string) ($entry['title'] ?? ''),
                     'affectedVersions' => (string) ($entry['affectedVersions'] ?? ''),
                     'url' => $url,
@@ -342,7 +363,7 @@ final class SecurityAuditService
     /**
      * Maps advisory packages to direct composer.json packages that have newer safe versions.
      *
-     * @param  list<array{package: string, advisoryId: string, cve: ?string, title: string, affectedVersions: string, url: ?string, reportedAt: ?string}>  $advisories
+     * @param  list<array{package: string, advisoryId: string, cve: ?string, severity: ?string, title: string, affectedVersions: string, url: ?string, reportedAt: ?string}>  $advisories
      * @param  list<array{name: string, version: string, latest: string, latestStatus: string, description: string}>  $outdatedDirect
      * @return list<array{name: string, current: string, target: string}>
      */
@@ -387,6 +408,75 @@ final class SecurityAuditService
         }
 
         return array_values($targets);
+    }
+
+    /**
+     * Resolves allowlisted transitive packages with advisories when no direct package bump covers them.
+     *
+     * @param  list<array{package: string, advisoryId: string, cve: ?string, severity: ?string, title: string, affectedVersions: string, url: ?string, reportedAt: ?string}>  $advisories
+     * @param  list<array{name: string, current: string, target: string}>  $recommendedPackages
+     * @return list<string>
+     */
+    private function resolveTransitiveUpdates(array $advisories, array $recommendedPackages): array
+    {
+        if ($advisories === [] || $recommendedPackages !== []) {
+            return [];
+        }
+
+        $directSet = array_flip($this->directComposerRequires());
+        $packages = [];
+
+        foreach ($advisories as $advisory) {
+            $pkg = $advisory['package'];
+            if (isset($directSet[$pkg])) {
+                continue;
+            }
+
+            if (preg_match(self::PACKAGE_PATTERN, $pkg) === 1) {
+                $packages[$pkg] = $pkg;
+            }
+        }
+
+        return array_values($packages);
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function decodeJsonPayload(string $raw): ?array
+    {
+        $trimmed = trim($raw);
+        if ($trimmed === '') {
+            return null;
+        }
+
+        $decoded = json_decode($trimmed, true);
+        if (is_array($decoded)) {
+            return $decoded;
+        }
+
+        $start = strpos($trimmed, '{');
+        $end = strrpos($trimmed, '}');
+        if ($start !== false && $end !== false && $end > $start) {
+            $slice = substr($trimmed, $start, $end - $start + 1);
+            $fallback = json_decode($slice, true);
+
+            return is_array($fallback) ? $fallback : null;
+        }
+
+        return null;
+    }
+
+    private function composerLockMtime(): ?int
+    {
+        $path = base_path('composer.lock');
+        if (! is_file($path)) {
+            return null;
+        }
+
+        $mtime = @filemtime($path);
+
+        return is_int($mtime) ? $mtime : null;
     }
 
     /**

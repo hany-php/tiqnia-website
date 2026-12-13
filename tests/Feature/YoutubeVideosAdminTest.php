@@ -336,11 +336,24 @@ it('loads channel videos in ImportYoutubeVideos, marks duplicates, imports selec
     Livewire::test(ImportYoutubeVideos::class)
         ->set('channelUrlInput', 'https://www.youtube.com/@TiqniaGuides')
         ->call('loadChannelVideos', true)
+        ->assertSee('tiqnia-yt-workspace', false)
         ->assertSee('قناة الصيانة')
         ->assertSee('تركيب شبكة كاميرات IP')
         ->call('selectAllAvailable')
         ->call('importSelected')
         ->assertNotified(__('ui.admin_video_import_done', ['added' => 1, 'skipped' => 0]));
+
+    // Admin CSP allows YouTube preview thumbnails on /admin/import-youtube-videos while public /videos stays strictly self-hosted.
+    $adminCsp = (string) $this->get('/admin/import-youtube-videos')
+        ->assertOk()
+        ->assertSee('tiqnia-yt-page', false)
+        ->headers->get('Content-Security-Policy');
+    expect($adminCsp)->toContain('https://i.ytimg.com');
+
+    $publicCsp = (string) $this->get('/videos')
+        ->assertOk()
+        ->headers->get('Content-Security-Policy');
+    expect($publicCsp)->not->toContain('https://i.ytimg.com');
 
     $imported = YoutubeVideo::query()->where('youtube_video_id', 'newVideo002')->first();
     expect($imported)->not->toBeNull()

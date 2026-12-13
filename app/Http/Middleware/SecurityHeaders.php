@@ -67,6 +67,10 @@ final class SecurityHeaders
             ? "connect-src 'self' blob: data: https://challenges.cloudflare.com"
             : "connect-src 'self' https://challenges.cloudflare.com";
 
+        $imgSrc = $allowUnsafeEval
+            ? "img-src 'self' data: blob: https://i.ytimg.com https://i1.ytimg.com https://i2.ytimg.com https://i3.ytimg.com https://i4.ytimg.com https://i9.ytimg.com https://yt3.ggpht.com https://yt3.googleusercontent.com"
+            : "img-src 'self' data: blob:";
+
         $workerSrc = $allowUnsafeEval
             ? "worker-src 'self' blob:"
             : "worker-src 'self'";
@@ -75,7 +79,7 @@ final class SecurityHeaders
             "default-src 'self'",
             $scriptSrc,
             "style-src 'self' 'unsafe-inline'",
-            "img-src 'self' data: blob:",
+            $imgSrc,
             "font-src 'self' data:",
             $connectSrc,
             $workerSrc,

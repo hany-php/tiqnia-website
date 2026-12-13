@@ -4,6 +4,25 @@
 
 ---
 
+## [2026-12-13] — Security Center Audit, Redesign & Laravel `13.46.0` Security Upgrade
+
+### Upgraded, Hardened & Redesigned
+- **Upgraded** `laravel/framework` from `13.43.0` to `13.46.0` (and transitive dependencies including `guzzlehttp/guzzle` via `--with-all-dependencies`) through `/admin/manage-security-center`, resolving all 20 reported advisories (`composer audit` and `php artisan security:audit` now report `0` advisories). Synchronized pinned versions across [`AGENTS.md`](../AGENTS.md), [`README.md`](../README.md), [`docs/STACK.md`](STACK.md), and [`docs/FILES.md`](FILES.md).
+- **Hardened** [`app/Services/SecurityAuditService.php`](../app/Services/SecurityAuditService.php) and [`app/Filament/Pages/ManageSecurityCenter.php`](../app/Filament/Pages/ManageSecurityCenter.php): added advisory `severity` normalization, safe transitive-only vulnerability update support (`composer update <allowlisted-pkg> --with-dependencies`) when no direct package bump covers an advisory, automatic cache invalidation whenever `composer.lock` mtime changes on disk, live `posture` & `canApplyLiveUpdate` refresh on cached reads, resilient JSON extraction, and unified `manualUpdateCommand()` formatting.
+- **Redesigned** [`resources/views/filament/pages/manage-security-center.blade.php`](../resources/views/filament/pages/manage-security-center.blade.php), [`resources/views/filament/security-alert-banner.blade.php`](../resources/views/filament/security-alert-banner.blade.php), and [`resources/css/filament-admin.css`](../resources/css/filament-admin.css) (`.tiqnia-sec-*` styles) to replace uncompiled Tailwind utility classes with a structured, responsive, RTL/LTR & dark/light-mode dashboard (status hero card with timestamp in both clean and alert states, 4 KPI summary cards, severity-badged advisories table, scrollable terminal log, runtime posture checks, and direct package updates list). Added bilingual strings in [`lang/ar/ui.php`](../lang/ar/ui.php) and [`lang/en/ui.php`](../lang/en/ui.php), and expanded [`tests/Feature/SecurityCenterTest.php`](../tests/Feature/SecurityCenterTest.php).
+
+---
+
+## [2026-12-13] — Fix CSP-Blocked Public Video Player & Redesign Admin YouTube Channel Importer
+
+### Fixed & Upgraded
+- **Fixed** public video playback on `/videos/{slug}` and inline-play video cards ([`resources/views/components/videos/player.blade.php`](../resources/views/components/videos/player.blade.php), [`resources/views/components/videos/video-card.blade.php`](../resources/views/components/videos/video-card.blade.php), [`resources/js/app.js`](../resources/js/app.js)): replaced Alpine `x-data`/`<template x-if>` expressions (which threw `EvalError` under strict public CSP without `'unsafe-eval'`, leaving an empty black box) with standard HTML poster/play-button markup and a CSP-safe vanilla JS `initVideoFacades()` handler that validates the allowlisted `https://www.youtube-nocookie.com/embed/{id}` URL and creates the `<iframe>` programmatically via `document.createElement('iframe')` on click. Also aligned card thumbnail fallback in [`app/Services/Youtube/YoutubePublicCatalog.php`](../app/Services/Youtube/YoutubePublicCatalog.php) to local `SeoMetaBuilder::DEFAULT_OG_IMAGE_PATH`.
+- **Redesigned** [`resources/views/filament/pages/import-youtube-videos.blade.php`](../resources/views/filament/pages/import-youtube-videos.blade.php), [`app/Filament/Pages/ImportYoutubeVideos.php`](../app/Filament/Pages/ImportYoutubeVideos.php), and [`resources/css/filament-admin.css`](../resources/css/filament-admin.css) (`.tiqnia-yt-*` styles) to replace uncompiled Tailwind classes in Filament 5 admin with a structured, responsive, RTL/LTR & light/dark-mode workspace (2-column source picker, summary stats chips, filter pills with live counts, search & bulk actions toolbar, 16:9 thumbnail rows with duration/Short badges, status/date column, external YouTube preview links, and sticky footer bar). Added bilingual UI keys in [`lang/ar/ui.php`](../lang/ar/ui.php) and [`lang/en/ui.php`](../lang/en/ui.php).
+- **Updated** [`app/Http/Middleware/SecurityHeaders.php`](../app/Http/Middleware/SecurityHeaders.php) and [`app/Services/Youtube/YoutubeUrlParser.php`](../app/Services/Youtube/YoutubeUrlParser.php) to allow official YouTube thumbnail/avatar hosts (`i.ytimg.com`, `i1..i4.ytimg.com`, `i9.ytimg.com`, `yt3.ggpht.com`, `yt3.googleusercontent.com`) strictly on admin/Livewire CSP `img-src` while keeping public `img-src 'self' data: blob:` unchanged.
+- **Updated** tests in [`tests/Feature/PublicVideosAndSeoTest.php`](../tests/Feature/PublicVideosAndSeoTest.php), [`tests/Feature/YoutubeVideosAdminTest.php`](../tests/Feature/YoutubeVideosAdminTest.php), [`tests/Unit/YoutubeUrlParserTest.php`](../tests/Unit/YoutubeUrlParserTest.php), and [`tests/e2e/smoke.spec.ts`](../tests/e2e/smoke.spec.ts), plus [`docs/SECURITY.md`](SECURITY.md).
+
+---
+
 ## [2026-12-02] — Automatic Rollback Added to Production Updater (`scripts/update.sh`)
 
 ### Improved & Documented

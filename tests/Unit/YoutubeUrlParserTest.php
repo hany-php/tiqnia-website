@@ -57,6 +57,8 @@ it('rejects invalid or non-YouTube channel URLs and enforces thumbnail host allo
         ->and($parser->parseChannel('https://www.youtube.com/watch?v=dQw4w9WgXcQ'))->toBeNull()
         ->and($parser->parseChannel('https://www.youtube.com/channel/NOT_A_UC_ID'))->toBeNull()
         ->and($parser->isAllowedImageUrl('https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg'))->toBeTrue()
+        ->and($parser->isAllowedImageUrl('https://i1.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg'))->toBeTrue()
+        ->and($parser->isAllowedImageUrl('https://i4.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg'))->toBeTrue()
         ->and($parser->isAllowedImageUrl('https://yt3.ggpht.com/ytc/avatar=s800'))->toBeTrue()
         ->and($parser->isAllowedImageUrl('http://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg'))->toBeFalse()
         ->and($parser->isAllowedImageUrl('https://169.254.169.254/latest/meta-data/'))->toBeFalse();

@@ -1088,6 +1088,58 @@ function initCheckoutFulfilment() {
   sync();
 }
 
+/**
+ * Wires click-to-load YouTube video facades without eval/Alpine expressions so
+ * video playback works reliably under strict public Content Security Policy.
+ */
+function initVideoFacades() {
+  const allowedHosts = new Set(['www.youtube-nocookie.com', 'www.youtube.com']);
+  const embedPathPattern = /^\/embed\/[A-Za-z0-9_-]{11}$/;
+
+  document.addEventListener('click', (event) => {
+    const playButton = event.target.closest?.('[data-video-play]');
+    if (!playButton) {
+      return;
+    }
+
+    const facade = playButton.closest('[data-video-facade="true"]');
+    if (!facade || facade.dataset.videoLoaded === 'true') {
+      return;
+    }
+
+    const rawEmbedUrl = facade.getAttribute('data-video-embed-url') || '';
+    let embedUrl;
+    try {
+      embedUrl = new URL(rawEmbedUrl);
+    } catch {
+      return;
+    }
+
+    if (
+      embedUrl.protocol !== 'https:'
+      || !allowedHosts.has(embedUrl.hostname)
+      || !embedPathPattern.test(embedUrl.pathname)
+    ) {
+      return;
+    }
+
+    embedUrl.searchParams.set('autoplay', '1');
+    embedUrl.searchParams.set('rel', '0');
+    embedUrl.searchParams.set('playsinline', '1');
+
+    const iframe = document.createElement('iframe');
+    iframe.src = embedUrl.toString();
+    iframe.title = facade.getAttribute('data-video-title') || 'YouTube video player';
+    iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+    iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+    iframe.allowFullscreen = true;
+    iframe.className = 'block h-full w-full border-0';
+
+    facade.dataset.videoLoaded = 'true';
+    facade.replaceChildren(iframe);
+  });
+}
+
 function bootTiqniaUi() {
   handleLegacyServiceHashes();
   initThemeToggle();
@@ -1099,6 +1151,7 @@ function bootTiqniaUi() {
   initProductGallery();
   initCartInteractions();
   initCheckoutFulfilment();
+  initVideoFacades();
 }
 
 if (document.readyState === 'loading') {

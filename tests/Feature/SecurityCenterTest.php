@@ -61,6 +61,7 @@ it('runs automatic security:audit scan, prompts the super-admin in the panel, an
                 'packageName' => 'filament/actions',
                 'affectedVersions' => '>=5.0.0,<5.12.1',
                 'title' => 'Mounted action authorization can be bypassed',
+                'severity' => 'high',
                 'cve' => null,
                 'link' => 'https://github.com/filamentphp/filament/security/advisories/GHSA-qvqf-qc49-v7f8',
                 'reportedAt' => '2026-11-28T00:00:00+00:00',
@@ -113,12 +114,15 @@ it('runs automatic security:audit scan, prompts the super-admin in the panel, an
     $this->actingAs($superAdmin);
 
     $bannerHtml = view('filament.security-alert-banner')->render();
-    expect($bannerHtml)->toContain(__('ui.admin_security_banner_cta'));
+    expect($bannerHtml)->toContain(__('ui.admin_security_banner_cta'))
+        ->and($bannerHtml)->toContain('tiqnia-sec-banner');
 
     Livewire::test(ManageSecurityCenter::class)
         ->assertOk()
+        ->assertSee('tiqnia-sec-page', false)
         ->assertSee('filament/actions')
         ->assertSee('Mounted action authorization can be bypassed')
+        ->assertSee(__('ui.admin_security_severity_high'))
         ->assertSee(__('ui.admin_security_apply_update_btn'))
         ->callAction('applySecurityUpdate')
         ->assertNotified(__('ui.admin_security_update_success'))
@@ -131,7 +135,83 @@ it('runs automatic security:audit scan, prompts the super-admin in the panel, an
     });
 });
 
-it('reports zero composer advisories on the upgraded Filament 5.12.4 lockfile', function (): void {
+it('updates transitive-only vulnerable packages safely and invalidates cache when composer.lock changes', function (): void {
+    $this->seed(DatabaseSeeder::class);
+    Filament::setCurrentPanel('admin');
+
+    $transitiveAdvisory = "Notice: checking advisories\n".json_encode([
+        'advisories' => [
+            'guzzlehttp/guzzle' => [[
+                'advisoryId' => 'PKSA-guzzle-0001',
+                'packageName' => 'guzzlehttp/guzzle',
+                'affectedVersions' => '<7.10.0',
+                'title' => 'Header injection edge case',
+                'severity' => 'medium',
+                'cve' => null,
+                'link' => 'https://github.com/guzzle/guzzle/security/advisories/GHSA-2g6w-c7gx-fxj8',
+                'reportedAt' => '2026-12-10T00:00:00+00:00',
+            ]],
+        ],
+    ], JSON_THROW_ON_ERROR);
+
+    $cleanAudit = json_encode(['advisories' => []], JSON_THROW_ON_ERROR);
+    $cleanOutdated = json_encode(['installed' => []], JSON_THROW_ON_ERROR);
+    $updated = false;
+
+    Process::fake(static function (PendingProcess $process) use ($transitiveAdvisory, $cleanAudit, $cleanOutdated, &$updated) {
+        $cmd = is_array($process->command) ? implode(' ', $process->command) : (string) $process->command;
+
+        if (str_contains($cmd, 'composer update guzzlehttp/guzzle')) {
+            $updated = true;
+
+            return Process::result(output: 'Upgraded guzzlehttp/guzzle');
+        }
+
+        if (str_contains($cmd, 'composer audit')) {
+            return Process::result(
+                output: $updated ? $cleanAudit : $transitiveAdvisory,
+                exitCode: $updated ? 0 : 1,
+            );
+        }
+
+        if (str_contains($cmd, 'composer outdated')) {
+            return Process::result(output: $cleanOutdated);
+        }
+
+        return Process::result(output: '');
+    });
+
+    $service = app(SecurityAuditService::class);
+    $report = $service->runScan(true);
+
+    expect($report['advisoryCount'])->toBe(1)
+        ->and($report['advisories'][0]['severity'])->toBe('medium')
+        ->and($report['recommendedPackages'])->toBe([])
+        ->and($report['updatableTransitivePackages'])->toBe(['guzzlehttp/guzzle']);
+
+    $superAdmin = User::query()->where('is_super_admin', true)->firstOrFail();
+    $this->actingAs($superAdmin);
+
+    $updateResult = $service->applySecurityUpdate($superAdmin);
+    expect($updateResult['ok'])->toBeTrue()
+        ->and($updateResult['report']['advisoryCount'])->toBe(0);
+
+    Process::assertRan(static function (PendingProcess $process): bool {
+        $cmd = is_array($process->command) ? implode(' ', $process->command) : (string) $process->command;
+
+        return str_contains($cmd, 'composer update guzzlehttp/guzzle --with-dependencies');
+    });
+
+    // Stale lockMtime forces an automatic fresh scan on ensureFreshAutomaticScan().
+    $stale = $updateResult['report'];
+    $stale['lockMtime'] = 1;
+    Cache::put(SecurityAuditService::CACHE_KEY, $stale, now()->addDays(7));
+
+    $refreshed = $service->ensureFreshAutomaticScan(24);
+    expect($refreshed['lockMtime'])->not->toBe(1);
+});
+
+it('reports zero composer advisories on the current production lockfile', function (): void {
     $report = app(SecurityAuditService::class)->runScan(false);
 
     expect($report['composerAvailable'])->toBeTrue()

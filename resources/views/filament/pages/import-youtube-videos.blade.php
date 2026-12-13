@@ -1,82 +1,151 @@
 <x-filament-panels::page>
-    <div class="space-y-6">
-        <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-gray-900">
-            <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <div>
-                    <label for="yt-channel-select" class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-200">
+    <div class="tiqnia-yt-page">
+        {{-- Step 1: Channel Source Picker --}}
+        <section class="tiqnia-yt-card">
+            <div class="tiqnia-yt-card-head">
+                <div class="tiqnia-yt-head-icon" aria-hidden="true">
+                    <span class="material-symbols-outlined">smart_display</span>
+                </div>
+                <div class="tiqnia-yt-head-copy">
+                    <h2 class="tiqnia-yt-card-title">
+                        {{ __('ui.admin_video_import_source_heading') }}
+                    </h2>
+                    <p class="tiqnia-yt-card-desc">
+                        {{ __('ui.admin_video_import_source_hint') }}
+                    </p>
+                </div>
+            </div>
+
+            <div class="tiqnia-yt-source-grid">
+                <div class="tiqnia-yt-field">
+                    <label for="yt-channel-select" class="tiqnia-yt-label">
                         {{ __('ui.admin_video_import_select_channel') }}
                     </label>
                     <select
                         id="yt-channel-select"
                         wire:model="selectedChannelId"
-                        class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-primary-500 focus:outline-none dark:border-white/15 dark:bg-gray-800 dark:text-white"
+                        class="tiqnia-yt-control"
                     >
-                        <option value="">—</option>
+                        <option value="">{{ __('ui.admin_video_import_select_placeholder') }}</option>
                         @foreach ($this->channelOptions() as $id => $label)
                             <option value="{{ $id }}">{{ $label }}</option>
                         @endforeach
                     </select>
                 </div>
 
-                <div>
-                    <label for="yt-channel-url" class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-200">
+                <div class="tiqnia-yt-field">
+                    <label for="yt-channel-url" class="tiqnia-yt-label">
                         {{ __('ui.admin_video_import_or_url') }}
                     </label>
                     <input
                         id="yt-channel-url"
                         type="text"
+                        inputmode="url"
+                        dir="ltr"
                         wire:model="channelUrlInput"
+                        wire:keydown.enter.prevent="loadChannelVideos(false)"
                         placeholder="https://www.youtube.com/@TiqniaTech"
-                        class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-primary-500 focus:outline-none dark:border-white/15 dark:bg-gray-800 dark:text-white"
+                        class="tiqnia-yt-control tiqnia-yt-url-input"
                     >
                 </div>
             </div>
 
-            <div class="mt-4 flex flex-wrap items-center gap-3">
-                <x-filament::button wire:click="loadChannelVideos(false)" icon="heroicon-o-cloud-arrow-down">
+            <div class="tiqnia-yt-source-actions">
+                <x-filament::button
+                    wire:click="loadChannelVideos(false)"
+                    wire:loading.attr="disabled"
+                    icon="heroicon-o-cloud-arrow-down"
+                >
                     {{ __('ui.admin_video_import_load_btn') }}
                 </x-filament::button>
 
                 @if ($loadedChannelId !== null)
-                    <x-filament::button color="gray" wire:click="loadChannelVideos(true)" icon="heroicon-o-arrow-path">
+                    <x-filament::button
+                        color="gray"
+                        wire:click="loadChannelVideos(true)"
+                        wire:loading.attr="disabled"
+                        icon="heroicon-o-arrow-path"
+                    >
                         {{ __('ui.admin_video_import_refresh_btn') }}
                     </x-filament::button>
                 @endif
-            </div>
-        </div>
 
+                <span
+                    wire:loading
+                    wire:target="loadChannelVideos"
+                    class="tiqnia-yt-loading-hint"
+                    role="status"
+                >
+                    {{ __('ui.admin_video_import_loading') }}
+                </span>
+            </div>
+        </section>
+
+        {{-- Step 2: Loaded Channel Catalog & Selection Workspace --}}
         @if ($loadedChannelId !== null)
             @php
                 $filtered = $this->filteredVideos();
+                $counts = $this->filterCounts();
                 $selectedCount = count($selectedVideoIds);
+                $selectedMap = array_fill_keys($selectedVideoIds, true);
             @endphp
 
-            <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-gray-900 space-y-4">
-                <div class="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <h2 class="text-base font-semibold text-gray-900 dark:text-white">
-                            {{ $loadedChannelTitle }}
-                        </h2>
-                        <p class="text-xs text-gray-500 dark:text-gray-400">
+            <section class="tiqnia-yt-workspace">
+                {{-- Workspace Header --}}
+                <div class="tiqnia-yt-header">
+                    <div class="tiqnia-yt-header-info">
+                        <div class="tiqnia-yt-channel-row">
+                            <h2 class="tiqnia-yt-channel-title">
+                                {{ $loadedChannelTitle }}
+                            </h2>
+                            <span class="tiqnia-yt-source-badge {{ $fetchSource === 'api' ? 'is-api' : 'is-rss' }}">
+                                {{ $fetchSource === 'api' ? 'YouTube API v3' : 'RSS Fallback' }}
+                            </span>
+                        </div>
+
+                        <p class="tiqnia-yt-source-meta">
                             @if ($fetchSource === 'api')
-                                {{ __('ui.admin_video_import_source_api', ['count' => count($videos)]) }}
+                                {{ __('ui.admin_video_import_source_api', ['count' => $counts['all']]) }}
                             @else
-                                {{ __('ui.admin_video_import_source_rss', ['count' => count($videos)]) }}
-                            @endif
-                            @if ($isTruncated && $fetchSource === 'api')
-                                — {{ __('ui.admin_video_import_truncated') }}
+                                {{ __('ui.admin_video_import_source_rss', ['count' => $counts['all']]) }}
                             @endif
                         </p>
+
+                        @if ($isTruncated && $fetchSource === 'api')
+                            <p class="tiqnia-yt-truncated-note">
+                                {{ __('ui.admin_video_import_truncated') }}
+                            </p>
+                        @endif
+
+                        <div class="tiqnia-yt-stats">
+                            <span class="tiqnia-yt-stat-chip">
+                                {{ __('ui.admin_video_import_stat_total', ['count' => $counts['all']]) }}
+                            </span>
+                            <span class="tiqnia-yt-stat-chip is-available">
+                                {{ __('ui.admin_video_import_stat_available', ['count' => $counts['available']]) }}
+                            </span>
+                            <span class="tiqnia-yt-stat-chip is-existing">
+                                {{ __('ui.admin_video_import_stat_existing', ['count' => $counts['existing']]) }}
+                            </span>
+                            <span class="tiqnia-yt-stat-chip is-selected">
+                                {{ __('ui.admin_video_import_stat_selected', ['count' => $selectedCount]) }}
+                            </span>
+                        </div>
                     </div>
 
-                    <div class="flex flex-wrap items-center gap-3">
-                        <label class="inline-flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200">
-                            <input type="checkbox" wire:model="publishImmediately" class="rounded border-gray-300 text-primary-600 focus:ring-primary-500">
+                    <div class="tiqnia-yt-header-actions">
+                        <label class="tiqnia-yt-publish-toggle">
+                            <input
+                                type="checkbox"
+                                wire:model="publishImmediately"
+                                class="tiqnia-yt-checkbox"
+                            >
                             <span>{{ __('ui.admin_video_import_publish_now') }}</span>
                         </label>
 
                         <x-filament::button
                             wire:click="importSelected"
+                            wire:loading.attr="disabled"
                             :disabled="$selectedCount === 0"
                             color="success"
                             icon="heroicon-o-plus-circle"
@@ -86,127 +155,228 @@
                     </div>
                 </div>
 
-                <div class="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 pt-4 dark:border-white/10">
-                    <div class="flex flex-wrap items-center gap-2">
+                {{-- Filter Pills, Search & Bulk Actions --}}
+                <div class="tiqnia-yt-toolbar">
+                    <div class="tiqnia-yt-pills" role="group" aria-label="{{ __('ui.admin_video_import_filter_all') }}">
                         @foreach ([
-                            'all' => __('ui.admin_video_import_filter_all'),
-                            'available' => __('ui.admin_video_import_filter_available'),
-                            'regular' => __('ui.admin_video_import_filter_regular'),
-                            'shorts' => __('ui.admin_video_import_filter_shorts'),
-                        ] as $mode => $label)
+                            'all' => ['label' => __('ui.admin_video_import_filter_all'), 'count' => $counts['all']],
+                            'available' => ['label' => __('ui.admin_video_import_filter_available'), 'count' => $counts['available']],
+                            'regular' => ['label' => __('ui.admin_video_import_filter_regular'), 'count' => $counts['regular']],
+                            'shorts' => ['label' => __('ui.admin_video_import_filter_shorts'), 'count' => $counts['shorts']],
+                        ] as $mode => $pill)
                             <button
                                 type="button"
                                 wire:click="$set('filterMode', '{{ $mode }}')"
-                                class="rounded-lg px-3 py-1.5 text-xs font-medium transition {{ $filterMode === $mode ? 'bg-primary-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300' }}"
+                                aria-pressed="{{ $filterMode === $mode ? 'true' : 'false' }}"
+                                class="tiqnia-yt-pill {{ $filterMode === $mode ? 'is-active' : '' }}"
                             >
-                                {{ $label }}
+                                <span>{{ $pill['label'] }}</span>
+                                <span class="tiqnia-yt-pill-count">{{ $pill['count'] }}</span>
                             </button>
                         @endforeach
                     </div>
 
-                    <div class="flex flex-wrap items-center gap-2">
-                        <input
-                            type="search"
-                            wire:model.live.debounce.250ms="search"
-                            placeholder="{{ __('ui.admin_video_import_search') }}"
-                            class="w-56 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 focus:border-primary-500 focus:outline-none dark:border-white/15 dark:bg-gray-800 dark:text-white"
-                        >
-                        <x-filament::button size="sm" color="gray" wire:click="selectAllAvailable">
-                            {{ __('ui.admin_video_import_select_available') }}
-                        </x-filament::button>
-                        <x-filament::button size="sm" color="gray" wire:click="clearSelection">
-                            {{ __('ui.admin_video_import_clear_selection') }}
-                        </x-filament::button>
+                    <div class="tiqnia-yt-tools">
+                        <div class="tiqnia-yt-search-wrap">
+                            <input
+                                type="search"
+                                wire:model.live.debounce.250ms="search"
+                                placeholder="{{ __('ui.admin_video_import_search') }}"
+                                aria-label="{{ __('ui.admin_video_import_search') }}"
+                                class="tiqnia-yt-search"
+                            >
+                        </div>
+
+                        <div class="tiqnia-yt-bulk-actions">
+                            <button
+                                type="button"
+                                wire:click="selectAllAvailable"
+                                class="tiqnia-yt-tool-btn is-primary"
+                            >
+                                {{ __('ui.admin_video_import_select_available') }}
+                            </button>
+                            <button
+                                type="button"
+                                wire:click="clearSelection"
+                                @disabled($selectedCount === 0)
+                                class="tiqnia-yt-tool-btn"
+                            >
+                                {{ __('ui.admin_video_import_clear_selection') }}
+                            </button>
+                        </div>
                     </div>
                 </div>
 
+                {{-- Video Rows --}}
                 @if ($filtered === [])
-                    <p class="py-8 text-center text-sm text-gray-500 dark:text-gray-400">
-                        {{ __('ui.admin_video_import_no_matches') }}
-                    </p>
+                    <div class="tiqnia-yt-no-matches">
+                        <p>{{ __('ui.admin_video_import_no_matches') }}</p>
+                    </div>
                 @else
-                    <div class="divide-y divide-gray-200 dark:divide-white/10">
+                    <div class="tiqnia-yt-list">
                         @foreach ($filtered as $row)
                             @php
                                 $alreadyExists = $row['existingEditUrl'] !== null;
+                                $isSelected = ! $alreadyExists && isset($selectedMap[$row['videoId']]);
+                                $checkboxId = 'yt-video-check-'.$row['videoId'];
                             @endphp
-                            <div
+                            <article
                                 wire:key="yt-import-{{ $row['videoId'] }}"
-                                class="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between {{ $alreadyExists ? 'opacity-65' : '' }}"
+                                class="tiqnia-yt-row {{ $alreadyExists ? 'is-existing' : '' }} {{ $isSelected ? 'is-selected' : '' }}"
                             >
-                                <div class="flex items-start gap-3">
-                                    <div class="pt-1">
+                                <div class="tiqnia-yt-check-cell">
+                                    <label for="{{ $checkboxId }}" class="tiqnia-yt-check-hit">
                                         <input
+                                            id="{{ $checkboxId }}"
                                             type="checkbox"
                                             value="{{ $row['videoId'] }}"
                                             wire:model.live="selectedVideoIds"
                                             @disabled($alreadyExists)
-                                            class="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500 disabled:cursor-not-allowed"
+                                            aria-label="{{ $row['title'] }}"
+                                            class="tiqnia-yt-checkbox"
                                         >
-                                    </div>
+                                    </label>
+                                </div>
 
+                                <div class="tiqnia-yt-thumb-wrap">
                                     @if ($row['thumbnailUrl'] !== null)
                                         <img
                                             src="{{ $row['thumbnailUrl'] }}"
                                             alt="{{ $row['title'] }}"
-                                            class="h-16 w-28 shrink-0 rounded-lg object-cover bg-gray-100 dark:bg-gray-800"
+                                            width="320"
+                                            height="180"
                                             loading="lazy"
+                                            decoding="async"
+                                            class="tiqnia-yt-thumb"
                                         >
+                                    @else
+                                        <div class="tiqnia-yt-thumb-placeholder" aria-hidden="true">
+                                            <span class="material-symbols-outlined">videocam</span>
+                                        </div>
                                     @endif
 
-                                    <div class="min-w-0 space-y-1">
-                                        <div class="flex flex-wrap items-center gap-2">
-                                            <span class="font-medium text-sm text-gray-900 dark:text-white">
-                                                {{ $row['title'] }}
-                                            </span>
-                                            @if ($row['isShort'])
-                                                <span class="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
-                                                    Short
-                                                </span>
-                                            @endif
-                                            @if ($row['durationFormatted'] !== null)
-                                                <span class="rounded bg-gray-100 px-1.5 py-0.5 text-[11px] text-gray-700 dark:bg-gray-800 dark:text-gray-300">
-                                                    {{ $row['durationFormatted'] }}
-                                                </span>
-                                            @endif
-                                        </div>
+                                    @if ($row['isShort'])
+                                        <span class="tiqnia-yt-thumb-short">Short</span>
+                                    @endif
 
-                                        @if ($row['description'] !== '')
-                                            <p class="line-clamp-2 text-xs text-gray-500 dark:text-gray-400">
-                                                {{ \Illuminate\Support\Str::limit($row['description'], 160) }}
-                                            </p>
+                                    @if ($row['durationFormatted'] !== null)
+                                        <span class="tiqnia-yt-thumb-duration" dir="ltr">
+                                            {{ $row['durationFormatted'] }}
+                                        </span>
+                                    @endif
+                                </div>
+
+                                <div class="tiqnia-yt-meta">
+                                    <div class="tiqnia-yt-title-row">
+                                        @if ($alreadyExists)
+                                            <h3 class="tiqnia-yt-video-title">{{ $row['title'] }}</h3>
+                                        @else
+                                            <label for="{{ $checkboxId }}" class="tiqnia-yt-video-title is-clickable">
+                                                {{ $row['title'] }}
+                                            </label>
                                         @endif
+                                    </div>
+
+                                    @if ($row['description'] !== '')
+                                        <p class="tiqnia-yt-video-desc">
+                                            {{ \Illuminate\Support\Str::limit($row['description'], 180) }}
+                                        </p>
+                                    @endif
+
+                                    <div class="tiqnia-yt-row-links">
+                                        <a
+                                            href="https://www.youtube.com/watch?v={{ $row['videoId'] }}"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            class="tiqnia-yt-ext-link"
+                                        >
+                                            <span>{{ __('ui.admin_video_import_open_youtube') }}</span>
+                                            <span aria-hidden="true">↗</span>
+                                        </a>
 
                                         @if ($alreadyExists)
-                                            <div class="flex flex-wrap items-center gap-2 text-xs text-danger-600 dark:text-danger-400">
-                                                <span class="font-medium">
-                                                    {{ __('ui.admin_video_import_already_in', ['channel' => $row['existingChannelName']]) }}
-                                                </span>
-                                                <a
-                                                    href="{{ $row['existingEditUrl'] }}"
-                                                    class="underline hover:no-underline"
-                                                >
-                                                    {{ __('ui.admin_video_duplicate_edit_link') }}
-                                                </a>
-                                            </div>
+                                            <span class="tiqnia-yt-duplicate-note">
+                                                {{ __('ui.admin_video_import_already_in', ['channel' => $row['existingChannelName']]) }}
+                                            </span>
+                                            <a
+                                                href="{{ $row['existingEditUrl'] }}"
+                                                class="tiqnia-yt-edit-link"
+                                            >
+                                                {{ __('ui.admin_video_duplicate_edit_link') }}
+                                            </a>
                                         @endif
                                     </div>
                                 </div>
 
-                                <div class="shrink-0 text-xs text-gray-400">
+                                <div class="tiqnia-yt-aside">
+                                    @if ($alreadyExists)
+                                        <span class="tiqnia-yt-status-badge is-added">
+                                            {{ __('ui.admin_video_import_status_added') }}
+                                        </span>
+                                    @elseif ($isSelected)
+                                        <span class="tiqnia-yt-status-badge is-selected">
+                                            {{ __('ui.admin_video_import_status_selected') }}
+                                        </span>
+                                    @else
+                                        <span class="tiqnia-yt-status-badge is-ready">
+                                            {{ __('ui.admin_video_import_status_ready') }}
+                                        </span>
+                                    @endif
+
                                     @if ($row['publishedAt'] !== null)
-                                        {{ \Carbon\CarbonImmutable::parse($row['publishedAt'])->format('Y-m-d') }}
+                                        <time
+                                            datetime="{{ $row['publishedAt'] }}"
+                                            dir="ltr"
+                                            class="tiqnia-yt-date"
+                                        >
+                                            {{ \Carbon\CarbonImmutable::parse($row['publishedAt'])->format('Y-m-d') }}
+                                        </time>
                                     @endif
                                 </div>
-                            </div>
+                            </article>
                         @endforeach
                     </div>
                 @endif
-            </div>
+
+                {{-- Sticky Footer Action Bar --}}
+                <div class="tiqnia-yt-footer">
+                    <div class="tiqnia-yt-footer-summary">
+                        <span>{{ __('ui.admin_video_import_stat_selected', ['count' => $selectedCount]) }}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{{ __('ui.admin_video_import_stat_available', ['count' => $counts['available']]) }}</span>
+                    </div>
+
+                    <div class="tiqnia-yt-footer-actions">
+                        <x-filament::button
+                            size="sm"
+                            color="gray"
+                            wire:click="clearSelection"
+                            :disabled="$selectedCount === 0"
+                        >
+                            {{ __('ui.admin_video_import_clear_selection') }}
+                        </x-filament::button>
+
+                        <x-filament::button
+                            wire:click="importSelected"
+                            wire:loading.attr="disabled"
+                            :disabled="$selectedCount === 0"
+                            color="success"
+                            icon="heroicon-o-plus-circle"
+                        >
+                            {{ __('ui.admin_video_import_submit', ['count' => $selectedCount]) }}
+                        </x-filament::button>
+                    </div>
+                </div>
+            </section>
         @else
-            <div class="rounded-xl border border-dashed border-gray-300 bg-white p-8 text-center text-sm text-gray-500 dark:border-white/15 dark:bg-gray-900 dark:text-gray-400">
-                {{ __('ui.admin_video_import_empty') }}
-            </div>
+            <section class="tiqnia-yt-empty">
+                <div class="tiqnia-yt-empty-icon" aria-hidden="true">
+                    <span class="material-symbols-outlined">video_library</span>
+                </div>
+                <p class="tiqnia-yt-empty-text">
+                    {{ __('ui.admin_video_import_empty') }}
+                </p>
+            </section>
         @endif
     </div>
 </x-filament-panels::page>

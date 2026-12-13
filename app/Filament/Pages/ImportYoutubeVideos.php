@@ -133,6 +133,12 @@ class ImportYoutubeVideos extends Page
             return;
         }
 
+        if ($forceRefresh && $this->loadedChannelId !== null) {
+            $this->loadFromChannelId($this->loadedChannelId, true);
+
+            return;
+        }
+
         Notification::make()
             ->title(__('ui.youtube_error_invalid_url'))
             ->warning()
@@ -201,6 +207,39 @@ class ImportYoutubeVideos extends Page
             ]))
             ->success()
             ->send();
+    }
+
+    /**
+     * @return array{all: int, available: int, existing: int, regular: int, shorts: int}
+     */
+    public function filterCounts(): array
+    {
+        $available = 0;
+        $existing = 0;
+        $regular = 0;
+        $shorts = 0;
+
+        foreach ($this->videos as $row) {
+            if ($row['existingEditUrl'] === null) {
+                $available++;
+            } else {
+                $existing++;
+            }
+
+            if ($row['isShort']) {
+                $shorts++;
+            } else {
+                $regular++;
+            }
+        }
+
+        return [
+            'all' => count($this->videos),
+            'available' => $available,
+            'existing' => $existing,
+            'regular' => $regular,
+            'shorts' => $shorts,
+        ];
     }
 
     /**

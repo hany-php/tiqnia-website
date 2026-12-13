@@ -77,12 +77,51 @@ class ManageSecurityCenter extends Page
     {
         $user = auth()->user();
 
-        return $user instanceof User
-            && $user->is_active
-            && $user->is_super_admin
-            && (bool) ($this->report['canApplyLiveUpdate'] ?? false)
-            && is_array($this->report['recommendedPackages'] ?? null)
-            && $this->report['recommendedPackages'] !== [];
+        if (
+            ! $user instanceof User
+            || ! $user->is_active
+            || ! $user->is_super_admin
+            || ! (bool) ($this->report['canApplyLiveUpdate'] ?? false)
+        ) {
+            return false;
+        }
+
+        $recommended = is_array($this->report['recommendedPackages'] ?? null)
+            ? $this->report['recommendedPackages']
+            : [];
+        $transitives = is_array($this->report['updatableTransitivePackages'] ?? null)
+            ? $this->report['updatableTransitivePackages']
+            : [];
+
+        return $recommended !== [] || $transitives !== [];
+    }
+
+    public function manualUpdateCommand(): ?string
+    {
+        /** @var list<array{name: string, current: string, target: string}> $recommended */
+        $recommended = is_array($this->report['recommendedPackages'] ?? null)
+            ? $this->report['recommendedPackages']
+            : [];
+
+        if ($recommended !== []) {
+            $specs = array_map(
+                static fn (array $r): string => $r['name'].':'.$r['target'],
+                $recommended,
+            );
+
+            return 'composer require '.implode(' ', $specs).' --with-all-dependencies';
+        }
+
+        /** @var list<string> $transitives */
+        $transitives = is_array($this->report['updatableTransitivePackages'] ?? null)
+            ? $this->report['updatableTransitivePackages']
+            : [];
+
+        if ($transitives !== []) {
+            return 'composer update '.implode(' ', $transitives).' --with-dependencies';
+        }
+
+        return null;
     }
 
     protected function getHeaderActions(): array
@@ -122,12 +161,21 @@ class ManageSecurityCenter extends Page
                         ? $this->report['recommendedPackages']
                         : [];
 
-                    $summary = implode(', ', array_map(
-                        static fn (array $t): string => $t['name'].' ('.$t['current'].' → '.$t['target'].')',
-                        $targets,
-                    ));
+                    if ($targets !== []) {
+                        $summary = implode(', ', array_map(
+                            static fn (array $t): string => $t['name'].' ('.$t['current'].' → '.$t['target'].')',
+                            $targets,
+                        ));
 
-                    return __('ui.admin_security_confirm_desc', ['packages' => $summary]);
+                        return __('ui.admin_security_confirm_desc', ['packages' => $summary]);
+                    }
+
+                    /** @var list<string> $transitives */
+                    $transitives = is_array($this->report['updatableTransitivePackages'] ?? null)
+                        ? $this->report['updatableTransitivePackages']
+                        : [];
+
+                    return __('ui.admin_security_confirm_desc', ['packages' => implode(', ', $transitives)]);
                 })
                 ->modalSubmitActionLabel(__('ui.admin_security_confirm_yes'))
                 ->visible(fn (): bool => $this->canApplyUpdate())

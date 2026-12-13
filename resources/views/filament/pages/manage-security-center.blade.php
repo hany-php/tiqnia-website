@@ -5,108 +5,219 @@
         $advisories = is_array($report['advisories'] ?? null) ? $report['advisories'] : [];
         $outdated = is_array($report['outdatedDirect'] ?? null) ? $report['outdatedDirect'] : [];
         $recommended = is_array($report['recommendedPackages'] ?? null) ? $report['recommendedPackages'] : [];
+        $transitives = is_array($report['updatableTransitivePackages'] ?? null) ? $report['updatableTransitivePackages'] : [];
         $posture = is_array($report['posture'] ?? null) ? $report['posture'] : [];
         $scannedAt = is_string($report['scannedAt'] ?? null) ? $report['scannedAt'] : null;
         $canLive = (bool) ($report['canApplyLiveUpdate'] ?? false);
         $isSuperAdmin = auth()->user()?->is_super_admin ?? false;
+        $manualCommand = $this->manualUpdateCommand();
+
+        $postureTotal = count($posture);
+        $posturePassed = count(array_filter($posture, static fn (array $item): bool => (bool) ($item['ok'] ?? false)));
+        $scannedAtFormatted = $scannedAt !== null
+            ? \Carbon\CarbonImmutable::parse($scannedAt)->format('Y-m-d H:i')
+            : null;
     @endphp
 
-    <div class="space-y-6">
+    <div class="tiqnia-sec-page">
+        {{-- Hero Status Banner --}}
         @if ($advisoryCount > 0)
-            <div class="rounded-xl border border-danger-300 bg-danger-50 p-5 text-danger-900 shadow-sm dark:border-danger-500/40 dark:bg-danger-500/10 dark:text-danger-100">
-                <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div class="space-y-1">
-                        <h2 class="text-base font-bold">
-                            {{ __('ui.admin_security_update_prompt_title', ['count' => $advisoryCount]) }}
-                        </h2>
-                        <p class="text-sm opacity-90">
+            <section class="tiqnia-sec-hero is-danger" role="alert">
+                <div class="tiqnia-sec-hero-body">
+                    <div class="tiqnia-sec-hero-icon is-danger" aria-hidden="true">
+                        <span class="material-symbols-outlined">gpp_maybe</span>
+                    </div>
+                    <div class="tiqnia-sec-hero-copy">
+                        <div class="tiqnia-sec-hero-head">
+                            <h2 class="tiqnia-sec-hero-title">
+                                {{ __('ui.admin_security_update_prompt_title', ['count' => $advisoryCount]) }}
+                            </h2>
+                            @if ($scannedAtFormatted !== null)
+                                <span class="tiqnia-sec-time-pill" dir="ltr">
+                                    {{ __('ui.admin_security_last_scanned', ['time' => $scannedAtFormatted]) }}
+                                </span>
+                            @endif
+                        </div>
+
+                        <p class="tiqnia-sec-hero-desc">
                             {{ __('ui.admin_security_update_prompt_desc') }}
                         </p>
-                        @if ($recommended !== [])
-                            <p class="text-xs font-mono pt-1" dir="ltr">
-                                {{ implode(' · ', array_map(static fn (array $r): string => $r['name'].': '.$r['current'].' → '.$r['target'], $recommended)) }}
-                            </p>
+
+                        @if ($recommended !== [] || $transitives !== [])
+                            <div class="tiqnia-sec-targets" dir="ltr">
+                                @foreach ($recommended as $rec)
+                                    <span class="tiqnia-sec-target-pill">
+                                        {{ $rec['name'] }}: {{ $rec['current'] }} → {{ $rec['target'] }}
+                                    </span>
+                                @endforeach
+                                @foreach ($transitives as $pkg)
+                                    <span class="tiqnia-sec-target-pill">
+                                        {{ $pkg }}
+                                    </span>
+                                @endforeach
+                            </div>
                         @endif
                     </div>
+                </div>
 
+                <div class="tiqnia-sec-hero-actions">
                     @if ($this->canApplyUpdate())
-                        <x-filament::button color="danger" wire:click="mountAction('applySecurityUpdate')" icon="heroicon-o-arrow-up-circle">
+                        <x-filament::button
+                            color="danger"
+                            wire:click="mountAction('applySecurityUpdate')"
+                            wire:loading.attr="disabled"
+                            icon="heroicon-o-arrow-up-circle"
+                        >
                             {{ __('ui.admin_security_apply_update_btn') }}
                         </x-filament::button>
                     @elseif (! $isSuperAdmin)
-                        <span class="rounded-lg bg-danger-100 px-3 py-1.5 text-xs font-semibold dark:bg-danger-500/20">
+                        <span class="tiqnia-sec-lock-note">
                             {{ __('ui.admin_security_super_admin_only') }}
                         </span>
-                    @elseif (! $canLive && $recommended !== [])
-                        <div class="rounded-lg bg-white/80 p-3 text-xs text-gray-900 dark:bg-gray-900 dark:text-gray-100" dir="ltr">
-                            <code>composer require {{ implode(' ', array_map(static fn (array $r): string => $r['name'].':'.$r['target'], $recommended)) }} --with-all-dependencies</code>
+                    @elseif (! $canLive && $manualCommand !== null)
+                        <div class="tiqnia-sec-cmd-box">
+                            <span class="tiqnia-sec-cmd-label">{{ __('ui.admin_security_manual_cmd_label') }}</span>
+                            <code class="tiqnia-sec-cmd-code" dir="ltr">{{ $manualCommand }}</code>
                         </div>
                     @endif
                 </div>
-            </div>
+            </section>
         @else
-            <div class="rounded-xl border border-success-300 bg-success-50 p-5 text-success-900 shadow-sm dark:border-success-500/40 dark:bg-success-500/10 dark:text-success-100">
-                <div class="flex flex-wrap items-center justify-between gap-3">
-                    <div class="space-y-1">
-                        <h2 class="text-base font-bold">{{ __('ui.admin_security_scan_clean') }}</h2>
-                        <p class="text-sm opacity-90">{{ __('ui.admin_security_auto_schedule_note') }}</p>
+            <section class="tiqnia-sec-hero is-clean">
+                <div class="tiqnia-sec-hero-body">
+                    <div class="tiqnia-sec-hero-icon is-clean" aria-hidden="true">
+                        <span class="material-symbols-outlined">verified_user</span>
                     </div>
-                    @if ($scannedAt !== null)
-                        <span class="text-xs font-medium opacity-80">
-                            {{ __('ui.admin_security_last_scanned', ['time' => \Carbon\CarbonImmutable::parse($scannedAt)->format('Y-m-d H:i')]) }}
-                        </span>
-                    @endif
+                    <div class="tiqnia-sec-hero-copy">
+                        <div class="tiqnia-sec-hero-head">
+                            <h2 class="tiqnia-sec-hero-title">
+                                {{ __('ui.admin_security_scan_clean') }}
+                            </h2>
+                            @if ($scannedAtFormatted !== null)
+                                <span class="tiqnia-sec-time-pill" dir="ltr">
+                                    {{ __('ui.admin_security_last_scanned', ['time' => $scannedAtFormatted]) }}
+                                </span>
+                            @endif
+                        </div>
+
+                        <p class="tiqnia-sec-hero-desc">
+                            {{ __('ui.admin_security_auto_schedule_note') }}
+                        </p>
+                    </div>
                 </div>
-            </div>
+            </section>
         @endif
 
+        {{-- KPI Summary Strip --}}
+        <section class="tiqnia-sec-kpis">
+            <div class="tiqnia-sec-kpi {{ $advisoryCount > 0 ? 'is-danger' : 'is-success' }}">
+                <span class="tiqnia-sec-kpi-label">{{ __('ui.admin_security_kpi_advisories') }}</span>
+                <strong class="tiqnia-sec-kpi-value">{{ $advisoryCount }}</strong>
+            </div>
+
+            <div class="tiqnia-sec-kpi {{ $posturePassed === $postureTotal ? 'is-success' : 'is-warning' }}">
+                <span class="tiqnia-sec-kpi-label">{{ __('ui.admin_security_kpi_posture') }}</span>
+                <strong class="tiqnia-sec-kpi-value" dir="ltr">{{ $posturePassed }} / {{ $postureTotal }}</strong>
+            </div>
+
+            <div class="tiqnia-sec-kpi is-neutral">
+                <span class="tiqnia-sec-kpi-label">{{ __('ui.admin_security_kpi_outdated') }}</span>
+                <strong class="tiqnia-sec-kpi-value">{{ count($outdated) }}</strong>
+            </div>
+
+            <div class="tiqnia-sec-kpi is-info">
+                <span class="tiqnia-sec-kpi-label">{{ __('ui.admin_security_kpi_update_mode') }}</span>
+                <strong class="tiqnia-sec-kpi-mode">
+                    {{ $canLive ? __('ui.admin_security_mode_live') : __('ui.admin_security_mode_readonly') }}
+                </strong>
+            </div>
+        </section>
+
+        {{-- Error Alert (if Composer scan had a warning/error) --}}
         @if (! empty($report['error']))
-            <div class="rounded-xl border border-warning-300 bg-warning-50 p-4 text-sm text-warning-900 dark:border-warning-500/40 dark:bg-warning-500/10 dark:text-warning-100">
-                {{ $report['error'] }}
-            </div>
+            <section class="tiqnia-sec-warning" role="alert">
+                <span class="material-symbols-outlined" aria-hidden="true">warning</span>
+                <p class="tiqnia-sec-warning-text">{{ $report['error'] }}</p>
+            </section>
         @endif
 
+        {{-- Composer Live Update Output Log --}}
         @if ($lastUpdateOutput !== '')
-            <div class="rounded-xl border border-gray-200 bg-gray-950 p-4 text-xs text-gray-100 dark:border-white/10" dir="ltr">
-                <p class="mb-2 font-semibold text-gray-300">{{ __('ui.admin_security_update_log_title') }}</p>
-                <pre class="max-h-60 overflow-auto whitespace-pre-wrap">{{ $lastUpdateOutput }}</pre>
-            </div>
+            <section class="tiqnia-sec-terminal" dir="ltr">
+                <div class="tiqnia-sec-terminal-head">
+                    <span class="material-symbols-outlined" aria-hidden="true">terminal</span>
+                    <span>{{ __('ui.admin_security_update_log_title') }}</span>
+                </div>
+                <pre class="tiqnia-sec-terminal-pre">{{ $lastUpdateOutput }}</pre>
+            </section>
         @endif
 
+        {{-- Detected Advisories Table --}}
         @if ($advisories !== [])
-            <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-gray-900">
-                <h3 class="mb-4 text-base font-bold text-gray-900 dark:text-white">
-                    {{ __('ui.admin_security_advisories_heading') }} ({{ count($advisories) }})
-                </h3>
-                <div class="overflow-x-auto">
-                    <table class="w-full text-start text-sm">
-                        <thead class="border-b border-gray-200 text-xs uppercase text-gray-500 dark:border-white/10 dark:text-gray-400">
+            <section class="tiqnia-sec-card">
+                <div class="tiqnia-sec-card-head">
+                    <div class="tiqnia-sec-card-title-group">
+                        <span class="tiqnia-sec-card-icon is-danger" aria-hidden="true">
+                            <span class="material-symbols-outlined">bug_report</span>
+                        </span>
+                        <h3 class="tiqnia-sec-card-title">
+                            {{ __('ui.admin_security_advisories_heading') }}
+                        </h3>
+                    </div>
+                    <span class="tiqnia-sec-count-badge is-danger">{{ count($advisories) }}</span>
+                </div>
+
+                <div class="tiqnia-sec-table-wrap">
+                    <table class="tiqnia-sec-table">
+                        <thead>
                             <tr>
-                                <th class="py-2 pe-4 text-start">{{ __('ui.admin_security_col_package') }}</th>
-                                <th class="py-2 pe-4 text-start">{{ __('ui.admin_security_col_title') }}</th>
-                                <th class="py-2 pe-4 text-start">{{ __('ui.admin_security_col_affected') }}</th>
-                                <th class="py-2 text-start">{{ __('ui.admin_security_col_ref') }}</th>
+                                <th>{{ __('ui.admin_security_col_package') }}</th>
+                                <th>{{ __('ui.admin_security_col_severity') }}</th>
+                                <th>{{ __('ui.admin_security_col_title') }}</th>
+                                <th>{{ __('ui.admin_security_col_affected') }}</th>
+                                <th>{{ __('ui.admin_security_col_ref') }}</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-gray-200 dark:divide-white/10">
+                        <tbody>
                             @foreach ($advisories as $adv)
+                                @php
+                                    $sev = is_string($adv['severity'] ?? null) ? strtolower($adv['severity']) : null;
+                                    $sevLabel = match ($sev) {
+                                        'critical' => __('ui.admin_security_severity_critical'),
+                                        'high' => __('ui.admin_security_severity_high'),
+                                        'medium' => __('ui.admin_security_severity_medium'),
+                                        'low' => __('ui.admin_security_severity_low'),
+                                        default => '—',
+                                    };
+                                @endphp
                                 <tr>
-                                    <td class="py-2.5 pe-4 font-mono text-xs font-semibold text-danger-600 dark:text-danger-400" dir="ltr">
+                                    <td class="tiqnia-sec-pkg" dir="ltr">
                                         {{ $adv['package'] }}
                                     </td>
-                                    <td class="py-2.5 pe-4 text-gray-900 dark:text-white">
+                                    <td>
+                                        <span class="tiqnia-sec-sev-badge {{ $sev !== null ? 'is-'.$sev : 'is-unknown' }}">
+                                            {{ $sevLabel }}
+                                        </span>
+                                    </td>
+                                    <td class="tiqnia-sec-adv-title">
                                         {{ $adv['title'] }}
                                     </td>
-                                    <td class="py-2.5 pe-4 font-mono text-xs text-gray-600 dark:text-gray-300" dir="ltr">
-                                        {{ $adv['affectedVersions'] }}
+                                    <td>
+                                        <code class="tiqnia-sec-ver-pill" dir="ltr">{{ $adv['affectedVersions'] }}</code>
                                     </td>
-                                    <td class="py-2.5 text-xs">
+                                    <td>
                                         @if (! empty($adv['url']))
-                                            <a href="{{ $adv['url'] }}" target="_blank" rel="noopener noreferrer" class="text-primary-600 underline hover:no-underline">
+                                            <a
+                                                href="{{ $adv['url'] }}"
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                class="tiqnia-sec-ref-link"
+                                                dir="ltr"
+                                            >
                                                 {{ $adv['cve'] ?: $adv['advisoryId'] }}
                                             </a>
                                         @else
-                                            <span>{{ $adv['cve'] ?: $adv['advisoryId'] }}</span>
+                                            <span class="tiqnia-sec-ref-text" dir="ltr">{{ $adv['cve'] ?: $adv['advisoryId'] }}</span>
                                         @endif
                                     </td>
                                 </tr>
@@ -114,47 +225,88 @@
                         </tbody>
                     </table>
                 </div>
-            </div>
+            </section>
         @endif
 
-        <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-gray-900">
-                <h3 class="mb-4 text-base font-bold text-gray-900 dark:text-white">
-                    {{ __('ui.admin_security_posture_heading') }}
-                </h3>
-                <ul class="divide-y divide-gray-200 dark:divide-white/10">
+        {{-- Two-Column Posture & Direct Updates Grid --}}
+        <div class="tiqnia-sec-grid">
+            <section class="tiqnia-sec-card">
+                <div class="tiqnia-sec-card-head">
+                    <div class="tiqnia-sec-card-title-group">
+                        <span class="tiqnia-sec-card-icon is-primary" aria-hidden="true">
+                            <span class="material-symbols-outlined">shield</span>
+                        </span>
+                        <h3 class="tiqnia-sec-card-title">
+                            {{ __('ui.admin_security_posture_heading') }}
+                        </h3>
+                    </div>
+                    <span class="tiqnia-sec-count-badge {{ $posturePassed === $postureTotal ? 'is-success' : 'is-warning' }}" dir="ltr">
+                        {{ $posturePassed }}/{{ $postureTotal }}
+                    </span>
+                </div>
+
+                <ul class="tiqnia-sec-list">
                     @foreach ($posture as $check)
-                        <li class="flex items-center justify-between gap-3 py-2.5 text-sm">
-                            <span class="font-medium text-gray-900 dark:text-white">{{ $check['label'] }}</span>
-                            <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $check['ok'] ? 'bg-success-100 text-success-800 dark:bg-success-500/20 dark:text-success-300' : 'bg-danger-100 text-danger-800 dark:bg-danger-500/20 dark:text-danger-300' }}">
+                        @php
+                            $isOk = (bool) ($check['ok'] ?? false);
+                        @endphp
+                        <li class="tiqnia-sec-list-item">
+                            <div class="tiqnia-sec-check-main">
+                                <span class="tiqnia-sec-check-icon {{ $isOk ? 'is-ok' : 'is-fail' }}" aria-hidden="true">
+                                    <span class="material-symbols-outlined">{{ $isOk ? 'check_circle' : 'error' }}</span>
+                                </span>
+                                <span class="tiqnia-sec-check-label">{{ $check['label'] }}</span>
+                            </div>
+                            <span class="tiqnia-sec-status-pill {{ $isOk ? 'is-ok' : 'is-fail' }}">
                                 {{ $check['detail'] }}
                             </span>
                         </li>
                     @endforeach
                 </ul>
-            </div>
+            </section>
 
-            <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-gray-900">
-                <h3 class="mb-4 text-base font-bold text-gray-900 dark:text-white">
-                    {{ __('ui.admin_security_outdated_heading') }} ({{ count($outdated) }})
-                </h3>
+            <section class="tiqnia-sec-card">
+                <div class="tiqnia-sec-card-head">
+                    <div class="tiqnia-sec-card-title-group">
+                        <span class="tiqnia-sec-card-icon is-info" aria-hidden="true">
+                            <span class="material-symbols-outlined">inventory_2</span>
+                        </span>
+                        <h3 class="tiqnia-sec-card-title">
+                            {{ __('ui.admin_security_outdated_heading') }}
+                        </h3>
+                    </div>
+                    <span class="tiqnia-sec-count-badge is-neutral">{{ count($outdated) }}</span>
+                </div>
+
                 @if ($outdated === [])
-                    <p class="text-sm text-gray-500 dark:text-gray-400">
-                        {{ __('ui.admin_security_outdated_none') }}
-                    </p>
+                    <div class="tiqnia-sec-empty-card">
+                        <span class="material-symbols-outlined" aria-hidden="true">task_alt</span>
+                        <p>{{ __('ui.admin_security_outdated_none') }}</p>
+                    </div>
                 @else
-                    <ul class="divide-y divide-gray-200 dark:divide-white/10 text-sm">
+                    <ul class="tiqnia-sec-list is-scrollable">
                         @foreach ($outdated as $pkg)
-                            <li class="flex items-center justify-between gap-3 py-2">
-                                <span class="font-mono text-xs font-semibold text-gray-900 dark:text-white" dir="ltr">{{ $pkg['name'] }}</span>
-                                <span class="font-mono text-xs text-gray-600 dark:text-gray-300" dir="ltr">
-                                    {{ $pkg['version'] }} → {{ $pkg['latest'] }}
-                                </span>
+                            @php
+                                $isSafe = ($pkg['latestStatus'] ?? 'semver-safe-update') === 'semver-safe-update';
+                            @endphp
+                            <li class="tiqnia-sec-outdated-item">
+                                <div class="tiqnia-sec-outdated-meta">
+                                    <span class="tiqnia-sec-outdated-name" dir="ltr">{{ $pkg['name'] }}</span>
+                                    @if (! empty($pkg['description']))
+                                        <span class="tiqnia-sec-outdated-desc">{{ $pkg['description'] }}</span>
+                                    @endif
+                                </div>
+                                <div class="tiqnia-sec-outdated-right">
+                                    <code class="tiqnia-sec-ver-pill" dir="ltr">{{ $pkg['version'] }} → {{ $pkg['latest'] }}</code>
+                                    <span class="tiqnia-sec-semver-badge {{ $isSafe ? 'is-safe' : 'is-major' }}">
+                                        {{ $isSafe ? __('ui.admin_security_outdated_safe') : __('ui.admin_security_outdated_major') }}
+                                    </span>
+                                </div>
                             </li>
                         @endforeach
                     </ul>
                 @endif
-            </div>
+            </section>
         </div>
     </div>
 </x-filament-panels::page>

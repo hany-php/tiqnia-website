@@ -50,8 +50,7 @@ final class YoutubePublicCatalog
         $excerpt = $description !== '' ? Str::limit(preg_replace('/\s+/', ' ', $description) ?? $description, 160) : '';
         $resolvedSeoDesc = $rawSeoDesc !== '' ? $rawSeoDesc : ($excerpt !== '' ? $excerpt : $title);
 
-        $fallbackThumb = 'https://i.ytimg.com/vi/'.$video->youtube_video_id.'/hqdefault.jpg';
-        $cardThumb = $video->thumbnailUrl('card') ?? $fallbackThumb;
+        $cardThumb = $video->thumbnailUrl('card') ?? SeoMetaBuilder::DEFAULT_OG_IMAGE_PATH;
         $heroThumb = $video->thumbnailUrl('hero') ?? $video->thumbnailUrl('card') ?? SeoMetaBuilder::DEFAULT_OG_IMAGE_PATH;
 
         $channel = $video->channel;

@@ -77,9 +77,12 @@ it('renders bilingual /videos, channel, and video detail pages with click-to-loa
         ->assertDontSee("<script>alert('xss')</script>", false)
         ->assertSee('&lt;script&gt;alert(&#039;xss&#039;)&lt;/script&gt;', false);
 
-    // Lightweight facade player keeps the iframe inert inside <template x-if="loaded"> until clicked.
+    // Lightweight CSP-safe facade player renders the poster & play button directly without Alpine eval or an eager iframe.
     $detailResponse->assertSee('data-video-facade="true"', false)
-        ->assertSee('<template x-if="loaded">', false);
+        ->assertSee('data-video-embed-url="https://www.youtube-nocookie.com/embed/seoVideo001"', false)
+        ->assertSee('data-video-play', false)
+        ->assertDontSee('<iframe', false)
+        ->assertDontSee('x-data="{ loaded:', false);
 
     $this->get('/en/videos/hikvision-setup-guide')
         ->assertOk()

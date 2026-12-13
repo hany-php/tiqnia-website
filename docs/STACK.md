@@ -32,7 +32,7 @@ Because `spatie/laravel-translatable` (`6.15.0`), `spatie/laravel-sitemap` (`8.2
 
 | Package | Exact Version | Purpose | Compatibility Notes |
 |---|---|---|---|
-| `laravel/framework` | `13.43.0` | Core web framework, routing, validation, mail, policies | Requires `php:^8.3` |
+| `laravel/framework` | `13.46.0` | Core web framework, routing, validation, mail, policies | Requires `php:^8.3`; upgraded from `13.43.0` on 13 Dec 2026 via Security Center to resolve 20 advisories (`0` advisories remaining) |
 | `laravel/tinker` | `3.2.0` | Artisan interactive REPL (`php artisan tinker`) | Installed in Phase 0 skeleton |
 | `filament/filament` | `5.12.4` | Admin panel (`/admin`), Form Builder, Tables, 2FA, Arabic RTL UI | Paired with `livewire/livewire` (`4.4.9`); upgraded from `5.11.4` on 2 Dec 2026 to resolve security advisories |
 | `livewire/livewire` | `4.4.9` | Reactive server-driven admin components (Filament dependency) | Required by Filament `5.12.4` |
