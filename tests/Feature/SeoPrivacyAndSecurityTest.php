@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Enums\NavigationLocation;
+use App\Models\NavigationItem;
 use App\Models\Page;
 use App\Models\Project;
 use App\Models\ProjectCategory;
@@ -322,4 +324,86 @@ it('persists page and catalog caches cleanly across the file cache store with se
         $this->get($route)->assertOk();
         $this->get($route)->assertOk();
     }
+});
+
+it('keeps all public Blade views free of Alpine eval directives and inline JS event handlers under strict CSP', function (): void {
+    $viewsRoot = resource_path('views');
+    $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($viewsRoot));
+    $violations = [];
+
+    $forbiddenPattern = '/\b(?:x-data|x-show|x-if|x-text|x-bind|x-on|x-init|x-model|x-cloak|onclick|onchange|onsubmit|onload|onerror)\s*=|@click(?:\.[a-z]+)?\b/i';
+
+    /** @var SplFileInfo $file */
+    foreach ($iterator as $file) {
+        if (! $file->isFile() || ! str_ends_with($file->getFilename(), '.blade.php')) {
+            continue;
+        }
+
+        $relativePath = str_replace('\\', '/', substr($file->getPathname(), strlen($viewsRoot) + 1));
+
+        // Admin / Filament views intentionally run under the admin CSP where Livewire/Alpine eval is permitted.
+        if (str_starts_with($relativePath, 'filament/')) {
+            continue;
+        }
+
+        $contents = (string) file_get_contents($file->getPathname());
+        if (preg_match($forbiddenPattern, $contents, $match) === 1) {
+            $violations[] = "{$relativePath}: matched [{$match[0]}]";
+        }
+    }
+
+    expect($violations)->toBe([]);
+});
+
+it('renders countdown_timer widget and placeholder "#" navigation links using CSP-safe data attributes', function (): void {
+    $this->seed(DatabaseSeeder::class);
+
+    NavigationItem::query()->create([
+        'location' => NavigationLocation::Header,
+        'label' => ['ar' => 'عنصر تجميعي', 'en' => 'Group Link'],
+        'url' => '#',
+        'open_in_new_tab' => false,
+        'is_cta' => false,
+        'is_visible' => true,
+        'sort_order' => 99,
+    ]);
+
+    Page::query()->create([
+        'slug' => 'csp-countdown-test',
+        'title' => ['ar' => 'صفحة اختبار عداد', 'en' => 'Countdown Test Page'],
+        'is_system' => false,
+        'is_published' => true,
+        'sections' => [
+            'ar' => [
+                [
+                    'type' => 'flexible_section',
+                    'data' => [
+                        'layout' => '1_col',
+                        'heading' => 'عرض محدود',
+                        'widgets' => [
+                            [
+                                'column' => 1,
+                                'type' => 'countdown_timer',
+                                'data' => [
+                                    'heading' => 'ينتهي العرض خلال',
+                                    'target_at' => now()->addDays(3)->format('Y-m-d H:i:s'),
+                                    'expired_text' => 'انتهى العرض',
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            'en' => [],
+        ],
+    ]);
+
+    $response = $this->get('/csp-countdown-test');
+    $response->assertOk()
+        ->assertSee('data-tiqnia-countdown', false)
+        ->assertSee('data-countdown-days', false)
+        ->assertSee('data-noop-link="true"', false)
+        ->assertDontSee('x-data=', false)
+        ->assertDontSee('onclick=', false)
+        ->assertDontSee('@click.prevent', false);
 });

@@ -26,7 +26,7 @@ Per owner requirement, **all project source code, configuration, database, uploa
 ```
 
 ### Container Design (`compose.prod.yml`)
-- **Image:** Built locally on VPS (or via Dockerfile in `/opt/tiqnia/app/`) from `dunglas/frankenphp:1.13.5-php8.4-alpine` — **never relies on GitHub Packages (GHCR)**.
+- **Image:** Built locally on VPS (or via Dockerfile in `/opt/tiqnia/app/`) from `dunglas/frankenphp:1.14.0-php8.6-alpine` (with `APP_ENV=production` and `APP_DEBUG=false` baked into `prod`) — **never relies on GitHub Packages (GHCR)**.
 - **Ports:** Container listens strictly on internal port `8080` (`HTTP` inside container); **never publishes host `80` or `443`**.
 - **Networking:** Joins the existing external proxy Docker network (`${DOCKER_PROXY_NETWORK:-proxy}`), allowing Traefik or Nginx Proxy Manager to forward `https://tiqniacom.com` -> `http://tiqnia-app:8080`.
 - **Resource Limits:** `mem_limit: 512m`, `cpus: '1.0'`, `restart: unless-stopped`, `HEALTHCHECK` hitting `http://127.0.0.1:8080/up`.
@@ -72,12 +72,17 @@ Per owner requirement, **all project source code, configuration, database, uploa
 
 ## 6. Backups & Restore Policy
 
-- **Schedule:** Nightly cron on host (`03:00` Africa/Cairo) runs `/opt/tiqnia/app/scripts/backup.sh`.
-- **Method:**
-  1. `sqlite3 /opt/tiqnia/data/database/database.sqlite ".backup '/opt/tiqnia/backups/db-YYYYMMDD.sqlite'"` (atomic, WAL-safe).
-  2. `tar -czf /opt/tiqnia/backups/media-YYYYMMDD.tar.gz -C /opt/tiqnia/data storage/app/public`.
-- **Retention:** Keep 14 daily + 4 weekly backups; copy weekly archive off-server if external storage is configured.
-- **Restore Drill:** Mandatory in Phase 6 gate and quarterly thereafter (extract archive to temp dir, boot test container, verify pages + media load).
+- **Schedule (VPS host `crontab -e`):**
+  ```cron
+  0 3 * * * /opt/tiqnia/app/scripts/backup.sh >> /opt/tiqnia/data/logs/backup.log 2>&1
+  * * * * * cd /opt/tiqnia/app && docker compose -f compose.prod.yml --env-file /opt/tiqnia/.env exec -T app php artisan schedule:run >> /dev/null 2>&1
+  ```
+- **Method (`scripts/backup.sh`):**
+  1. Atomic WAL-safe `sqlite3 .backup` + `PRAGMA integrity_check` (`chmod 600`) saved under `backups/daily/db-YYYYMMDD-HHMMSS.sqlite`.
+  2. `tar -czf` of `storage/app/public` (excluding `.env` secrets, verified with `tar -tzf`, `chmod 600`).
+  3. Permissions enforced via `umask 077` and `chmod 700` on `backups/`, `backups/daily/`, `backups/weekly/`.
+- **Retention:** Automatic pruning keeps **14 daily** + **4 weekly** backups (Sunday / `--weekly` copy); copy weekly archive off-server if external storage is configured.
+- **Restore Drill:** Run `./scripts/backup.sh --restore-drill` (extracts latest snapshot & media into an isolated temp directory, checks `PRAGMA integrity_check` and core table row counts, cleans up without touching live data).
 
 ---
 

@@ -55,7 +55,8 @@ COPY public ./public
 RUN npm run build
 
 FROM base AS prod
-ENV APP_ENV=production
+ENV APP_ENV=production \
+    APP_DEBUG=false
 RUN { \
     echo "opcache.validate_timestamps=0"; \
     echo "opcache.revalidate_freq=0"; \

@@ -6,6 +6,7 @@ namespace App\Providers\Filament;
 
 use App\Enums\AdminNavigationGroup;
 use App\Filament\Widgets\TiqniaOverviewWidget;
+use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Enums\ThemeMode;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -36,6 +37,15 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login()
+            ->profile()
+            ->multiFactorAuthentication(
+                providers: [
+                    AppAuthentication::make()
+                        ->recoverable()
+                        ->brandName('Tiqnia'),
+                ],
+                isRequired: false,
+            )
             ->brandName('تقنية | Tiqnia')
             ->brandLogo(static fn (): View => view('filament.brand-logo'))
             ->brandLogoHeight('2.5rem')

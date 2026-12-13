@@ -4,6 +4,24 @@
 
 ---
 
+## [2026-12-13] — Production Hardening: Public CSP Cleanup, Optional Admin TOTP 2FA, Caddy/Docker Guards & Nightly Backup Script
+
+### Added, Fixed & Hardened
+- **Fixed** remaining public strict-CSP issues in [`resources/views/blocks/flexible_section.blade.php`](../resources/views/blocks/flexible_section.blade.php) (`countdown_timer` widget) and [`resources/views/components/layout/navbar.blade.php`](../resources/views/components/layout/navbar.blade.php) (`#` placeholder menu items): removed all Alpine `x-data`/`x-show`/`x-text`/`@click.prevent` directives and inline `onclick` handlers in favor of CSP-safe vanilla JS (`initNoopLinks()`, `initCountdownTimers()`) in [`resources/js/app.js`](../resources/js/app.js). Added permanent regression tests in [`tests/Feature/SeoPrivacyAndSecurityTest.php`](../tests/Feature/SeoPrivacyAndSecurityTest.php) scanning all public Blade views to guarantee zero Alpine eval directives or inline JS handlers ever regress.
+- **Hardened** production container & static edge headers:
+  - [`Dockerfile`](../Dockerfile): set `ENV APP_DEBUG=false` alongside `APP_ENV=production` in the `prod` stage.
+  - [`scripts/update.sh`](../scripts/update.sh): added a pre-deploy safety guard that aborts immediately if `APP_DEBUG` is enabled (`true`/`1`/`yes`/`on`) or `APP_ENV` is not `production` in the production `.env` file.
+  - [`docker/Caddyfile`](../docker/Caddyfile): added `@httpsForwarded` (`X-Forwarded-Proto: https`) HSTS header across all responses (including static assets) and strict sandboxed `Content-Security-Policy` on `/storage/*` uploads.
+- **Added** [`scripts/backup.sh`](../scripts/backup.sh): portable, WAL-safe atomic SQLite backup (`sqlite3 .backup` + `PRAGMA integrity_check`) + media archive (`tar -czf` excluding `.env` secrets) with `umask 077` / `chmod 700` & `600`, automatic 14-daily / 4-weekly retention rotation, and a built-in non-destructive `--restore-drill` verifier.
+- **Added** optional per-admin Filament 5 TOTP 2FA & recovery codes (per owner preference):
+  - Migration [`database/migrations/2026_12_13_000001_add_app_authentication_columns_to_users_table.php`](../database/migrations/2026_12_13_000001_add_app_authentication_columns_to_users_table.php) adding nullable `app_authentication_secret` and `app_authentication_recovery_codes` columns.
+  - [`app/Models/User.php`](../app/Models/User.php): implemented `HasAppAuthentication` & `HasAppAuthenticationRecovery` with encrypted casts and hidden serialization.
+  - [`app/Providers/Filament/AdminPanelProvider.php`](../app/Providers/Filament/AdminPanelProvider.php): enabled `->profile()` and `->multiFactorAuthentication([AppAuthentication::make()->recoverable()->brandName('Tiqnia')], isRequired: false)`.
+  - Added [`tests/Feature/AdminTwoFactorAuthTest.php`](../tests/Feature/AdminTwoFactorAuthTest.php) covering optional access, `/admin/profile`, encrypted-at-rest storage, hidden serialization, TOTP/recovery code verification, and inactive-user denial.
+- **Synchronized** documentation across [`README.md`](../README.md), [`docs/SECURITY.md`](SECURITY.md), [`docs/DEPLOYMENT.md`](DEPLOYMENT.md), [`docs/DEPLOY-RUNBOOK.md`](DEPLOY-RUNBOOK.md), and [`docs/FILES.md`](FILES.md).
+
+---
+
 ## [2026-12-13] — Security Center Audit, Redesign & Laravel `13.46.0` Security Upgrade
 
 ### Upgraded, Hardened & Redesigned

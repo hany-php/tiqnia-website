@@ -54,7 +54,7 @@ labels:
 
 ## 4. Standard Update & Deploy Procedure ([`scripts/update.sh`](../scripts/update.sh))
 
-The repository includes an executable production updater script at [`scripts/update.sh`](../scripts/update.sh) that auto-detects the base directory (`..` relative to `app/`, supporting `/docker/tiqniacom`, `/opt/tiqnia`, or custom paths via `TIQNIA_ENV_FILE` / `TIQNIA_BACKUP_DIR`), safely backs up SQLite (`WAL`-safe `.backup`) and `storage/app/public`, records the pre-update `HEAD` commit (`previous_sha`), pulls `origin/main` fast-forward only, rebuilds `compose.prod.yml`, runs `migrate --force`, refreshes framework caches, and verifies both `/up` and `/`. **Automatic Rollback:** if the Docker rebuild, database migration/cache step, or health verification (`/up` and `/`) fails, `rollback_update()` automatically stops `app`, restores the pre-update SQLite snapshot (`db-<stamp>.sqlite`), resets Git to `previous_sha`, rebuilds the previous working container, and re-verifies health:
+The repository includes an executable production updater script at [`scripts/update.sh`](../scripts/update.sh) that auto-detects the base directory (`..` relative to `app/`, supporting `/docker/tiqniacom`, `/opt/tiqnia`, or custom paths via `TIQNIA_ENV_FILE` / `TIQNIA_BACKUP_DIR`), refuses to deploy if `APP_DEBUG` is enabled or `APP_ENV` is not `production` in the production `.env`, safely backs up SQLite (`WAL`-safe `.backup`) and `storage/app/public`, records the pre-update `HEAD` commit (`previous_sha`), pulls `origin/main` fast-forward only, rebuilds `compose.prod.yml`, runs `migrate --force`, refreshes framework caches, and verifies both `/up` and `/`. **Automatic Rollback:** if the Docker rebuild, database migration/cache step, or health verification (`/up` and `/`) fails, `rollback_update()` automatically stops `app`, restores the pre-update SQLite snapshot (`db-<stamp>.sqlite`), resets Git to `previous_sha`, rebuilds the previous working container, and re-verifies health:
 
 ```bash
 cd /docker/tiqniacom/app   # or /opt/tiqnia/app
@@ -110,7 +110,25 @@ If any smoke test fails after deploy:
 
 ---
 
-## 6. Direct Host Recovery (If Docker Fails Completely)
+## 6. Scheduled Backups, Laravel Scheduler & Restore Drill (`scripts/backup.sh`)
+
+Add both lines to the VPS host crontab (`crontab -e`, adjusting `/opt/tiqnia` to your actual base path such as `/docker/tiqniacom`):
+
+```cron
+0 3 * * * /opt/tiqnia/app/scripts/backup.sh >> /opt/tiqnia/data/logs/backup.log 2>&1
+* * * * * cd /opt/tiqnia/app && docker compose -f compose.prod.yml --env-file /opt/tiqnia/.env exec -T app php artisan schedule:run >> /dev/null 2>&1
+```
+
+Run a non-destructive restore drill anytime without affecting live traffic:
+
+```bash
+cd /opt/tiqnia/app
+./scripts/backup.sh --restore-drill
+```
+
+---
+
+## 7. Direct Host Recovery (If Docker Fails Completely)
 Because `/opt/tiqnia/.env`, `/opt/tiqnia/app/`, and `/opt/tiqnia/data/` live directly on the host filesystem:
 - All uploaded images, database records, and source code remain 100% readable and editable directly on the VPS via SSH or SFTP even if Docker Engine stops or needs reinstallation.
 - Reinstalling Docker and running `docker compose -f compose.prod.yml up -d` restores full operation immediately without data loss.

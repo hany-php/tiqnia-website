@@ -4,7 +4,7 @@
 
 | Asset | Primary Threats | Controls Implemented |
 |---|---|---|
-| **Filament Admin (`/admin`)** | Brute-force login, credential stuffing, session hijack | Strong hashed passwords (`bcrypt`/`argon2id`), login rate limiting, mandatory TOTP 2FA, HTTPS-only `Secure` + `HttpOnly` + `SameSite=Lax` cookies |
+| **Filament Admin (`/admin`)** | Brute-force login, credential stuffing, session hijack | Strong hashed passwords (`bcrypt`/`argon2id`), login rate limiting, optional per-admin Filament 5 TOTP 2FA + encrypted recovery codes (`/admin/profile`), HTTPS-only `Secure` + `HttpOnly` + `SameSite=Lax` cookies |
 | **Customer Inquiries (`inquiries` table)** | Unauthorized read/leak, spam flood, XSS in admin preview | Default-deny `InquiryPolicy` (no public read/API), Honeypot + min-fill timer + IP rate limiting (5 req / 10 min), strict validation & Blade auto-escaping |
 | **Dynamic Theme & Rich Content** | CSS injection (`</style>` breakout), stored XSS, rogue iframe phishing | Regex hex color validation (`^#[0-9A-Fa-f]{6}$`), font key enum allowlist, HTML sanitizer on rich text, strict Google Maps URL prefix allowlist |
 | **Uploaded Media (`/data/storage`)** | Arbitrary PHP execution, oversized uploads, SVG XSS | Allowlist raster uploads (`jpg`, `png`, `webp`) via Spatie Media Library (`max 5 MB`), convert to `WebP`, serve static only (Caddy disables script execution in `/storage`), SVG blocked for general uploads unless sanitized |
@@ -15,7 +15,7 @@
 
 ## 2. Authentication & Authorization
 
-- **Admin Panel (`/admin`):** Powered by Filament 5 with `auth()` middleware, session regeneration on login, and configurable session lifetime (`120` minutes).
+- **Admin Panel (`/admin`):** Powered by Filament 5 with `auth()` middleware, session regeneration on login, configurable session lifetime (`120` minutes), and built-in **optional per-admin TOTP 2FA** (`AppAuthentication::make()->recoverable()` via `/admin/profile`, with secrets and recovery codes encrypted at rest and hidden from model serialization).
 - **Account Activation Gate:** `User::canAccessPanel()` requires `$this->exists && $this->is_active`. Deactivating a user immediately blocks panel entry and fails all authorization policies.
 - **Granular Per-User Permissions (`App\Enums\AdminPermission`, [`ADR-0010`](adr/0010-user-management-and-granular-permissions.md)):**
   - Every Eloquent model has an explicit default-deny Policy checking the exact permission key (`*.view`, `*.create`, `*.update`, `*.delete`, `*.reorder`, plus `orders.confirm`, `orders.cancel`).
@@ -59,7 +59,8 @@ Set on all public and admin responses:
 - `X-Frame-Options: SAMEORIGIN`
 - `Referrer-Policy: strict-origin-when-cross-origin`
 - `Permissions-Policy: geolocation=(), microphone=(), camera=()`
-- `Strict-Transport-Security: max-age=31536000; includeSubDomains` (via edge proxy HTTPS)
+- `Strict-Transport-Security: max-age=31536000; includeSubDomains` (emitted on HTTPS / `X-Forwarded-Proto: https` responses across both PHP routes and static assets via `docker/Caddyfile`)
+- `/storage/*` static uploads additionally emit `Content-Security-Policy: default-src 'none'; img-src 'self'; media-src 'self'; frame-ancestors 'self'; sandbox` and return `403` for `*.php`, `*.phtml`, `*.phar`.
 - `Content-Security-Policy`:
   - `default-src 'self'`
   - `script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com` on public pages (`'unsafe-eval'` added strictly on `/admin*` and `/livewire*` where Filament/Livewire evaluates dynamic expressions)
@@ -88,7 +89,8 @@ Set on all public and admin responses:
 - Pin exact image tags in `Dockerfile` and exact package versions in `composer.lock` / `package-lock.json`.
 - Run `composer audit` and `npm audit` on every `./scripts/check.sh` run.
 - Container resource cap in `compose.yml` (`mem_limit: 512m`, `cpus: 1.0`, `no-new-privileges: true`) isolates Tiqnia from sibling apps on the VPS.
-- Backups under `/opt/tiqnia/backups/` have `chmod 700` permissions and exclude `.env` secrets or encrypt archives before off-server transfer.
+- `Dockerfile` `prod` stage pins `ENV APP_ENV=production` and `ENV APP_DEBUG=false`, and `scripts/update.sh` aborts production deploys if `APP_DEBUG` is truthy or `APP_ENV` is not `production`.
+- Backups under `/opt/tiqnia/backups/` are created by `scripts/backup.sh` with `umask 077`, `chmod 700` directories and `chmod 600` files, atomic `sqlite3 .backup` + `PRAGMA integrity_check`, 14-daily / 4-weekly rotation, and exclude `.env` secrets.
 
 ---
 

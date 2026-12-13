@@ -110,13 +110,13 @@ Rules enforced by tests (`tests/Unit/ArchitectureTest.php`): `declare(strict_typ
 | `app/Enums/NavigationLocation.php` | The three editable navigation regions. | `Header`, `FooterQuick`, `FooterServices`; `label()` (`ui.nav_location_*`), `options()` |
 | `app/Enums/InquiryStatus.php` | Lead workflow states with Filament badge colours. | `New` (warning), `Contacted` (info), `Completed` (success), `Archived` (gray); `getLabel()`, `getColor()`, `options()` |
 | `app/Enums/AdminNavigationGroup.php` | Sidebar grouping for the admin panel. | `Content`, `Catalog`, `Engagement`, `Settings`; `getLabel()` (`ui.admin_nav_group_*`) |
-| `app/Enums/AdminPermission.php` | Closed catalog of 67 granular admin permissions across 13 module groups (CRUD, reorder, export/import, order confirm/cancel, settings incl. PWA, users) + quick role presets. | `values()`, `sanitize()`, `modules()`, `presets()`, `label()` |
+| `app/Enums/AdminPermission.php` | Closed catalog of 80 granular admin permissions across 15 module groups (CRUD, reorder, export/import, order confirm/cancel, videos, settings incl. PWA/videos/security, users) + quick role presets. | `values()`, `sanitize()`, `modules()`, `presets()`, `label()` |
 
 ### 4.2 `app/Models/` (9 files)
 
 | File | What it does | Key symbols |
 |---|---|---|
-| `app/Models/User.php` | Admin user for the Filament `admin` panel with activation flag, super-admin flag, and granular allowlisted `permissions`. | `implements FilamentUser, HasAvatar`; `canAccessPanel()` (requires `exists && is_active`); `hasPermission()`, `hasAnyPermission()`, `normalizedPermissions()`, `isLastActiveSuperAdmin()` |
+| `app/Models/User.php` | Admin user for the Filament `admin` panel with activation flag, super-admin flag, granular allowlisted `permissions`, and optional TOTP 2FA + encrypted recovery codes. | `implements FilamentUser, HasAppAuthentication, HasAppAuthenticationRecovery, HasAvatar`; `canAccessPanel()` (requires `exists && is_active`); `hasPermission()`, `hasAnyPermission()`, `normalizedPermissions()`, `isLastActiveSuperAdmin()` |
 | `app/Models/Page.php` | CMS page whose `sections` JSON holds the ordered blocks; protects system pages and flushes the shell cache. | `$translatable` incl. `sections`; `booted()` (blocks delete when `is_system`, flushes on save/delete); `ordered()`, `published()`, `publicUrl(string $locale)` |
 | `app/Models/NavigationItem.php` | Menu/footer link; location cast to enum; cache flush on save/delete. | `$translatable = ['label']`; `visible()`, `ordered()`, `forLocation(NavigationLocation)`; `casts()` |
 | `app/Models/Service.php` | Service offering with cover media (WebP) and relations to projects/FAQs. | `HasMedia`; translatable title/descriptions/features/benefits/process_steps/CTA/SEO; `projects()`, `faqs()`; `published()`, `ordered()`; collections `cover`; conversions `thumb` 400×300, `card` 720×480, `hero` 1280×720 (WebP, non-queued); `coverUrl()`, `publicUrl()` |
@@ -317,7 +317,7 @@ All are thin subclasses whose form/table comes from the parent resource; the onl
 | `bootstrap/app.php` | Application bootstrap: web/console routing, `/up` health check, trusted proxies (`127.0.0.1`, `::1`, `10/8`, `172.16/12`, `192.168/16`), global middleware, alias registration, JSON error rendering. | `withRouting(health: '/up')`, `trustProxies()`, `prepend(NormalizeTrailingSlash)`, `append(SecurityHeaders)`; aliases `setLocale`, `localize`, `localizationRedirect`, `localeViewPath` |
 | `bootstrap/providers.php` | Provider manifest: `AppServiceProvider` + `AdminPanelProvider` only. | Everything else is package auto-discovery |
 | `routes/web.php` | All public routing, hand-written: sitemap, robots, 5 legacy `.html` 301s (+ `/en` mirrors), `/ar/*` → `/` 301, then the same public set twice (unprefixed `ar`, `/en` prefix). | `public.*` and `public.en.*` names; `POST /contact` uses `ProtectAgainstSpam` + `throttle:inquiries`; `/{slug}` excludes `admin`, `up`, `livewire`, `storage`, `en`, `ar` |
-| `routes/console.php` | Stock console routes: only the `inspire` command. | Nothing is scheduled here (see §12) |
+| `routes/console.php` | Scheduled Artisan commands: daily PDPL `inquiries:prune` (`03:00`) and daily `security:audit` (`04:00`), both `withoutOverlapping()`. | `Schedule::command('inquiries:prune')`, `Schedule::command('security:audit')` |
 | `bootstrap/cache/.gitignore` | Keeps the compiled-cache directory in Git while ignoring its contents. | — |
 
 ### Route map
@@ -708,3 +708,8 @@ All 10 previously recorded gaps have been resolved:
 - `app/Console/Commands/RunSecurityAuditCommand.php` — Daily scheduled `security:audit` Artisan command (`routes/console.php`).
 - `app/Filament/Pages/ManageSecurityCenter.php`, `resources/views/filament/pages/manage-security-center.blade.php`, `resources/views/filament/security-alert-banner.blade.php` — Admin Security & Updates Center + panel-wide advisory alert banner (`AdminPermission::SecurityAuditManage`).
 - `tests/Feature/SecurityCenterTest.php` — Permission isolation, `Process::fake()` automatic scan/alert/update flow, and live `composer audit` zero-advisory check.
+
+## Added Production Hardening, Backups & Optional TOTP 2FA (`2026-12-13`)
+- `scripts/backup.sh` — Nightly WAL-safe atomic SQLite + media backup script with `chmod 700`/`600`, 14-daily / 4-weekly retention rotation, and non-destructive `--restore-drill`.
+- `database/migrations/2026_12_13_000001_add_app_authentication_columns_to_users_table.php` — Adds nullable `app_authentication_secret` and `app_authentication_recovery_codes` columns to `users`.
+- `tests/Feature/AdminTwoFactorAuthTest.php` — Verifies optional per-admin Filament 5 TOTP 2FA (`/admin/profile`), encrypted-at-rest storage, hidden serialization, TOTP/recovery code checks, and inactive-user lockout.

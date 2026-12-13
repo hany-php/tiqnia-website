@@ -1140,8 +1140,78 @@ function initVideoFacades() {
   });
 }
 
+/**
+ * Prevents jump-to-top navigation on intentional placeholder "#" navigation links
+ * without using inline onclick handlers or Alpine expressions (strict CSP safe).
+ */
+function initNoopLinks() {
+  document.addEventListener('click', (event) => {
+    const link = event.target.closest?.('a[data-noop-link="true"]');
+    if (link) {
+      event.preventDefault();
+    }
+  });
+}
+
+/**
+ * Drives Flexible Section countdown timer widgets using strict CSP-safe DOM
+ * updates (zero Alpine eval) and stops intervals cleanly once expired.
+ */
+function initCountdownTimers() {
+  document.querySelectorAll('[data-tiqnia-countdown]').forEach((container) => {
+    const targetIso = container.getAttribute('data-countdown-target') || '';
+    const targetTime = Date.parse(targetIso);
+    const gridEl = container.querySelector('[data-countdown-grid]');
+    const expiredEl = container.querySelector('[data-countdown-expired]');
+    const daysEl = container.querySelector('[data-countdown-days]');
+    const hoursEl = container.querySelector('[data-countdown-hours]');
+    const minutesEl = container.querySelector('[data-countdown-minutes]');
+    const secondsEl = container.querySelector('[data-countdown-seconds]');
+
+    if (!gridEl || !expiredEl) {
+      return;
+    }
+
+    let timerId = 0;
+
+    const tick = () => {
+      const diff = targetTime - Date.now();
+      if (Number.isNaN(diff) || diff <= 0) {
+        gridEl.hidden = true;
+        expiredEl.hidden = false;
+        if (timerId) {
+          window.clearInterval(timerId);
+          timerId = 0;
+        }
+        return;
+      }
+
+      const days = Math.floor(diff / 86400000);
+      const hours = Math.floor((diff % 86400000) / 3600000);
+      const minutes = Math.floor((diff % 3600000) / 60000);
+      const seconds = Math.floor((diff % 60000) / 1000);
+
+      gridEl.hidden = false;
+      expiredEl.hidden = true;
+
+      if (daysEl) daysEl.textContent = String(days);
+      if (hoursEl) hoursEl.textContent = String(hours);
+      if (minutesEl) minutesEl.textContent = String(minutes);
+      if (secondsEl) secondsEl.textContent = String(seconds);
+    };
+
+    tick();
+
+    if (!Number.isNaN(targetTime) && targetTime > Date.now()) {
+      timerId = window.setInterval(tick, 1000);
+    }
+  });
+}
+
 function bootTiqniaUi() {
   handleLegacyServiceHashes();
+  initNoopLinks();
+  initCountdownTimers();
   initThemeToggle();
   initMobileMenuPopover();
   initCarousels();

@@ -129,6 +129,22 @@ main() {
     exit 1
   fi
 
+  local app_debug=""
+  app_debug="$(read_env_value "${env_file}" "APP_DEBUG" | tr '[:upper:]' '[:lower:]')"
+  if [[ "${app_debug}" == "true" || "${app_debug}" == "1" || "${app_debug}" == "yes" || "${app_debug}" == "on" ]]; then
+    err "Refusing to update production while APP_DEBUG=${app_debug} in ${env_file}."
+    err "Set APP_DEBUG=false in ${env_file} before running update.sh."
+    exit 1
+  fi
+
+  local app_env=""
+  app_env="$(read_env_value "${env_file}" "APP_ENV" | tr '[:upper:]' '[:lower:]')"
+  if [[ -n "${app_env}" && "${app_env}" != "production" ]]; then
+    err "Refusing to update production while APP_ENV=${app_env} in ${env_file}."
+    err "Set APP_ENV=production in ${env_file} before running update.sh."
+    exit 1
+  fi
+
   data_dir="$(read_env_value "${env_file}" "TIQNIA_DATA_DIR")"
   if [[ -z "${data_dir}" ]]; then
     data_dir="${base_dir}/data"

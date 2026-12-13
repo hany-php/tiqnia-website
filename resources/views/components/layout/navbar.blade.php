@@ -28,7 +28,7 @@
                         <li class="relative group">
                             <a
                                 href="{{ $item['href'] }}"
-                                @if ($isEmptyHref) onclick="event.preventDefault()" @endif
+                                @if ($isEmptyHref) data-noop-link="true" @endif
                                 @if ($item['openInNewTab']) target="_blank" rel="noopener noreferrer" @endif
                                 @if ($item['isCurrent']) aria-current="page" @endif
                                 @class([
@@ -48,7 +48,7 @@
                                     <li>
                                         <a
                                             href="{{ $child['href'] }}"
-                                            @if ($child['href'] === '#') @click.prevent @endif
+                                            @if ($child['href'] === '#') data-noop-link="true" @endif
                                             @if ($child['openInNewTab']) target="_blank" rel="noopener noreferrer" @endif
                                             class="flex items-center justify-between gap-2 min-h-[40px] px-3 py-2 text-sm font-medium rounded-lg text-[var(--color-text)] hover:bg-[var(--color-surface)] hover:text-[var(--color-primary)] transition-colors"
                                         >
@@ -66,7 +66,7 @@
                         <li>
                             <a
                                 href="{{ $item['href'] }}"
-                                @if ($isEmptyHref) @click.prevent @endif
+                                @if ($isEmptyHref) data-noop-link="true" @endif
                                 @if ($item['openInNewTab']) target="_blank" rel="noopener noreferrer" @endif
                                 @if ($item['isCurrent']) aria-current="page" @endif
                                 @class([
@@ -176,6 +176,7 @@
                         <li>
                             <a
                                 href="{{ $item['href'] }}"
+                                @if (($item['href'] ?? '') === '#') data-noop-link="true" @endif
                                 @if ($item['openInNewTab']) target="_blank" rel="noopener noreferrer" @endif
                                 @if ($item['isCurrent']) aria-current="page" @endif
                                 @class([

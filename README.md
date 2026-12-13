@@ -17,7 +17,7 @@
 - **منشئ الصفحات (12 قسماً):** بناء وترتيب وإخفاء/إظهار أقسام الصفحات عبر 12 قالباً جاهزاً (المرحلة 2).
 - **الخدمات ومعرض الأعمال:** تغطي مسارات الشركة الخمسة (التجهيزات والكمبيوتر، كاميرات المراقبة، إنذار الحريق، الحلول البرمجية، وإدارة وسائل التواصل الاجتماعي) مع صور WebP تلقائية (المرحلة 3).
 - **التواصل والـ SEO:** صندوق طلبات مع حماية ضد السبام وبريد إشعارات قابل للتعديل (المرحلة 4)، وخرائط موقع ثنائية اللغة وبيانات `LocalBusiness` (المرحلة 5).
-- **إدارة المستخدمين والصلاحيات التفصيلية:** إدارة كاملة لحسابات لوحة التحكم (إضافة، تعديل، تفعيل/تعطيل، حذف) مع مصفوفة صلاحيات دقيقة (72 صلاحية عبر جميع أقسام الموقع والمتجر والإعدادات) للتحكم في المشاهدة والإضافة والتعديل والحذف والترتيب والتصدير/الاستيراد وتأكيد/إلغاء الطلبات والإعدادات لكل مستخدم على حدة ([`ADR-0010`](docs/adr/0010-user-management-and-granular-permissions.md)).
+- **إدارة المستخدمين والصلاحيات التفصيلية والمصادقة الثنائية:** إدارة كاملة لحسابات لوحة التحكم (إضافة، تعديل، تفعيل/تعطيل، حذف) مع مصفوفة صلاحيات دقيقة (80 صلاحية عبر جميع أقسام الموقع والمتجر والفيديوهات والأمان والإعدادات) للتحكم في كل إجراء لكل مستخدم على حدة ([`ADR-0010`](docs/adr/0010-user-management-and-granular-permissions.md))، مع دعم **المصادقة الثنائية الاختيارية (`TOTP 2FA` + رموز الاسترداد)** من ملف كل مدير (`/admin/profile`).
 - **تطبيق الويب التقدمي (PWA) والشعار المتجهي (`SVG`):** إمكانية تثبيت الموقع ولوحة التحكم (`/admin`) على الهاتف والكمبيوتر عبر `manifest.webmanifest` ديناميكي بلغتين، وأيقونات `PNG` و`Maskable` و`Apple Touch` مولّدة من شعار تقنية المتجهي (`design/brand/logo.svg`)، و`Service Worker` آمن (بدون تخزين بيانات الأدمن أو السلة/الطلبات في الكاش)، وصفحة عدم اتصال (`/offline`)، وتحكم كامل من صفحة إعدادات `PWA` في Filament.
 
 ### 2. البنية التقنية والإصدارات المثبتة
@@ -99,9 +99,10 @@
   ```bash
   docker compose down && docker compose up -d --build
   ```
-- **أخذ نسخة احتياطية آمنة من قاعدة بيانات SQLite:**
+- **أخذ نسخة احتياطية آمنة مع التدوير التلقائي واختبار الاستعادة:**
   ```bash
-  docker compose exec app sqlite3 /data/database/database.sqlite ".backup '/data/database/backup.sqlite'"
+  ./scripts/backup.sh                  # نسخة يومية آمنة (SQLite WAL + الوسائط) مع احتفاظ بـ 14 يومية + 4 أسبوعية
+  ./scripts/backup.sh --restore-drill  # اختبار استعادة غير مدمر للتحقق من سلامة النسخة
   ```
   *(تُحفظ البيانات والملفات المرفوعة محلياً داخل `./docker-data/` فلا تُحذف عند إيقاف الحاوية بـ `docker compose down`).*
 
@@ -121,7 +122,7 @@ It replaces the archived 5-page static HTML site (kept read-only under [`legacy/
 - **12-Section Page Builder (Phase 2):** Build, reorder, toggle visibility, and preview bilingual pages from 12 reusable content blocks.
 - **Services, Portfolio & Media (Phase 3):** Dedicated pages for Tiqnia's 5 core tracks (Hardware & IT, CCTV, Fire Alarms, Software Development, Digital Marketing), filterable portfolio with sample badges, and automated `WebP` conversions.
 - **Leads, Anti-Spam & Local SEO:** Contact form with honeypot, timing check, rate limiting, optional Turnstile, and database inbox (Phase 4), plus bilingual `sitemap.xml`, `LocalBusiness` JSON-LD, and HTTP `301` redirects from legacy URLs (Phase 5).
-- **Admin Users & Granular Permissions:** Full Filament user management (create, edit, activate/deactivate, delete) with 67 granular per-user permissions across every admin resource, setting, and action, quick role presets, and anti-escalation / last-super-admin protection ([`ADR-0010`](docs/adr/0010-user-management-and-granular-permissions.md)).
+- **Admin Users, Granular Permissions & Optional TOTP 2FA:** Full Filament user management (create, edit, activate/deactivate, delete) with 80 granular per-user permissions across every admin resource, setting, and action, quick role presets, anti-escalation / last-super-admin protection ([`ADR-0010`](docs/adr/0010-user-management-and-granular-permissions.md)), and optional per-admin TOTP 2FA with recovery codes inside `/admin/profile`.
 - **Progressive Web App (PWA) & Vector Brand Logo:** Installable web app experience across both the public site and Filament `/admin` panel with bilingual dynamic manifests (`/manifest.webmanifest`, `/en/manifest.webmanifest`), dedicated `ManagePwaSettings` admin page, safe zero-dependency Service Worker (`public/sw.js` — never caches admin/Livewire/cart/checkout/order routes), bilingual `/offline` fallback pages, subtle install buttons, and hand-crafted vector brand logo (`design/brand/logo.svg`) with `192px`/`512px`/`maskable`/`apple-touch-icon` assets.
 - **Storefront Catalog, Smart Live Filters & Storefront Command Center (Phase 7a):** Bilingual `/shop` & `/en/shop` storefront with instant live facet filtering (brand/company, model/SKU & quick specs, EGP price presets, availability/featured), mobile native `<dialog>` filter drawer, 37 curated archetypes + full self-hosted Google Material Symbols library (`material-symbols@0.49.0`, 3,945 icons loaded strictly on-demand), separate primary cover + 8-photo gallery in Filament with clean thumbnail table columns, 4-tab `ManageStoreSettings` storefront customization (with Up/Down & drag-and-drop repeater controls and navbar cart visibility sync), redesigned two-column `/cart` with quantity steppers & Clear Cart confirmation modal, and unified Excel/CSV + bulk ZIP image import/export.
 
@@ -185,8 +186,9 @@ It replaces the archived 5-page static HTML site (kept read-only under [`legacy/
 # Rebuild container after Dockerfile updates
 docker compose down && docker compose up -d --build
 
-# Safe SQLite online backup
-docker compose exec app sqlite3 /data/database/database.sqlite ".backup '/data/database/backup.sqlite'"
+# Safe WAL-aware SQLite + media backup (14 daily / 4 weekly retention) & non-destructive restore drill
+./scripts/backup.sh
+./scripts/backup.sh --restore-drill
 ```
 
 #### Production Deployment Overview
@@ -211,7 +213,7 @@ docker compose exec app sqlite3 /data/database/database.sqlite ".backup '/data/d
 ├── lang/                     # Bilingual UI translations (ar/ and en/)
 ├── legacy/                   # Read-only archive of the original static HTML site
 ├── resources/                # Tailwind v4 CSS, JS, Blade layouts, components & pages
-├── scripts/                  # Quality gate (check.ps1 / check.sh) & VPS update (update.sh)
+├── scripts/                  # Quality gate (check.ps1 / check.sh), backups (backup.sh) & VPS update (update.sh)
 └── tests/                    # Pest (Unit/Feature) & Playwright + Axe (e2e/) suites
 ```
 

@@ -293,43 +293,32 @@
 
                         @elseif ($widgetType === 'countdown_timer')
                             <div
-                                x-data="{
-                                    target: new Date('{{ $widgetData['target_iso'] }}').getTime(),
-                                    days: 0, hours: 0, minutes: 0, seconds: 0, expired: false,
-                                    tick() {
-                                        const diff = this.target - Date.now();
-                                        if (isNaN(diff) || diff <= 0) { this.expired = true; return; }
-                                        this.days = Math.floor(diff / 86400000);
-                                        this.hours = Math.floor((diff % 86400000) / 3600000);
-                                        this.minutes = Math.floor((diff % 3600000) / 60000);
-                                        this.seconds = Math.floor((diff % 60000) / 1000);
-                                    },
-                                    init() { this.tick(); setInterval(() => this.tick(), 1000); }
-                                }"
+                                data-tiqnia-countdown
+                                data-countdown-target="{{ $widgetData['target_iso'] }}"
                                 class="p-6 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] text-[var(--color-text)] text-center shadow-xs"
                             >
                                 @if (($widgetData['heading'] ?? '') !== '')
                                     <h3 class="text-lg sm:text-xl font-bold mb-4">{{ $widgetData['heading'] }}</h3>
                                 @endif
-                                <div x-show="!expired" dir="ltr" class="grid grid-cols-4 gap-3 max-w-md mx-auto">
+                                <div data-countdown-grid dir="ltr" class="grid grid-cols-4 gap-3 max-w-md mx-auto">
                                     <div class="p-3 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)]">
-                                        <span x-text="days" class="block text-2xl font-extrabold text-[var(--color-primary)]">0</span>
+                                        <span data-countdown-days class="block text-2xl font-extrabold text-[var(--color-primary)]">0</span>
                                         <span class="text-[11px] font-semibold text-[var(--color-text-muted)]">{{ __('ui.countdown_days') }}</span>
                                     </div>
                                     <div class="p-3 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)]">
-                                        <span x-text="hours" class="block text-2xl font-extrabold text-[var(--color-primary)]">0</span>
+                                        <span data-countdown-hours class="block text-2xl font-extrabold text-[var(--color-primary)]">0</span>
                                         <span class="text-[11px] font-semibold text-[var(--color-text-muted)]">{{ __('ui.countdown_hours') }}</span>
                                     </div>
                                     <div class="p-3 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)]">
-                                        <span x-text="minutes" class="block text-2xl font-extrabold text-[var(--color-primary)]">0</span>
+                                        <span data-countdown-minutes class="block text-2xl font-extrabold text-[var(--color-primary)]">0</span>
                                         <span class="text-[11px] font-semibold text-[var(--color-text-muted)]">{{ __('ui.countdown_minutes') }}</span>
                                     </div>
                                     <div class="p-3 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)]">
-                                        <span x-text="seconds" class="block text-2xl font-extrabold text-[var(--color-primary)]">0</span>
+                                        <span data-countdown-seconds class="block text-2xl font-extrabold text-[var(--color-primary)]">0</span>
                                         <span class="text-[11px] font-semibold text-[var(--color-text-muted)]">{{ __('ui.countdown_seconds') }}</span>
                                     </div>
                                 </div>
-                                <p x-show="expired" x-cloak class="text-sm font-semibold text-[var(--color-text-muted)]">
+                                <p data-countdown-expired hidden class="text-sm font-semibold text-[var(--color-text-muted)]">
                                     {{ $widgetData['expired_text'] }}
                                 </p>
                             </div>
