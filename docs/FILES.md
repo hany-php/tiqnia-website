@@ -721,3 +721,8 @@ All 10 previously recorded gaps have been resolved:
 - `scripts/lighthouse.sh` — Portable Lighthouse CLI gate auditing Performance, Accessibility, Best Practices, SEO, and transfer weight (`< 1 MB`) using Playwright Chromium or system Chrome.
 - `tests/Feature/StoreComplianceAndPolicyTest.php` — Verifies `/return-policy` & `/en/return-policy`, `/privacy` store-order disclosure, sitemap & checkout links, `orders:anonymize-old`, and nullable-safe `products.barcode` uniqueness.
 - `database/migrations/2026_12_13_000003_add_unique_index_to_products_barcode.php` — Normalizes blank barcodes to `NULL` and upgrades `products.barcode` from plain index to nullable-safe `UNIQUE`.
+
+## Added Automated Stack Docs Version Sync (`2026-12-14`)
+- `app/Services/StackDocsVersionSyncService.php` — Reads exact installed versions from `composer.lock`, synchronizes pinned versions across `AGENTS.md`, `README.md`, `docs/STACK.md`, and `docs/FILES.md`, and prepends dated upgrade entries to `docs/CHANGELOG.md` automatically after local Security Center updates.
+- `app/Console/Commands/SyncStackDocsCommand.php` — Standalone `php artisan security:sync-stack-docs` command to synchronize stack docs from `composer.lock` anytime.
+- `tests/Unit/StackDocsVersionSyncServiceTest.php` — Verifies multi-doc version syncing, CHANGELOG entry formatting, runtime version preservation, and idempotency in an isolated temp directory.

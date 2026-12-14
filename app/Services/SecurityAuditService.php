@@ -244,10 +244,12 @@ final class SecurityAuditService
                 ['--with-dependencies', '--no-interaction'],
             );
 
+        $beforeVersions = app(StackDocsVersionSyncService::class)->installedVersions();
+
         try {
             $updateResult = Process::path(base_path())
                 ->timeout(180)
-                ->env(['COMPOSER_ALLOW_SUPERUSER' => '1', 'COMPOSER_NO_INTERACTION' => '1'])
+                ->env(['COMPOSER_ALLOW_SUPERUSER' => '1', 'COMPOSER_NO_INTERACTION' => '1', 'COMPOSER_MEMORY_LIMIT' => '-1'])
                 ->run($command);
         } catch (Throwable $exception) {
             return [
@@ -267,6 +269,11 @@ final class SecurityAuditService
                 'output' => $combinedOutput,
                 'report' => $currentReport,
             ];
+        }
+
+        $docsSyncLine = $this->syncStackDocsAfterUpdate($beforeVersions, 'Security Update');
+        if ($docsSyncLine !== '') {
+            $combinedOutput = trim($combinedOutput."\n\n".$docsSyncLine);
         }
 
         Artisan::call('optimize:clear');
@@ -407,6 +414,7 @@ final class SecurityAuditService
             );
         }
 
+        $beforeVersions = app(StackDocsVersionSyncService::class)->installedVersions();
         $outputChunks = [];
 
         foreach ($commands as $command) {
@@ -442,6 +450,11 @@ final class SecurityAuditService
             }
         }
 
+        $docsSyncLine = $this->syncStackDocsAfterUpdate($beforeVersions, 'Safe Maintenance Update');
+        if ($docsSyncLine !== '') {
+            $outputChunks[] = $docsSyncLine;
+        }
+
         Artisan::call('optimize:clear');
         try {
             Artisan::call('filament:assets');
@@ -457,6 +470,40 @@ final class SecurityAuditService
             'output' => trim(implode("\n\n", array_filter($outputChunks))),
             'report' => $afterReport,
         ];
+    }
+
+    /**
+     * Automatically updates pinned Composer versions in project docs and CHANGELOG
+     * after a local update succeeds (skipped during automated test runs).
+     *
+     * @param  array<string, string>  $beforeVersions
+     */
+    private function syncStackDocsAfterUpdate(array $beforeVersions, string $reason): string
+    {
+        if (app()->environment('testing')) {
+            return '';
+        }
+
+        try {
+            $syncService = app(StackDocsVersionSyncService::class);
+            $afterVersions = $syncService->installedVersions();
+            $directDiff = $syncService->diffVersions($beforeVersions, $afterVersions, $this->directComposerRequires());
+            $diff = $directDiff !== [] ? $directDiff : $syncService->diffVersions($beforeVersions, $afterVersions);
+
+            $result = $syncService->sync(
+                upgradedPackages: $diff,
+                appendChangelog: $diff !== [],
+                reason: $reason,
+            );
+
+            if ($result['updatedFiles'] === []) {
+                return '[Docs Sync] Stack documentation already in sync.';
+            }
+
+            return '[Docs Sync] Updated: '.implode(', ', $result['updatedFiles']);
+        } catch (Throwable $exception) {
+            return '[Docs Sync] Skipped: '.$exception->getMessage();
+        }
     }
 
     /**

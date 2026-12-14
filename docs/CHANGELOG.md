@@ -4,6 +4,14 @@
 
 ---
 
+## [2026-12-14] — Automatic Pinned Version & CHANGELOG Sync After Local Security Center Updates
+
+### Added
+- **Added** [`app/Services/StackDocsVersionSyncService.php`](../app/Services/StackDocsVersionSyncService.php) and [`app/Console/Commands/SyncStackDocsCommand.php`](../app/Console/Commands/SyncStackDocsCommand.php) (`php artisan security:sync-stack-docs`), wired automatically into both `applySecurityUpdate()` and `applySafePackagesUpdate()` in [`app/Services/SecurityAuditService.php`](../app/Services/SecurityAuditService.php): every successful local package update from `/admin/manage-security-center` now automatically updates exact installed Composer versions across `AGENTS.md`, `README.md`, `docs/STACK.md`, and `docs/FILES.md` and prepends a dated summary entry to `docs/CHANGELOG.md` (skipped automatically during `testing` environment runs).
+- **Added** [`tests/Unit/StackDocsVersionSyncServiceTest.php`](../tests/Unit/StackDocsVersionSyncServiceTest.php) and updated `lang/ar/ui.php`, `lang/en/ui.php`, [`docs/SECURITY.md`](SECURITY.md), and [`docs/FILES.md`](FILES.md).
+
+---
+
 ## [2026-12-14] — Local-Only Safe Package Updater in Security Center, Outdated Cache Fix & Script Permissions
 
 ### Added & Fixed
