@@ -7,6 +7,9 @@ use App\Enums\PageBlockType;
 use App\Enums\YoutubeDiscoveryStatus;
 use App\Filament\Pages\ImportYoutubeVideos;
 use App\Filament\Resources\YoutubePlaylistResource;
+use App\Filament\Resources\YoutubePlaylistResource\Pages\CreateYoutubePlaylist;
+use App\Filament\Resources\YoutubePlaylistResource\Pages\EditYoutubePlaylist;
+use App\Filament\Resources\YoutubePlaylistResource\Pages\ListYoutubePlaylists;
 use App\Models\Page;
 use App\Models\User;
 use App\Models\YoutubeChannel;
@@ -251,6 +254,27 @@ it('enforces default-deny video_playlists.* permissions strictly', function (): 
     expect($editor->can('create', YoutubePlaylist::class))->toBeTrue()
         ->and($editor->can('update', $playlist))->toBeTrue()
         ->and($editor->can('delete', $playlist))->toBeTrue();
+
+    // Mounted Filament resource pages render cleanly in Arabic with zero raw "ui." translation keys
+    $this->actingAs($editor);
+    app()->setLocale('ar');
+
+    Livewire::test(ListYoutubePlaylists::class)
+        ->assertOk()
+        ->assertSee('العنوان')
+        ->assertSee('عدد الفيديوهات')
+        ->assertDontSee('ui.admin_');
+
+    Livewire::test(CreateYoutubePlaylist::class)
+        ->assertOk()
+        ->assertSee('تفاصيل قائمة التشغيل')
+        ->assertSee('الوسائط والصور')
+        ->assertDontSee('ui.admin_');
+
+    Livewire::test(EditYoutubePlaylist::class, ['record' => $playlist->getRouteKey()])
+        ->assertOk()
+        ->assertSee('تفاصيل قائمة التشغيل')
+        ->assertDontSee('ui.admin_');
 });
 
 it('discovers newly uploaded channel videos daily via API or RSS without auto-publishing, respects dismissed items, and alerts admins in the panel', function (): void {

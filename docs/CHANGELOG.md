@@ -4,6 +4,15 @@
 
 ---
 
+## [2026-12-14] — Permanent Repo-Wide Translation Integrity Gate & Phase 8b Label Fixes
+
+### Added & Fixed
+- **Added** permanent architectural test [`tests/Unit/TranslationIntegrityTest.php`](../tests/Unit/TranslationIntegrityTest.php): scans every PHP and Blade file across `app/` and `resources/views/` to verify 100% `lang/ar/ui.php` ↔ `lang/en/ui.php` key parity, non-empty values, and zero missing `ui.*` references.
+- **Fixed** all missing Arabic & English translation keys caught by the new gate (`admin_title`, `admin_slug`, `admin_description`, `admin_published`, `admin_featured`, `admin_tab_media`, `admin_tab_seo`, `breadcrumb_label`) and refined playlist form/table labels (`admin_video_playlist_details_tab`, `admin_video_playlist_videos_count`) across [`app/Filament/Resources/YoutubePlaylistResource.php`](../app/Filament/Resources/YoutubePlaylistResource.php), [`lang/ar/ui.php`](../lang/ar/ui.php), and [`lang/en/ui.php`](../lang/en/ui.php).
+- **Extended** [`tests/Feature/VideoPlaylistsAndDiscoveryTest.php`](../tests/Feature/VideoPlaylistsAndDiscoveryTest.php) with Livewire rendering assertions (`assertDontSee('ui.admin_')`) on `ListYoutubePlaylists`, `CreateYoutubePlaylist`, and `EditYoutubePlaylist`, and documented the mandatory translation gate in [`docs/TESTING.md`](TESTING.md) and [`docs/EXPANSION-PLAN.md`](EXPANSION-PLAN.md).
+
+---
+
 ## [2026-12-14] — Phase 8b: Saved Video Playlists & Automated Daily YouTube Channel Discovery
 
 ### Added & Extended

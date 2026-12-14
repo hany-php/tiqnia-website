@@ -26,7 +26,8 @@ Every PR adding or modifying behavior must cover:
 2. **Security Boundaries:** Invalid CSS colors/fonts rejected, non-Google-Maps iframe URLs rejected, honeypot/too-fast/rate-limited inquiry submissions blocked, XSS payloads escaped.
 3. **Critical Lead Flow:** Contact submission writes to SQLite (`inquiries`) AND triggers mail to the configured `NotificationSettings.recipient_email` (and survives simulated mail exception gracefully without losing DB record).
 4. **Bilingual & Redirect Integrity:** Both `/` (`ar` RTL) and `/en` (`en` LTR) return `200`, switch cleanly, and all 5 legacy `.html` paths return `301`.
-5. **Regression First:** Every bug discovered in staging or production gets a failing test written before the fix.
+5. **Translation Completeness & Key Parity (`tests/Unit/TranslationIntegrityTest.php`):** Scans every PHP and Blade file in `app/` and `resources/views/` to guarantee 100% of referenced `ui.*` keys exist with non-empty values in BOTH `lang/ar/ui.php` and `lang/en/ui.php` (zero raw `ui.*` leaks in any Filament column, form tab, or public page).
+6. **Regression First:** Every bug discovered in staging or production gets a failing test written before the fix.
 
 ---
 

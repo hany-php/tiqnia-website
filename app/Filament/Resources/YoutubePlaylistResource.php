@@ -82,7 +82,7 @@ class YoutubePlaylistResource extends Resource
             ->components([
                 Tabs::make('YoutubePlaylistTabs')
                     ->tabs([
-                        Tab::make(__('ui.admin_tab_project_details'))
+                        Tab::make(__('ui.admin_video_playlist_details_tab'))
                             ->schema([
                                 Section::make()
                                     ->columns(2)
@@ -211,7 +211,7 @@ class YoutubePlaylistResource extends Resource
                     ->searchable()
                     ->toggleable(),
                 TextColumn::make('videos_count')
-                    ->label(__('ui.admin_videos_label'))
+                    ->label(__('ui.admin_video_playlist_videos_count'))
                     ->badge()
                     ->color('info')
                     ->sortable(),
