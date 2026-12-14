@@ -3530,6 +3530,87 @@ tr.fi-sortable-ghost {
   color: #4ade80;
 }
 
+.tiqnia-sec-rebuild {
+  align-items: flex-start;
+  background: rgba(217, 119, 6, 0.08);
+  border: 1px solid rgba(217, 119, 6, 0.35);
+  border-radius: 1rem;
+  display: flex;
+  gap: 0.9rem;
+  padding: 1rem 1.25rem;
+}
+
+:root.dark .tiqnia-sec-rebuild {
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.4);
+}
+
+.tiqnia-sec-rebuild-icon {
+  align-items: center;
+  background: rgba(217, 119, 6, 0.16);
+  border-radius: 0.75rem;
+  color: #b45309;
+  display: inline-flex;
+  flex-shrink: 0;
+  height: 2.5rem;
+  justify-content: center;
+  width: 2.5rem;
+}
+
+:root.dark .tiqnia-sec-rebuild-icon {
+  color: #fbbf24;
+}
+
+.tiqnia-sec-rebuild-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.tiqnia-sec-rebuild-title {
+  color: var(--tiqnia-admin-text);
+  font-size: 0.95rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.tiqnia-sec-rebuild-desc {
+  color: var(--tiqnia-admin-muted);
+  font-size: 0.825rem;
+  margin: 0;
+}
+
+.tiqnia-sec-rebuild-cmd {
+  align-self: flex-start;
+  background: #0f172a;
+  border-radius: 0.5rem;
+  color: #f8fafc;
+  display: inline-block;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.82rem;
+  margin-top: 0.2rem;
+  padding: 0.45rem 0.75rem;
+}
+
+.tiqnia-sec-source-pill {
+  background: rgba(2, 132, 199, 0.12);
+  border-radius: 999px;
+  color: #0369a1;
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  margin-inline-start: 0.35rem;
+  padding: 0.1rem 0.45rem;
+  text-transform: uppercase;
+}
+
+:root.dark .tiqnia-sec-source-pill {
+  background: rgba(56, 189, 248, 0.18);
+  color: #7dd3fc;
+}
+
 @media (max-width: 639px) {
   .tiqnia-sec-hero,
   .tiqnia-sec-card-head,

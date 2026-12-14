@@ -4,6 +4,10 @@
         $advisoryCount = (int) ($report['advisoryCount'] ?? 0);
         $advisories = is_array($report['advisories'] ?? null) ? $report['advisories'] : [];
         $outdated = is_array($report['outdatedDirect'] ?? null) ? $report['outdatedDirect'] : [];
+        $npmOutdated = is_array($report['npmOutdated'] ?? null) ? $report['npmOutdated'] : [];
+        $runtimeItems = is_array($report['runtimeItems'] ?? null) ? $report['runtimeItems'] : [];
+        $runtimeUpdatableCount = count(array_filter($runtimeItems, static fn (mixed $item): bool => is_array($item) && (bool) ($item['hasUpdate'] ?? false)));
+        $totalUpdatableCount = count($outdated) + count($npmOutdated) + $runtimeUpdatableCount;
         $recommended = is_array($report['recommendedPackages'] ?? null) ? $report['recommendedPackages'] : [];
         $transitives = is_array($report['updatableTransitivePackages'] ?? null) ? $report['updatableTransitivePackages'] : [];
         $posture = is_array($report['posture'] ?? null) ? $report['posture'] : [];
@@ -108,6 +112,20 @@
             </section>
         @endif
 
+        {{-- Post-Update Rebuild Reminder Banner --}}
+        @if (! empty($lastRebuildCommand))
+            <section class="tiqnia-sec-rebuild" role="status">
+                <div class="tiqnia-sec-rebuild-icon" aria-hidden="true">
+                    <span class="material-symbols-outlined">build_circle</span>
+                </div>
+                <div class="tiqnia-sec-rebuild-body">
+                    <h3 class="tiqnia-sec-rebuild-title">{{ __('ui.admin_security_rebuild_required_title') }}</h3>
+                    <p class="tiqnia-sec-rebuild-desc">{{ __('ui.admin_security_rebuild_required_desc') }}</p>
+                    <code class="tiqnia-sec-rebuild-cmd" dir="ltr">{{ $lastRebuildCommand }}</code>
+                </div>
+            </section>
+        @endif
+
         {{-- KPI Summary Strip --}}
         <section class="tiqnia-sec-kpis">
             <div class="tiqnia-sec-kpi {{ $advisoryCount > 0 ? 'is-danger' : 'is-success' }}">
@@ -122,7 +140,7 @@
 
             <div class="tiqnia-sec-kpi is-neutral">
                 <span class="tiqnia-sec-kpi-label">{{ __('ui.admin_security_kpi_outdated') }}</span>
-                <strong class="tiqnia-sec-kpi-value">{{ count($outdated) }}</strong>
+                <strong class="tiqnia-sec-kpi-value">{{ $totalUpdatableCount }}</strong>
             </div>
 
             <div class="tiqnia-sec-kpi is-info">
@@ -193,6 +211,9 @@
                                 <tr>
                                     <td class="tiqnia-sec-pkg" dir="ltr">
                                         {{ $adv['package'] }}
+                                        @if (($adv['source'] ?? 'composer') === 'npm')
+                                            <span class="tiqnia-sec-source-pill">npm</span>
+                                        @endif
                                     </td>
                                     <td>
                                         <span class="tiqnia-sec-sev-badge {{ $sev !== null ? 'is-'.$sev : 'is-unknown' }}">
@@ -300,6 +321,102 @@
                                     <code class="tiqnia-sec-ver-pill" dir="ltr">{{ $pkg['version'] }} → {{ $pkg['latest'] }}</code>
                                     <span class="tiqnia-sec-semver-badge {{ $isSafe ? 'is-safe' : 'is-major' }}">
                                         {{ $isSafe ? __('ui.admin_security_outdated_safe') : __('ui.admin_security_outdated_major') }}
+                                    </span>
+                                </div>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+            </section>
+        </div>
+
+        {{-- Two-Column Frontend (npm) & Docker Runtime Images Grid --}}
+        <div class="tiqnia-sec-grid">
+            <section class="tiqnia-sec-card">
+                <div class="tiqnia-sec-card-head">
+                    <div class="tiqnia-sec-card-title-group">
+                        <span class="tiqnia-sec-card-icon is-info" aria-hidden="true">
+                            <span class="material-symbols-outlined">deployed_code</span>
+                        </span>
+                        <h3 class="tiqnia-sec-card-title">
+                            {{ __('ui.admin_security_npm_heading') }}
+                        </h3>
+                    </div>
+                    <span class="tiqnia-sec-count-badge {{ count($npmOutdated) > 0 ? 'is-warning' : 'is-success' }}">
+                        {{ count($npmOutdated) }}
+                    </span>
+                </div>
+
+                @if ($npmOutdated === [])
+                    <div class="tiqnia-sec-empty-card">
+                        <span class="material-symbols-outlined" aria-hidden="true">task_alt</span>
+                        <p>{{ __('ui.admin_security_npm_none') }}</p>
+                    </div>
+                @else
+                    <ul class="tiqnia-sec-list is-scrollable">
+                        @foreach ($npmOutdated as $pkg)
+                            @php
+                                $isSafe = ($pkg['latestStatus'] ?? 'semver-safe-update') === 'semver-safe-update';
+                            @endphp
+                            <li class="tiqnia-sec-outdated-item">
+                                <div class="tiqnia-sec-outdated-meta">
+                                    <span class="tiqnia-sec-outdated-name" dir="ltr">{{ $pkg['name'] }}</span>
+                                    @if (! empty($pkg['description']))
+                                        <span class="tiqnia-sec-outdated-desc" dir="ltr">{{ $pkg['description'] }}</span>
+                                    @endif
+                                </div>
+                                <div class="tiqnia-sec-outdated-right">
+                                    <code class="tiqnia-sec-ver-pill" dir="ltr">{{ $pkg['version'] }} → {{ $pkg['latest'] }}</code>
+                                    <span class="tiqnia-sec-semver-badge {{ $isSafe ? 'is-safe' : 'is-major' }}">
+                                        {{ $isSafe ? __('ui.admin_security_outdated_safe') : __('ui.admin_security_outdated_major') }}
+                                    </span>
+                                </div>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+            </section>
+
+            <section class="tiqnia-sec-card">
+                <div class="tiqnia-sec-card-head">
+                    <div class="tiqnia-sec-card-title-group">
+                        <span class="tiqnia-sec-card-icon is-primary" aria-hidden="true">
+                            <span class="material-symbols-outlined">dns</span>
+                        </span>
+                        <h3 class="tiqnia-sec-card-title">
+                            {{ __('ui.admin_security_runtime_heading') }}
+                        </h3>
+                    </div>
+                    <span class="tiqnia-sec-count-badge {{ $runtimeUpdatableCount > 0 ? 'is-warning' : 'is-success' }}">
+                        {{ $runtimeUpdatableCount }}
+                    </span>
+                </div>
+
+                @if ($runtimeItems === [])
+                    <div class="tiqnia-sec-empty-card">
+                        <span class="material-symbols-outlined" aria-hidden="true">task_alt</span>
+                        <p>{{ __('ui.admin_security_runtime_unavailable') }}</p>
+                    </div>
+                @else
+                    <ul class="tiqnia-sec-list">
+                        @foreach ($runtimeItems as $rt)
+                            @php
+                                $hasUpd = (bool) ($rt['hasUpdate'] ?? false);
+                            @endphp
+                            <li class="tiqnia-sec-outdated-item">
+                                <div class="tiqnia-sec-outdated-meta">
+                                    <span class="tiqnia-sec-outdated-name" dir="ltr">{{ $rt['label'] }}</span>
+                                    <span class="tiqnia-sec-outdated-desc" dir="ltr">
+                                        @if ($hasUpd)
+                                            {{ $rt['currentTag'] }} → {{ $rt['latestTag'] }}
+                                        @else
+                                            {{ $rt['currentTag'] }}
+                                        @endif
+                                    </span>
+                                </div>
+                                <div class="tiqnia-sec-outdated-right">
+                                    <span class="tiqnia-sec-status-pill {{ $hasUpd ? 'is-fail' : 'is-ok' }}">
+                                        {{ $hasUpd ? __('ui.admin_security_runtime_update_available') : __('ui.admin_security_runtime_up_to_date') }}
                                     </span>
                                 </div>
                             </li>

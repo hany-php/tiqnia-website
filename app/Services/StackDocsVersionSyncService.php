@@ -87,8 +87,9 @@ final class StackDocsVersionSyncService
     }
 
     /**
-     * Synchronizes pinned Composer package versions across AGENTS.md, README.md,
-     * docs/STACK.md, and docs/FILES.md, and optionally prepends a docs/CHANGELOG.md entry.
+     * Reads installed Composer, npm, and Dockerfile runtime versions and synchronizes
+     * pinned versions across AGENTS.md, README.md, docs/STACK.md, and docs/FILES.md,
+     * and optionally prepends a docs/CHANGELOG.md entry.
      *
      * @param  list<array{name: string, from: string, to: string}>  $upgradedPackages
      * @return array{updatedFiles: list<string>}
@@ -100,27 +101,30 @@ final class StackDocsVersionSyncService
         ?string $rootPath = null,
     ): array {
         $root = $this->resolveRoot($rootPath);
-        $versions = $this->installedVersions($root);
+        $composerVersions = $this->installedVersions($root);
+        $npmVersions = $this->installedNpmVersions($root);
+        $runtimeVersions = $this->pinnedDockerfileVersions($root);
+        $allPackageVersions = array_merge($composerVersions, $npmVersions);
 
-        if ($versions === []) {
+        if ($allPackageVersions === [] && $runtimeVersions === []) {
             return ['updatedFiles' => []];
         }
 
         $updatedFiles = [];
 
-        if ($this->syncStackDoc($root.'/docs/STACK.md', $versions)) {
+        if ($this->syncStackDoc($root.'/docs/STACK.md', $allPackageVersions, $runtimeVersions)) {
             $updatedFiles[] = 'docs/STACK.md';
         }
 
-        if ($this->syncAgentsDoc($root.'/AGENTS.md', $versions)) {
+        if ($this->syncAgentsDoc($root.'/AGENTS.md', $allPackageVersions, $runtimeVersions)) {
             $updatedFiles[] = 'AGENTS.md';
         }
 
-        if ($this->syncReadmeDoc($root.'/README.md', $versions)) {
+        if ($this->syncReadmeDoc($root.'/README.md', $allPackageVersions, $runtimeVersions)) {
             $updatedFiles[] = 'README.md';
         }
 
-        if ($this->syncFilesDoc($root.'/docs/FILES.md', $versions)) {
+        if ($this->syncFilesDoc($root.'/docs/FILES.md', $allPackageVersions, $runtimeVersions)) {
             $updatedFiles[] = 'docs/FILES.md';
         }
 
@@ -134,9 +138,100 @@ final class StackDocsVersionSyncService
     }
 
     /**
-     * @param  array<string, string>  $versions
+     * Reads pinned direct npm versions from package.json (preferring resolved package-lock.json).
+     *
+     * @return array<string, string>
      */
-    private function syncStackDoc(string $path, array $versions): bool
+    public function installedNpmVersions(?string $rootPath = null): array
+    {
+        $root = $this->resolveRoot($rootPath);
+        $pkgPath = $root.'/package.json';
+        if (! is_file($pkgPath)) {
+            return [];
+        }
+
+        $decoded = json_decode((string) file_get_contents($pkgPath), true);
+        if (! is_array($decoded)) {
+            return [];
+        }
+
+        $lockVersions = [];
+        $lockPath = $root.'/package-lock.json';
+        if (is_file($lockPath)) {
+            $lock = json_decode((string) file_get_contents($lockPath), true);
+            if (is_array($lock) && is_array($lock['packages'] ?? null)) {
+                foreach ($lock['packages'] as $pkgKey => $meta) {
+                    if (! is_string($pkgKey) || ! is_array($meta) || ! str_starts_with($pkgKey, 'node_modules/')) {
+                        continue;
+                    }
+                    $ver = is_string($meta['version'] ?? null) ? ltrim(trim($meta['version']), 'vV') : '';
+                    if ($ver !== '' && preg_match('/^\d+\.\d+\.\d+/', $ver) === 1) {
+                        $name = substr($pkgKey, strlen('node_modules/'));
+                        if (! str_contains($name, 'node_modules/')) {
+                            $lockVersions[$name] = $ver;
+                        }
+                    }
+                }
+            }
+        }
+
+        $versions = [];
+        foreach (['dependencies', 'devDependencies'] as $section) {
+            if (! is_array($decoded[$section] ?? null)) {
+                continue;
+            }
+            foreach ($decoded[$section] as $name => $rawSpec) {
+                if (! is_string($name) || ! is_string($rawSpec)) {
+                    continue;
+                }
+                $ver = $lockVersions[$name] ?? ltrim(trim($rawSpec), '^~vV ');
+                if (preg_match('/^\d+\.\d+\.\d+/', $ver) === 1) {
+                    $versions[$name] = $ver;
+                }
+            }
+        }
+
+        ksort($versions);
+
+        return $versions;
+    }
+
+    /**
+     * Extracts exact pinned Docker runtime image versions from Dockerfile.
+     *
+     * @return array{frankenphpTag?: string, nodeVersion?: string, composerVersion?: string}
+     */
+    public function pinnedDockerfileVersions(?string $rootPath = null): array
+    {
+        $root = $this->resolveRoot($rootPath);
+        $path = $root.'/Dockerfile';
+        if (! is_file($path)) {
+            return [];
+        }
+
+        $content = (string) file_get_contents($path);
+        $runtimes = [];
+
+        if (preg_match('/FROM\s+dunglas\/frankenphp:(\d+\.\d+\.\d+-php\d+\.\d+-alpine)\b/', $content, $m) === 1) {
+            $runtimes['frankenphpTag'] = $m[1];
+        }
+
+        if (preg_match('/FROM\s+node:(\d+\.\d+\.\d+)-alpine\b/', $content, $m) === 1) {
+            $runtimes['nodeVersion'] = $m[1];
+        }
+
+        if (preg_match('/--from=composer:(\d+\.\d+\.\d+)\b/', $content, $m) === 1) {
+            $runtimes['composerVersion'] = $m[1];
+        }
+
+        return $runtimes;
+    }
+
+    /**
+     * @param  array<string, string>  $versions
+     * @param  array{frankenphpTag?: string, nodeVersion?: string, composerVersion?: string}  $runtimes
+     */
+    private function syncStackDoc(string $path, array $versions, array $runtimes = []): bool
     {
         if (! is_file($path) || ! is_writable($path)) {
             return false;
@@ -178,13 +273,16 @@ final class StackDocsVersionSyncService
             ) ?? $updated;
         }
 
+        $updated = $this->applyRuntimeDocReplacements($updated, $runtimes);
+
         return $this->writeIfChanged($path, $original, $updated);
     }
 
     /**
      * @param  array<string, string>  $versions
+     * @param  array{frankenphpTag?: string, nodeVersion?: string, composerVersion?: string}  $runtimes
      */
-    private function syncAgentsDoc(string $path, array $versions): bool
+    private function syncAgentsDoc(string $path, array $versions, array $runtimes = []): bool
     {
         if (! is_file($path) || ! is_writable($path)) {
             return false;
@@ -197,9 +295,13 @@ final class StackDocsVersionSyncService
             'Laravel' => 'laravel/framework',
             'Filament' => 'filament/filament',
             'Livewire' => 'livewire/livewire',
+            'Vite' => 'vite',
+            'Tailwind CSS' => 'tailwindcss',
+            'Alpine.js' => 'alpinejs',
             'Pint' => 'laravel/pint',
             'Larastan' => 'larastan/larastan',
             'Pest' => 'pestphp/pest',
+            'Playwright' => '@playwright/test',
         ];
 
         foreach ($labelMap as $label => $package) {
@@ -215,13 +317,24 @@ final class StackDocsVersionSyncService
             ) ?? $updated;
         }
 
+        if (isset($runtimes['nodeVersion'])) {
+            $updated = preg_replace(
+                '/(\bNode `)\d+\.\d+\.\d+(`)/',
+                '${1}'.$runtimes['nodeVersion'].'${2}',
+                $updated,
+            ) ?? $updated;
+        }
+
+        $updated = $this->applyRuntimeDocReplacements($updated, $runtimes);
+
         return $this->writeIfChanged($path, $original, $updated);
     }
 
     /**
      * @param  array<string, string>  $versions
+     * @param  array{frankenphpTag?: string, nodeVersion?: string, composerVersion?: string}  $runtimes
      */
-    private function syncReadmeDoc(string $path, array $versions): bool
+    private function syncReadmeDoc(string $path, array $versions, array $runtimes = []): bool
     {
         if (! is_file($path) || ! is_writable($path)) {
             return false;
@@ -230,11 +343,14 @@ final class StackDocsVersionSyncService
         $original = (string) file_get_contents($path);
         $updated = $original;
 
-        // `Laravel X.Y.Z`, `Filament X.Y.Z`, `Livewire X.Y.Z`
+        // `Laravel X.Y.Z`, `Filament X.Y.Z`, `Livewire X.Y.Z`, `Tailwind CSS X.Y.Z`, `Vite X.Y.Z`, `Alpine.js X.Y.Z`
         $backtickPrefixMap = [
             'Laravel' => 'laravel/framework',
             'Filament' => 'filament/filament',
             'Livewire' => 'livewire/livewire',
+            'Tailwind CSS' => 'tailwindcss',
+            'Vite' => 'vite',
+            'Alpine.js' => 'alpinejs',
         ];
 
         foreach ($backtickPrefixMap as $label => $package) {
@@ -250,7 +366,7 @@ final class StackDocsVersionSyncService
             ) ?? $updated;
         }
 
-        // `vendor/package` (`X.Y.Z`)
+        // `vendor/package` (`X.Y.Z`) and `package@X.Y.Z`
         foreach ($versions as $package => $version) {
             $escapedPkg = preg_quote($package, '/');
             $updated = preg_replace(
@@ -258,13 +374,27 @@ final class StackDocsVersionSyncService
                 '${1}'.$version.'${2}',
                 $updated,
             ) ?? $updated;
+
+            $updated = preg_replace(
+                '/(`'.$escapedPkg.'@)\d+\.\d+\.\d+(?:[-+][A-Za-z0-9.]+)?(`)/',
+                '${1}'.$version.'${2}',
+                $updated,
+            ) ?? $updated;
         }
 
-        // Quality tooling labels: `Laravel Pint` (`X.Y.Z`), `Larastan` مستوى 6 / level 6 (`X.Y.Z`), `Pest` (`X.Y.Z`)
-        if (isset($versions['laravel/pint'])) {
+        // Quality tooling labels: `Laravel Pint` (`X.Y.Z`), `Larastan` ... (`X.Y.Z`), `Pest` (`X.Y.Z`), `Playwright` (`X.Y.Z`)
+        foreach ([
+            'Laravel Pint' => 'laravel/pint',
+            'Pest' => 'pestphp/pest',
+            'Playwright' => '@playwright/test',
+        ] as $label => $package) {
+            if (! isset($versions[$package])) {
+                continue;
+            }
+            $escapedLabel = preg_quote($label, '/');
             $updated = preg_replace(
-                '/(`Laravel Pint`\s*\(`)\d+\.\d+\.\d+(?:[-+][A-Za-z0-9.]+)?(`\))/',
-                '${1}'.$versions['laravel/pint'].'${2}',
+                '/(`'.$escapedLabel.'`\s*\(`)\d+\.\d+\.\d+(?:[-+][A-Za-z0-9.]+)?(`\))/',
+                '${1}'.$versions[$package].'${2}',
                 $updated,
             ) ?? $updated;
         }
@@ -277,21 +407,24 @@ final class StackDocsVersionSyncService
             ) ?? $updated;
         }
 
-        if (isset($versions['pestphp/pest'])) {
+        if (isset($runtimes['nodeVersion'])) {
             $updated = preg_replace(
-                '/(`Pest`\s*\(`)\d+\.\d+\.\d+(?:[-+][A-Za-z0-9.]+)?(`\))/',
-                '${1}'.$versions['pestphp/pest'].'${2}',
+                '/(Node\.js `)\d+\.\d+\.\d+(`)/',
+                '${1}'.$runtimes['nodeVersion'].'${2}',
                 $updated,
             ) ?? $updated;
         }
+
+        $updated = $this->applyRuntimeDocReplacements($updated, $runtimes);
 
         return $this->writeIfChanged($path, $original, $updated);
     }
 
     /**
      * @param  array<string, string>  $versions
+     * @param  array{frankenphpTag?: string, nodeVersion?: string, composerVersion?: string}  $runtimes
      */
-    private function syncFilesDoc(string $path, array $versions): bool
+    private function syncFilesDoc(string $path, array $versions, array $runtimes = []): bool
     {
         if (! is_file($path) || ! is_writable($path)) {
             return false;
@@ -310,7 +443,63 @@ final class StackDocsVersionSyncService
             ) ?? $updated;
         }
 
+        if (isset($runtimes['nodeVersion'])) {
+            $updated = preg_replace(
+                '/(Pins Node `)\d+\.\d+\.\d+(`)/',
+                '${1}'.$runtimes['nodeVersion'].'${2}',
+                $updated,
+            ) ?? $updated;
+        }
+
+        $updated = $this->applyRuntimeDocReplacements($updated, $runtimes);
+
         return $this->writeIfChanged($path, $original, $updated);
+    }
+
+    /**
+     * @param  array{frankenphpTag?: string, nodeVersion?: string, composerVersion?: string}  $runtimes
+     */
+    private function applyRuntimeDocReplacements(string $content, array $runtimes): string
+    {
+        $updated = $content;
+
+        if (isset($runtimes['frankenphpTag'])) {
+            $updated = preg_replace(
+                '/(dunglas\/frankenphp:)\d+\.\d+\.\d+-php\d+\.\d+-alpine/',
+                '${1}'.$runtimes['frankenphpTag'],
+                $updated,
+            ) ?? $updated;
+        }
+
+        if (isset($runtimes['nodeVersion'])) {
+            $updated = preg_replace(
+                '/(node:)\d+\.\d+\.\d+(-alpine)/',
+                '${1}'.$runtimes['nodeVersion'].'${2}',
+                $updated,
+            ) ?? $updated;
+
+            $updated = preg_replace(
+                '/(\(`\.nvmrc`: `)\d+\.\d+\.\d+(`\))/',
+                '${1}'.$runtimes['nodeVersion'].'${2}',
+                $updated,
+            ) ?? $updated;
+
+            $updated = preg_replace(
+                '/(LTS \(`)\d+\.\d+\.\d+(`\))/',
+                '${1}'.$runtimes['nodeVersion'].'${2}',
+                $updated,
+            ) ?? $updated;
+        }
+
+        if (isset($runtimes['composerVersion'])) {
+            $updated = preg_replace(
+                '/(composer:)\d+\.\d+\.\d+/',
+                '${1}'.$runtimes['composerVersion'],
+                $updated,
+            ) ?? $updated;
+        }
+
+        return $updated;
     }
 
     /**
@@ -345,7 +534,7 @@ final class StackDocsVersionSyncService
             ? ' Automatically synchronized pinned versions across '.implode(', ', array_map(static fn (string $doc): string => '`'.$doc.'`', $syncedDocs)).'.'
             : '';
 
-        $entry = "\n## [{$date}] — Automated Composer Package Update ({$reason})\n\n"
+        $entry = "\n## [{$date}] — Automated Stack Package Update ({$reason})\n\n"
             ."### Upgraded & Synced\n"
             ."- **Upgraded** via Admin Security Center: {$pkgList}.{$docsSentence}\n\n---";
 

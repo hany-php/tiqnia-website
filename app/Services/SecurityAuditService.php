@@ -29,18 +29,24 @@ final class SecurityAuditService
      *     scannedAt: string,
      *     lockMtime: ?int,
      *     advisoryCount: int,
-     *     advisories: list<array{package: string, advisoryId: string, cve: ?string, severity: ?string, title: string, affectedVersions: string, url: ?string, reportedAt: ?string}>,
+     *     advisories: list<array{package: string, advisoryId: string, cve: ?string, severity: ?string, title: string, affectedVersions: string, url: ?string, reportedAt: ?string, source?: string}>,
      *     outdatedChecked: bool,
      *     outdatedDirect: list<array{name: string, version: string, latest: string, latestStatus: string, description: string}>,
+     *     npmChecked: bool,
+     *     npmOutdated: list<array{name: string, version: string, latest: string, latestStatus: string, description: string, isDev: bool}>,
+     *     runtimeChecked: bool,
+     *     runtimeItems: list<array{component: string, label: string, currentTag: string, latestTag: string, currentVersion: string, latestVersion: string, hasUpdate: bool, isSafe: bool}>,
      *     recommendedPackages: list<array{name: string, current: string, target: string}>,
      *     updatableTransitivePackages: list<string>,
      *     posture: list<array{key: string, label: string, ok: bool, detail: string}>,
      *     composerAvailable: bool,
      *     canApplyLiveUpdate: bool,
+     *     canApplyNpmUpdate: bool,
+     *     canApplyRuntimeUpdate: bool,
      *     error: ?string,
      * }
      */
-    public function runScan(bool $checkOutdated = true): array
+    public function runScan(bool $checkOutdated = true, ?bool $checkExternalRegistries = null): array
     {
         $error = null;
         $advisories = [];
@@ -84,6 +90,24 @@ final class SecurityAuditService
             }
         }
 
+        $shouldCheckExternal = $checkExternalRegistries ?? ($checkOutdated && ! app()->environment('testing'));
+        $frontendAudit = app(FrontendRuntimeAuditService::class);
+        $npmChecked = false;
+        $npmOutdated = [];
+        $runtimeChecked = false;
+        $runtimeItems = [];
+
+        if ($shouldCheckExternal) {
+            $npmResult = $frontendAudit->scanNpm();
+            $npmChecked = $npmResult['checked'];
+            $npmOutdated = $npmResult['outdatedDirect'];
+            $advisories = array_merge($advisories, $npmResult['advisories']);
+
+            $runtimeResult = $frontendAudit->scanDockerRuntime();
+            $runtimeChecked = $runtimeResult['checked'];
+            $runtimeItems = $runtimeResult['items'];
+        }
+
         $recommendedPackages = $this->resolveRecommendedUpdates($advisories, $outdatedDirect);
         $updatableTransitivePackages = $this->resolveTransitiveUpdates($advisories, $recommendedPackages);
 
@@ -94,11 +118,17 @@ final class SecurityAuditService
             'advisories' => $advisories,
             'outdatedChecked' => $outdatedChecked,
             'outdatedDirect' => $outdatedDirect,
+            'npmChecked' => $npmChecked,
+            'npmOutdated' => $npmOutdated,
+            'runtimeChecked' => $runtimeChecked,
+            'runtimeItems' => $runtimeItems,
             'recommendedPackages' => $recommendedPackages,
             'updatableTransitivePackages' => $updatableTransitivePackages,
             'posture' => $this->collectPostureChecks(),
             'composerAvailable' => $composerAvailable,
             'canApplyLiveUpdate' => $this->canApplyLiveUpdates(),
+            'canApplyNpmUpdate' => $frontendAudit->canApplyNpmUpdates(),
+            'canApplyRuntimeUpdate' => $frontendAudit->canApplyRuntimeUpdates(),
             'error' => $error,
         ];
 
@@ -149,9 +179,13 @@ final class SecurityAuditService
 
             try {
                 $scannedAt = CarbonImmutable::parse($existing['scannedAt']);
-                if ($lockUnchanged && $outdatedChecked && $scannedAt->gt(now()->subHours($maxAgeHours))) {
+                $hasThreeLayerKeys = array_key_exists('npmOutdated', $existing) && array_key_exists('runtimeItems', $existing);
+                if ($lockUnchanged && $outdatedChecked && $hasThreeLayerKeys && $scannedAt->gt(now()->subHours($maxAgeHours))) {
+                    $frontendAudit = app(FrontendRuntimeAuditService::class);
                     $existing['posture'] = $this->collectPostureChecks();
                     $existing['canApplyLiveUpdate'] = $this->canApplyLiveUpdates();
+                    $existing['canApplyNpmUpdate'] = $frontendAudit->canApplyNpmUpdates();
+                    $existing['canApplyRuntimeUpdate'] = $frontendAudit->canApplyRuntimeUpdates();
 
                     return $existing;
                 }
@@ -473,6 +507,50 @@ final class SecurityAuditService
     }
 
     /**
+     * Local-dev-only wrapper updating safe npm packages (package.json + package-lock.json only)
+     * and refreshing the unified Security Center report.
+     *
+     * @return array{ok: bool, message: string, output: string, rebuildCommand: ?string, report: array<string, mixed>}
+     */
+    public function applySafeNpmUpdate(?User $actor): array
+    {
+        $result = app(FrontendRuntimeAuditService::class)->applySafeNpmUpdate($actor);
+        $report = $result['ok']
+            ? $this->runScan(true, ! app()->environment('testing'))
+            : ($this->latestReport() ?? $this->runScan(true));
+
+        return [
+            'ok' => $result['ok'],
+            'message' => $result['message'],
+            'output' => $result['output'],
+            'rebuildCommand' => $result['rebuildCommand'],
+            'report' => $report,
+        ];
+    }
+
+    /**
+     * Local-dev-only wrapper updating verified Dockerfile runtime tags (Dockerfile + .nvmrc)
+     * and refreshing the unified Security Center report.
+     *
+     * @return array{ok: bool, message: string, output: string, rebuildCommand: ?string, report: array<string, mixed>}
+     */
+    public function applySafeRuntimeUpdate(?User $actor): array
+    {
+        $result = app(FrontendRuntimeAuditService::class)->applySafeRuntimeUpdate($actor);
+        $report = $result['ok']
+            ? $this->runScan(true, ! app()->environment('testing'))
+            : ($this->latestReport() ?? $this->runScan(true));
+
+        return [
+            'ok' => $result['ok'],
+            'message' => $result['message'],
+            'output' => $result['output'],
+            'rebuildCommand' => $result['rebuildCommand'],
+            'report' => $report,
+        ];
+    }
+
+    /**
      * Automatically updates pinned Composer versions in project docs and CHANGELOG
      * after a local update succeeds (skipped during automated test runs).
      *
@@ -545,6 +623,7 @@ final class SecurityAuditService
                     'affectedVersions' => (string) ($entry['affectedVersions'] ?? ''),
                     'url' => $url,
                     'reportedAt' => is_string($entry['reportedAt'] ?? null) ? $entry['reportedAt'] : null,
+                    'source' => 'composer',
                 ];
             }
         }

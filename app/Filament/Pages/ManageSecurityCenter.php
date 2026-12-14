@@ -7,6 +7,7 @@ namespace App\Filament\Pages;
 use App\Enums\AdminNavigationGroup;
 use App\Enums\AdminPermission;
 use App\Models\User;
+use App\Services\FrontendRuntimeAuditService;
 use App\Services\SecurityAuditService;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -28,6 +29,8 @@ class ManageSecurityCenter extends Page
     public ?array $report = null;
 
     public string $lastUpdateOutput = '';
+
+    public ?string $lastRebuildCommand = null;
 
     public static function canAccess(): bool
     {
@@ -110,6 +113,53 @@ class ManageSecurityCenter extends Page
         }
 
         return app(SecurityAuditService::class)->safeUpdatableDirectPackages($this->report) !== [];
+    }
+
+    public function canApplySafeNpmUpdates(): bool
+    {
+        $user = auth()->user();
+
+        if (
+            ! $user instanceof User
+            || ! $user->is_active
+            || ! $user->is_super_admin
+            || ! (bool) ($this->report['canApplyNpmUpdate'] ?? false)
+        ) {
+            return false;
+        }
+
+        /** @var list<array<string, mixed>> $npmOutdated */
+        $npmOutdated = is_array($this->report['npmOutdated'] ?? null)
+            ? $this->report['npmOutdated']
+            : [];
+
+        return app(FrontendRuntimeAuditService::class)->safeUpdatableNpmPackages($npmOutdated) !== [];
+    }
+
+    public function canApplyRuntimeUpdates(): bool
+    {
+        $user = auth()->user();
+
+        if (
+            ! $user instanceof User
+            || ! $user->is_active
+            || ! $user->is_super_admin
+            || ! (bool) ($this->report['canApplyRuntimeUpdate'] ?? false)
+        ) {
+            return false;
+        }
+
+        $items = is_array($this->report['runtimeItems'] ?? null)
+            ? $this->report['runtimeItems']
+            : [];
+
+        foreach ($items as $item) {
+            if (is_array($item) && (bool) ($item['hasUpdate'] ?? false) && (bool) ($item['isSafe'] ?? false)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function manualUpdateCommand(): ?string
@@ -234,6 +284,86 @@ class ManageSecurityCenter extends Page
                     $result = $auditService->applySafePackagesUpdate($actor instanceof User ? $actor : null);
                     $this->report = $result['report'];
                     $this->lastUpdateOutput = $result['output'];
+
+                    $notification = Notification::make()->title($result['message']);
+                    if ($result['ok']) {
+                        $notification->success();
+                    } else {
+                        $notification->danger();
+                    }
+                    $notification->send();
+                }),
+            Action::make('applySafeNpmUpdate')
+                ->label(__('ui.admin_security_apply_npm_btn'))
+                ->icon(Heroicon::OutlinedCube)
+                ->color('info')
+                ->requiresConfirmation()
+                ->modalHeading(__('ui.admin_security_npm_confirm_heading'))
+                ->modalDescription(function (FrontendRuntimeAuditService $frontendAudit): string {
+                    /** @var list<array<string, mixed>> $npmOutdated */
+                    $npmOutdated = is_array($this->report['npmOutdated'] ?? null)
+                        ? $this->report['npmOutdated']
+                        : [];
+                    $targets = $frontendAudit->safeUpdatableNpmPackages($npmOutdated);
+                    $summary = implode(', ', array_map(
+                        static fn (array $t): string => $t['name'].' ('.$t['current'].' → '.$t['target'].')',
+                        $targets,
+                    ));
+
+                    return __('ui.admin_security_npm_confirm_desc', [
+                        'count' => count($targets),
+                        'packages' => $summary,
+                    ]);
+                })
+                ->modalSubmitActionLabel(__('ui.admin_security_npm_confirm_yes'))
+                ->visible(fn (): bool => $this->canApplySafeNpmUpdates())
+                ->action(function (SecurityAuditService $auditService): void {
+                    $actor = auth()->user();
+                    $result = $auditService->applySafeNpmUpdate($actor instanceof User ? $actor : null);
+                    $this->report = $result['report'];
+                    $this->lastUpdateOutput = $result['output'];
+                    $this->lastRebuildCommand = $result['rebuildCommand'];
+
+                    $notification = Notification::make()->title($result['message']);
+                    if ($result['ok']) {
+                        $notification->success();
+                    } else {
+                        $notification->danger();
+                    }
+                    $notification->send();
+                }),
+            Action::make('applySafeRuntimeUpdate')
+                ->label(__('ui.admin_security_apply_runtime_btn'))
+                ->icon(Heroicon::OutlinedServerStack)
+                ->color('warning')
+                ->requiresConfirmation()
+                ->modalHeading(__('ui.admin_security_runtime_confirm_heading'))
+                ->modalDescription(function (): string {
+                    $items = is_array($this->report['runtimeItems'] ?? null)
+                        ? $this->report['runtimeItems']
+                        : [];
+                    $updatable = array_values(array_filter(
+                        $items,
+                        static fn (mixed $item): bool => is_array($item) && (bool) ($item['hasUpdate'] ?? false) && (bool) ($item['isSafe'] ?? false),
+                    ));
+                    $summary = implode(', ', array_map(
+                        static fn (array $item): string => (string) $item['label'].' ('.(string) $item['currentTag'].' → '.(string) $item['latestTag'].')',
+                        $updatable,
+                    ));
+
+                    return __('ui.admin_security_runtime_confirm_desc', [
+                        'count' => count($updatable),
+                        'packages' => $summary,
+                    ]);
+                })
+                ->modalSubmitActionLabel(__('ui.admin_security_runtime_confirm_yes'))
+                ->visible(fn (): bool => $this->canApplyRuntimeUpdates())
+                ->action(function (SecurityAuditService $auditService): void {
+                    $actor = auth()->user();
+                    $result = $auditService->applySafeRuntimeUpdate($actor instanceof User ? $actor : null);
+                    $this->report = $result['report'];
+                    $this->lastUpdateOutput = $result['output'];
+                    $this->lastRebuildCommand = $result['rebuildCommand'];
 
                     $notification = Notification::make()->title($result['message']);
                     if ($result['ok']) {

@@ -108,7 +108,7 @@ it('synchronizes pinned Composer package versions across AGENTS.md, README.md, S
 
         $changelog = (string) file_get_contents($tempRoot.'/docs/CHANGELOG.md');
         expect($changelog)
-            ->toContain('Automated Composer Package Update (Safe Maintenance Update)')
+            ->toContain('Automated Stack Package Update (Safe Maintenance Update)')
             ->toContain('`filament/filament` (`5.12.4` → `5.12.6`)')
             ->toContain('`livewire/livewire` (`4.4.9` → `4.4.12`)');
 

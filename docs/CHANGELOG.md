@@ -4,6 +4,17 @@
 
 ---
 
+## [2026-12-14] — 3-Layer Security & Updates Center (Composer + npm + Dockerfile Runtimes)
+
+### Added & Upgraded
+- **Added** `nodejs` + `npm` strictly inside the `dev` stage of [`Dockerfile`](../Dockerfile) (zero bytes added to `prod`), enabling safe `--package-lock-only` npm updates locally without touching Windows `node_modules`.
+- **Added** [`app/Services/FrontendRuntimeAuditService.php`](../app/Services/FrontendRuntimeAuditService.php) to scan `package.json`/`package-lock.json` against `registry.npmjs.org` (advisories + direct semver updates) and pinned `Dockerfile` runtime images (`frankenphp`, `node`, `composer`) against Docker Hub tags, plus local-only super-admin-gated updaters (`applySafeNpmUpdate`, `applySafeRuntimeUpdate`) returning exact post-update rebuild instructions (`npm ci && npm run build` / `docker compose up -d --build`).
+- **Extended** [`app/Services/StackDocsVersionSyncService.php`](../app/Services/StackDocsVersionSyncService.php) to synchronize Composer, npm, and Dockerfile runtime versions across `AGENTS.md`, `README.md`, `docs/STACK.md`, `docs/FILES.md`, and `docs/CHANGELOG.md` automatically.
+- **Upgraded** [`app/Services/SecurityAuditService.php`](../app/Services/SecurityAuditService.php), [`app/Filament/Pages/ManageSecurityCenter.php`](../app/Filament/Pages/ManageSecurityCenter.php), [`resources/views/filament/pages/manage-security-center.blade.php`](../resources/views/filament/pages/manage-security-center.blade.php), [`resources/css/filament-admin.css`](../resources/css/filament-admin.css), `lang/ar/ui.php`, and `lang/en/ui.php` with unified 3-layer KPIs, Frontend (`npm`) & Docker Runtime cards, post-update rebuild notice banner, and local-only confirmation actions.
+- **Added** [`tests/Feature/FrontendRuntimeAuditTest.php`](../tests/Feature/FrontendRuntimeAuditTest.php) and updated [`docs/SECURITY.md`](SECURITY.md) and [`docs/FILES.md`](FILES.md).
+
+---
+
 ## [2026-12-14] — Automatic Pinned Version & CHANGELOG Sync After Local Security Center Updates
 
 ### Added

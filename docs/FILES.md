@@ -723,6 +723,7 @@ All 10 previously recorded gaps have been resolved:
 - `database/migrations/2026_12_13_000003_add_unique_index_to_products_barcode.php` — Normalizes blank barcodes to `NULL` and upgrades `products.barcode` from plain index to nullable-safe `UNIQUE`.
 
 ## Added Automated Stack Docs Version Sync (`2026-12-14`)
-- `app/Services/StackDocsVersionSyncService.php` — Reads exact installed versions from `composer.lock`, synchronizes pinned versions across `AGENTS.md`, `README.md`, `docs/STACK.md`, and `docs/FILES.md`, and prepends dated upgrade entries to `docs/CHANGELOG.md` automatically after local Security Center updates.
-- `app/Console/Commands/SyncStackDocsCommand.php` — Standalone `php artisan security:sync-stack-docs` command to synchronize stack docs from `composer.lock` anytime.
-- `tests/Unit/StackDocsVersionSyncServiceTest.php` — Verifies multi-doc version syncing, CHANGELOG entry formatting, runtime version preservation, and idempotency in an isolated temp directory.
+- `app/Services/FrontendRuntimeAuditService.php` — Scans `package.json`/`package-lock.json` against `registry.npmjs.org` (advisories + direct updates) and `Dockerfile` tags against Docker Hub (`frankenphp`, `node`, `composer`), and applies local-only `--package-lock-only` npm updates and verified `Dockerfile`/`.nvmrc` tag updates with post-update rebuild hints.
+- `app/Services/StackDocsVersionSyncService.php` — Reads exact installed versions from `composer.lock`, `package-lock.json`/`package.json`, and `Dockerfile`, synchronizes pinned versions across `AGENTS.md`, `README.md`, `docs/STACK.md`, and `docs/FILES.md`, and prepends dated upgrade entries to `docs/CHANGELOG.md` automatically after local Security Center updates.
+- `app/Console/Commands/SyncStackDocsCommand.php` — Standalone `php artisan security:sync-stack-docs` command to synchronize stack docs from lockfiles & `Dockerfile` anytime.
+- `tests/Unit/StackDocsVersionSyncServiceTest.php` & `tests/Feature/FrontendRuntimeAuditTest.php` — Verify 3-layer scanning, local-only allowlisted updates, production lockout, multi-doc version syncing, CHANGELOG entry formatting, and idempotency.

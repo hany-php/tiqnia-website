@@ -43,6 +43,7 @@ EXPOSE 8080
 
 FROM base AS dev
 ENV APP_ENV=local
+RUN apk add --no-cache nodejs npm
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 
 FROM node:24.22.3-alpine AS assets
