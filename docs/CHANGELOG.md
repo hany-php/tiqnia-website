@@ -4,6 +4,14 @@
 
 ---
 
+## [2026-12-14] — Full Roadmap Sign-Off (Phases 0–8 ✅) & Final Closure of `OPEN-QUESTIONS.md` (`34/34` ✅)
+
+### Closed & Approved
+- **Closed** all remaining operational/owner items (`#4`, `#5`, `#8`, `#9`, `#12`, `#24`, `#27`, `#33`) in [`docs/OPEN-QUESTIONS.md`](OPEN-QUESTIONS.md) (`34/34` resolved — distinguishing live Nginx Proxy Manager `301 www` + `1-year immutable` cache, owner-managed CMS content, and formally deferred post-launch v2 features `#12` online payment & `#33` scheduled YouTube sync).
+- **Approved** Phases `7أ` (Store) and `8` (YouTube Video Library) as `✅` across [`docs/ROADMAP.md`](ROADMAP.md) and [`README.md`](../README.md) (Arabic & English sections), completing all 9 phases (`0`–`8`) of the project roadmap.
+
+---
+
 ## [2026-12-14] — PageSpeed Insights Polish (COOP Header, Logo A11y, Stateless Sitemap/Robots) & Live Phase 6 Sign-Off
 
 ### Hardened & Polished
