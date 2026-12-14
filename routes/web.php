@@ -80,6 +80,11 @@ $registerPublicRoutes = static function (string $namePrefix): void {
 
     Route::get('/videos', [VideoController::class, 'index'])
         ->name($namePrefix.'videos.index');
+    Route::get('/videos/playlists', [VideoController::class, 'playlists'])
+        ->name($namePrefix.'videos.playlists');
+    Route::get('/videos/playlists/{slug}', [VideoController::class, 'playlist'])
+        ->where('slug', '^[a-z0-9-]+$')
+        ->name($namePrefix.'videos.playlist');
     Route::get('/videos/channels/{slug}', [VideoController::class, 'channel'])
         ->where('slug', '^[a-z0-9-]+$')
         ->name($namePrefix.'videos.channel');

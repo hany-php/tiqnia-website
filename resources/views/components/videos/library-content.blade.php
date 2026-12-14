@@ -13,7 +13,9 @@
     };
     $videos = is_array($data['videos'] ?? null) ? $data['videos'] : [];
     $channels = is_array($data['channels'] ?? null) ? $data['channels'] : [];
+    $playlists = is_array($data['playlists'] ?? null) ? $data['playlists'] : [];
     $activeChannel = is_array($data['active_channel'] ?? null) ? $data['active_channel'] : null;
+    $activePlaylist = is_array($data['active_playlist'] ?? null) ? $data['active_playlist'] : null;
     $playInline = (bool) ($data['play_inline'] ?? false);
     $showDescription = (bool) ($data['show_description'] ?? true);
     $showDate = (bool) ($data['show_date'] ?? true);
@@ -61,7 +63,62 @@
     </div>
 @endif
 
-@if ($displayMode === 'selected_channels')
+@if ($activePlaylist !== null && $displayMode === 'single_playlist')
+    <div @class([
+        'mb-8 flex flex-col gap-4 rounded-[var(--radius-card)] border p-4 sm:flex-row sm:items-center sm:justify-between',
+        'border-white/20 bg-white/10 text-white' => $inverted,
+        'border-[var(--color-border)] bg-[var(--color-surface-card)] text-[var(--color-text)]' => ! $inverted,
+    ])>
+        <div class="flex items-center gap-3.5 min-w-0">
+            <span @class([
+                'inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl',
+                'bg-white/15 text-white' => $inverted,
+                'bg-[var(--color-primary)]/10 text-[var(--color-primary)]' => ! $inverted,
+            ])>
+                <x-ui.material-icon name="playlist_play" class="h-6 w-6" />
+            </span>
+            <div class="min-w-0">
+                <h3 class="text-base font-bold truncate">{{ $activePlaylist['title'] }}</h3>
+                <p class="text-xs opacity-80">
+                    {{ __('ui.videos_playlist_count', ['count' => $activePlaylist['videosCount']]) }}
+                    @if (! empty($activePlaylist['totalDurationFormatted']))
+                        <span aria-hidden="true">·</span>
+                        <span dir="ltr">{{ $activePlaylist['totalDurationFormatted'] }}</span>
+                    @endif
+                </p>
+            </div>
+        </div>
+        <a
+            href="{{ $activePlaylist['url'] }}"
+            @class([
+                'inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition-colors',
+                'bg-white text-[var(--color-primary)] hover:bg-slate-100' => $inverted,
+                'bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary-hover)]' => ! $inverted,
+            ])
+        >
+            <span>{{ __('ui.videos_open_playlist_btn') }}</span>
+            <x-ui.material-icon name="arrow_forward" class="h-4 w-4" />
+        </a>
+    </div>
+@endif
+
+@if ($displayMode === 'selected_playlists')
+    @if (count($playlists) > 0)
+        <div class="grid {{ $gridColsClass }} gap-6">
+            @foreach ($playlists as $playlistItem)
+                <x-videos.playlist-card :playlist="$playlistItem" />
+            @endforeach
+        </div>
+    @else
+        <div @class([
+            'text-center py-10 px-6 rounded-[var(--radius-card)] border',
+            'border-white/20 bg-white/5 text-slate-200' => $inverted,
+            'border-[var(--color-border)] bg-[var(--color-surface-card)] text-[var(--color-text-muted)]' => ! $inverted,
+        ])>
+            <p class="text-sm sm:text-base">{{ __('ui.videos_playlists_empty_state') }}</p>
+        </div>
+    @endif
+@elseif ($displayMode === 'selected_channels')
     @if (count($channels) > 0)
         <div class="grid {{ $gridColsClass }} gap-6">
             @foreach ($channels as $channel)

@@ -82,6 +82,10 @@ class AdminPanelProvider extends PanelProvider
                 PanelsRenderHook::CONTENT_START,
                 static fn (): View => view('filament.security-alert-banner'),
             )
+            ->renderHook(
+                PanelsRenderHook::CONTENT_START,
+                static fn (): View => view('filament.video-discovery-banner'),
+            )
             ->plugin(
                 SpatieTranslatablePlugin::make()
                     ->defaultLocales(['ar', 'en'])

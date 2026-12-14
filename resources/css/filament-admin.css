@@ -2788,6 +2788,37 @@ tr.fi-sortable-ghost {
   background-color: #b91c1c;
 }
 
+.tiqnia-yt-discovery-banner {
+  background-color: #f0f9ff;
+  border-color: #7dd3fc;
+  border-inline-start-color: #0284c7;
+  box-shadow: 0 2px 8px rgba(2, 132, 199, 0.08);
+  color: #0c4a6e;
+}
+
+:root.dark .tiqnia-yt-discovery-banner {
+  background-color: rgba(2, 132, 199, 0.14);
+  border-color: rgba(56, 189, 248, 0.35);
+  border-inline-start-color: #38bdf8;
+  color: #e0f2fe;
+}
+
+.tiqnia-yt-discovery-banner .tiqnia-sec-banner-icon {
+  color: #0284c7;
+}
+
+:root.dark .tiqnia-yt-discovery-banner .tiqnia-sec-banner-icon {
+  color: #7dd3fc;
+}
+
+.tiqnia-yt-discovery-banner .tiqnia-sec-banner-cta {
+  background-color: #0284c7;
+}
+
+.tiqnia-yt-discovery-banner .tiqnia-sec-banner-cta:hover {
+  background-color: #0369a1;
+}
+
 .tiqnia-sec-page {
   display: flex;
   flex-direction: column;

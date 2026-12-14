@@ -38,7 +38,7 @@
 - **المرحلة 6 (النشر على الـ VPS وإطلاق الدومين `tiqniacom.com`):** مكتملة ✅
 - **المرحلة 7أ (المتجر الإلكتروني: كتالوج متطور بـ 37 نمطاً تعبيرياً + مكتبة Google Material Symbols الكاملة 3,945 أيقونة مستضافة محلياً تُحمّل عند الطلب فقط وفلاتر فورية حسب الشركة والموديل والسعر والتوفر، مركز إعدادات كامل بأزرار ترتيب وسحب وإفلات للتحكم في كل بلوكات وأنماط المتجر والسلة، سلة تسوق مطوّرة بتفريغ كامل وحذف منتج، طلب كاش عند الاستلام، صورة أساسية + معرض للصور، ومركز استيراد/تصدير Excel/CSV وZIP للصور):** مكتملة ومعتمدة ✅
 - **المرحلة 8 (مكتبة الفيديو — قنوات وفيديوهات يوتيوب: استيراد من رابط القناة والاختيار منها، منع التكرار مع رسالة باسم القناة، صفحات `/videos` وربطها بقسم الصفحات والقوائم بنفس نمط المتجر، سيو `VideoObject`):** مكتملة ومعتمدة في [`docs/VIDEOS-PLAN.md`](docs/VIDEOS-PLAN.md) و[`ADR-0011`](docs/adr/0011-youtube-video-library.md) ✅
-- **مراحل التوسعة لما بعد الإطلاق (`v2.0` — مخططة بالكامل بدون كود بعد في [`docs/EXPANSION-PLAN.md`](docs/EXPANSION-PLAN.md)):** قوائم تشغيل الفيديو والمزامنة اليومية التلقائية (`8ب`) · المدونة والمقالات التقنية (`9`) · حسابات العملاء الاختيارية (`10`) · مزامنة كميات المخزون مع `TechZone-POS` (`7ج`) · مركز التقارير والإحصائيات التفصيلية باللوحة (`11`) ⬜
+- **مراحل التوسعة لما بعد الإطلاق (`v2.0` — الخطة في [`docs/EXPANSION-PLAN.md`](docs/EXPANSION-PLAN.md)):** قوائم تشغيل الفيديو والمزامنة اليومية التلقائية وتنبيهات اللوحة (`8ب`) ✅ · المدونة والمقالات التقنية (`9`) ⬜ · حسابات العملاء الاختيارية (`10`) ⬜ · مزامنة كميات المخزون مع `TechZone-POS` (`7ج`) ⬜ · مركز التقارير والإحصائيات التفصيلية باللوحة (`11`) ⬜
 
 ---
 
@@ -134,7 +134,7 @@ It replaces the archived 5-page static HTML site (kept read-only under [`legacy/
 - **Frontend & Icons:** `Tailwind CSS 4.3.5` (logical properties only), `Vite 8.4.3`, `Alpine.js 3.17.6`, self-hosted `@fontsource/ibm-plex-sans-arabic` & `@fontsource-variable/cairo`, and **Google Material Symbols Outlined** via [`<x-ui.material-icon>`](resources/views/components/ui/material-icon.blade.php).
 - **Packages:** `spatie/laravel-medialibrary` (`11.23.17`), `filament/spatie-laravel-media-library-plugin` (`5.12.6`), `spatie/laravel-honeypot` (`4.7.3`), `spatie/laravel-sitemap` (`8.2.0`), `phpoffice/phpspreadsheet` (`5.13.0`), `spatie/laravel-settings` (`3.10.3`), `spatie/laravel-translatable` (`6.15.0`), `lara-zeus/spatie-translatable` (`2.2.3`), `mcamara/laravel-localization` (`2.4.2`).
 - **Quality & Testing:** `Laravel Pint` (`1.32.3`), `Larastan` level 6 (`3.16.0`), `Pest` (`5.4.0`), `Playwright` (`1.66.0`) + `@axe-core/playwright` (`4.14.1`).
-- **Progress:** Phase 0 ✅ · Phase 1 ✅ · Phase 2 ✅ · Phase 3 ✅ · Phase 4 ✅ · Phase 5 ✅ · Phase 6 ✅ · Phase 7a ✅ · Phase 8 (YouTube Video Library — [`docs/VIDEOS-PLAN.md`](docs/VIDEOS-PLAN.md) / [`ADR-0011`](docs/adr/0011-youtube-video-library.md)) ✅ · Post-Launch Expansion v2.0 (`8b` Playlists & Daily YouTube Sync · `9` Tech Blog · `10` Customer Accounts · `7c` `TechZone-POS` Stock Sync · `11` Admin Reports & Analytics — planned in [`docs/EXPANSION-PLAN.md`](docs/EXPANSION-PLAN.md)) ⬜.
+- **Progress:** Phase 0 ✅ · Phase 1 ✅ · Phase 2 ✅ · Phase 3 ✅ · Phase 4 ✅ · Phase 5 ✅ · Phase 6 ✅ · Phase 7a ✅ · Phase 8 (YouTube Video Library) ✅ · Phase 8b (Saved Video Playlists & Daily YouTube Discovery Alerts) ✅ · Post-Launch Expansion v2.0 remaining (`9` Tech Blog · `10` Customer Accounts · `7c` `TechZone-POS` Stock Sync · `11` Admin Reports & Analytics — planned in [`docs/EXPANSION-PLAN.md`](docs/EXPANSION-PLAN.md)) ⬜.
 
 ### 3. Docker Setup & Running Locally
 

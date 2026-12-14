@@ -11,6 +11,7 @@ use App\Models\Project;
 use App\Models\ProjectCategory;
 use App\Models\Service;
 use App\Models\YoutubeChannel;
+use App\Models\YoutubePlaylist;
 use App\Models\YoutubeVideo;
 use Illuminate\Support\Facades\Schema;
 
@@ -30,6 +31,7 @@ final class SiteLinkCatalog
             'project_category' => __('ui.link_type_project_category'),
             'project' => __('ui.link_type_project'),
             'youtube_channel' => __('ui.link_type_youtube_channel'),
+            'youtube_playlist' => __('ui.link_type_youtube_playlist'),
             'youtube_video' => __('ui.link_type_youtube_video'),
             'anchor' => __('ui.link_type_anchor'),
             'external' => __('ui.link_type_external'),
@@ -79,6 +81,10 @@ final class SiteLinkCatalog
 
         if (str_starts_with($trimmed, '/videos/channels/')) {
             return 'youtube_channel';
+        }
+
+        if ($trimmed === '/videos/playlists' || str_starts_with($trimmed, '/videos/playlists/')) {
+            return 'youtube_playlist';
         }
 
         if (str_starts_with($trimmed, '/videos/')) {
@@ -180,6 +186,19 @@ final class SiteLinkCatalog
                     ])
                     ->all()
                 : [],
+            'youtube_playlist' => Schema::hasTable('youtube_playlists')
+                ? array_merge(
+                    ['/videos/playlists' => __('ui.videos_playlists_page_title', locale: $loc)],
+                    YoutubePlaylist::query()
+                        ->published()
+                        ->ordered()
+                        ->get()
+                        ->mapWithKeys(static fn (YoutubePlaylist $playlist): array => [
+                            '/videos/playlists/'.$playlist->slug => $playlist->localizedTitle($loc),
+                        ])
+                        ->all(),
+                )
+                : [],
             'youtube_video' => Schema::hasTable('youtube_videos')
                 ? YoutubeVideo::query()
                     ->published()
@@ -213,6 +232,7 @@ final class SiteLinkCatalog
             __('ui.link_type_product', locale: $loc) => self::optionsForType('product', $loc),
             __('ui.link_type_project', locale: $loc) => self::optionsForType('project', $loc),
             __('ui.link_type_youtube_channel', locale: $loc) => self::optionsForType('youtube_channel', $loc),
+            __('ui.link_type_youtube_playlist', locale: $loc) => self::optionsForType('youtube_playlist', $loc),
             __('ui.link_type_youtube_video', locale: $loc) => self::optionsForType('youtube_video', $loc),
         ], static fn (array $group): bool => $group !== []);
     }

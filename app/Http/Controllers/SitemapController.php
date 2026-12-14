@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\Project;
 use App\Models\Service;
 use App\Models\YoutubeChannel;
+use App\Models\YoutubePlaylist;
 use App\Models\YoutubeVideo;
 use App\Services\SeoMetaBuilder;
 use App\Settings\VideoSettings;
@@ -169,6 +170,31 @@ final class SitemapController extends Controller
                     Url::CHANGE_FREQUENCY_WEEKLY,
                     $channel->updated_at,
                 );
+            }
+        }
+
+        if (Schema::hasTable('youtube_playlists')) {
+            $hideShortsForPlaylists = ! app(VideoSettings::class)->show_shorts;
+            $playlists = YoutubePlaylist::query()
+                ->published()
+                ->whereHas('videos', static function ($query) use ($hideShortsForPlaylists): void {
+                    $query->published()->excludingShorts($hideShortsForPlaylists);
+                })
+                ->ordered()
+                ->get();
+
+            if ($playlists->isNotEmpty()) {
+                $addBilingual('/videos/playlists', '/en/videos/playlists', 0.7, Url::CHANGE_FREQUENCY_WEEKLY);
+
+                foreach ($playlists as $playlist) {
+                    $addBilingual(
+                        $playlist->publicUrl('ar'),
+                        $playlist->publicUrl('en'),
+                        0.7,
+                        Url::CHANGE_FREQUENCY_WEEKLY,
+                        $playlist->updated_at,
+                    );
+                }
             }
         }
 

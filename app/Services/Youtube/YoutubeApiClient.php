@@ -152,6 +152,33 @@ final class YoutubeApiClient
         Cache::forget('youtube.channel_videos.'.$channelId.'.rss');
     }
 
+    /**
+     * Fetches only the most recent page of channel uploads (1 API unit or RSS fallback)
+     * for lightweight scheduled discovery checks.
+     */
+    public function fetchLatestChannelVideos(
+        string $channelId,
+        ?string $uploadsPlaylistId = null,
+    ): YoutubeChannelVideosResult {
+        if (! $this->urlParser->isValidChannelId($channelId)) {
+            throw YoutubeApiException::invalidUrl();
+        }
+
+        $apiKey = $this->resolveApiKey();
+        if ($apiKey === '') {
+            $rss = $this->fetchRssFeed($channelId);
+
+            return new YoutubeChannelVideosResult(
+                channelId: $channelId,
+                videos: $rss['videos'],
+                source: 'rss',
+                truncated: true,
+            );
+        }
+
+        return $this->fetchAllChannelVideosViaApi($channelId, $uploadsPlaylistId, $apiKey, 1);
+    }
+
     public function fetchSingleVideo(string $urlOrId): YoutubeVideoData
     {
         $videoId = $this->urlParser->extractVideoId($urlOrId);
@@ -313,6 +340,7 @@ final class YoutubeApiClient
         string $channelId,
         ?string $uploadsPlaylistId,
         string $apiKey,
+        int $maxPages = self::MAX_PAGES,
     ): YoutubeChannelVideosResult {
         $playlistId = trim((string) $uploadsPlaylistId);
 
@@ -337,7 +365,9 @@ final class YoutubeApiClient
         $pageToken = null;
         $truncated = false;
 
-        for ($page = 0; $page < self::MAX_PAGES; $page++) {
+        $pageLimit = max(1, min(self::MAX_PAGES, $maxPages));
+
+        for ($page = 0; $page < $pageLimit; $page++) {
             $params = [
                 'part' => 'contentDetails',
                 'playlistId' => $playlistId,
@@ -367,7 +397,7 @@ final class YoutubeApiClient
             }
 
             $pageToken = $next;
-            if ($page === self::MAX_PAGES - 1) {
+            if ($page === $pageLimit - 1) {
                 $truncated = true;
             }
         }

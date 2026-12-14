@@ -260,7 +260,8 @@ final class YoutubeVideoImporter
         $suffix = 2;
 
         while (
-            $modelClass::query()
+            in_array($candidate, ['channels', 'playlists'], true)
+            || $modelClass::query()
                 ->where('slug', $candidate)
                 ->when($ignoreId !== null, static fn ($q) => $q->where('id', '!=', $ignoreId))
                 ->exists()

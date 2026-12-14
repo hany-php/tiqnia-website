@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Settings\VideoSettings;
 use Illuminate\Console\Command;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
+use Illuminate\Support\Facades\Schema;
 
 Artisan::command('inspire', function (): void {
     /** @var Command $this */
@@ -25,4 +27,18 @@ Schedule::command('orders:anonymize-old')
 // Automated daily security advisory scan for the Admin Security Center.
 Schedule::command('security:audit')
     ->dailyAt('04:00')
+    ->withoutOverlapping();
+
+// Automated daily YouTube channel check for newly uploaded videos (alerts admins; never auto-publishes).
+$videoSyncHour = '05:00';
+try {
+    if (Schema::hasTable('settings')) {
+        $videoSyncHour = app(VideoSettings::class)->resolvedAutoSyncHour();
+    }
+} catch (Throwable) {
+    $videoSyncHour = '05:00';
+}
+
+Schedule::command('videos:discover-new')
+    ->dailyAt($videoSyncHour)
     ->withoutOverlapping();

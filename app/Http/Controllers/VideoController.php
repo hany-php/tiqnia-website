@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Models\YoutubeChannel;
+use App\Models\YoutubePlaylist;
 use App\Models\YoutubeVideo;
 use App\Services\JsonLdBuilder;
 use App\Services\SeoMetaBuilder;
@@ -14,6 +15,7 @@ use App\Settings\VideoSettings;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 
 final class VideoController extends Controller
 {
@@ -115,11 +117,22 @@ final class VideoController extends Controller
             ],
         );
 
+        $playlistsCount = Schema::hasTable('youtube_playlists')
+            ? YoutubePlaylist::query()
+                ->published()
+                ->whereHas('videos', static function (Builder $query) use ($hideShorts): void {
+                    $query->published()->excludingShorts($hideShorts);
+                })
+                ->count()
+            : 0;
+
         return view('videos.index', [
             'shell' => $shell,
             'seo' => $seo,
             'locale' => $locale,
             'baseVideosUrl' => $videosPath,
+            'playlistsUrl' => $videosPath.'/playlists',
+            'playlistsCount' => $playlistsCount,
             'channels' => $channels,
             'videos' => $videos,
             'paginator' => $paginator,
@@ -127,6 +140,187 @@ final class VideoController extends Controller
             'search' => $search,
             'typeFilter' => $typeFilter,
             'showShortsFilter' => $videoSettings->show_shorts,
+        ]);
+    }
+
+    public function playlists(
+        Request $request,
+        SiteShellData $siteShellData,
+        SeoMetaBuilder $seoMetaBuilder,
+        JsonLdBuilder $jsonLdBuilder,
+        YoutubePublicCatalog $catalog,
+        VideoSettings $videoSettings,
+    ): View {
+        $locale = $this->resolveLocale();
+        $shell = $siteShellData->build($locale, $request->getPathInfo());
+        $origin = $seoMetaBuilder->resolveOrigin();
+        $hideShorts = ! $videoSettings->show_shorts;
+
+        $records = YoutubePlaylist::query()
+            ->published()
+            ->ordered()
+            ->with([
+                'media',
+                'videos' => static function ($query) use ($hideShorts): void {
+                    $query->published()
+                        ->excludingShorts($hideShorts)
+                        ->with('media');
+                },
+            ])
+            ->get();
+
+        $playlists = [];
+        $listItems = [];
+        foreach ($records as $playlist) {
+            $visibleVideos = $playlist->videos;
+            if ($visibleVideos->isEmpty()) {
+                continue;
+            }
+
+            $firstVideo = $visibleVideos->first();
+            $fallbackThumb = $firstVideo->thumbnailUrl('card');
+            $totalDuration = (int) $visibleVideos->sum(static fn (YoutubeVideo $v): int => (int) ($v->duration_seconds ?? 0));
+            $dto = $catalog->playlistDto($playlist, $locale, $visibleVideos->count(), $fallbackThumb, $totalDuration);
+            $playlists[] = $dto;
+            $listItems[] = ['name' => $dto['title'], 'url' => $origin.$dto['url']];
+        }
+
+        $videosIndexPath = $locale === 'en' ? '/en/videos' : '/videos';
+        $playlistsPath = $videosIndexPath.'/playlists';
+        $homeUrl = $origin.($locale === 'en' ? '/en' : '/');
+        $pageHeading = (string) __('ui.videos_playlists_page_title', locale: $locale);
+        $pageSubtitle = (string) __('ui.videos_playlists_page_subtitle', locale: $locale);
+
+        $seo = $seoMetaBuilder->build(
+            shell: $shell,
+            canonicalPath: $playlistsPath,
+            baseUrl: $origin,
+            pageTitle: $pageHeading,
+            description: $pageSubtitle,
+            jsonLdSchemas: [
+                $jsonLdBuilder->localBusiness($shell, $origin, $locale),
+                $jsonLdBuilder->breadcrumbList([
+                    ['name' => (string) __('ui.breadcrumb_home', locale: $locale), 'url' => $homeUrl],
+                    ['name' => (string) __('ui.videos_page_title', locale: $locale), 'url' => $origin.$videosIndexPath],
+                    ['name' => $pageHeading, 'url' => $origin.$playlistsPath],
+                ]),
+                $jsonLdBuilder->videoCollectionPage(
+                    $pageHeading,
+                    $pageSubtitle,
+                    $origin.$playlistsPath,
+                    $listItems,
+                ),
+            ],
+        );
+
+        return view('videos.playlists', [
+            'shell' => $shell,
+            'seo' => $seo,
+            'locale' => $locale,
+            'baseVideosUrl' => $videosIndexPath,
+            'playlists' => $playlists,
+        ]);
+    }
+
+    public function playlist(
+        string $slug,
+        Request $request,
+        SiteShellData $siteShellData,
+        SeoMetaBuilder $seoMetaBuilder,
+        JsonLdBuilder $jsonLdBuilder,
+        YoutubePublicCatalog $catalog,
+        VideoSettings $videoSettings,
+    ): View {
+        $locale = $this->resolveLocale();
+        $shell = $siteShellData->build($locale, $request->getPathInfo());
+        $origin = $seoMetaBuilder->resolveOrigin();
+        $hideShorts = ! $videoSettings->show_shorts;
+
+        $playlist = YoutubePlaylist::query()
+            ->published()
+            ->with([
+                'media',
+                'videos' => static function ($query) use ($hideShorts): void {
+                    $query->published()
+                        ->excludingShorts($hideShorts)
+                        ->with(['media', 'channel.media']);
+                },
+            ])
+            ->where('slug', $slug)
+            ->firstOrFail();
+
+        $visibleVideos = $playlist->videos;
+        if ($visibleVideos->isEmpty()) {
+            abort(404);
+        }
+
+        $videos = [];
+        $listItems = [];
+        $totalDuration = 0;
+        foreach ($visibleVideos as $video) {
+            $dto = $catalog->videoDto($video, $locale);
+            $videos[] = $dto;
+            $listItems[] = ['name' => $dto['title'], 'url' => $origin.$dto['url']];
+            $totalDuration += (int) ($video->duration_seconds ?? 0);
+        }
+
+        $requestedVideoSlug = is_string($request->query('v')) ? trim($request->query('v')) : '';
+        $activeVideo = $videos[0];
+        $activeIndex = 0;
+        if ($requestedVideoSlug !== '') {
+            foreach ($videos as $idx => $candidate) {
+                if ($candidate['slug'] === $requestedVideoSlug) {
+                    $activeVideo = $candidate;
+                    $activeIndex = $idx;
+                    break;
+                }
+            }
+        }
+
+        $firstThumb = $videos[0]['thumbnailUrl'];
+        $playlistDto = $catalog->playlistDto($playlist, $locale, count($videos), $firstThumb, $totalDuration);
+
+        $videosIndexPath = $locale === 'en' ? '/en/videos' : '/videos';
+        $playlistsIndexPath = $videosIndexPath.'/playlists';
+        $playlistPath = $playlist->publicUrl($locale);
+        $homeUrl = $origin.($locale === 'en' ? '/en' : '/');
+
+        $seo = $seoMetaBuilder->build(
+            shell: $shell,
+            canonicalPath: $playlistPath,
+            baseUrl: $origin,
+            seoTitle: $playlistDto['seoTitle'] !== '' ? $playlistDto['seoTitle'] : null,
+            pageTitle: $playlistDto['title'],
+            description: $playlistDto['seoDescription'],
+            ogImagePath: $playlistDto['coverHeroUrl'],
+            ogImageAlt: $playlistDto['title'],
+            jsonLdSchemas: [
+                $jsonLdBuilder->localBusiness($shell, $origin, $locale),
+                $jsonLdBuilder->breadcrumbList([
+                    ['name' => (string) __('ui.breadcrumb_home', locale: $locale), 'url' => $homeUrl],
+                    ['name' => (string) __('ui.videos_page_title', locale: $locale), 'url' => $origin.$videosIndexPath],
+                    ['name' => (string) __('ui.videos_playlists_page_title', locale: $locale), 'url' => $origin.$playlistsIndexPath],
+                    ['name' => $playlistDto['title'], 'url' => $origin.$playlistPath],
+                ]),
+                $jsonLdBuilder->videoCollectionPage(
+                    $playlistDto['title'],
+                    $playlistDto['seoDescription'],
+                    $origin.$playlistPath,
+                    $listItems,
+                ),
+            ],
+        );
+
+        return view('videos.playlist', [
+            'shell' => $shell,
+            'seo' => $seo,
+            'locale' => $locale,
+            'baseVideosUrl' => $videosIndexPath,
+            'playlistsIndexUrl' => $playlistsIndexPath,
+            'playlist' => $playlistDto,
+            'videos' => $videos,
+            'activeVideo' => $activeVideo,
+            'activeIndex' => $activeIndex,
         ]);
     }
 

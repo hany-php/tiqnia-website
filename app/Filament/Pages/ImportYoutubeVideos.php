@@ -9,10 +9,12 @@ use App\Enums\AdminPermission;
 use App\Filament\Resources\YoutubeVideoResource;
 use App\Models\User;
 use App\Models\YoutubeChannel;
+use App\Models\YoutubeDiscoveredVideo;
 use App\Models\YoutubeVideo;
 use App\Services\Youtube\Data\YoutubeVideoData;
 use App\Services\Youtube\YoutubeApiClient;
 use App\Services\Youtube\YoutubeApiException;
+use App\Services\Youtube\YoutubeDiscoveryService;
 use App\Services\Youtube\YoutubeVideoImporter;
 use BackedEnum;
 use Carbon\CarbonImmutable;
@@ -72,6 +74,18 @@ class ImportYoutubeVideos extends Page
     public static function getNavigationLabel(): string
     {
         return __('ui.admin_video_import_nav');
+    }
+
+    public static function getNavigationBadge(): ?string
+    {
+        $count = app(YoutubeDiscoveryService::class)->pendingCount();
+
+        return $count > 0 ? (string) $count : null;
+    }
+
+    public static function getNavigationBadgeColor(): string|array|null
+    {
+        return 'info';
     }
 
     public function getTitle(): string|Htmlable
@@ -206,6 +220,151 @@ class ImportYoutubeVideos extends Page
                 'skipped' => $summary['skipped'],
             ]))
             ->success()
+            ->send();
+    }
+
+    /**
+     * @return list<array{id: int, videoId: string, title: string, channelTitle: string, thumbnailUrl: ?string, publishedAt: ?string, durationFormatted: ?string, isShort: bool}>
+     */
+    public function pendingDiscoveries(): array
+    {
+        $locale = app()->getLocale();
+
+        return YoutubeDiscoveredVideo::query()
+            ->pending()
+            ->with('channel')
+            ->whereHas('channel')
+            ->ordered()
+            ->limit(50)
+            ->get()
+            ->map(static fn (YoutubeDiscoveredVideo $item): array => [
+                'id' => $item->id,
+                'videoId' => $item->youtube_video_id,
+                'title' => $item->title,
+                'channelTitle' => $item->channel?->localizedTitle($locale) ?? '',
+                'thumbnailUrl' => $item->thumbnail_url,
+                'publishedAt' => $item->published_at?->format('Y-m-d'),
+                'durationFormatted' => $item->formattedDuration(),
+                'isShort' => $item->is_short,
+            ])
+            ->values()
+            ->all();
+    }
+
+    public function checkAllChannelsNow(YoutubeDiscoveryService $service): void
+    {
+        if (! static::canAccess()) {
+            abort(403);
+        }
+
+        $rateKey = 'youtube-discover:'.(string) auth()->id();
+        if (RateLimiter::tooManyAttempts($rateKey, 5)) {
+            Notification::make()
+                ->title(__('ui.youtube_error_rate_limited'))
+                ->danger()
+                ->send();
+
+            return;
+        }
+        RateLimiter::hit($rateKey, 120);
+
+        $result = $service->discoverAllChannels(true);
+
+        if ($result['newFound'] > 0) {
+            Notification::make()
+                ->title(__('ui.admin_video_discovery_check_found', [
+                    'count' => $result['newFound'],
+                    'channels' => $result['channelsChecked'],
+                ]))
+                ->success()
+                ->send();
+        } else {
+            Notification::make()
+                ->title(__('ui.admin_video_discovery_check_none', [
+                    'channels' => $result['channelsChecked'],
+                ]))
+                ->info()
+                ->send();
+        }
+    }
+
+    public function importSingleDiscovery(int $discoveryId, bool $publish, YoutubeDiscoveryService $service): void
+    {
+        if (! static::canAccess()) {
+            abort(403);
+        }
+
+        $summary = $service->importDiscoveries([$discoveryId], $publish);
+        $this->refreshExistingVideoMarkers();
+
+        Notification::make()
+            ->title(__('ui.admin_video_import_done', [
+                'added' => $summary['added'],
+                'skipped' => $summary['skipped'],
+            ]))
+            ->success()
+            ->send();
+    }
+
+    public function dismissSingleDiscovery(int $discoveryId, YoutubeDiscoveryService $service): void
+    {
+        if (! static::canAccess()) {
+            abort(403);
+        }
+
+        $service->dismissDiscoveries([$discoveryId]);
+
+        Notification::make()
+            ->title(__('ui.admin_video_discovery_dismissed_one'))
+            ->info()
+            ->send();
+    }
+
+    public function importAllDiscoveries(bool $publish, YoutubeDiscoveryService $service): void
+    {
+        if (! static::canAccess()) {
+            abort(403);
+        }
+
+        $ids = array_map(
+            static fn (array $row): int => $row['id'],
+            $this->pendingDiscoveries(),
+        );
+        if ($ids === []) {
+            return;
+        }
+
+        $summary = $service->importDiscoveries($ids, $publish);
+        $this->refreshExistingVideoMarkers();
+
+        Notification::make()
+            ->title(__('ui.admin_video_import_done', [
+                'added' => $summary['added'],
+                'skipped' => $summary['skipped'],
+            ]))
+            ->success()
+            ->send();
+    }
+
+    public function dismissAllDiscoveries(YoutubeDiscoveryService $service): void
+    {
+        if (! static::canAccess()) {
+            abort(403);
+        }
+
+        $ids = array_map(
+            static fn (array $row): int => $row['id'],
+            $this->pendingDiscoveries(),
+        );
+        if ($ids === []) {
+            return;
+        }
+
+        $count = $service->dismissDiscoveries($ids);
+
+        Notification::make()
+            ->title(__('ui.admin_video_discovery_dismissed_all', ['count' => $count]))
+            ->info()
             ->send();
     }
 

@@ -15,7 +15,7 @@
 | 6 | النشر على الـ VPS المشترك وإطلاق الدومين | ✅ |
 | 7 | المتجر الإلكتروني — كتالوج + سلة + طلب كاش عند الاستلام (7أ) | ✅ |
 | 8 | مكتبة الفيديو — قنوات وفيديوهات يوتيوب | ✅ |
-| **8ب** | **توسعة الفيديو — قوائم التشغيل المحفوظة (`Playlists`) + المزامنة اليومية وتنبيه اللوحة** *(مخططة في [`EXPANSION-PLAN.md`](EXPANSION-PLAN.md))* | ⬜ |
+| **8ب** | **توسعة الفيديو — قوائم التشغيل المحفوظة (`Playlists`) + المزامنة اليومية وتنبيه اللوحة** *(مكتملة · [`EXPANSION-PLAN.md`](EXPANSION-PLAN.md))* | ✅ |
 | **9** | **المدونة والمقالات التقنية (`Tech Blog`)** + ربط المقالات بالمنتجات والخدمات والفيديو *(مخططة في [`EXPANSION-PLAN.md`](EXPANSION-PLAN.md))* | ⬜ |
 | **10** | **حسابات العملاء الاختيارية (`Customer Accounts`)** وعناوين التوصيل وسجل الطلبات *(مخططة في [`EXPANSION-PLAN.md`](EXPANSION-PLAN.md))* | ⬜ |
 | **7ج** | **مزامنة كميات المخزون تلقائياً مع نظام المحل (`TechZone-POS`)** *(مخططة في [`EXPANSION-PLAN.md`](EXPANSION-PLAN.md))* | ⬜ |
@@ -230,10 +230,10 @@
 
 > **الحالة:** خطة هندسية وتنفيذية شاملة (`0` تعديلات كود حتى يأمر المالك ببدء أول مرحلة). التفاصيل الكاملة للجداول والمسارات والصلاحيات والأمان وبوابات الفحص موجودة في [`docs/EXPANSION-PLAN.md`](EXPANSION-PLAN.md).
 
-### المرحلة 8ب: توسعة مكتبة الفيديو (قوائم التشغيل المحفوظة + المزامنة اليومية التلقائية وتنبيه اللوحة) — `⬜`
-- [ ] جداول `youtube_playlists` و`youtube_playlist_video` + `YoutubePlaylistResource` و5 صلاحيات `video_playlists.*` + الصفحات العامة `/videos/playlists` و`/videos/playlists/{slug}` + `ItemList` JSON-LD و`sitemap.xml` + ربط `SiteLinkCatalog` ومنشئ الصفحات والويدجت المرنة
-- [ ] جدول `youtube_discovered_videos` + الأمر اليومي المجدول `videos:discover-new` (`05:00` صباحاً باستهلاك وحدة واحدة لكل قناة أو RSS) + شارة عداد وشريط تنبيه في اللوحة للمراجعة والاستيراد أو التجاهل دون نشر تلقائي
-- [ ] **بوابة الاختبار:** اجتياز اختبارات Pest (العزل، عدم حذف الفيديوهات عند حذف القائمة، منع تكرار الاكتشاف، الصلاحيات، الترابط) + Playwright/Axe + Lighthouse (`>= 95`)
+### المرحلة 8ب: توسعة مكتبة الفيديو (قوائم التشغيل المحفوظة + المزامنة اليومية التلقائية وتنبيه اللوحة) — `✅`
+- [x] جداول `youtube_playlists` و`youtube_playlist_video` + `YoutubePlaylistResource` و5 صلاحيات `video_playlists.*` + الصفحات العامة `/videos/playlists` و`/videos/playlists/{slug}` + `ItemList` JSON-LD و`sitemap.xml` + ربط `SiteLinkCatalog` ومنشئ الصفحات والويدجت المرنة
+- [x] جدول `youtube_discovered_videos` + الأمر اليومي المجدول `videos:discover-new` (`05:00` صباحاً باستهلاك وحدة واحدة لكل قناة أو RSS) + شارة عداد وشريط تنبيه في اللوحة للمراجعة والاستيراد أو التجاهل دون نشر تلقائي
+- [x] **بوابة الاختبار:** اجتياز اختبارات Pest (`VideoPlaylistsAndDiscoveryTest` + `UserPermissionsTest` + `PublicVideosAndSeoTest`) + Pint + Larastan + Playwright/Axe (`375px`/`1440px` `RTL`/`LTR`)
 
 ### المرحلة 9: المدونة والمقالات التقنية (`Bilingual Tech Blog`) — `⬜`
 - [ ] جداول `blog_categories` و`blog_posts` وجداول ربط المنتجات (`blog_post_product`) والخدمات (`blog_post_service`) وفيديو/سلسلة الشرح + تعقيم HTML خادمي صارم (`BlogHtmlSanitizer`) + 11 صلاحية `blog_*` و`ManageBlogSettings`

@@ -42,8 +42,17 @@
                 </button>
             </form>
 
-            @if (count($channels) > 0)
+            @if (count($channels) > 0 || ($playlistsCount ?? 0) > 0)
                 <nav aria-label="{{ __('ui.videos_filter_label') }}" class="flex flex-wrap items-center justify-center gap-2.5">
+                    @if (($playlistsCount ?? 0) > 0)
+                        <a
+                            href="{{ $playlistsUrl }}"
+                            class="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-full text-sm font-semibold border border-[var(--color-primary)]/40 bg-[var(--color-primary)]/10 text-[var(--color-primary)] hover:bg-[var(--color-primary)] hover:text-white transition-colors"
+                        >
+                            <x-ui.material-icon name="playlist_play" class="w-4 h-4 shrink-0" />
+                            <span>{{ __('ui.videos_playlists_page_title') }} ({{ $playlistsCount }})</span>
+                        </a>
+                    @endif
                     <a
                         href="{{ $baseVideosUrl }}"
                         @if ($activeChannelSlug === '') aria-current="page" @endif

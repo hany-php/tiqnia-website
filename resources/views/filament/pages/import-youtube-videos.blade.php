@@ -1,5 +1,138 @@
 <x-filament-panels::page>
     <div class="tiqnia-yt-page">
+        @php
+            $pendingDiscoveries = $this->pendingDiscoveries();
+        @endphp
+
+        {{-- Automated Daily Discovery Inbox --}}
+        <section class="tiqnia-yt-card">
+            <div class="tiqnia-yt-card-head">
+                <div class="tiqnia-yt-head-icon" aria-hidden="true">
+                    <span class="material-symbols-outlined">notifications_active</span>
+                </div>
+                <div class="tiqnia-yt-head-copy">
+                    <h2 class="tiqnia-yt-card-title">
+                        {{ __('ui.admin_video_discovery_heading') }}
+                        @if (count($pendingDiscoveries) > 0)
+                            <span class="tiqnia-yt-pill-count">{{ count($pendingDiscoveries) }}</span>
+                        @endif
+                    </h2>
+                    <p class="tiqnia-yt-card-desc">
+                        {{ __('ui.admin_video_discovery_hint') }}
+                    </p>
+                </div>
+            </div>
+
+            <div class="tiqnia-yt-source-actions">
+                <x-filament::button
+                    color="info"
+                    wire:click="checkAllChannelsNow"
+                    wire:loading.attr="disabled"
+                    icon="heroicon-o-magnifying-glass-circle"
+                >
+                    {{ __('ui.admin_video_discovery_check_now') }}
+                </x-filament::button>
+
+                @if (count($pendingDiscoveries) > 0)
+                    <x-filament::button
+                        color="success"
+                        wire:click="importAllDiscoveries(true)"
+                        wire:loading.attr="disabled"
+                        icon="heroicon-o-check-circle"
+                    >
+                        {{ __('ui.admin_video_discovery_import_all_publish', ['count' => count($pendingDiscoveries)]) }}
+                    </x-filament::button>
+
+                    <x-filament::button
+                        color="gray"
+                        wire:click="dismissAllDiscoveries"
+                        wire:loading.attr="disabled"
+                        icon="heroicon-o-x-mark"
+                    >
+                        {{ __('ui.admin_video_discovery_dismiss_all') }}
+                    </x-filament::button>
+                @endif
+            </div>
+
+            @if (count($pendingDiscoveries) > 0)
+                <div class="tiqnia-yt-list" style="margin-top: 1rem;">
+                    @foreach ($pendingDiscoveries as $disc)
+                        <article wire:key="yt-discovery-{{ $disc['id'] }}" class="tiqnia-yt-row">
+                            <div class="tiqnia-yt-thumb-wrap">
+                                @if ($disc['thumbnailUrl'] !== null)
+                                    <img
+                                        src="{{ $disc['thumbnailUrl'] }}"
+                                        alt="{{ $disc['title'] }}"
+                                        width="320"
+                                        height="180"
+                                        loading="lazy"
+                                        decoding="async"
+                                        class="tiqnia-yt-thumb"
+                                    >
+                                @else
+                                    <div class="tiqnia-yt-thumb-placeholder" aria-hidden="true">
+                                        <span class="material-symbols-outlined">videocam</span>
+                                    </div>
+                                @endif
+                                @if ($disc['isShort'])
+                                    <span class="tiqnia-yt-thumb-short">Short</span>
+                                @endif
+                                @if ($disc['durationFormatted'] !== null)
+                                    <span class="tiqnia-yt-thumb-duration" dir="ltr">{{ $disc['durationFormatted'] }}</span>
+                                @endif
+                            </div>
+
+                            <div class="tiqnia-yt-meta">
+                                <h3 class="tiqnia-yt-video-title">{{ $disc['title'] }}</h3>
+                                <div class="tiqnia-yt-row-links">
+                                    <span class="tiqnia-yt-stat-chip">{{ $disc['channelTitle'] }}</span>
+                                    @if ($disc['publishedAt'] !== null)
+                                        <time dir="ltr" class="tiqnia-yt-date">{{ $disc['publishedAt'] }}</time>
+                                    @endif
+                                    <a
+                                        href="https://www.youtube.com/watch?v={{ $disc['videoId'] }}"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        class="tiqnia-yt-ext-link"
+                                    >
+                                        <span>{{ __('ui.admin_video_import_open_youtube') }}</span>
+                                        <span aria-hidden="true">↗</span>
+                                    </a>
+                                </div>
+                            </div>
+
+                            <div class="tiqnia-yt-aside">
+                                <x-filament::button
+                                    size="xs"
+                                    color="success"
+                                    wire:click="importSingleDiscovery({{ $disc['id'] }}, true)"
+                                    wire:loading.attr="disabled"
+                                >
+                                    {{ __('ui.admin_video_discovery_import_publish') }}
+                                </x-filament::button>
+                                <x-filament::button
+                                    size="xs"
+                                    color="warning"
+                                    wire:click="importSingleDiscovery({{ $disc['id'] }}, false)"
+                                    wire:loading.attr="disabled"
+                                >
+                                    {{ __('ui.admin_video_discovery_import_draft') }}
+                                </x-filament::button>
+                                <x-filament::button
+                                    size="xs"
+                                    color="gray"
+                                    wire:click="dismissSingleDiscovery({{ $disc['id'] }})"
+                                    wire:loading.attr="disabled"
+                                >
+                                    {{ __('ui.admin_video_discovery_dismiss') }}
+                                </x-filament::button>
+                            </div>
+                        </article>
+                    @endforeach
+                </div>
+            @endif
+        </section>
+
         {{-- Step 1: Channel Source Picker --}}
         <section class="tiqnia-yt-card">
             <div class="tiqnia-yt-card-head">

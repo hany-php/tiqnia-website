@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\YoutubeDiscoveryStatus;
 use App\Services\SiteShellData;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Support\Facades\Schema;
 use Spatie\Image\Enums\Fit;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
@@ -52,7 +55,14 @@ class YoutubeVideo extends Model implements HasMedia
 
     protected static function booted(): void
     {
-        static::saved(static function (): void {
+        static::saved(static function (self $video): void {
+            if (Schema::hasTable('youtube_discovered_videos') && $video->youtube_video_id !== '') {
+                YoutubeDiscoveredVideo::query()
+                    ->where('youtube_video_id', $video->youtube_video_id)
+                    ->where('status', '!=', YoutubeDiscoveryStatus::Imported->value)
+                    ->update(['status' => YoutubeDiscoveryStatus::Imported->value]);
+            }
+
             SiteShellData::flushCache();
         });
 
@@ -84,6 +94,16 @@ class YoutubeVideo extends Model implements HasMedia
     public function channel(): BelongsTo
     {
         return $this->belongsTo(YoutubeChannel::class, 'channel_id');
+    }
+
+    /**
+     * @return BelongsToMany<YoutubePlaylist, $this>
+     */
+    public function playlists(): BelongsToMany
+    {
+        return $this->belongsToMany(YoutubePlaylist::class, 'youtube_playlist_video', 'video_id', 'playlist_id')
+            ->withPivot(['id', 'sort_order'])
+            ->withTimestamps();
     }
 
     /**

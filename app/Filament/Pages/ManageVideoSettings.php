@@ -59,11 +59,19 @@ class ManageVideoSettings extends SettingsPage
 
     public function form(Schema $schema): Schema
     {
-        $hasSavedKey = app(VideoSettings::class)->hasApiKey();
+        $settings = app(VideoSettings::class);
+        $hasSavedKey = $settings->hasApiKey();
         $perPageOptions = [];
         foreach (VideoSettings::ALLOWED_PER_PAGE as $count) {
             $perPageOptions[$count] = (string) $count;
         }
+        $syncHourOptions = [];
+        foreach (VideoSettings::ALLOWED_SYNC_HOURS as $hour) {
+            $syncHourOptions[$hour] = $hour;
+        }
+        $lastSyncLabel = $settings->last_auto_sync_at !== ''
+            ? $settings->last_auto_sync_at
+            : __('ui.admin_video_auto_sync_never');
 
         return $schema
             ->components([
@@ -142,6 +150,28 @@ class ManageVideoSettings extends SettingsPage
                             ->rows(2)
                             ->maxLength(320),
                     ]),
+                Section::make(__('ui.admin_video_auto_sync_section'))
+                    ->description(__('ui.admin_video_auto_sync_section_desc'))
+                    ->icon(Heroicon::OutlinedBellAlert)
+                    ->columns(2)
+                    ->schema([
+                        Toggle::make('auto_sync_enabled')
+                            ->label(__('ui.admin_video_auto_sync_enabled'))
+                            ->helperText(__('ui.admin_video_auto_sync_enabled_help')),
+                        Select::make('auto_sync_hour')
+                            ->label(__('ui.admin_video_auto_sync_hour'))
+                            ->options($syncHourOptions)
+                            ->in(VideoSettings::ALLOWED_SYNC_HOURS)
+                            ->required(),
+                        Toggle::make('auto_sync_include_shorts')
+                            ->label(__('ui.admin_video_auto_sync_include_shorts'))
+                            ->helperText(__('ui.admin_video_auto_sync_include_shorts_help')),
+                        TextEntry::make('last_auto_sync_status')
+                            ->label(__('ui.admin_video_auto_sync_last_run'))
+                            ->state($lastSyncLabel)
+                            ->badge()
+                            ->color($settings->last_auto_sync_at !== '' ? 'info' : 'gray'),
+                    ]),
             ]);
     }
 
@@ -175,6 +205,10 @@ class ManageVideoSettings extends SettingsPage
         $data['per_page'] = in_array($perPage, VideoSettings::ALLOWED_PER_PAGE, true) ? $perPage : 12;
         $data['show_shorts'] = (bool) ($data['show_shorts'] ?? false);
         $data['show_subscriber_count'] = (bool) ($data['show_subscriber_count'] ?? false);
+        $data['auto_sync_enabled'] = (bool) ($data['auto_sync_enabled'] ?? false);
+        $rawHour = trim((string) ($data['auto_sync_hour'] ?? $current->auto_sync_hour));
+        $data['auto_sync_hour'] = in_array($rawHour, VideoSettings::ALLOWED_SYNC_HOURS, true) ? $rawHour : '05:00';
+        $data['auto_sync_include_shorts'] = (bool) ($data['auto_sync_include_shorts'] ?? false);
 
         return $data;
     }

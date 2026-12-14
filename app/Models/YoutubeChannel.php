@@ -91,6 +91,14 @@ class YoutubeChannel extends Model implements HasMedia
     }
 
     /**
+     * @return HasMany<YoutubeDiscoveredVideo, $this>
+     */
+    public function discoveredVideos(): HasMany
+    {
+        return $this->hasMany(YoutubeDiscoveredVideo::class, 'channel_id');
+    }
+
+    /**
      * @param  Builder<self>  $query
      * @return Builder<self>
      */

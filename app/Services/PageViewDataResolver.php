@@ -15,6 +15,7 @@ use App\Models\Project;
 use App\Models\Service;
 use App\Models\Testimonial;
 use App\Models\YoutubeChannel;
+use App\Models\YoutubePlaylist;
 use App\Models\YoutubeVideo;
 use App\Services\Youtube\YoutubePublicCatalog;
 use App\Settings\StoreSettings;
@@ -1224,7 +1225,15 @@ final class PageViewDataResolver
     {
         $displayMode = $this->allowlistedOption(
             $data['display_mode'] ?? null,
-            ['single_video', 'selected_videos', 'single_channel', 'selected_channels', 'latest_featured'],
+            [
+                'single_video',
+                'selected_videos',
+                'single_channel',
+                'selected_channels',
+                'single_playlist',
+                'selected_playlists',
+                'latest_featured',
+            ],
             'latest_featured',
         );
         $layoutStyle = $this->allowlistedOption($data['layout_style'] ?? null, ['grid', 'featured_list'], 'grid');
@@ -1239,7 +1248,9 @@ final class PageViewDataResolver
 
         $videos = [];
         $channels = [];
+        $playlists = [];
         $activeChannel = null;
+        $activePlaylist = null;
         $showSubscribers = false;
 
         if (Schema::hasTable('youtube_videos') && Schema::hasTable('youtube_channels')) {
@@ -1323,6 +1334,68 @@ final class PageViewDataResolver
                         ->values()
                         ->all();
                 }
+            } elseif ($displayMode === 'single_playlist' && Schema::hasTable('youtube_playlists')) {
+                $playlistId = is_numeric($data['playlist_id'] ?? null) ? (int) $data['playlist_id'] : null;
+                if ($playlistId !== null) {
+                    $playlistRecord = YoutubePlaylist::query()
+                        ->published()
+                        ->with([
+                            'media',
+                            'videos' => static function ($q) use ($hideShorts): void {
+                                $q->published()
+                                    ->excludingShorts($hideShorts)
+                                    ->with(['media', 'channel.media']);
+                            },
+                        ])
+                        ->whereKey($playlistId)
+                        ->first();
+
+                    if ($playlistRecord !== null && $playlistRecord->videos->isNotEmpty()) {
+                        $visibleVideos = $playlistRecord->videos;
+                        $firstVideo = $visibleVideos->first();
+                        $fallbackThumb = $firstVideo?->thumbnailUrl('card');
+                        $totalDuration = (int) $visibleVideos->sum(static fn (YoutubeVideo $v): int => (int) ($v->duration_seconds ?? 0));
+                        $activePlaylist = $catalog->playlistDto(
+                            $playlistRecord,
+                            $locale,
+                            $visibleVideos->count(),
+                            $fallbackThumb,
+                            $totalDuration,
+                        );
+                        $videos = $visibleVideos
+                            ->take($limit)
+                            ->map(static fn (YoutubeVideo $v): array => $catalog->videoDto($v, $locale))
+                            ->values()
+                            ->all();
+                    }
+                }
+            } elseif ($displayMode === 'selected_playlists' && Schema::hasTable('youtube_playlists')) {
+                $selectedPlaylistIds = $this->extractIntIds($data['playlist_ids'] ?? []);
+                if ($selectedPlaylistIds !== []) {
+                    $playlists = YoutubePlaylist::query()
+                        ->published()
+                        ->with([
+                            'media',
+                            'videos' => static function ($q) use ($hideShorts): void {
+                                $q->published()
+                                    ->excludingShorts($hideShorts)
+                                    ->with('media');
+                            },
+                        ])
+                        ->whereIn('id', $selectedPlaylistIds)
+                        ->get()
+                        ->filter(static fn (YoutubePlaylist $p): bool => $p->videos->isNotEmpty())
+                        ->sortBy(static fn (YoutubePlaylist $p): int => (int) array_search($p->id, $selectedPlaylistIds, true))
+                        ->map(static function (YoutubePlaylist $p) use ($catalog, $locale): array {
+                            $first = $p->videos->first();
+                            $fallbackThumb = $first?->thumbnailUrl('card');
+                            $totalDuration = (int) $p->videos->sum(static fn (YoutubeVideo $v): int => (int) ($v->duration_seconds ?? 0));
+
+                            return $catalog->playlistDto($p, $locale, $p->videos->count(), $fallbackThumb, $totalDuration);
+                        })
+                        ->values()
+                        ->all();
+                }
             } else {
                 $videos = YoutubeVideo::query()
                     ->published()
@@ -1350,13 +1423,23 @@ final class PageViewDataResolver
             'show_date' => $showDate,
             'show_view_all' => $showViewAll,
             'show_subscribers' => $showSubscribers,
-            'videos_url' => $activeChannel !== null ? $activeChannel['url'] : $videosBasePath,
-            'view_all_label' => $activeChannel !== null
-                ? __('ui.videos_all_channel_videos', locale: $locale)
-                : __('ui.videos_view_all_btn', locale: $locale),
+            'videos_url' => match (true) {
+                $activePlaylist !== null => $activePlaylist['url'],
+                $activeChannel !== null => $activeChannel['url'],
+                $displayMode === 'selected_playlists' => $videosBasePath.'/playlists',
+                default => $videosBasePath,
+            },
+            'view_all_label' => match (true) {
+                $activePlaylist !== null => __('ui.videos_open_playlist_btn', locale: $locale),
+                $activeChannel !== null => __('ui.videos_all_channel_videos', locale: $locale),
+                $displayMode === 'selected_playlists' => __('ui.videos_view_all_playlists_btn', locale: $locale),
+                default => __('ui.videos_view_all_btn', locale: $locale),
+            },
             'active_channel' => $activeChannel,
+            'active_playlist' => $activePlaylist,
             'videos' => $videos,
             'channels' => $channels,
+            'playlists' => $playlists,
             'locale' => $locale,
         ];
     }

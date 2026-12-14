@@ -56,6 +56,13 @@ enum AdminPermission: string
     case VideosReorder = 'videos.reorder';
     case VideosImport = 'videos.import';
 
+    // Videos — Saved Playlists
+    case VideoPlaylistsView = 'video_playlists.view';
+    case VideoPlaylistsCreate = 'video_playlists.create';
+    case VideoPlaylistsUpdate = 'video_playlists.update';
+    case VideoPlaylistsDelete = 'video_playlists.delete';
+    case VideoPlaylistsReorder = 'video_playlists.reorder';
+
     // Store — Products
     case ProductsView = 'products.view';
     case ProductsCreate = 'products.create';
@@ -231,6 +238,16 @@ enum AdminPermission: string
                     self::VideosImport,
                 ],
             ],
+            'video_playlists' => [
+                'labelKey' => 'ui.admin_video_playlists_label',
+                'permissions' => [
+                    self::VideoPlaylistsView,
+                    self::VideoPlaylistsCreate,
+                    self::VideoPlaylistsUpdate,
+                    self::VideoPlaylistsDelete,
+                    self::VideoPlaylistsReorder,
+                ],
+            ],
             'products' => [
                 'labelKey' => 'ui.admin_products_label',
                 'permissions' => [
@@ -380,6 +397,10 @@ enum AdminPermission: string
                 self::VideosUpdate->value,
                 self::VideosReorder->value,
                 self::VideosImport->value,
+                self::VideoPlaylistsView->value,
+                self::VideoPlaylistsCreate->value,
+                self::VideoPlaylistsUpdate->value,
+                self::VideoPlaylistsReorder->value,
             ],
             'store_manager' => [
                 self::ProductsView->value,
@@ -427,6 +448,7 @@ enum AdminPermission: string
                 self::TestimonialsView->value,
                 self::FaqsView->value,
                 self::VideosView->value,
+                self::VideoPlaylistsView->value,
             ],
         ];
     }

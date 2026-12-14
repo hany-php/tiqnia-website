@@ -15,6 +15,7 @@ use App\Models\ProjectCategory;
 use App\Models\Service;
 use App\Models\Testimonial;
 use App\Models\YoutubeChannel;
+use App\Models\YoutubePlaylist;
 use App\Models\YoutubeVideo;
 use Filament\Forms\Components\Builder;
 use Filament\Forms\Components\Builder\Block;
@@ -971,6 +972,8 @@ final class PageBuilderBlocks
                             'selected_videos' => __('ui.admin_video_block_mode_selected_videos'),
                             'single_channel' => __('ui.admin_video_block_mode_single_channel'),
                             'selected_channels' => __('ui.admin_video_block_mode_selected_channels'),
+                            'single_playlist' => __('ui.admin_video_block_mode_single_playlist'),
+                            'selected_playlists' => __('ui.admin_video_block_mode_selected_playlists'),
                         ])
                         ->default('latest_featured')
                         ->live()
@@ -1033,6 +1036,35 @@ final class PageBuilderBlocks
                         ->visible(static fn (Get $get): bool => $get('display_mode') === 'selected_channels')
                         ->required(static fn (Get $get): bool => $get('display_mode') === 'selected_channels')
                         ->columnSpanFull(),
+                    Select::make('playlist_id')
+                        ->label(__('ui.admin_video_block_select_playlist'))
+                        ->options(static fn (): array => YoutubePlaylist::query()
+                            ->published()
+                            ->ordered()
+                            ->get()
+                            ->mapWithKeys(static fn (YoutubePlaylist $playlist): array => [
+                                $playlist->id => $playlist->localizedTitle(app()->getLocale()),
+                            ])
+                            ->all())
+                        ->searchable()
+                        ->visible(static fn (Get $get): bool => $get('display_mode') === 'single_playlist')
+                        ->required(static fn (Get $get): bool => $get('display_mode') === 'single_playlist')
+                        ->columnSpanFull(),
+                    Select::make('playlist_ids')
+                        ->label(__('ui.admin_video_block_select_playlists'))
+                        ->multiple()
+                        ->searchable()
+                        ->options(static fn (): array => YoutubePlaylist::query()
+                            ->published()
+                            ->ordered()
+                            ->get()
+                            ->mapWithKeys(static fn (YoutubePlaylist $playlist): array => [
+                                $playlist->id => $playlist->localizedTitle(app()->getLocale()),
+                            ])
+                            ->all())
+                        ->visible(static fn (Get $get): bool => $get('display_mode') === 'selected_playlists')
+                        ->required(static fn (Get $get): bool => $get('display_mode') === 'selected_playlists')
+                        ->columnSpanFull(),
                     Select::make('layout_style')
                         ->label(__('ui.admin_video_block_layout_style'))
                         ->options([
@@ -1040,7 +1072,7 @@ final class PageBuilderBlocks
                             'featured_list' => __('ui.admin_video_block_layout_featured_list'),
                         ])
                         ->default('grid')
-                        ->visible(static fn (Get $get): bool => ! in_array($get('display_mode'), ['single_video', 'selected_channels'], true))
+                        ->visible(static fn (Get $get): bool => ! in_array($get('display_mode'), ['single_video', 'selected_channels', 'selected_playlists'], true))
                         ->required(),
                     Select::make('columns')
                         ->label(__('ui.admin_block_columns'))
@@ -1054,7 +1086,7 @@ final class PageBuilderBlocks
                         ->minValue(1)
                         ->maxValue(12)
                         ->default(6)
-                        ->visible(static fn (Get $get): bool => in_array($get('display_mode'), ['latest_featured', 'single_channel'], true))
+                        ->visible(static fn (Get $get): bool => in_array($get('display_mode'), ['latest_featured', 'single_channel', 'single_playlist'], true))
                         ->required(),
                     Toggle::make('only_featured')
                         ->label(__('ui.admin_video_block_only_featured'))

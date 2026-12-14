@@ -327,6 +327,10 @@ Source: [`docs/VIDEOS-PLAN.md`](VIDEOS-PLAN.md) · [`ADR-0011`](adr/0011-youtube
 | `per_page` | int, default 12 | Public index pagination (allowlist 6–48) |
 | `show_shorts` | bool, default true | Public visibility of `is_short` videos |
 | `show_subscriber_count` | bool, default false | Channel cards/pages |
+| `auto_sync_enabled` | bool, default true | Daily scheduled YouTube channel discovery (`videos:discover-new`) |
+| `auto_sync_hour` | string, default `'05:00'` | Allowlisted `HH:00` daily check time |
+| `auto_sync_include_shorts` | bool, default true | Whether Shorts trigger discovery alerts |
+| `last_auto_sync_at` / `last_auto_sync_summary` | string / `array<string, int>` | Audit snapshot of last automated channel discovery run |
 
 ### `youtube_channels`
 | Column | Type | Notes |
@@ -365,11 +369,19 @@ Source: [`docs/VIDEOS-PLAN.md`](VIDEOS-PLAN.md) · [`ADR-0011`](adr/0011-youtube
 | `media` | Spatie Media Library | `thumbnail` (singleFile, downloaded from `i.ytimg.com` only), WebP `thumb`/`card`/`hero` |
 | `created_at` / `updated_at` | timestamps | Index: (`channel_id`, `is_published`, `published_at`) |
 
-### Video Library & Security Center access-matrix rows (80 total `AdminPermission` cases)
+### `youtube_playlists` & `youtube_playlist_video` (Phase 8b — implemented `2026-12-14`)
+- `youtube_playlists`: `id`, `slug` (`UNIQUE`), `title` (translatable), `description` (translatable nullable), `seo_title` / `seo_description` (translatable nullable), `is_published` (bool, default `true`), `is_featured` (bool, default `false`), `sort_order` (unsigned int), Spatie Media `cover` (`thumb`/`card`/`hero` WebP; falls back to first published video thumbnail).
+- `youtube_playlist_video`: `id`, `playlist_id` (`FK -> youtube_playlists`, `cascadeOnDelete`), `video_id` (`FK -> youtube_videos`, `cascadeOnDelete`), `sort_order` (unsigned int), `UNIQUE(playlist_id, video_id)`. Deleting a playlist detaches pivot rows only and **never** deletes underlying `youtube_videos`.
+
+### `youtube_discovered_videos` (Phase 8b — implemented `2026-12-14`)
+- `id`, `channel_id` (`FK -> youtube_channels`, `cascadeOnDelete`), `youtube_video_id` (`string(11) UNIQUE`), `title`, `description` (nullable), `thumbnail_url` (nullable), `published_at` (nullable), `duration_seconds` (nullable), `is_short` (bool), `status` (`YoutubeDiscoveryStatus`: `pending` | `imported` | `dismissed`, indexed), `discovered_at` (timestamp).
+
+### Video Library & Security Center access-matrix rows (85 total `AdminPermission` cases)
 | Resource / Page | Public Visitor | Active Admin (Required `AdminPermission` Keys) |
 |---|---|---|
 | `YoutubeChannel` | **Read only** where `is_published = true` | `videos.view`, `videos.create`, `videos.update`, `videos.delete`, `videos.reorder` |
 | `YoutubeVideo` | **Read only** where `is_published = true` (and channel published when set) | `videos.view`, `videos.create`, `videos.update`, `videos.delete`, `videos.reorder` |
-| `ImportYoutubeVideos` (page) | **No access** | `videos.import` (+ rate-limited fetch actions) |
+| `YoutubePlaylist` | **Read only** where `is_published = true` and has `>= 1` published visible video | `video_playlists.view`, `video_playlists.create`, `video_playlists.update`, `video_playlists.delete`, `video_playlists.reorder` |
+| `ImportYoutubeVideos` (page & discovery inbox) | **No access** | `videos.import` (+ rate-limited channel fetch & discovery review actions) |
 | `VideoSettings` (`ManageVideoSettings`) | Indirect read of public fields only; API key **never** exposed | `settings.videos.manage` |
 | `ManageSecurityCenter` (page) | **No access** | `security.audit.manage` (view/scan); applying package updates requires active `is_super_admin = true` |

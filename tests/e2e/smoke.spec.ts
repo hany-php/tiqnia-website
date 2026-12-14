@@ -600,6 +600,19 @@ test.describe('Phase 8 YouTube Video Library (/videos & /en/videos)', () => {
       await assertAxeClean(page);
     }
 
+    for (const [playlistsUrl, expectedLang, expectedDir] of [
+      ['/videos/playlists', 'ar', 'rtl'],
+      ['/en/videos/playlists', 'en', 'ltr'],
+    ] as const) {
+      const res = await page.goto(playlistsUrl);
+      expect(res?.status()).toBe(200);
+      await expect(page.locator('html')).toHaveAttribute('lang', expectedLang);
+      await expect(page.locator('html')).toHaveAttribute('dir', expectedDir);
+      await expect(page.locator('h1')).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+      await assertAxeClean(page);
+    }
+
     // If any published video exists, verify CSP-safe click-to-load player facade & iframe mount with zero console errors.
     await page.goto('/videos');
     const firstVideoLink = page.locator('article h3 a[href^="/videos/"]').first();

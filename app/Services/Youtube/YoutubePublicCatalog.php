@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Youtube;
 
 use App\Models\YoutubeChannel;
+use App\Models\YoutubePlaylist;
 use App\Models\YoutubeVideo;
 use App\Services\SeoMetaBuilder;
 use Illuminate\Support\Str;
@@ -131,6 +132,84 @@ final class YoutubePublicCatalog
             'subscriberCount' => $channel->subscriber_count,
             'videosCount' => $resolvedCount,
         ];
+    }
+
+    /**
+     * @return array{
+     *     id: int,
+     *     slug: string,
+     *     title: string,
+     *     description: string,
+     *     descriptionExcerpt: string,
+     *     seoTitle: string,
+     *     seoDescription: string,
+     *     url: string,
+     *     coverUrl: string,
+     *     coverHeroUrl: string,
+     *     videosCount: int,
+     *     totalDurationSeconds: int,
+     *     totalDurationFormatted: ?string,
+     * }
+     */
+    public function playlistDto(
+        YoutubePlaylist $playlist,
+        string $locale,
+        ?int $publishedVideosCount = null,
+        ?string $fallbackThumbUrl = null,
+        ?int $totalDurationSeconds = null,
+    ): array {
+        $title = $playlist->localizedTitle($locale);
+        $description = trim((string) $playlist->getTranslation('description', $locale, true));
+        $seoTitle = trim((string) $playlist->getTranslation('seo_title', $locale, true));
+        $rawSeoDesc = trim((string) $playlist->getTranslation('seo_description', $locale, true));
+        $excerpt = $description !== '' ? Str::limit(preg_replace('/\s+/', ' ', $description) ?? $description, 160) : '';
+
+        $countAttr = $playlist->getAttribute('published_videos_count');
+        $resolvedCount = $publishedVideosCount
+            ?? (is_numeric($countAttr) ? (int) $countAttr : 0);
+
+        $coverCard = $playlist->coverUrl('card')
+            ?? $fallbackThumbUrl
+            ?? SeoMetaBuilder::DEFAULT_OG_IMAGE_PATH;
+        $coverHero = $playlist->coverUrl('hero')
+            ?? $playlist->coverUrl('card')
+            ?? $fallbackThumbUrl
+            ?? SeoMetaBuilder::DEFAULT_OG_IMAGE_PATH;
+
+        $durationSec = max(0, $totalDurationSeconds ?? 0);
+
+        return [
+            'id' => $playlist->id,
+            'slug' => $playlist->slug,
+            'title' => $title,
+            'description' => $description,
+            'descriptionExcerpt' => $excerpt,
+            'seoTitle' => $seoTitle,
+            'seoDescription' => $rawSeoDesc !== '' ? $rawSeoDesc : ($excerpt !== '' ? $excerpt : $title),
+            'url' => $playlist->publicUrl($locale),
+            'coverUrl' => $coverCard,
+            'coverHeroUrl' => $coverHero,
+            'videosCount' => $resolvedCount,
+            'totalDurationSeconds' => $durationSec,
+            'totalDurationFormatted' => $this->formatDurationSeconds($durationSec),
+        ];
+    }
+
+    public function formatDurationSeconds(?int $seconds): ?string
+    {
+        if ($seconds === null || $seconds <= 0) {
+            return null;
+        }
+
+        $hours = intdiv($seconds, 3600);
+        $minutes = intdiv($seconds % 3600, 60);
+        $secs = $seconds % 60;
+
+        if ($hours > 0) {
+            return sprintf('%d:%02d:%02d', $hours, $minutes, $secs);
+        }
+
+        return sprintf('%d:%02d', $minutes, $secs);
     }
 
     /**
