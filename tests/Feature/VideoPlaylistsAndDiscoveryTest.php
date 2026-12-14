@@ -277,6 +277,66 @@ it('enforces default-deny video_playlists.* permissions strictly', function (): 
         ->assertDontSee('ui.admin_');
 });
 
+it('reorders playlist episodes reliably using non-numeric UUID keys, moveUp/moveDown buttons, and drag-and-drop reorder actions', function (): void {
+    $this->seed(DatabaseSeeder::class);
+    Filament::setCurrentPanel('admin');
+    [, $video1, $video2] = createSampleChannelAndVideos();
+
+    $playlist = YoutubePlaylist::query()->create([
+        'slug' => 'reorder-test-playlist',
+        'title' => ['ar' => 'قائمة اختبار الترتيب', 'en' => 'Reorder Test Playlist'],
+        'is_published' => true,
+    ]);
+    YoutubePlaylistResource::syncPlaylistVideos($playlist, [
+        ['video_id' => $video1->id],
+        ['video_id' => $video2->id],
+    ]);
+
+    $editor = User::factory()->withPermissions([
+        AdminPermission::VideoPlaylistsView,
+        AdminPermission::VideoPlaylistsUpdate,
+        AdminPermission::VideoPlaylistsReorder,
+    ])->create();
+    $this->actingAs($editor);
+
+    $component = Livewire::test(EditYoutubePlaylist::class, ['record' => $playlist->getRouteKey()])
+        ->assertOk();
+
+    /** @var array<string, array{video_id: int}> $initialItems */
+    $initialItems = $component->get('data.playlist_items');
+    $keys = array_keys($initialItems);
+
+    expect($keys)->toHaveCount(2)
+        ->and(is_numeric($keys[0]))->toBeFalse('Repeater keys must be non-numeric UUIDs so JS never re-sorts them')
+        ->and(is_numeric($keys[1]))->toBeFalse('Repeater keys must be non-numeric UUIDs so JS never re-sorts them')
+        ->and((int) $initialItems[$keys[0]]['video_id'])->toBe($video1->id)
+        ->and((int) $initialItems[$keys[1]]['video_id'])->toBe($video2->id);
+
+    // Move episode 2 up above episode 1 via Filament Repeater's moveUp button action and save.
+    $component->callFormComponentAction('playlist_items', 'moveUp', arguments: ['item' => $keys[1]]);
+
+    /** @var array<string, array{video_id: int|string}> $afterMoveUpState */
+    $afterMoveUpState = $component->get('data.playlist_items');
+    expect(array_keys($afterMoveUpState))->toBe([$keys[1], $keys[0]], 'Repeater state after moveUp should swap keys');
+
+    $component->call('save')->assertHasNoFormErrors()->assertNotified();
+
+    $reorderedIds = $playlist->refresh()->videos()->pluck('youtube_videos.id')->all();
+    expect($reorderedIds)->toBe([$video2->id, $video1->id]);
+
+    // Drag-and-drop reorder back to [video1, video2] via Repeater's reorder action and save.
+    $afterMoveItems = $component->get('data.playlist_items');
+    $afterMoveKeys = array_keys($afterMoveItems);
+
+    $component
+        ->callFormComponentAction('playlist_items', 'reorder', arguments: ['items' => [$afterMoveKeys[1], $afterMoveKeys[0]]])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    $restoredIds = $playlist->refresh()->videos()->pluck('youtube_videos.id')->all();
+    expect($restoredIds)->toBe([$video1->id, $video2->id]);
+});
+
 it('discovers newly uploaded channel videos daily via API or RSS without auto-publishing, respects dismissed items, and alerts admins in the panel', function (): void {
     $this->seed(DatabaseSeeder::class);
     Filament::setCurrentPanel('admin');

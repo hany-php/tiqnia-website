@@ -4,6 +4,14 @@
 
 ---
 
+## [2026-12-14] — Fix Playlist Episodes Reordering (UUID Keys + Move Up/Down Buttons + Drag-and-Drop)
+
+### Fixed
+- **Fixed** episode reordering in [`app/Filament/Resources/YoutubePlaylistResource.php`](../app/Filament/Resources/YoutubePlaylistResource.php) and [`app/Filament/Resources/YoutubePlaylistResource/Pages/EditYoutubePlaylist.php`](../app/Filament/Resources/YoutubePlaylistResource/Pages/EditYoutubePlaylist.php): switched `playlist_items` hydration from integer keys (`0, 1, ...`, which JavaScript/Livewire JSON re-sorts back to ascending order) to non-numeric UUID keys, prevented `LaraZeus\SpatieTranslatable`'s secondary `otherLocaleData` pass from overwriting the active reordered `pendingPlaylistItems` during save, enabled explicit `reorderableWithButtons()` alongside `reorderableWithDragAndDrop()`, and added `itemNumbers()` + dynamic `itemLabel()` episode titles.
+- **Added** regression test in [`tests/Feature/VideoPlaylistsAndDiscoveryTest.php`](../tests/Feature/VideoPlaylistsAndDiscoveryTest.php) verifying non-numeric UUID keys, Filament `moveUp` button action, and `reorder` drag-and-drop action persist swapped `youtube_playlist_video.sort_order` cleanly to SQLite.
+
+---
+
 ## [2026-12-14] — Permanent Repo-Wide Translation Integrity Gate & Phase 8b Label Fixes
 
 ### Added & Fixed

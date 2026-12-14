@@ -9,6 +9,7 @@ use App\Models\YoutubePlaylist;
 use App\Services\SiteShellData;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
+use Illuminate\Support\Str;
 use LaraZeus\SpatieTranslatable\Actions\LocaleSwitcher;
 use LaraZeus\SpatieTranslatable\Resources\Pages\EditRecord\Concerns\Translatable;
 
@@ -21,7 +22,7 @@ class EditYoutubePlaylist extends EditRecord
     protected static string $resource = YoutubePlaylistResource::class;
 
     /** @var array<mixed> */
-    protected array $pendingPlaylistItems = [];
+    protected ?array $pendingPlaylistItems = null;
 
     protected function getHeaderActions(): array
     {
@@ -40,11 +41,12 @@ class EditYoutubePlaylist extends EditRecord
     {
         $record = $this->record;
         if ($record instanceof YoutubePlaylist) {
-            $data['playlist_items'] = $record->videos()
-                ->pluck('youtube_videos.id')
-                ->map(static fn (int $videoId): array => ['video_id' => $videoId])
-                ->values()
-                ->all();
+            $items = [];
+            foreach ($record->videos()->pluck('youtube_videos.id') as $videoId) {
+                // Non-numeric UUID keys are mandatory so JS/Livewire JSON transport never re-sorts numeric indices.
+                $items[(string) Str::uuid()] = ['video_id' => (int) $videoId];
+            }
+            $data['playlist_items'] = $items;
         }
 
         return $data;
@@ -56,9 +58,16 @@ class EditYoutubePlaylist extends EditRecord
      */
     protected function mutateFormDataBeforeSave(array $data): array
     {
-        $items = $data['playlist_items'] ?? [];
-        $this->pendingPlaylistItems = is_array($items) ? $items : [];
-        unset($data['playlist_items']);
+        if (array_key_exists('playlist_items', $data)) {
+            // Only capture the first call (active form state); LaraZeus Translatable later calls
+            // mutateFormDataBeforeSave() on stale otherLocaleData snapshots from initial mount.
+            if ($this->pendingPlaylistItems === null) {
+                $items = $data['playlist_items'];
+                $this->pendingPlaylistItems = is_array($items) ? $items : [];
+            }
+
+            unset($data['playlist_items']);
+        }
 
         return $data;
     }
@@ -79,8 +88,9 @@ class EditYoutubePlaylist extends EditRecord
     protected function afterSave(): void
     {
         $record = $this->record;
-        if ($record instanceof YoutubePlaylist) {
+        if ($record instanceof YoutubePlaylist && $this->pendingPlaylistItems !== null) {
             YoutubePlaylistResource::syncPlaylistVideos($record, $this->pendingPlaylistItems);
+            $this->pendingPlaylistItems = null;
             SiteShellData::flushCache();
         }
     }

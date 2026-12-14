@@ -151,12 +151,26 @@ class YoutubePlaylistResource extends Resource
                                                         })
                                                         ->all())
                                                     ->searchable()
+                                                    ->live()
                                                     ->distinct()
                                                     ->disableOptionsWhenSelectedInSiblingRepeaterItems()
                                                     ->required(),
                                             ])
                                             ->reorderable()
-                                            ->collapsible(false)
+                                            ->reorderableWithButtons()
+                                            ->reorderableWithDragAndDrop()
+                                            ->itemNumbers()
+                                            ->itemLabel(static function (array $state): ?string {
+                                                $videoId = is_numeric($state['video_id'] ?? null) ? (int) $state['video_id'] : null;
+                                                if ($videoId === null) {
+                                                    return null;
+                                                }
+
+                                                $video = YoutubeVideo::query()->find($videoId);
+
+                                                return $video?->localizedTitle(app()->getLocale());
+                                            })
+                                            ->collapsible()
                                             ->addActionLabel(__('ui.admin_video_playlist_add_video'))
                                             ->defaultItems(0)
                                             ->columnSpanFull(),
