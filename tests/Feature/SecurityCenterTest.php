@@ -14,6 +14,14 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
 use Livewire\Livewire;
 
+beforeEach(function (): void {
+    Cache::forget(SecurityAuditService::CACHE_KEY);
+    $path = storage_path('app/security-audit-report.json');
+    if (is_file($path)) {
+        @unlink($path);
+    }
+});
+
 afterEach(function (): void {
     Cache::forget(SecurityAuditService::CACHE_KEY);
     $path = storage_path('app/security-audit-report.json');

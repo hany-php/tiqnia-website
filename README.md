@@ -21,12 +21,12 @@
 - **تطبيق الويب التقدمي (PWA) والشعار المتجهي (`SVG`):** إمكانية تثبيت الموقع ولوحة التحكم (`/admin`) على الهاتف والكمبيوتر عبر `manifest.webmanifest` ديناميكي بلغتين، وأيقونات `PNG` و`Maskable` و`Apple Touch` مولّدة من شعار تقنية المتجهي (`design/brand/logo.svg`)، و`Service Worker` آمن (بدون تخزين بيانات الأدمن أو السلة/الطلبات في الكاش)، وصفحة عدم اتصال (`/offline`)، وتحكم كامل من صفحة إعدادات `PWA` في Filament.
 
 ### 2. البنية التقنية والإصدارات المثبتة
-- **بيئة التشغيل:** `PHP 8.6.0` داخل صورة `dunglas/frankenphp:1.14.0-php8.6-alpine` (خادم Caddy + FrankenPHP على المنفذ الداخلي `8080`).
-- **الإطار الأساسي ولوحة التحكم:** `Laravel 13.46.0` + `Filament 5.12.4` + `Livewire 4.4.9`.
+- **بيئة التشغيل:** `PHP 8.6.0` داخل صورة `dunglas/frankenphp:1.14.1-php8.6-alpine` (خادم Caddy + FrankenPHP على المنفذ الداخلي `8080`).
+- **الإطار الأساسي ولوحة التحكم:** `Laravel 13.46.0` + `Filament 5.12.6` + `Livewire 4.4.12`.
 - **قاعدة البيانات:** `SQLite` في وضع `WAL` محفوظة على قرص المضيف الدائم (`/data/database/database.sqlite` محلياً تحت `./docker-data/`).
-- **الواجهة الأمامية والأيقونات:** `Tailwind CSS 4.3.5` (مع الخصائص المنطقية فقط لدعم RTL/LTR)، `Vite 8.3.8`، `Alpine.js 3.17.5`، خطوط `IBM Plex Sans Arabic` و`Cairo` مستضافة محلياً، وأيقونات **Google Material Symbols Outlined** عبر مكوّن [`<x-ui.material-icon>`](resources/views/components/ui/material-icon.blade.php).
-- **الوسائط والأمان والتوطين والمتجر:** `spatie/laravel-medialibrary` (`11.23.13`) + `filament/spatie-laravel-media-library-plugin` (`5.12.4`) لتحويل الصور تلقائياً إلى `WebP`، `spatie/laravel-honeypot` (`4.7.3`) للحماية من السبام، `spatie/laravel-sitemap` (`8.2.0`) لخرائط الموقع ثنائية اللغة، `phpoffice/phpspreadsheet` (`5.12.0`) لمركز استيراد وتصدير المنتجات والتصنيفات بصيغتي `.xlsx` و`.csv` (متوافق مع ملفات برنامج الكاشير والمخزون مع معاينة مقارنة وتحديد انتقائي قبل الحفظ)، بالإضافة إلى `spatie/laravel-settings` (`3.10.2`)، `spatie/laravel-translatable` (`6.15.0`)، `lara-zeus/spatie-translatable` (`2.1.3`)، و`mcamara/laravel-localization` (`2.4.2`).
-- **الجودة والاختبارات:** `Laravel Pint` (`1.32.3`), `Larastan` مستوى 6 (`3.15.0`), `Pest` (`5.3.7`), و`Playwright` (`1.65.1`) + `@axe-core/playwright` (`4.14.0`).
+- **الواجهة الأمامية والأيقونات:** `Tailwind CSS 4.3.5` (مع الخصائص المنطقية فقط لدعم RTL/LTR)، `Vite 8.4.3`، `Alpine.js 3.17.6`، خطوط `IBM Plex Sans Arabic` و`Cairo` مستضافة محلياً، وأيقونات **Google Material Symbols Outlined** عبر مكوّن [`<x-ui.material-icon>`](resources/views/components/ui/material-icon.blade.php).
+- **الوسائط والأمان والتوطين والمتجر:** `spatie/laravel-medialibrary` (`11.23.17`) + `filament/spatie-laravel-media-library-plugin` (`5.12.6`) لتحويل الصور تلقائياً إلى `WebP`، `spatie/laravel-honeypot` (`4.7.3`) للحماية من السبام، `spatie/laravel-sitemap` (`8.2.0`) لخرائط الموقع ثنائية اللغة، `phpoffice/phpspreadsheet` (`5.13.0`) لمركز استيراد وتصدير المنتجات والتصنيفات بصيغتي `.xlsx` و`.csv` (متوافق مع ملفات برنامج الكاشير والمخزون مع معاينة مقارنة وتحديد انتقائي قبل الحفظ)، بالإضافة إلى `spatie/laravel-settings` (`3.10.3`)، `spatie/laravel-translatable` (`6.15.0`)، `lara-zeus/spatie-translatable` (`2.2.3`)، و`mcamara/laravel-localization` (`2.4.2`).
+- **الجودة والاختبارات:** `Laravel Pint` (`1.32.3`), `Larastan` مستوى 6 (`3.16.0`), `Pest` (`5.4.0`), و`Playwright` (`1.66.0`) + `@axe-core/playwright` (`4.14.1`).
 
 ### 3. حالة المراحل الحالية
 - **المرحلة 0 (الأساس وبيئة Docker وبوابة الجودة):** مكتملة ومعتمدة ✅
@@ -45,7 +45,7 @@
 
 #### المتطلبات المسبقة
 - **Docker** و**Docker Compose** (على Windows: يُنصح بتشغيل Docker داخل **WSL `Ubuntu-24.04`** إن لم يكن Docker Desktop مفعّلاً؛ وتكتشف سكربتات المشروع ذلك تلقائياً).
-- **Node.js `24.22.3`** (أو `24.22.1+`) مع `npm` لبناء أصول الواجهة وتشغيل اختبارات Playwright.
+- **Node.js `24.24.0`** (أو `24.22.1+`) مع `npm` لبناء أصول الواجهة وتشغيل اختبارات Playwright.
 
 #### خطوات التشغيل لأول مرة
 1. **نسخ ملف البيئة وتعبئة بيانات الإدارة:**
@@ -124,22 +124,22 @@ It replaces the archived 5-page static HTML site (kept read-only under [`legacy/
 - **Leads, Anti-Spam & Local SEO:** Contact form with honeypot, timing check, rate limiting, optional Turnstile, and database inbox (Phase 4), plus bilingual `sitemap.xml`, `LocalBusiness` JSON-LD, and HTTP `301` redirects from legacy URLs (Phase 5).
 - **Admin Users, Granular Permissions & Optional TOTP 2FA:** Full Filament user management (create, edit, activate/deactivate, delete) with 80 granular per-user permissions across every admin resource, setting, and action, quick role presets, anti-escalation / last-super-admin protection ([`ADR-0010`](docs/adr/0010-user-management-and-granular-permissions.md)), and optional per-admin TOTP 2FA with recovery codes inside `/admin/profile`.
 - **Progressive Web App (PWA) & Vector Brand Logo:** Installable web app experience across both the public site and Filament `/admin` panel with bilingual dynamic manifests (`/manifest.webmanifest`, `/en/manifest.webmanifest`), dedicated `ManagePwaSettings` admin page, safe zero-dependency Service Worker (`public/sw.js` — never caches admin/Livewire/cart/checkout/order routes), bilingual `/offline` fallback pages, subtle install buttons, and hand-crafted vector brand logo (`design/brand/logo.svg`) with `192px`/`512px`/`maskable`/`apple-touch-icon` assets.
-- **Storefront Catalog, Smart Live Filters & Storefront Command Center (Phase 7a):** Bilingual `/shop` & `/en/shop` storefront with instant live facet filtering (brand/company, model/SKU & quick specs, EGP price presets, availability/featured), mobile native `<dialog>` filter drawer, 37 curated archetypes + full self-hosted Google Material Symbols library (`material-symbols@0.49.0`, 3,945 icons loaded strictly on-demand), separate primary cover + 8-photo gallery in Filament with clean thumbnail table columns, 4-tab `ManageStoreSettings` storefront customization (with Up/Down & drag-and-drop repeater controls and navbar cart visibility sync), redesigned two-column `/cart` with quantity steppers & Clear Cart confirmation modal, and unified Excel/CSV + bulk ZIP image import/export.
+- **Storefront Catalog, Smart Live Filters & Storefront Command Center (Phase 7a):** Bilingual `/shop` & `/en/shop` storefront with instant live facet filtering (brand/company, model/SKU & quick specs, EGP price presets, availability/featured), mobile native `<dialog>` filter drawer, 37 curated archetypes + full self-hosted Google Material Symbols library (`material-symbols@0.51.0`, 3,945 icons loaded strictly on-demand), separate primary cover + 8-photo gallery in Filament with clean thumbnail table columns, 4-tab `ManageStoreSettings` storefront customization (with Up/Down & drag-and-drop repeater controls and navbar cart visibility sync), redesigned two-column `/cart` with quantity steppers & Clear Cart confirmation modal, and unified Excel/CSV + bulk ZIP image import/export.
 
 ### 2. Pinned Stack & Current Status
-- **Runtime:** `PHP 8.6.0` (`dunglas/frankenphp:1.14.0-php8.6-alpine`, internal HTTP port `8080`).
-- **Framework & Admin:** `Laravel 13.46.0`, `Filament 5.12.4`, `Livewire 4.4.9`.
+- **Runtime:** `PHP 8.6.0` (`dunglas/frankenphp:1.14.1-php8.6-alpine`, internal HTTP port `8080`).
+- **Framework & Admin:** `Laravel 13.46.0`, `Filament 5.12.6`, `Livewire 4.4.12`.
 - **Database:** `SQLite` (WAL mode) persisted on host bind mount (`/data/database/database.sqlite` -> `./docker-data/`).
-- **Frontend & Icons:** `Tailwind CSS 4.3.5` (logical properties only), `Vite 8.3.8`, `Alpine.js 3.17.5`, self-hosted `@fontsource/ibm-plex-sans-arabic` & `@fontsource-variable/cairo`, and **Google Material Symbols Outlined** via [`<x-ui.material-icon>`](resources/views/components/ui/material-icon.blade.php).
-- **Packages:** `spatie/laravel-medialibrary` (`11.23.13`), `filament/spatie-laravel-media-library-plugin` (`5.12.4`), `spatie/laravel-honeypot` (`4.7.3`), `spatie/laravel-sitemap` (`8.2.0`), `phpoffice/phpspreadsheet` (`5.12.0`), `spatie/laravel-settings` (`3.10.2`), `spatie/laravel-translatable` (`6.15.0`), `lara-zeus/spatie-translatable` (`2.1.3`), `mcamara/laravel-localization` (`2.4.2`).
-- **Quality & Testing:** `Laravel Pint` (`1.32.3`), `Larastan` level 6 (`3.15.0`), `Pest` (`5.3.7`), `Playwright` (`1.65.1`) + `@axe-core/playwright` (`4.14.0`).
+- **Frontend & Icons:** `Tailwind CSS 4.3.5` (logical properties only), `Vite 8.4.3`, `Alpine.js 3.17.6`, self-hosted `@fontsource/ibm-plex-sans-arabic` & `@fontsource-variable/cairo`, and **Google Material Symbols Outlined** via [`<x-ui.material-icon>`](resources/views/components/ui/material-icon.blade.php).
+- **Packages:** `spatie/laravel-medialibrary` (`11.23.17`), `filament/spatie-laravel-media-library-plugin` (`5.12.6`), `spatie/laravel-honeypot` (`4.7.3`), `spatie/laravel-sitemap` (`8.2.0`), `phpoffice/phpspreadsheet` (`5.13.0`), `spatie/laravel-settings` (`3.10.3`), `spatie/laravel-translatable` (`6.15.0`), `lara-zeus/spatie-translatable` (`2.2.3`), `mcamara/laravel-localization` (`2.4.2`).
+- **Quality & Testing:** `Laravel Pint` (`1.32.3`), `Larastan` level 6 (`3.16.0`), `Pest` (`5.4.0`), `Playwright` (`1.66.0`) + `@axe-core/playwright` (`4.14.1`).
 - **Progress:** Phase 0 ✅ · Phase 1 ✅ · Phase 2 ✅ · Phase 3 ✅ · Phase 4 ✅ · Phase 5 ✅ · Phase 6 ✅ · Phase 7a 🧪 · Phase 8 (YouTube Video Library — implemented in [`docs/VIDEOS-PLAN.md`](docs/VIDEOS-PLAN.md) / [`ADR-0011`](docs/adr/0011-youtube-video-library.md)) 🧪.
 
 ### 3. Docker Setup & Running Locally
 
 #### Prerequisites
 - **Docker** & **Docker Compose** (on Windows, WSL `Ubuntu-24.04` Docker Engine is supported natively alongside Docker Desktop).
-- **Node.js `24.22.3`** (`24.22.1+`) and `npm`.
+- **Node.js `24.24.0`** (`24.22.1+`) and `npm`.
 
 #### First-Time Setup
 1. **Create `.env` from template:**

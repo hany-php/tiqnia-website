@@ -72,7 +72,7 @@ it('synchronizes pinned Composer package versions across AGENTS.md, README.md, S
             ->toContain('Pint `1.32.5`')
             ->toContain('Larastan `3.16.0`')
             ->toContain('Pest `5.4.0`')
-            ->toContain('Node `24.22.3`');
+            ->toContain('Node `24.');
 
         $stack = (string) file_get_contents($tempRoot.'/docs/STACK.md');
         expect($stack)

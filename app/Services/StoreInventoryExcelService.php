@@ -731,18 +731,19 @@ final class StoreInventoryExcelService
         );
 
         $categoryIsNew = false;
+        $categoryTooLong = mb_strlen($categoryName) > 160;
 
         if ($categoryName === '') {
             if ($existing === null) {
                 $errors[] = 'Missing category.';
             }
-        } elseif (mb_strlen($categoryName) > 160) {
+        } elseif ($categoryTooLong) {
             $errors[] = 'Category name is too long (max 160).';
         }
 
         $matchedCategory = $categoryName !== '' ? self::matchCategoryFromLookup($categoryName, $categoriesByAr) : null;
 
-        if ($categoryName !== '' && mb_strlen($categoryName) <= 160 && $matchedCategory === null) {
+        if ($categoryName !== '' && ! $categoryTooLong && $matchedCategory === null) {
             $categoryIsNew = true;
             $warnings[] = "New category will be created automatically: {$categoryName}";
         }

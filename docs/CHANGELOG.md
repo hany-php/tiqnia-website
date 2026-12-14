@@ -4,6 +4,24 @@
 
 ---
 
+## [2026-12-14] — Automated Stack Package Update (Docker Runtime Update)
+
+### Upgraded & Synced
+- **Upgraded** via Admin Security Center: `dunglas/frankenphp` (`1.14.0-php8.6-alpine` → `1.14.1-php8.6-alpine`), `node` (`24.22.3` → `24.24.0`), `composer` (`2.11.2` → `2.11.3`). Automatically synchronized pinned versions across `docs/STACK.md`, `AGENTS.md`, `README.md`, `docs/FILES.md`.
+
+---
+## [2026-12-14] — Automated Stack Package Update (Safe npm Update)
+
+### Upgraded & Synced
+- **Upgraded** via Admin Security Center: `@axe-core/playwright` (`4.14.0` → `4.14.1`), `@fontsource-variable/cairo` (`5.3.0` → `5.3.1`), `@fontsource/ibm-plex-sans-arabic` (`5.3.0` → `5.3.1`), `@playwright/test` (`1.65.1` → `1.66.0`), `alpinejs` (`3.17.5` → `3.17.6`), `material-symbols` (`0.49.0` → `0.51.0`, verified `outlined.css` & Vite build), `vite` (`8.3.8` → `8.4.3`). Automatically synchronized pinned versions across `docs/STACK.md`, `AGENTS.md`, `README.md`.
+
+---
+## [2026-12-14] — Automated Stack Package Update (Safe Maintenance Update)
+
+### Upgraded & Synced
+- **Upgraded** via Admin Security Center: `filament/filament` (`5.12.4` → `5.12.6`), `filament/spatie-laravel-media-library-plugin` (`5.12.4` → `5.12.6`), `filament/spatie-laravel-settings-plugin` (`5.12.4` → `5.12.6`), `lara-zeus/spatie-translatable` (`2.1.3` → `2.2.3`), `larastan/larastan` (`3.15.0` → `3.16.0`), `livewire/livewire` (`4.4.9` → `4.4.12`), `pestphp/pest` (`5.3.7` → `5.4.0`), `phpoffice/phpspreadsheet` (`5.12.0` → `5.13.0`), `spatie/laravel-medialibrary` (`11.23.13` → `11.23.17`), `spatie/laravel-settings` (`3.10.2` → `3.10.3`). Automatically synchronized pinned versions across `docs/STACK.md`, `AGENTS.md`, `README.md`, `docs/FILES.md`.
+
+---
 ## [2026-12-14] — 3-Layer Security & Updates Center (Composer + npm + Dockerfile Runtimes)
 
 ### Added & Upgraded

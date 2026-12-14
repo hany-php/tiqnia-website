@@ -69,10 +69,10 @@ Rules enforced by tests (`tests/Unit/ArchitectureTest.php`): `declare(strict_typ
 | `AGENTS.md` | Non-negotiable engineering rules: stack pins, repo layout, commands, definition of done, language policy, git workflow, prohibitions. | Read first in any session. Sections §1–§10. |
 | `CLAUDE.md` | Session-start ritual, owner communication rules (Egyptian Arabic in `<div dir="rtl">`), visual/RTL verification at 375px & 1440px, ADR discipline. | Includes `@AGENTS.md`. |
 | `README.md` | Owner-facing bilingual overview: project description, pinned stack, phase status, full Docker run guide, repository structure. | Arabic section first, then English. |
-| `Dockerfile` | Four-stage build: `base` (FrankenPHP PHP 8.6 + extensions + tuned php.ini) → `dev` / `assets` (Node 24 + `npm ci` + `npm run build`) / `prod`. | `dunglas/frankenphp:1.14.0-php8.6-alpine`, `composer:2.11.2`, `node:24.22.3-alpine`; extensions `bcmath exif gd intl mbstring pcntl zip`; prod strips `legacy/ design/ docs/ tests/ playwright.config.ts`; opcache 192M/32531 files + JIT tracing. |
+| `Dockerfile` | Four-stage build: `base` (FrankenPHP PHP 8.6 + extensions + tuned php.ini) → `dev` / `assets` (Node 24 + `npm ci` + `npm run build`) / `prod`. | `dunglas/frankenphp:1.14.1-php8.6-alpine`, `composer:2.11.3`, `node:24.24.0-alpine`; extensions `bcmath exif gd intl mbstring pcntl zip`; prod strips `legacy/ design/ docs/ tests/ playwright.config.ts`; opcache 192M/32531 files + JIT tracing. |
 | `compose.yml` | Local dev stack: `app` (target `dev`, bind mount `.`, named `tiqnia_vendor` volume, `./docker-data:/data`, loopback `127.0.0.1:8080`), `mailpit` (`v1.34.0`, `:8025` UI, `:1025` SMTP). | Healthcheck `curl -fsS http://127.0.0.1:8080/up`. |
 | `compose.prod.yml` | Production stack on the shared VPS proxy network: `prod` target, `mem_limit 512m`, `cpus 1.0`, `no-new-privileges`, `${TIQNIA_DATA_DIR:-/opt/tiqnia/data}:/data`, external `${DOCKER_PROXY_NETWORK:-proxy}`. | Never binds 80/443. |
-| `composer.json` | Exact-pinned PHP dependencies (no version ranges) + dev tooling. | `laravel/framework 13.46.0`, `filament/filament 5.12.4`, `livewire/livewire 4.4.9`, `spatie/laravel-{settings,translatable,medialibrary,honeypot,sitemap}`, `lara-zeus/spatie-translatable 2.1.3`, `mcamara/laravel-localization 2.4.2`, `pestphp/pest 5.3.7`, `larastan/larastan 3.15.0`, `laravel/pint 1.32.3`. |
+| `composer.json` | Exact-pinned PHP dependencies (no version ranges) + dev tooling. | `laravel/framework 13.46.0`, `filament/filament 5.12.6`, `livewire/livewire 4.4.12`, `spatie/laravel-{settings,translatable,medialibrary,honeypot,sitemap}`, `lara-zeus/spatie-translatable 2.2.3`, `mcamara/laravel-localization 2.4.2`, `pestphp/pest 5.4.0`, `larastan/larastan 3.16.0`, `laravel/pint 1.32.3`. |
 | `composer.lock` | Locked dependency graph (resolution of `composer.json`). | 490 KB; regenerate only with an ADR-backed dependency change. |
 | `package.json` | Frontend manifest: `@fontsource` Arabic fonts, Alpine 3, Vite 8 + Tailwind 4 + Playwright/Axe. | `npm run dev`, `npm run build`, `npm run test:e2e`. |
 | `package-lock.json` | Locked npm tree. | 1,514 lines. |
@@ -86,7 +86,7 @@ Rules enforced by tests (`tests/Unit/ArchitectureTest.php`): `declare(strict_typ
 | `.editorconfig` | UTF-8, LF, final newline, 4-space PHP / 2-space Blade+JS+CSS+JSON+YAML+MD. | |
 | `.gitattributes` | Forces LF for source/scripts/Docker files, CRLF for `*.ps1`, binary flags for images/fonts. | Prevents Windows line-ending churn. |
 | `.gitignore` | Excludes `node_modules/`, `vendor/`, `public/build/`, Filament published assets, `public/storage`, SQLite files, `.env*`, `docker-data/`, Playwright artifacts, logs. | Keeps the placeholder `.gitignore` files inside `storage/` and `bootstrap/cache/`. |
-| `.nvmrc` | Pins Node `24.22.3`. | Matches the Docker `assets` stage. |
+| `.nvmrc` | Pins Node `24.24.0`. | Matches the Docker `assets` stage. |
 
 ### `.githooks/` and `.github/`
 

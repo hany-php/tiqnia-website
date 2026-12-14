@@ -7,9 +7,26 @@ use App\Models\User;
 use App\Services\FrontendRuntimeAuditService;
 use App\Services\SecurityAuditService;
 use Illuminate\Process\PendingProcess;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Process;
+
+beforeEach(function (): void {
+    Cache::forget(SecurityAuditService::CACHE_KEY);
+    $path = storage_path('app/security-audit-report.json');
+    if (is_file($path)) {
+        @unlink($path);
+    }
+});
+
+afterEach(function (): void {
+    Cache::forget(SecurityAuditService::CACHE_KEY);
+    $path = storage_path('app/security-audit-report.json');
+    if (is_file($path)) {
+        @unlink($path);
+    }
+});
 
 it('scans npm advisories/updates and Docker Hub tags, applies local --package-lock-only npm updates and Dockerfile tag updates, and syncs docs cleanly', function (): void {
     $tempRoot = sys_get_temp_dir().'/tiqnia-3layer-'.uniqid('', true);
@@ -54,22 +71,22 @@ it('scans npm advisories/updates and Docker Hub tags, applies local --package-lo
             ]),
             'https://hub.docker.com/v2/repositories/dunglas/frankenphp/tags/*' => Http::response([
                 'results' => [
-                    ['name' => '1.14.0-php8.6-alpine'],
-                    ['name' => '1.14.2-php8.6-alpine'],
+                    ['name' => '1.14.1-php8.6-alpine'],
+                    ['name' => '1.99.0-php8.6-alpine'],
                     ['name' => '2.0.0-php8.6-alpine'], // Different major -> must be ignored
                 ],
             ]),
             'https://hub.docker.com/v2/repositories/library/node/tags/*' => Http::response([
                 'results' => [
-                    ['name' => '24.22.3-alpine'],
                     ['name' => '24.24.0-alpine'],
+                    ['name' => '24.99.0-alpine'],
                     ['name' => '25.1.0-alpine'], // Different major -> must be ignored
                 ],
             ]),
             'https://hub.docker.com/v2/repositories/library/composer/tags/*' => Http::response([
                 'results' => [
-                    ['name' => '2.11.2'],
-                    ['name' => '2.11.5'],
+                    ['name' => '2.11.3'],
+                    ['name' => '2.99.0'],
                 ],
             ]),
         ]);
@@ -94,9 +111,9 @@ it('scans npm advisories/updates and Docker Hub tags, applies local --package-lo
         foreach ($runtimeScan['items'] as $item) {
             $byComp[$item['component']] = $item;
         }
-        expect($byComp['frankenphp']['latestTag'])->toBe('1.14.2-php8.6-alpine')
-            ->and($byComp['node']['latestTag'])->toBe('24.24.0-alpine')
-            ->and($byComp['composer']['latestTag'])->toBe('2.11.5');
+        expect($byComp['frankenphp']['latestTag'])->toBe('1.99.0-php8.6-alpine')
+            ->and($byComp['node']['latestTag'])->toBe('24.99.0-alpine')
+            ->and($byComp['composer']['latestTag'])->toBe('2.99.0');
 
         // Non-super-admin must be blocked from both npm and runtime updates.
         $nonSuper = User::factory()->withPermissions([AdminPermission::SecurityAuditManage])->create();
@@ -146,13 +163,13 @@ it('scans npm advisories/updates and Docker Hub tags, applies local --package-lo
             ->and($rtResult['rebuildCommand'])->toBe('docker compose up -d --build');
 
         expect(File::get($tempRoot.'/Dockerfile'))
-            ->toContain('dunglas/frankenphp:1.14.2-php8.6-alpine')
-            ->toContain('node:24.24.0-alpine')
-            ->toContain('composer:2.11.5');
-        expect(trim(File::get($tempRoot.'/.nvmrc')))->toBe('24.24.0');
+            ->toContain('dunglas/frankenphp:1.99.0-php8.6-alpine')
+            ->toContain('node:24.99.0-alpine')
+            ->toContain('composer:2.99.0');
+        expect(trim(File::get($tempRoot.'/.nvmrc')))->toBe('24.99.0');
         expect(File::get($tempRoot.'/AGENTS.md'))
-            ->toContain('dunglas/frankenphp:1.14.2-php8.6-alpine')
-            ->toContain('Node `24.24.0`')
+            ->toContain('dunglas/frankenphp:1.99.0-php8.6-alpine')
+            ->toContain('Node `24.99.0`')
             ->toContain('Vite `8.4.0`')
             ->toContain('Alpine.js `3.17.8`');
         expect(File::get($tempRoot.'/docs/CHANGELOG.md'))

@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM dunglas/frankenphp:1.14.0-php8.6-alpine AS base
+FROM dunglas/frankenphp:1.14.1-php8.6-alpine AS base
 
 RUN apk add --no-cache \
     bash \
@@ -17,7 +17,7 @@ RUN apk add --no-cache \
     pcntl \
     zip
 
-COPY --from=composer:2.11.2 /usr/bin/composer /usr/bin/composer
+COPY --from=composer:2.11.3 /usr/bin/composer /usr/bin/composer
 
 RUN { \
     echo "upload_max_filesize=55M"; \
@@ -46,7 +46,7 @@ ENV APP_ENV=local
 RUN apk add --no-cache nodejs npm
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 
-FROM node:24.22.3-alpine AS assets
+FROM node:24.24.0-alpine AS assets
 WORKDIR /build
 COPY package.json package-lock.json ./
 RUN npm ci
