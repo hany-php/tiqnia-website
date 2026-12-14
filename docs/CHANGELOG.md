@@ -4,6 +4,19 @@
 
 ---
 
+## [2026-12-14] — Post-Launch Expansion v2.0 Master Plan (`docs/EXPANSION-PLAN.md` — Zero Code Changes)
+
+### Planned & Documented
+- **Added** [`docs/EXPANSION-PLAN.md`](EXPANSION-PLAN.md): comprehensive Arabic owner & engineering implementation plan (with schemas, routes, guard isolation, HMAC/XSS/PDPL security controls, `SiteLinkCatalog` & `FlexibleSectionWidgets` parity rules, vertical slices, and full 7-step + Lighthouse verification gates — zero application code modified) covering:
+  1. **Phase `8ب`:** Saved Video Playlists (`/videos/playlists/{slug}`) + Automated Daily YouTube Channel Discovery (`videos:discover-new`) with non-intrusive in-panel badges/alerts.
+  2. **Phase `9`:** Bilingual Tech Blog (`/blog`, `/en/blog`) with server-side `BlogHtmlSanitizer`, scheduled publishing, `TechArticle` JSON-LD, and product/service/video cross-selling links.
+  3. **Phase `10`:** Optional Customer Accounts (`customers` table + isolated `customer` guard, saved addresses, order history & 1-click re-order, PDPL Law `151/2020` export/erasure) alongside uninterrupted Guest Checkout.
+  4. **Phase `7ج`:** Quantity-only `TechZone-POS` stock sync (`/api/v1/pos/*`, `HMAC-SHA256` + nonce replay protection, idempotent deltas, and `orders.pos_deducted_at` reserved-web-order protection).
+  5. **Phase `11`:** Admin Reports & Privacy-First Analytics (`/admin/reports-center` with cookie-free/IP-free daily rollups, conversion events, isolated `reports.financial.view` profit margins, and `.xlsx`/`.csv` export).
+- **Updated** [`docs/ROADMAP.md`](ROADMAP.md), [`docs/README.md`](README.md), [`docs/FILES.md`](FILES.md), and [`README.md`](../README.md) (Arabic & English sections) to index the planned v2.0 phases.
+
+---
+
 ## [2026-12-14] — Full Roadmap Sign-Off (Phases 0–8 ✅) & Final Closure of `OPEN-QUESTIONS.md` (`34/34` ✅)
 
 ### Closed & Approved

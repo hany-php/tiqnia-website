@@ -601,7 +601,8 @@ All blocks receive `data`, `background` (`BlockBackground`), `anchorId`, `shell`
 |---|---|---|
 | `docs/README.md` | Arabic | Index of every document and what question it answers. |
 | `docs/PRD.md` | Arabic | Owner requirements, scope, deferred features. |
-| `docs/ROADMAP.md` | Arabic | Phases 0–6 with task lists and test gates (0–5 ✅, 6 ⬜). |
+| `docs/ROADMAP.md` | Arabic | Phases 0–8 (all ✅) plus planned Post-Launch v2.0 phases (`8ب`, `9`, `10`, `7ج`, `11` ⬜) and test gates. |
+| `docs/EXPANSION-PLAN.md` | Arabic | Master post-launch v2.0 specification & verification plan covering Video Playlists & Daily YouTube Sync (`8ب`), Bilingual Tech Blog (`9`), Customer Accounts (`10`), `TechZone-POS` Quantity Sync (`7ج`), and Admin Reports & Privacy-First Analytics (`11`). |
 | `docs/FUTURE-A2UI-CHATBOT.md` | Arabic | Post-launch plan for an A2UI chatbot with a provider-agnostic LLM driver and strict abuse controls. |
 | `docs/OPEN-QUESTIONS.md` | Arabic | Open decisions and the data still needed from the owner. |
 | `docs/CHANGELOG.md` | Arabic | Every addition/modification/deletion, newest first. |
