@@ -4,6 +4,15 @@
 
 ---
 
+## [2026-12-14] — Local-Only Safe Package Updater in Security Center, Outdated Cache Fix & Script Permissions
+
+### Added & Fixed
+- **Added** local-only maintenance package updater (`applySafePackagesUpdate`) in [`app/Services/SecurityAuditService.php`](../app/Services/SecurityAuditService.php) and [`app/Filament/Pages/ManageSecurityCenter.php`](../app/Filament/Pages/ManageSecurityCenter.php): active super-admins in non-production environments (`APP_ENV !== 'production'`) with writable Composer files now see a confirmation-gated **"Update Safe Packages (Local)"** header action that updates all `semver-safe-update` direct packages while strictly separating `require` (`composer require`) and `require-dev` (`composer require --dev`), skipping major/breaking releases (`update-possible`), refreshing caches/Filament assets, and remaining completely hidden and blocked on production.
+- **Fixed** stale/empty direct-updates list locally by tracking `outdatedChecked` in cached reports so `ensureFreshAutomaticScan()` automatically re-scans whenever a cached report skipped `composer outdated`, bumped `composer outdated` timeout to `90s` with `COMPOSER_MEMORY_LIMIT=-1`, and added `dir="ltr"` on English Composer package descriptions in [`resources/views/filament/pages/manage-security-center.blade.php`](../resources/views/filament/pages/manage-security-center.blade.php).
+- **Fixed** Git executable permissions (`100755`) on `scripts/backup.sh`, `scripts/lighthouse.sh`, and `scripts/check.sh`, and updated [`docs/DEPLOY-RUNBOOK.md`](DEPLOY-RUNBOOK.md) with the live VPS path `/docker/tiqniacom` and updated [`docs/SECURITY.md`](SECURITY.md), `lang/ar/ui.php`, `lang/en/ui.php`, and [`tests/Feature/SecurityCenterTest.php`](../tests/Feature/SecurityCenterTest.php).
+
+---
+
 ## [2026-12-13] — Enforce Nullable-Safe `UNIQUE` Constraint on `products.barcode` (`#23`)
 
 ### Added & Updated

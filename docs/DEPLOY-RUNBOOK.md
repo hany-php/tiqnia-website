@@ -112,17 +112,17 @@ If any smoke test fails after deploy:
 
 ## 6. Scheduled Backups, Laravel Scheduler & Restore Drill (`scripts/backup.sh`)
 
-Add both lines to the VPS host crontab (`crontab -e`, adjusting `/opt/tiqnia` to your actual base path such as `/docker/tiqniacom`):
+Add both lines to the VPS host crontab (`crontab -e`, matching the live VPS base path `/docker/tiqniacom`):
 
 ```cron
-0 3 * * * /opt/tiqnia/app/scripts/backup.sh >> /opt/tiqnia/data/logs/backup.log 2>&1
-* * * * * cd /opt/tiqnia/app && docker compose -f compose.prod.yml --env-file /opt/tiqnia/.env exec -T app php artisan schedule:run >> /dev/null 2>&1
+0 3 * * * /docker/tiqniacom/app/scripts/backup.sh >> /docker/tiqniacom/data/logs/backup.log 2>&1
+* * * * * cd /docker/tiqniacom/app && docker compose -f compose.prod.yml --env-file /docker/tiqniacom/.env exec -T app php artisan schedule:run >> /dev/null 2>&1
 ```
 
 Run a non-destructive restore drill anytime without affecting live traffic:
 
 ```bash
-cd /opt/tiqnia/app
+cd /docker/tiqniacom/app
 ./scripts/backup.sh --restore-drill
 ```
 

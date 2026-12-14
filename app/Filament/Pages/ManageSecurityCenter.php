@@ -96,6 +96,22 @@ class ManageSecurityCenter extends Page
         return $recommended !== [] || $transitives !== [];
     }
 
+    public function canApplySafeUpdates(): bool
+    {
+        $user = auth()->user();
+
+        if (
+            ! $user instanceof User
+            || ! $user->is_active
+            || ! $user->is_super_admin
+            || ! (bool) ($this->report['canApplyLiveUpdate'] ?? false)
+        ) {
+            return false;
+        }
+
+        return app(SecurityAuditService::class)->safeUpdatableDirectPackages($this->report) !== [];
+    }
+
     public function manualUpdateCommand(): ?string
     {
         /** @var list<array{name: string, current: string, target: string}> $recommended */
@@ -182,6 +198,40 @@ class ManageSecurityCenter extends Page
                 ->action(function (SecurityAuditService $auditService): void {
                     $actor = auth()->user();
                     $result = $auditService->applySecurityUpdate($actor instanceof User ? $actor : null);
+                    $this->report = $result['report'];
+                    $this->lastUpdateOutput = $result['output'];
+
+                    $notification = Notification::make()->title($result['message']);
+                    if ($result['ok']) {
+                        $notification->success();
+                    } else {
+                        $notification->danger();
+                    }
+                    $notification->send();
+                }),
+            Action::make('applySafePackagesUpdate')
+                ->label(__('ui.admin_security_apply_safe_updates_btn'))
+                ->icon(Heroicon::OutlinedArrowPathRoundedSquare)
+                ->color('primary')
+                ->requiresConfirmation()
+                ->modalHeading(__('ui.admin_security_safe_confirm_heading'))
+                ->modalDescription(function (SecurityAuditService $auditService): string {
+                    $targets = $auditService->safeUpdatableDirectPackages($this->report);
+                    $summary = implode(', ', array_map(
+                        static fn (array $t): string => $t['name'].' ('.$t['current'].' → '.$t['target'].')',
+                        $targets,
+                    ));
+
+                    return __('ui.admin_security_safe_confirm_desc', [
+                        'count' => count($targets),
+                        'packages' => $summary,
+                    ]);
+                })
+                ->modalSubmitActionLabel(__('ui.admin_security_safe_confirm_yes'))
+                ->visible(fn (): bool => $this->canApplySafeUpdates())
+                ->action(function (SecurityAuditService $auditService): void {
+                    $actor = auth()->user();
+                    $result = $auditService->applySafePackagesUpdate($actor instanceof User ? $actor : null);
                     $this->report = $result['report'];
                     $this->lastUpdateOutput = $result['output'];
 

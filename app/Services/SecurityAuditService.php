@@ -30,6 +30,7 @@ final class SecurityAuditService
      *     lockMtime: ?int,
      *     advisoryCount: int,
      *     advisories: list<array{package: string, advisoryId: string, cve: ?string, severity: ?string, title: string, affectedVersions: string, url: ?string, reportedAt: ?string}>,
+     *     outdatedChecked: bool,
      *     outdatedDirect: list<array{name: string, version: string, latest: string, latestStatus: string, description: string}>,
      *     recommendedPackages: list<array{name: string, current: string, target: string}>,
      *     updatableTransitivePackages: list<string>,
@@ -44,6 +45,7 @@ final class SecurityAuditService
         $error = null;
         $advisories = [];
         $outdatedDirect = [];
+        $outdatedChecked = false;
         $composerAvailable = true;
 
         try {
@@ -68,13 +70,14 @@ final class SecurityAuditService
         if ($checkOutdated && $composerAvailable) {
             try {
                 $outdatedResult = Process::path(base_path())
-                    ->timeout(60)
-                    ->env(['COMPOSER_ALLOW_SUPERUSER' => '1', 'COMPOSER_NO_INTERACTION' => '1'])
+                    ->timeout(90)
+                    ->env(['COMPOSER_ALLOW_SUPERUSER' => '1', 'COMPOSER_NO_INTERACTION' => '1', 'COMPOSER_MEMORY_LIMIT' => '-1'])
                     ->run(['composer', 'outdated', '--direct', '--no-interaction', '--format=json']);
 
                 $decodedOutdated = $this->decodeJsonPayload($outdatedResult->output());
                 if (is_array($decodedOutdated)) {
                     $outdatedDirect = $this->normalizeOutdated($decodedOutdated);
+                    $outdatedChecked = true;
                 }
             } catch (Throwable) {
                 // Outdated check is advisory-enhancement only; do not fail audit scan.
@@ -89,6 +92,7 @@ final class SecurityAuditService
             'lockMtime' => $this->composerLockMtime(),
             'advisoryCount' => count($advisories),
             'advisories' => $advisories,
+            'outdatedChecked' => $outdatedChecked,
             'outdatedDirect' => $outdatedDirect,
             'recommendedPackages' => $recommendedPackages,
             'updatableTransitivePackages' => $updatableTransitivePackages,
@@ -141,10 +145,11 @@ final class SecurityAuditService
         if ($existing !== null && is_string($existing['scannedAt'] ?? null)) {
             $cachedLockMtime = is_int($existing['lockMtime'] ?? null) ? $existing['lockMtime'] : null;
             $lockUnchanged = $cachedLockMtime !== null && $cachedLockMtime === $currentLockMtime;
+            $outdatedChecked = (bool) ($existing['outdatedChecked'] ?? false);
 
             try {
                 $scannedAt = CarbonImmutable::parse($existing['scannedAt']);
-                if ($lockUnchanged && $scannedAt->gt(now()->subHours($maxAgeHours))) {
+                if ($lockUnchanged && $outdatedChecked && $scannedAt->gt(now()->subHours($maxAgeHours))) {
                     $existing['posture'] = $this->collectPostureChecks();
                     $existing['canApplyLiveUpdate'] = $this->canApplyLiveUpdates();
 
@@ -273,6 +278,183 @@ final class SecurityAuditService
                 ? __('ui.admin_security_update_success')
                 : __('ui.admin_security_update_partial'),
             'output' => $combinedOutput,
+            'report' => $afterReport,
+        ];
+    }
+
+    /**
+     * Resolves all allowlisted direct packages with semver-safe maintenance updates,
+     * preserving whether each package belongs to composer.json `require` vs `require-dev`.
+     *
+     * @param  array<string, mixed>|null  $report
+     * @return list<array{name: string, current: string, target: string, isDev: bool}>
+     */
+    public function safeUpdatableDirectPackages(?array $report): array
+    {
+        if (! is_array($report) || ! is_array($report['outdatedDirect'] ?? null)) {
+            return [];
+        }
+
+        $sections = $this->composerDirectSections();
+        $prodSet = array_fill_keys($sections['require'], true);
+        $devSet = array_fill_keys($sections['require-dev'], true);
+        $targets = [];
+
+        foreach ($report['outdatedDirect'] as $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+
+            if (($item['latestStatus'] ?? '') !== 'semver-safe-update') {
+                continue;
+            }
+
+            $name = is_string($item['name'] ?? null) ? trim($item['name']) : '';
+            $current = is_string($item['version'] ?? null) ? ltrim(trim($item['version']), 'vV') : '';
+            $target = is_string($item['latest'] ?? null) ? ltrim(trim($item['latest']), 'vV') : '';
+
+            if (
+                $name === ''
+                || $target === ''
+                || $current === $target
+                || preg_match(self::PACKAGE_PATTERN, $name) !== 1
+                || preg_match(self::VERSION_PATTERN, $target) !== 1
+            ) {
+                continue;
+            }
+
+            $isProd = isset($prodSet[$name]);
+            $isDev = isset($devSet[$name]);
+
+            if (! $isProd && ! $isDev) {
+                continue;
+            }
+
+            $targets[] = [
+                'name' => $name,
+                'current' => $current,
+                'target' => $target,
+                'isDev' => ! $isProd,
+            ];
+        }
+
+        return $targets;
+    }
+
+    /**
+     * Local-dev-only maintenance updater: applies all semver-safe updates for allowlisted
+     * direct packages while strictly keeping `require` and `require-dev` separated.
+     *
+     * @return array{ok: bool, message: string, output: string, report: array<string, mixed>}
+     */
+    public function applySafePackagesUpdate(?User $actor): array
+    {
+        if (! $actor instanceof User || ! $actor->is_active || ! $actor->is_super_admin) {
+            return [
+                'ok' => false,
+                'message' => __('ui.admin_security_super_admin_only'),
+                'output' => '',
+                'report' => $this->latestReport() ?? $this->runScan(true),
+            ];
+        }
+
+        if (! $this->canApplyLiveUpdates()) {
+            return [
+                'ok' => false,
+                'message' => __('ui.admin_security_live_update_blocked_env'),
+                'output' => '',
+                'report' => $this->latestReport() ?? $this->runScan(true),
+            ];
+        }
+
+        $currentReport = $this->runScan(true);
+        $targets = $this->safeUpdatableDirectPackages($currentReport);
+
+        $prodSpecs = [];
+        $devSpecs = [];
+
+        foreach ($targets as $target) {
+            $spec = $target['name'].':'.$target['target'];
+            if ($target['isDev']) {
+                $devSpecs[] = $spec;
+            } else {
+                $prodSpecs[] = $spec;
+            }
+        }
+
+        if ($prodSpecs === [] && $devSpecs === []) {
+            return [
+                'ok' => false,
+                'message' => __('ui.admin_security_safe_no_packages'),
+                'output' => '',
+                'report' => $currentReport,
+            ];
+        }
+
+        $commands = [];
+        if ($prodSpecs !== []) {
+            $commands[] = array_merge(
+                ['composer', 'require'],
+                $prodSpecs,
+                ['--with-all-dependencies', '--no-interaction'],
+            );
+        }
+        if ($devSpecs !== []) {
+            $commands[] = array_merge(
+                ['composer', 'require', '--dev'],
+                $devSpecs,
+                ['--with-all-dependencies', '--no-interaction'],
+            );
+        }
+
+        $outputChunks = [];
+
+        foreach ($commands as $command) {
+            try {
+                $result = Process::path(base_path())
+                    ->timeout(240)
+                    ->env([
+                        'COMPOSER_ALLOW_SUPERUSER' => '1',
+                        'COMPOSER_NO_INTERACTION' => '1',
+                        'COMPOSER_MEMORY_LIMIT' => '-1',
+                    ])
+                    ->run($command);
+            } catch (Throwable $exception) {
+                $outputChunks[] = $exception->getMessage();
+
+                return [
+                    'ok' => false,
+                    'message' => __('ui.admin_security_safe_update_failed'),
+                    'output' => trim(implode("\n\n", array_filter($outputChunks))),
+                    'report' => $currentReport,
+                ];
+            }
+
+            $outputChunks[] = trim($result->output()."\n".$result->errorOutput());
+
+            if (! $result->successful()) {
+                return [
+                    'ok' => false,
+                    'message' => __('ui.admin_security_safe_update_failed'),
+                    'output' => trim(implode("\n\n", array_filter($outputChunks))),
+                    'report' => $currentReport,
+                ];
+            }
+        }
+
+        Artisan::call('optimize:clear');
+        try {
+            Artisan::call('filament:assets');
+        } catch (Throwable) {
+            // Non-fatal in minimal test environments.
+        }
+
+        $afterReport = $this->runScan(true);
+
+        return [
+            'ok' => true,
+            'message' => __('ui.admin_security_safe_update_success', ['count' => count($targets)]),
+            'output' => trim(implode("\n\n", array_filter($outputChunks))),
             'report' => $afterReport,
         ];
     }
@@ -484,28 +666,42 @@ final class SecurityAuditService
      */
     private function directComposerRequires(): array
     {
+        $sections = $this->composerDirectSections();
+
+        return array_values(array_unique(array_merge($sections['require'], $sections['require-dev'])));
+    }
+
+    /**
+     * @return array{require: list<string>, require-dev: list<string>}
+     */
+    private function composerDirectSections(): array
+    {
+        $result = [
+            'require' => [],
+            'require-dev' => [],
+        ];
+
         $composerPath = base_path('composer.json');
         if (! is_file($composerPath)) {
-            return [];
+            return $result;
         }
 
         $decoded = json_decode(File::get($composerPath), true);
         if (! is_array($decoded)) {
-            return [];
+            return $result;
         }
 
-        $packages = [];
         foreach (['require', 'require-dev'] as $section) {
             if (is_array($decoded[$section] ?? null)) {
                 foreach (array_keys($decoded[$section]) as $pkg) {
                     if (is_string($pkg) && str_contains($pkg, '/')) {
-                        $packages[] = $pkg;
+                        $result[$section][] = $pkg;
                     }
                 }
             }
         }
 
-        return $packages;
+        return $result;
     }
 
     /**

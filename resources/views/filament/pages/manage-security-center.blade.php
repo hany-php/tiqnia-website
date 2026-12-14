@@ -293,7 +293,7 @@
                                 <div class="tiqnia-sec-outdated-meta">
                                     <span class="tiqnia-sec-outdated-name" dir="ltr">{{ $pkg['name'] }}</span>
                                     @if (! empty($pkg['description']))
-                                        <span class="tiqnia-sec-outdated-desc">{{ $pkg['description'] }}</span>
+                                        <span class="tiqnia-sec-outdated-desc" dir="ltr">{{ $pkg['description'] }}</span>
                                     @endif
                                 </div>
                                 <div class="tiqnia-sec-outdated-right">
