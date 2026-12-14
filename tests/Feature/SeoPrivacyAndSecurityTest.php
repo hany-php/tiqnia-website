@@ -166,7 +166,9 @@ it('serves valid bilingual sitemap.xml excluding admin and unpublished drafts an
 
     $response = $this->get('/sitemap.xml');
     $response->assertOk();
-    expect((string) $response->headers->get('Content-Type'))->toContain('application/xml');
+    expect((string) $response->headers->get('Content-Type'))->toContain('application/xml')
+        ->and((string) $response->headers->get('Cache-Control'))->toContain('public')
+        ->and($response->headers->getCookies())->toBe([]);
 
     $xml = $response->getContent();
     expect($xml)
@@ -198,6 +200,8 @@ it('serves robots.txt blocking admin and livewire and pointing to sitemap', func
     $response->assertOk();
 
     expect((string) $response->headers->get('Content-Type'))->toContain('text/plain')
+        ->and((string) $response->headers->get('Cache-Control'))->toContain('public')
+        ->and($response->headers->getCookies())->toBe([])
         ->and($response->getContent())
         ->toContain('User-agent: *')
         ->toContain('Disallow: /admin')
@@ -260,7 +264,8 @@ it('emits required HTTP security headers on public and admin routes', function (
         ->assertHeader('X-Content-Type-Options', 'nosniff')
         ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
         ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
-        ->assertHeader('Permissions-Policy', 'geolocation=(), microphone=(), camera=()');
+        ->assertHeader('Permissions-Policy', 'geolocation=(), microphone=(), camera=()')
+        ->assertHeader('Cross-Origin-Opener-Policy', 'same-origin');
 
     expect((string) $public->headers->get('Content-Security-Policy'))
         ->toContain("default-src 'self'")

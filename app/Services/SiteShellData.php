@@ -173,7 +173,7 @@ final class SiteShellData
             'workingHours' => $workingHours,
             'mapEmbedUrl' => $this->mapUrlSanitizer->sanitize($this->generalSettings->map_embed_url),
             'socialLinks' => $socialLinks,
-            'logoUrl' => $this->resolvePublicAssetUrl($this->generalSettings->logo_path, 'images/brand/logo.png'),
+            'logoUrl' => $this->resolvePublicAssetUrl($this->generalSettings->logo_path, 'images/brand/logo.svg'),
             'faviconUrl' => $this->resolvePublicAssetUrl($this->generalSettings->favicon_path, 'images/brand/favicon.png'),
             'showWhatsappFab' => $this->generalSettings->show_whatsapp_fab,
             'showMobileActionBar' => $this->generalSettings->show_mobile_action_bar,

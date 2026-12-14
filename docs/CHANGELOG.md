@@ -4,6 +4,17 @@
 
 ---
 
+## [2026-12-14] — PageSpeed Insights Polish (COOP Header, Logo A11y, Stateless Sitemap/Robots) & Live Phase 6 Sign-Off
+
+### Hardened & Polished
+- **Added** `Cross-Origin-Opener-Policy: same-origin` header across both [`docker/Caddyfile`](../docker/Caddyfile) and [`app/Http/Middleware/SecurityHeaders.php`](../app/Http/Middleware/SecurityHeaders.php) (clearing Lighthouse Trust & Safety COOP check), documented in [`docs/SECURITY.md`](SECURITY.md).
+- **Improved** header & footer brand logo accessibility in [`resources/views/components/layout/navbar.blade.php`](../resources/views/components/layout/navbar.blade.php) and [`resources/views/components/layout/footer.blade.php`](../resources/views/components/layout/footer.blade.php) by marking decorative logo icons `alt="" aria-hidden="true"` next to visible company name text (clearing Lighthouse `image-redundant-alt`), and switched the default fallback logo in [`app/Services/SiteShellData.php`](../app/Services/SiteShellData.php) from `logo.png` (`74 KB`) to the crisp Vector [`public/images/brand/logo.svg`](../public/images/brand/logo.svg) (`2.9 KB`) while keeping raster `logo.png` for Schema.org `LocalBusiness.logo` inside [`app/Services/JsonLdBuilder.php`](../app/Services/JsonLdBuilder.php).
+- **Optimized** `/sitemap.xml` and `/robots.txt` in [`routes/web.php`](../routes/web.php), [`app/Http/Controllers/SitemapController.php`](../app/Http/Controllers/SitemapController.php), and [`app/Http/Controllers/RobotsController.php`](../app/Http/Controllers/RobotsController.php) to bypass session/cookie middleware (`withoutMiddleware(['web'])`) and serve `Cache-Control: public, max-age=3600` with zero `Set-Cookie` headers.
+- **Updated** [`tests/Feature/SeoPrivacyAndSecurityTest.php`](../tests/Feature/SeoPrivacyAndSecurityTest.php) to assert `Cross-Origin-Opener-Policy`, public cache headers, and stateless (zero-cookie) `/sitemap.xml` and `/robots.txt` responses.
+- **Closed** Phase 6 production operations in [`docs/ROADMAP.md`](ROADMAP.md) and item `#3` in [`docs/OPEN-QUESTIONS.md`](OPEN-QUESTIONS.md) following live verification of `mail.tiqniacom.com` (`MX`/`SPF`/`DKIM`/`DMARC p=quarantine`/`PTR`), Google Search Console (`392` sitemap URLs processed), nightly backup `cron` + `--restore-drill`, and `100/100/100/100` live PageSpeed Insights scores (mobile & desktop).
+
+---
+
 ## [2026-12-14] — Automated Stack Package Update (Docker Runtime Update)
 
 ### Upgraded & Synced

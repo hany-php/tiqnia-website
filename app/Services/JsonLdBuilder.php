@@ -26,6 +26,10 @@ final class JsonLdBuilder
             static fn (string $url): bool => $url !== '',
         ));
 
+        $schemaLogoPath = $shell->logoUrl === '/images/brand/logo.svg'
+            ? '/images/brand/logo.png'
+            : $shell->logoUrl;
+
         $schema = [
             '@context' => 'https://schema.org',
             '@type' => ['LocalBusiness', 'ProfessionalService'],
@@ -35,7 +39,7 @@ final class JsonLdBuilder
             'url' => $origin,
             'telephone' => $telephone,
             'image' => $origin.'/images/brand/og-default.png',
-            'logo' => $origin.'/'.ltrim($shell->logoUrl, '/'),
+            'logo' => $origin.'/'.ltrim($schemaLogoPath, '/'),
             'address' => [
                 '@type' => 'PostalAddress',
                 'streetAddress' => $shell->address,

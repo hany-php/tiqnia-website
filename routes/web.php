@@ -25,8 +25,12 @@ Route::get('/admin/pages/{page}/studio-preview', [PageStudioPreviewController::c
     ->middleware(['web', 'auth'])
     ->name('admin.pages.studio-preview');
 
-Route::get('/sitemap.xml', SitemapController::class)->name('seo.sitemap');
-Route::get('/robots.txt', RobotsController::class)->name('seo.robots');
+Route::get('/sitemap.xml', SitemapController::class)
+    ->withoutMiddleware(['web'])
+    ->name('seo.sitemap');
+Route::get('/robots.txt', RobotsController::class)
+    ->withoutMiddleware(['web'])
+    ->name('seo.robots');
 Route::get('/manifest.webmanifest', [PwaManifestController::class, 'show'])
     ->defaults('locale', 'ar')
     ->name('pwa.manifest');

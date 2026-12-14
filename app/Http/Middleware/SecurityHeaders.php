@@ -21,6 +21,7 @@ final class SecurityHeaders
         $response->headers->set('X-Frame-Options', 'SAMEORIGIN', false);
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin', false);
         $response->headers->set('Permissions-Policy', 'geolocation=(), microphone=(), camera=()', false);
+        $response->headers->set('Cross-Origin-Opener-Policy', 'same-origin', false);
 
         if ($request->isSecure()) {
             $response->headers->set(

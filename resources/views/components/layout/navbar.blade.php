@@ -9,7 +9,8 @@
         >
             <img
                 src="{{ $shell->logoUrl }}"
-                alt="{{ $shell->companyName }}"
+                alt=""
+                aria-hidden="true"
                 width="40"
                 height="40"
                 class="h-10 w-10 object-contain rounded-lg"

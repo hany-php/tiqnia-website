@@ -59,6 +59,7 @@ Set on all public and admin responses:
 - `X-Frame-Options: SAMEORIGIN`
 - `Referrer-Policy: strict-origin-when-cross-origin`
 - `Permissions-Policy: geolocation=(), microphone=(), camera=()`
+- `Cross-Origin-Opener-Policy: same-origin`
 - `Strict-Transport-Security: max-age=31536000; includeSubDomains` (emitted on HTTPS / `X-Forwarded-Proto: https` responses across both PHP routes and static assets via `docker/Caddyfile`)
 - `/storage/*` static uploads additionally emit `Content-Security-Policy: default-src 'none'; img-src 'self'; media-src 'self'; frame-ancestors 'self'; sandbox` and return `403` for `*.php`, `*.phtml`, `*.phar`.
 - `Content-Security-Policy`:
