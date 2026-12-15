@@ -286,6 +286,7 @@ class ProductResource extends Resource
                     ->label(__('ui.admin_product_sale_price').' ('.__('ui.admin_currency_egp').')')
                     ->type('number')
                     ->step('0.01')
+                    ->extraInputAttributes(['style' => 'width: 88px; text-align: center;', 'dir' => 'ltr'])
                     ->rules(['required', 'numeric', 'min:0'])
                     ->getStateUsing(static fn (Product $record): string => number_format($record->sale_price / 100, 2, '.', ''))
                     ->updateStateUsing(static function (Product $record, mixed $state): float {
@@ -303,6 +304,7 @@ class ProductResource extends Resource
                     ->label(__('ui.admin_product_cost_price').' ('.__('ui.admin_currency_egp').')')
                     ->type('number')
                     ->step('0.01')
+                    ->extraInputAttributes(['style' => 'width: 88px; text-align: center;', 'dir' => 'ltr'])
                     ->rules(['nullable', 'numeric', 'min:0'])
                     ->getStateUsing(static fn (Product $record): ?string => $record->cost_price === null ? null : number_format($record->cost_price / 100, 2, '.', ''))
                     ->updateStateUsing(static function (Product $record, mixed $state): ?float {
@@ -319,6 +321,7 @@ class ProductResource extends Resource
                     ->label(__('ui.admin_product_stock'))
                     ->type('number')
                     ->step('1')
+                    ->extraInputAttributes(['style' => 'width: 68px; text-align: center;', 'dir' => 'ltr'])
                     ->rules(['required', 'integer', 'min:0'])
                     ->updateStateUsing(static function (Product $record, mixed $state): int {
                         abort_unless(auth()->user()?->can('update', $record) ?? false, 403);
@@ -335,6 +338,7 @@ class ProductResource extends Resource
                     ->label(__('ui.admin_product_min_stock'))
                     ->type('number')
                     ->step('1')
+                    ->extraInputAttributes(['style' => 'width: 68px; text-align: center;', 'dir' => 'ltr'])
                     ->rules(['nullable', 'integer', 'min:0'])
                     ->updateStateUsing(static function (Product $record, mixed $state): ?int {
                         abort_unless(auth()->user()?->can('update', $record) ?? false, 403);
