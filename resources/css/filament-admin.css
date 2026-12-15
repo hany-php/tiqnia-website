@@ -3663,6 +3663,7 @@ tr.fi-sortable-ghost {
 
 .tiqnia-compact-num-col .fi-ta-text-input,
 .tiqnia-compact-num-col .fi-input-wrp {
+  margin-inline: auto;
   max-width: 5rem;
   min-width: 4.5rem;
   width: 5rem;
@@ -3670,6 +3671,7 @@ tr.fi-sortable-ghost {
 
 .tiqnia-compact-price-col .fi-ta-text-input,
 .tiqnia-compact-price-col .fi-input-wrp {
+  margin-inline: auto;
   max-width: 6.25rem;
   min-width: 5.5rem;
   width: 6.25rem;

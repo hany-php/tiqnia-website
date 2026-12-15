@@ -284,6 +284,7 @@ class ProductResource extends Resource
                     ->toggleable(),
                 TextInputColumn::make('sale_price')
                     ->label(__('ui.admin_product_sale_price').' ('.__('ui.admin_currency_egp').')')
+                    ->alignCenter()
                     ->type('number')
                     ->step('0.01')
                     ->extraCellAttributes(['class' => 'tiqnia-compact-price-col'])
@@ -303,6 +304,7 @@ class ProductResource extends Resource
                     ->toggleable(),
                 TextInputColumn::make('cost_price')
                     ->label(__('ui.admin_product_cost_price').' ('.__('ui.admin_currency_egp').')')
+                    ->alignCenter()
                     ->type('number')
                     ->step('0.01')
                     ->extraCellAttributes(['class' => 'tiqnia-compact-price-col'])
@@ -321,6 +323,7 @@ class ProductResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextInputColumn::make('stock_quantity')
                     ->label(__('ui.admin_product_stock'))
+                    ->alignCenter()
                     ->type('number')
                     ->step('1')
                     ->extraCellAttributes(['class' => 'tiqnia-compact-num-col'])
@@ -339,6 +342,7 @@ class ProductResource extends Resource
                     ->toggleable(),
                 TextInputColumn::make('min_stock')
                     ->label(__('ui.admin_product_min_stock'))
+                    ->alignCenter()
                     ->type('number')
                     ->step('1')
                     ->extraCellAttributes(['class' => 'tiqnia-compact-num-col'])
@@ -355,20 +359,24 @@ class ProductResource extends Resource
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 SortableColumns::tableColumn()
+                    ->alignCenter()
                     ->extraCellAttributes(['class' => 'tiqnia-compact-num-col'])
                     ->extraInputAttributes(['dir' => 'ltr'])
                     ->toggleable(),
                 ToggleColumn::make('track_serial')
                     ->label(__('ui.admin_product_track_serial'))
+                    ->alignCenter()
                     ->disabled(static fn (Product $record): bool => ! (auth()->user()?->can('update', $record) ?? false))
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 ToggleColumn::make('is_featured')
                     ->label(__('ui.admin_product_is_featured'))
+                    ->alignCenter()
                     ->disabled(static fn (Product $record): bool => ! (auth()->user()?->can('update', $record) ?? false))
                     ->toggleable(),
                 ToggleColumn::make('is_published')
                     ->label(__('ui.admin_is_published'))
+                    ->alignCenter()
                     ->disabled(static fn (Product $record): bool => ! (auth()->user()?->can('update', $record) ?? false))
                     ->toggleable(),
                 TextColumn::make('internal_note')
