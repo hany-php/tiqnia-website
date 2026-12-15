@@ -3682,3 +3682,8 @@ tr.fi-sortable-ghost {
   padding-inline: 0.45rem;
   text-align: center;
 }
+
+.tiqnia-compact-toggle-col .fi-ta-toggle {
+  display: flex;
+  justify-content: center;
+}

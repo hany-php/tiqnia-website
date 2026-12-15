@@ -366,17 +366,20 @@ class ProductResource extends Resource
                 ToggleColumn::make('track_serial')
                     ->label(__('ui.admin_product_track_serial'))
                     ->alignCenter()
+                    ->extraCellAttributes(['class' => 'tiqnia-compact-toggle-col'])
                     ->disabled(static fn (Product $record): bool => ! (auth()->user()?->can('update', $record) ?? false))
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 ToggleColumn::make('is_featured')
                     ->label(__('ui.admin_product_is_featured'))
                     ->alignCenter()
+                    ->extraCellAttributes(['class' => 'tiqnia-compact-toggle-col'])
                     ->disabled(static fn (Product $record): bool => ! (auth()->user()?->can('update', $record) ?? false))
                     ->toggleable(),
                 ToggleColumn::make('is_published')
                     ->label(__('ui.admin_is_published'))
                     ->alignCenter()
+                    ->extraCellAttributes(['class' => 'tiqnia-compact-toggle-col'])
                     ->disabled(static fn (Product $record): bool => ! (auth()->user()?->can('update', $record) ?? false))
                     ->toggleable(),
                 TextColumn::make('internal_note')
