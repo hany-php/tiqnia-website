@@ -10,6 +10,7 @@ use App\Enums\PageBlockType;
 use App\Enums\ThemeFont;
 use App\Filament\Resources\PageResource;
 use App\Http\Controllers\PageStudioPreviewController;
+use App\Models\BlogCategory;
 use App\Models\ContentBlock;
 use App\Models\Page;
 use App\Models\Product;
@@ -471,6 +472,21 @@ class PageStudio extends FilamentResourcePage
     /**
      * @return array<int, string>
      */
+    public function activeBlogCategoryOptions(): array
+    {
+        return BlogCategory::query()
+            ->active()
+            ->ordered()
+            ->get()
+            ->mapWithKeys(fn (BlogCategory $c): array => [
+                $c->id => (string) $c->getTranslation('name', $this->activeLocale, true),
+            ])
+            ->all();
+    }
+
+    /**
+     * @return array<int, string>
+     */
     /**
      * @return array<string, array<string, string>>
      */
@@ -499,7 +515,7 @@ class PageStudio extends FilamentResourcePage
      */
     public function flexWidgetCatalog(): array
     {
-        return [
+        $widgets = [
             ['type' => 'heading', 'label' => __('ui.widget_heading')],
             ['type' => 'rich_text', 'label' => __('ui.widget_rich_text')],
             ['type' => 'image', 'label' => __('ui.widget_image')],
@@ -514,6 +530,7 @@ class PageStudio extends FilamentResourcePage
             ['type' => 'spacer', 'label' => __('ui.widget_spacer')],
             ['type' => 'store_widget', 'label' => __('ui.widget_store')],
             ['type' => 'video_library', 'label' => __('ui.widget_video_library')],
+            ['type' => 'blog_posts', 'label' => __('ui.widget_blog_posts')],
             ['type' => 'services_widget', 'label' => __('ui.widget_services')],
             ['type' => 'portfolio_widget', 'label' => __('ui.widget_portfolio')],
             ['type' => 'testimonials_widget', 'label' => __('ui.widget_testimonials')],
@@ -521,6 +538,12 @@ class PageStudio extends FilamentResourcePage
             ['type' => 'map_contact_widget', 'label' => __('ui.widget_map_contact')],
             ['type' => 'custom_library_block', 'label' => __('ui.widget_custom_library')],
         ];
+
+        if (PageResource::isSuperAdmin()) {
+            $widgets[] = ['type' => 'safe_html', 'label' => __('ui.widget_safe_html')];
+        }
+
+        return $widgets;
     }
 
     /**
@@ -546,12 +569,14 @@ class PageStudio extends FilamentResourcePage
             'spacer' => ['is_visible' => true, 'span' => '12', 'kind' => 'divider', 'size' => 'md'],
             'store_widget' => ['is_visible' => true, 'span' => '12', 'heading' => __('ui.widget_store'), 'display_mode' => 'all', 'category_id' => null, 'columns' => 3, 'limit' => 3, 'only_in_stock' => false, 'show_view_all' => true],
             'video_library' => ['is_visible' => true, 'span' => '12', 'heading' => __('ui.widget_video_library'), 'display_mode' => 'latest_featured', 'layout_style' => 'grid', 'columns' => 3, 'limit' => 6, 'play_inline' => false, 'show_description' => true, 'show_date' => true, 'show_view_all' => true],
+            'blog_posts' => ['is_visible' => true, 'span' => '12', 'heading' => __('ui.widget_blog_posts'), 'subheading' => '', 'display_mode' => 'latest', 'category_id' => null, 'columns' => '3', 'limit' => 3, 'show_view_all' => true],
             'services_widget' => ['is_visible' => true, 'span' => '12', 'heading' => __('ui.widget_services'), 'display_mode' => 'all', 'show_cta' => true],
             'portfolio_widget' => ['is_visible' => true, 'span' => '12', 'heading' => __('ui.widget_portfolio'), 'display_mode' => 'latest', 'limit' => 3, 'show_sample_notice' => true],
             'testimonials_widget' => ['is_visible' => true, 'span' => '12', 'heading' => __('ui.widget_testimonials'), 'display_mode' => 'latest', 'limit' => 4, 'only_featured' => false],
             'faqs_widget' => ['is_visible' => true, 'span' => '12', 'heading' => __('ui.widget_faqs'), 'display_mode' => 'latest', 'limit' => 4],
             'map_contact_widget' => ['is_visible' => true, 'span' => '12', 'heading' => __('ui.widget_map_contact'), 'subheading' => '', 'show_map' => true, 'show_hours' => true, 'show_contact_form' => false],
             'custom_library_block' => ['is_visible' => true, 'span' => '12', 'content_block_id' => $firstBlockId],
+            'safe_html' => PageResource::isSuperAdmin() ? ['is_visible' => true, 'span' => '12', 'html' => '<div class="p-4"></div>'] : null,
             default => null,
         };
     }
@@ -922,6 +947,7 @@ class PageStudio extends FilamentResourcePage
             ['type' => PageBlockType::MediaGallery->value, 'label' => PageBlockType::MediaGallery->label(), 'category' => 'layout'],
             ['type' => PageBlockType::StoreProducts->value, 'label' => PageBlockType::StoreProducts->label(), 'category' => 'modules'],
             ['type' => PageBlockType::YoutubeVideos->value, 'label' => PageBlockType::YoutubeVideos->label(), 'category' => 'modules'],
+            ['type' => PageBlockType::BlogPosts->value, 'label' => PageBlockType::BlogPosts->label(), 'category' => 'modules'],
             ['type' => PageBlockType::ServicesGrid->value, 'label' => PageBlockType::ServicesGrid->label(), 'category' => 'modules'],
             ['type' => PageBlockType::FeaturedPortfolio->value, 'label' => PageBlockType::FeaturedPortfolio->label(), 'category' => 'modules'],
             ['type' => PageBlockType::Testimonials->value, 'label' => PageBlockType::Testimonials->label(), 'category' => 'modules'],

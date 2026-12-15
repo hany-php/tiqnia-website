@@ -4,6 +4,15 @@
 
 ---
 
+## [2026-12-15] — Visual Page Studio Parity for Tech Blog (`blog_posts`) + Permanent Automated Parity Gate
+
+### Added & Fixed
+- **Added** `blog_posts` to Visual Page Studio ([`app/Filament/Resources/PageResource/Pages/PageStudio.php`](../app/Filament/Resources/PageResource/Pages/PageStudio.php) and [`resources/views/filament/pages/page-studio.blade.php`](../resources/views/filament/pages/page-studio.blade.php)): registered in `blockCatalog()`, `flexWidgetCatalog()`, `defaultDataForFlexWidget()`, and `activeBlogCategoryOptions()`, with dedicated visual SVG palette cards and full Customize controls (`display_mode`, `category_id`, `limit`) for both standalone section blocks and inner flexible widgets.
+- **Added** permanent parity regression test [`tests/Feature/PageStudioParityTest.php`](../tests/Feature/PageStudioParityTest.php) ensuring 100% parity between `PageBlockType::cases()` ↔ `PageStudio::blockCatalog()` and `FlexibleSectionWidgets::all()` ↔ `PageStudio::flexWidgetCatalog()`, plus Livewire rendering & insertion checks for `blog_posts`.
+- **Updated** [`AGENTS.md`](../AGENTS.md) §8 to mandate Visual Page Studio parity alongside Flexible Section parity for every new content module.
+
+---
+
 ## [2026-12-15] — Phase 9: Bilingual Tech Blog (`/blog` & `/en/blog`), Server-Side HTML Sanitizer & Cross-Selling
 
 ### Added & Wired

@@ -146,6 +146,8 @@
                                         <svg viewBox="0 0 64 44" fill="none"><rect x="4" y="8" width="16" height="28" rx="2" fill="#3a414d"/><rect x="24" y="8" width="16" height="28" rx="2" fill="#3a414d"/><rect x="44" y="8" width="16" height="28" rx="2" fill="#3a414d"/><rect x="7" y="11" width="10" height="10" rx="1.5" fill="#22d3ee" opacity="0.7"/><rect x="27" y="11" width="10" height="10" rx="1.5" fill="#22d3ee" opacity="0.7"/><rect x="47" y="11" width="10" height="10" rx="1.5" fill="#22d3ee" opacity="0.7"/></svg>
                                     @elseif ($item['type'] === 'youtube_videos')
                                         <svg viewBox="0 0 64 44" fill="none"><rect x="6" y="6" width="52" height="32" rx="4" fill="#2c4c56"/><circle cx="32" cy="22" r="9" fill="#22d3ee" opacity="0.9"/><path d="M29 17l8 5-8 5v-10z" fill="#0f172a"/></svg>
+                                    @elseif ($item['type'] === 'blog_posts')
+                                        <svg viewBox="0 0 64 44" fill="none"><rect x="6" y="6" width="52" height="32" rx="3" fill="#2c4c56"/><rect x="11" y="11" width="18" height="22" rx="2" fill="#22d3ee" opacity="0.75"/><rect x="33" y="12" width="20" height="4" rx="1.5" fill="#e2e8f0"/><rect x="33" y="20" width="16" height="3" rx="1.5" fill="#94a3b8"/><rect x="33" y="26" width="18" height="3" rx="1.5" fill="#94a3b8"/></svg>
                                     @elseif ($item['type'] === 'about_split' || $item['type'] === 'flexible_section')
                                         <svg viewBox="0 0 64 44" fill="none"><rect x="4" y="8" width="26" height="28" rx="2" fill="#3a414d"/><rect x="34" y="10" width="24" height="4" rx="1.5" fill="#cbd5e1"/><rect x="34" y="18" width="20" height="3" rx="1.5" fill="#64748b"/><rect x="34" y="24" width="22" height="3" rx="1.5" fill="#64748b"/><rect x="8" y="13" width="18" height="18" rx="2" fill="#22d3ee" opacity="0.5"/></svg>
                                     @elseif ($item['type'] === 'media_gallery')
@@ -180,6 +182,8 @@
                                         <svg viewBox="0 0 64 44" fill="none"><rect x="6" y="12" width="52" height="20" rx="3" fill="#2c4c56" stroke="#22d3ee" stroke-width="1.5"/><rect x="14" y="19" width="36" height="5" rx="2" fill="#cbd5e1"/></svg>
                                     @elseif ($fwItem['type'] === 'store_widget')
                                         <svg viewBox="0 0 64 44" fill="none"><rect x="12" y="14" width="40" height="16" rx="4" fill="#22d3ee" opacity="0.85"/><rect x="20" y="20" width="24" height="4" rx="2" fill="#0f172a"/></svg>
+                                    @elseif ($fwItem['type'] === 'blog_posts')
+                                        <svg viewBox="0 0 64 44" fill="none"><rect x="8" y="8" width="48" height="28" rx="3" fill="#2c4c56"/><rect x="13" y="13" width="15" height="18" rx="2" fill="#22d3ee" opacity="0.8"/><rect x="32" y="14" width="19" height="3.5" rx="1.5" fill="#e2e8f0"/><rect x="32" y="21" width="15" height="3" rx="1.5" fill="#94a3b8"/><rect x="32" y="27" width="17" height="3" rx="1.5" fill="#94a3b8"/></svg>
                                     @else
                                         <svg viewBox="0 0 64 44" fill="none"><rect x="10" y="12" width="44" height="20" rx="3" fill="#3a414d"/><rect x="16" y="18" width="32" height="4" rx="1.5" fill="#cbd5e1"/><rect x="16" y="25" width="20" height="3" rx="1.5" fill="#22d3ee"/></svg>
                                     @endif
@@ -300,6 +304,35 @@
                                     <input type="number" min="1" max="12" wire:model="sections.{{ $selectedIndex }}.data.limit" wire:change="updateSelectedSection">
                                 </div>
                             @endif
+                        @endif
+
+                        @if ($currentType === 'blog_posts')
+                            @php
+                                $blogMode = (string) ($current['data']['display_mode'] ?? 'latest');
+                            @endphp
+                            <div class="tiqnia-odoo-row">
+                                <label>{{ __('ui.admin_display_mode') }}</label>
+                                <select wire:model="sections.{{ $selectedIndex }}.data.display_mode" wire:change="updateSelectedSection">
+                                    <option value="latest">{{ __('ui.admin_blog_block_mode_latest') }}</option>
+                                    <option value="featured">{{ __('ui.admin_blog_block_mode_featured') }}</option>
+                                    <option value="category">{{ __('ui.admin_blog_block_mode_category') }}</option>
+                                </select>
+                            </div>
+                            @if ($blogMode === 'category')
+                                <div class="tiqnia-odoo-row">
+                                    <label>{{ __('ui.admin_blog_category_singular') }}</label>
+                                    <select wire:model="sections.{{ $selectedIndex }}.data.category_id" wire:change="updateSelectedSection">
+                                        <option value="">—</option>
+                                        @foreach ($this->activeBlogCategoryOptions() as $bcId => $bcLabel)
+                                            <option value="{{ $bcId }}">{{ $bcLabel }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                            @endif
+                            <div class="tiqnia-odoo-row">
+                                <label>{{ __('ui.admin_block_limit') }}</label>
+                                <input type="number" min="1" max="12" wire:model="sections.{{ $selectedIndex }}.data.limit" wire:change="updateSelectedSection">
+                            </div>
                         @endif
 
                         @if ($currentType === 'media_gallery')
@@ -539,6 +572,29 @@
                                         @else
                                             <input type="number" min="1" max="12" wire:model="sections.{{ $selectedIndex }}.data.widgets.{{ $wIdx }}.data.limit" wire:change="updateSelectedSection">
                                         @endif
+
+                                    @elseif ($wType === 'blog_posts')
+                                        @php
+                                            $wBlogMode = (string) ($wItem['data']['display_mode'] ?? 'latest');
+                                        @endphp
+                                        <input type="text" wire:model.blur="sections.{{ $selectedIndex }}.data.widgets.{{ $wIdx }}.data.heading" wire:change="updateSelectedSection" placeholder="{{ __('ui.admin_block_heading') }}">
+                                        <select wire:model="sections.{{ $selectedIndex }}.data.widgets.{{ $wIdx }}.data.display_mode" wire:change="updateSelectedSection">
+                                            <option value="latest">{{ __('ui.admin_blog_block_mode_latest') }}</option>
+                                            <option value="featured">{{ __('ui.admin_blog_block_mode_featured') }}</option>
+                                            <option value="category">{{ __('ui.admin_blog_block_mode_category') }}</option>
+                                        </select>
+                                        @if ($wBlogMode === 'category')
+                                            <select wire:model="sections.{{ $selectedIndex }}.data.widgets.{{ $wIdx }}.data.category_id" wire:change="updateSelectedSection">
+                                                <option value="">—</option>
+                                                @foreach ($this->activeBlogCategoryOptions() as $bcId => $bcLabel)
+                                                    <option value="{{ $bcId }}">{{ $bcLabel }}</option>
+                                                @endforeach
+                                            </select>
+                                        @endif
+                                        <input type="number" min="1" max="12" wire:model="sections.{{ $selectedIndex }}.data.widgets.{{ $wIdx }}.data.limit" wire:change="updateSelectedSection">
+
+                                    @elseif ($wType === 'safe_html')
+                                        <textarea rows="4" dir="ltr" wire:model.blur="sections.{{ $selectedIndex }}.data.widgets.{{ $wIdx }}.data.html" wire:change="updateSelectedSection" placeholder="{{ __('ui.admin_widget_safe_html_label') }}"></textarea>
 
                                     @elseif ($wType === 'custom_library_block')
                                         <select wire:model="sections.{{ $selectedIndex }}.data.widgets.{{ $wIdx }}.data.content_block_id" wire:change="updateSelectedSection">
