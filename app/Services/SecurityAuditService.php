@@ -56,7 +56,7 @@ final class SecurityAuditService
 
         try {
             $auditResult = Process::path(base_path())
-                ->timeout(60)
+                ->timeout(120)
                 ->env(['COMPOSER_ALLOW_SUPERUSER' => '1', 'COMPOSER_NO_INTERACTION' => '1'])
                 ->run(['composer', 'audit', '--no-interaction', '--format=json']);
 

@@ -334,6 +334,7 @@ test.describe('Phase 5 SEO, Redirects, Privacy Policy, 404 & Security Headers', 
     const robotsText = await robotsRes.text();
     expect(robotsText).toContain('Disallow: /admin');
     expect(robotsText).toContain('Disallow: /livewire');
+    expect(robotsText).toContain('Disallow: /analytics');
     expect(robotsText).toContain('/sitemap.xml');
 
     const sitemapRes = await request.get('/sitemap.xml');

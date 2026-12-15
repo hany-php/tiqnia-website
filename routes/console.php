@@ -47,3 +47,8 @@ Schedule::command('videos:discover-new')
 Schedule::command('pos-sync:prune')
     ->dailyAt('04:30')
     ->withoutOverlapping();
+
+// Automated privacy-first analytics retention pruning (12m detailed paths, 36m traffic/events).
+Schedule::command('analytics:prune')
+    ->dailyAt('04:45')
+    ->withoutOverlapping();

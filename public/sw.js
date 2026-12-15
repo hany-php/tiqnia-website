@@ -35,6 +35,7 @@ const NEVER_CACHE_PREFIXES = [
   '/en/order/',
   '/account',
   '/en/account',
+  '/analytics/',
   '/contact',
   '/en/contact',
   '/manifest.webmanifest',

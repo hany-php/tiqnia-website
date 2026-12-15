@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Middleware\NormalizeTrailingSlash;
+use App\Http\Middleware\RecordPublicPageVisit;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetPublicLocale;
 use Illuminate\Foundation\Application;
@@ -31,6 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->prepend(NormalizeTrailingSlash::class);
         $middleware->append(SecurityHeaders::class);
+        $middleware->appendToGroup('web', RecordPublicPageVisit::class);
 
         $middleware->alias([
             'setLocale' => SetPublicLocale::class,

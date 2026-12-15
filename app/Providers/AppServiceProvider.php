@@ -109,5 +109,8 @@ class AppServiceProvider extends ServiceProvider
                     ], 429);
                 });
         });
+        RateLimiter::for('analytics-events', static function (Request $request): Limit {
+            return Limit::perMinute(60)->by((string) $request->ip());
+        });
     }
 }

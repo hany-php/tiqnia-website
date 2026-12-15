@@ -324,10 +324,12 @@ if should_run 6; then
     if [[ "$NEEDS_PLAYWRIGHT_ALL" -eq 1 ]]; then
       echo "[6/7] Running Playwright E2E + Axe accessibility tests (frontend/routes changed)..."
       docker compose exec -T app php artisan optimize:clear
+      docker compose exec -T app php artisan view:cache
       npx playwright test
     elif [[ "${#CHANGED_E2E[@]}" -gt 0 ]]; then
       echo "[6/7] Running Playwright E2E (${#CHANGED_E2E[@]} changed spec file(s))..."
       docker compose exec -T app php artisan optimize:clear
+      docker compose exec -T app php artisan view:cache
       npx playwright test "${CHANGED_E2E[@]}"
     else
       echo "[6/7] Skipping Playwright E2E (no views/routes/e2e specs changed)."
@@ -335,6 +337,7 @@ if should_run 6; then
   else
     echo "[6/7] Running Playwright E2E + Axe accessibility tests..."
     docker compose exec -T app php artisan optimize:clear
+    docker compose exec -T app php artisan view:cache
     npx playwright test
   fi
 fi

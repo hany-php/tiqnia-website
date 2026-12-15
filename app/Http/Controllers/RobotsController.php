@@ -18,6 +18,7 @@ final class RobotsController extends Controller
             'Disallow: /admin',
             'Disallow: /livewire',
             'Disallow: /api',
+            'Disallow: /analytics',
             'Disallow: /account',
             'Disallow: /en/account',
             '',

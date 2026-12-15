@@ -1369,6 +1369,68 @@ function initAjaxAddToCart() {
   });
 }
 
+function initAnalyticsBeacons() {
+  const pageLocale = document.documentElement.getAttribute('lang') === 'en' ? 'en' : 'ar';
+
+  const sendBeaconEvent = (eventName) => {
+    const body = new FormData();
+    body.append('event_name', eventName);
+    body.append('locale', pageLocale);
+
+    if (typeof navigator.sendBeacon === 'function') {
+      navigator.sendBeacon('/analytics/event', body);
+      return;
+    }
+
+    fetch('/analytics/event', {
+      method: 'POST',
+      body,
+      keepalive: true,
+      credentials: 'omit',
+    }).catch(() => {});
+  };
+
+  if (document.body && document.body.dataset.analyticsBound !== 'true') {
+    document.body.dataset.analyticsBound = 'true';
+
+    document.body.addEventListener('click', (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      if (!target) {
+        return;
+      }
+
+      const link = target.closest('a[href]');
+      if (link) {
+        const href = link.getAttribute('href') || '';
+        if (href.startsWith('https://wa.me/') || href.startsWith('https://api.whatsapp.com/')) {
+          sendBeaconEvent('whatsapp_click');
+          return;
+        }
+        if (href.startsWith('tel:')) {
+          sendBeaconEvent('phone_click');
+          return;
+        }
+      }
+
+      if (target.closest('[data-video-play]')) {
+        sendBeaconEvent('video_play');
+      }
+    });
+
+    document.body.addEventListener('submit', (event) => {
+      const form = event.target instanceof HTMLFormElement ? event.target : null;
+      if (!form) {
+        return;
+      }
+
+      const action = form.getAttribute('action') || '';
+      if (action.endsWith('/cart/add')) {
+        sendBeaconEvent('add_to_cart');
+      }
+    });
+  }
+}
+
 function initPreviewCloseButtons() {
   document.querySelectorAll('[data-preview-close="true"]').forEach((button) => {
     if (button.dataset.previewCloseBound === 'true') {
@@ -1417,6 +1479,7 @@ function bootTiqniaUi() {
   initCheckoutFulfilment();
   initVideoFacades();
   initPreviewCloseButtons();
+  initAnalyticsBeacons();
 }
 
 if (document.readyState === 'loading') {

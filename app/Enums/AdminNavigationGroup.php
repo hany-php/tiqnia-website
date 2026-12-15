@@ -13,6 +13,7 @@ enum AdminNavigationGroup: string implements HasLabel
     case Videos = 'videos';
     case Blog = 'blog';
     case Engagement = 'engagement';
+    case Reports = 'reports';
     case Settings = 'settings';
 
     public function getLabel(): string
@@ -23,6 +24,7 @@ enum AdminNavigationGroup: string implements HasLabel
             self::Videos => __('ui.admin_nav_group_videos'),
             self::Blog => __('ui.admin_nav_group_blog'),
             self::Engagement => __('ui.admin_nav_group_engagement'),
+            self::Reports => __('ui.admin_nav_group_reports'),
             self::Settings => __('ui.admin_nav_group_settings'),
         };
     }

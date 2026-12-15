@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'product_slug',
     'quantity',
     'unit_price',
+    'unit_cost_snapshot',
     'line_total',
 ])]
 class OrderItem extends Model
@@ -31,6 +32,7 @@ class OrderItem extends Model
         return [
             'quantity' => 'integer',
             'unit_price' => 'integer', // Piasters, snapshot.
+            'unit_cost_snapshot' => 'integer', // Piasters, admin-only snapshot.
             'line_total' => 'integer', // Piasters, snapshot.
         ];
     }

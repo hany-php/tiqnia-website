@@ -112,6 +112,11 @@ enum AdminPermission: string
     case PosSyncView = 'pos_sync.view';
     case PosSyncManage = 'pos_sync.manage';
 
+    // Analytics & Business Reports
+    case ReportsView = 'reports.view';
+    case ReportsFinancialView = 'reports.financial.view';
+    case ReportsExport = 'reports.export';
+
     // Engagement — Inquiries
     case InquiriesView = 'inquiries.view';
     case InquiriesUpdate = 'inquiries.update';
@@ -342,6 +347,14 @@ enum AdminPermission: string
                     self::PosSyncManage,
                 ],
             ],
+            'reports' => [
+                'labelKey' => 'ui.admin_reports_label',
+                'permissions' => [
+                    self::ReportsView,
+                    self::ReportsFinancialView,
+                    self::ReportsExport,
+                ],
+            ],
             'inquiries' => [
                 'labelKey' => 'ui.admin_inquiries_label',
                 'permissions' => [
@@ -493,6 +506,8 @@ enum AdminPermission: string
                 self::CustomersView->value,
                 self::CustomersUpdate->value,
                 self::PosSyncView->value,
+                self::ReportsView->value,
+                self::ReportsExport->value,
                 self::SettingsStoreManage->value,
             ],
             'sales_staff' => [
@@ -525,6 +540,7 @@ enum AdminPermission: string
                 self::BlogPostsView->value,
                 self::CustomersView->value,
                 self::PosSyncView->value,
+                self::ReportsView->value,
             ],
         ];
     }
@@ -552,6 +568,7 @@ enum AdminPermission: string
             self::SettingsPwaManage => __('ui.admin_pwa_settings_nav'),
             self::SettingsVideosManage => __('ui.admin_video_settings_nav'),
             self::SettingsBlogManage => __('ui.admin_blog_settings_nav'),
+            self::ReportsFinancialView => __('ui.admin_perm_reports_financial_view'),
             self::SecurityAuditManage => __('ui.admin_security_center_nav'),
             default => $this->actionLabel(),
         };

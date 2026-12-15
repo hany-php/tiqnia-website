@@ -88,6 +88,7 @@ final class OrderPlacementService
                     'product_slug' => $product->slug,
                     'quantity' => $quantity,
                     'unit_price' => $product->sale_price,
+                    'unit_cost_snapshot' => $product->cost_price,
                     'line_total' => $lineTotal,
                 ];
             }

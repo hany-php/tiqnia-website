@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\AnalyticsEventController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
@@ -59,6 +60,11 @@ foreach ($legacyRedirects as $legacyPath => $destination) {
         301,
     ));
 }
+
+Route::post('/analytics/event', [AnalyticsEventController::class, 'store'])
+    ->withoutMiddleware(['web'])
+    ->middleware(['throttle:analytics-events'])
+    ->name('public.analytics.event');
 
 // Redirect explicit /ar prefix to canonical root (default locale is hidden in URL)
 Route::get('/ar/{any?}', static function (?string $any = null): RedirectResponse {
@@ -220,7 +226,7 @@ $registerPublicRoutes = static function (string $namePrefix): void {
         ->name($namePrefix.'offline');
 
     Route::get('/{slug}', [PageController::class, 'show'])
-        ->where('slug', '^(?!admin$|up$|livewire$|storage$|en$|ar$|shop$|cart$|checkout$|order$|offline$|videos$|blog$|account$)[a-z0-9-]+$')
+        ->where('slug', '^(?!admin$|up$|livewire$|storage$|en$|ar$|shop$|cart$|checkout$|order$|offline$|videos$|blog$|account$|analytics$)[a-z0-9-]+$')
         ->name($namePrefix.'page');
 };
 

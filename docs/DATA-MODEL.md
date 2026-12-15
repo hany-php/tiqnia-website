@@ -278,6 +278,7 @@ Derived, never stored: margin (`sale_price − cost_price`), stock value (`sale_
 | `product_slug` | string | |
 | `quantity` | unsigned small int | |
 | `unit_price` | unsigned int | Piasters, snapshot |
+| `unit_cost_snapshot` | unsigned int, nullable | Cost price piasters frozen at placement (`products.cost_price`) for accurate COGS/gross profit reporting |
 | `line_total` | unsigned int | Piasters, snapshot |
 
 
@@ -376,7 +377,7 @@ Source: [`docs/VIDEOS-PLAN.md`](VIDEOS-PLAN.md) · [`ADR-0011`](adr/0011-youtube
 ### `youtube_discovered_videos` (Phase 8b — implemented `2026-12-14`)
 - `id`, `channel_id` (`FK -> youtube_channels`, `cascadeOnDelete`), `youtube_video_id` (`string(11) UNIQUE`), `title`, `description` (nullable), `thumbnail_url` (nullable), `published_at` (nullable), `duration_seconds` (nullable), `is_short` (bool), `status` (`YoutubeDiscoveryStatus`: `pending` | `imported` | `dismissed`, indexed), `discovered_at` (timestamp).
 
-### Video Library, Blog & Security Center access-matrix rows (96 total `AdminPermission` cases)
+### Video Library, Blog, POS Sync, Reports & Security Center access-matrix rows (`104` total `AdminPermission` cases)
 | Resource / Page | Public Visitor | Active Admin (Required `AdminPermission` Keys) |
 |---|---|---|
 | `YoutubeChannel` | **Read only** where `is_published = true` | `videos.view`, `videos.create`, `videos.update`, `videos.delete`, `videos.reorder` |
@@ -389,4 +390,12 @@ Source: [`docs/VIDEOS-PLAN.md`](VIDEOS-PLAN.md) · [`ADR-0011`](adr/0011-youtube
 | `BlogSettings` (`ManageBlogSettings`) | Indirect read of public display options only | `settings.blog.manage` |
 | `Customer` / `CustomerAddress` (`customers`, `customer_addresses`) | Self-only via isolated `Auth::guard('customer')` (`/account/*`, `noindex`) | `customers.view`, `customers.update`, `customers.delete` |
 | `PosStockMovement` / `PosSyncLog` / `PosSyncSettings` (`/api/v1/pos/*`, `ManagePosSync`) | **No public access**; `/api/v1/pos/*` requires `pos_sync_enabled` + Bearer Token + HMAC-SHA256 + Timestamp/Nonce + optional IP allowlist | `pos_sync.view` (view logs/pending count), `pos_sync.manage` (toggle/IPs/rotate/revoke keys) |
+| `ManageReportsCenter` (`/admin/reports-center`) | **No access**; public telemetry only via cookie-free middleware & `POST /analytics/event` | `reports.view` (tabs/KPIs excluding cost & profit), `reports.financial.view` (COGS, Gross Profit, Margin %, Cost Inventory Valuation), `reports.export` (`.xlsx`/`.csv` respecting financial isolation) |
 | `ManageSecurityCenter` (page) | **No access** | `security.audit.manage` (view/scan); applying package updates requires active `is_super_admin = true` |
+
+### Privacy-First Daily Analytics Tables (Phase 11 — implemented `2026-12-15`)
+Zero cookies, zero third-party scripts, and zero raw IP addresses or User-Agents stored in SQLite (24-hour salted SHA-256 uniqueness fingerprint exists ephemerally in Cache only):
+- `analytics_daily_traffic`: `id`, `date`, `locale` (`ar`|`en`), `device_type` (`mobile`|`desktop`|`tablet`), `views_count`, `unique_visitors_count`; `UNIQUE(date, locale, device_type)`.
+- `analytics_daily_pages`: `id`, `date`, `entity_type` (`page`|`service`|`project`|`product`|`blog_post`|`video`|`playlist`|`other`, indexed), `entity_id` (nullable), `path` (`200`), `views_count`, `unique_visitors_count`; `UNIQUE(date, path)`. Pruned after 12 months by `analytics:prune`.
+- `analytics_daily_referrers`: `id`, `date`, `source_category` (`direct`|`search`|`social`|`referral`, indexed), `source_host` (`120`), `visits_count`; `UNIQUE(date, source_host)`. Pruned after 12 months by `analytics:prune`.
+- `analytics_daily_events`: `id`, `date`, `event_name` (`whatsapp_click`|`phone_click`|`add_to_cart`|`video_play`), `locale`, `events_count`; `UNIQUE(date, event_name, locale)`. Traffic & events rollups pruned after 36 months by `analytics:prune`.

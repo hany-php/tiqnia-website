@@ -291,11 +291,13 @@ try {
             if ($needsPlaywrightAll) {
                 Write-Host "[6/7] Running Playwright E2E + Axe accessibility tests (frontend/routes changed)..." -ForegroundColor Cyan
                 Invoke-DockerCompose @('exec', '-T', 'app', 'php', 'artisan', 'optimize:clear')
+                Invoke-DockerCompose @('exec', '-T', 'app', 'php', 'artisan', 'view:cache')
                 npx playwright test
                 if ($LASTEXITCODE -ne 0) { throw "Playwright failed." }
             } elseif ($changedE2e.Count -gt 0) {
                 Write-Host "[6/7] Running Playwright E2E ($($changedE2e.Count) changed spec file(s))..." -ForegroundColor Cyan
                 Invoke-DockerCompose @('exec', '-T', 'app', 'php', 'artisan', 'optimize:clear')
+                Invoke-DockerCompose @('exec', '-T', 'app', 'php', 'artisan', 'view:cache')
                 & npx playwright test @changedE2e
                 if ($LASTEXITCODE -ne 0) { throw "Playwright failed." }
             } else {
@@ -304,6 +306,7 @@ try {
         } else {
             Write-Host "[6/7] Running Playwright E2E + Axe accessibility tests..." -ForegroundColor Cyan
             Invoke-DockerCompose @('exec', '-T', 'app', 'php', 'artisan', 'optimize:clear')
+            Invoke-DockerCompose @('exec', '-T', 'app', 'php', 'artisan', 'view:cache')
             npx playwright test
             if ($LASTEXITCODE -ne 0) { throw "Playwright failed." }
         }
