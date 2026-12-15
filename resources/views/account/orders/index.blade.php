@@ -32,7 +32,13 @@
                                 <article class="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                                     <div class="space-y-1">
                                         <div class="flex flex-wrap items-center gap-2">
-                                            <span class="font-bold text-[var(--color-text)]" dir="ltr">#{{ $order->reference }}</span>
+                                            <a
+                                                href="{{ route($prefix.'account.orders.show', ['reference' => $order->reference]) }}"
+                                                class="font-bold text-[var(--color-primary)] hover:underline"
+                                                dir="ltr"
+                                            >
+                                                #{{ $order->reference }}
+                                            </a>
                                             <span class="inline-flex items-center rounded-full bg-[var(--color-primary)]/10 px-2.5 py-0.5 text-xs font-bold text-[var(--color-primary)]">
                                                 {{ $order->status->getLabel() }}
                                             </span>

@@ -63,7 +63,13 @@
 
                             @if ($latestOrder)
                                 <div class="space-y-2 text-sm">
-                                    <p class="font-bold text-[var(--color-text)]" dir="ltr">#{{ $latestOrder->reference }}</p>
+                                    <a
+                                        href="{{ route($prefix.'account.orders.show', ['reference' => $latestOrder->reference]) }}"
+                                        class="inline-block font-bold text-[var(--color-primary)] hover:underline"
+                                        dir="ltr"
+                                    >
+                                        #{{ $latestOrder->reference }}
+                                    </a>
                                     <p class="text-[var(--color-text-muted)]">{{ $latestOrder->created_at?->format('Y-m-d') }}</p>
                                     <p class="font-bold text-[var(--color-primary)]">{{ \App\Support\Money::format($latestOrder->total, $locale) }}</p>
                                     <a href="{{ route($prefix.'account.orders.show', ['reference' => $latestOrder->reference]) }}" class="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-4 py-2 text-xs font-bold text-white hover:bg-[var(--color-primary-hover)] transition-colors">
