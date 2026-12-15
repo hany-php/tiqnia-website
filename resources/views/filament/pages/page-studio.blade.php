@@ -30,7 +30,7 @@
                         $wire.insertInnerElementAt(d.widgetType, d.sectionIndex, d.atWidgetIndex);
                     }
                 });
-            }
+            },
             returnToOpener(targetUrl = null, reloadOpener = false, fallbackUrl = null) {
                 try {
                     if (window.opener && !window.opener.closed) {
