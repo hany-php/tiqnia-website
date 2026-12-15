@@ -19,7 +19,6 @@ use App\Services\ProductPlaceholderResolver;
 use App\Services\SectionExcelService;
 use App\Services\SiteShellData;
 use App\Services\StoreInventoryExcelService;
-use App\Settings\StoreSettings;
 use App\Support\Money;
 use BackedEnum;
 use Closure;
@@ -42,6 +41,7 @@ use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\TextInputColumn;
 use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -267,45 +267,107 @@ class ProductResource extends Resource
             ->columns([
                 ViewColumn::make('visual_preview')
                     ->label(__('ui.admin_block_image'))
-                    ->view('filament.tables.columns.store-visual-cell'),
+                    ->view('filament.tables.columns.store-visual-cell')
+                    ->toggleable(),
                 TextColumn::make('name')
                     ->label(__('ui.admin_item_title'))
-                    ->searchable(),
+                    ->searchable()
+                    ->toggleable(),
                 TextColumn::make('barcode')
                     ->label(__('ui.admin_product_barcode'))
                     ->searchable()
+                    ->sortable()
                     ->toggleable(),
                 TextColumn::make('category.name')
                     ->label(__('ui.admin_product_category'))
-                    ->badge(),
-                TextColumn::make('sale_price')
-                    ->label(__('ui.admin_product_sale_price'))
-                    ->formatStateUsing(static fn ($state): string => Money::format((int) $state, app()->getLocale()))
-                    ->sortable(),
-                TextColumn::make('stock_quantity')
-                    ->label(__('ui.admin_product_stock'))
                     ->badge()
-                    ->color(static function ($state, Product $record): string {
-                        $quantity = (int) $state;
+                    ->toggleable(),
+                TextInputColumn::make('sale_price')
+                    ->label(__('ui.admin_product_sale_price').' ('.__('ui.admin_currency_egp').')')
+                    ->type('number')
+                    ->step('0.01')
+                    ->rules(['required', 'numeric', 'min:0'])
+                    ->getStateUsing(static fn (Product $record): string => number_format($record->sale_price / 100, 2, '.', ''))
+                    ->updateStateUsing(static function (Product $record, mixed $state): float {
+                        abort_unless(auth()->user()?->can('update', $record) ?? false, 403);
+                        $piasters = (int) round(((float) $state) * 100);
+                        $record->forceFill(['sale_price' => max(0, $piasters)])->save();
+                        SiteShellData::flushCache();
 
-                        if ($quantity <= 0) {
-                            return 'danger';
-                        }
-
-                        if ($quantity <= $record->effectiveMinStock(app(StoreSettings::class)->low_stock_threshold)) {
-                            return 'warning';
-                        }
-
-                        return 'success';
+                        return $record->sale_price / 100;
                     })
-                    ->sortable(),
+                    ->disabled(static fn (Product $record): bool => ! (auth()->user()?->can('update', $record) ?? false))
+                    ->sortable()
+                    ->toggleable(),
+                TextInputColumn::make('cost_price')
+                    ->label(__('ui.admin_product_cost_price').' ('.__('ui.admin_currency_egp').')')
+                    ->type('number')
+                    ->step('0.01')
+                    ->rules(['nullable', 'numeric', 'min:0'])
+                    ->getStateUsing(static fn (Product $record): ?string => $record->cost_price === null ? null : number_format($record->cost_price / 100, 2, '.', ''))
+                    ->updateStateUsing(static function (Product $record, mixed $state): ?float {
+                        abort_unless(auth()->user()?->can('update', $record) ?? false, 403);
+                        $piasters = ($state === null || $state === '') ? null : max(0, (int) round(((float) $state) * 100));
+                        $record->forceFill(['cost_price' => $piasters])->save();
+
+                        return $record->cost_price === null ? null : $record->cost_price / 100;
+                    })
+                    ->disabled(static fn (Product $record): bool => ! (auth()->user()?->can('update', $record) ?? false))
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextInputColumn::make('stock_quantity')
+                    ->label(__('ui.admin_product_stock'))
+                    ->type('number')
+                    ->step('1')
+                    ->rules(['required', 'integer', 'min:0'])
+                    ->updateStateUsing(static function (Product $record, mixed $state): int {
+                        abort_unless(auth()->user()?->can('update', $record) ?? false, 403);
+                        $qty = max(0, (int) $state);
+                        $record->forceFill(['stock_quantity' => $qty])->save();
+                        SiteShellData::flushCache();
+
+                        return $qty;
+                    })
+                    ->disabled(static fn (Product $record): bool => ! (auth()->user()?->can('update', $record) ?? false))
+                    ->sortable()
+                    ->toggleable(),
+                TextInputColumn::make('min_stock')
+                    ->label(__('ui.admin_product_min_stock'))
+                    ->type('number')
+                    ->step('1')
+                    ->rules(['nullable', 'integer', 'min:0'])
+                    ->updateStateUsing(static function (Product $record, mixed $state): ?int {
+                        abort_unless(auth()->user()?->can('update', $record) ?? false, 403);
+                        $min = ($state === null || $state === '') ? null : max(0, (int) $state);
+                        $record->forceFill(['min_stock' => $min])->save();
+
+                        return $min;
+                    })
+                    ->disabled(static fn (Product $record): bool => ! (auth()->user()?->can('update', $record) ?? false))
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+                ToggleColumn::make('track_serial')
+                    ->label(__('ui.admin_product_track_serial'))
+                    ->disabled(static fn (Product $record): bool => ! (auth()->user()?->can('update', $record) ?? false))
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 ToggleColumn::make('is_featured')
                     ->label(__('ui.admin_product_is_featured'))
-                    ->disabled(static fn (Product $record): bool => ! (auth()->user()?->can('update', $record) ?? false)),
+                    ->disabled(static fn (Product $record): bool => ! (auth()->user()?->can('update', $record) ?? false))
+                    ->toggleable(),
                 ToggleColumn::make('is_published')
                     ->label(__('ui.admin_is_published'))
-                    ->disabled(static fn (Product $record): bool => ! (auth()->user()?->can('update', $record) ?? false)),
-                SortableColumns::tableColumn(),
+                    ->disabled(static fn (Product $record): bool => ! (auth()->user()?->can('update', $record) ?? false))
+                    ->toggleable(),
+                TextColumn::make('internal_note')
+                    ->label(__('ui.admin_product_internal_note'))
+                    ->limit(35)
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('slug')
+                    ->label(__('ui.admin_page_slug'))
+                    ->toggleable(isToggledHiddenByDefault: true),
+                SortableColumns::tableColumn()
+                    ->toggleable(),
             ])
             ->filters([
                 SelectFilter::make('product_category_id')
