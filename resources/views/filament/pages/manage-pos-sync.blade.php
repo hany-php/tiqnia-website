@@ -1,37 +1,37 @@
 @php
     $settings = $this->settingsState;
     $canManage = $this->canManage();
-    $baseUrl = rtrim(config('app.url'), '/');
+    $baseUrl = rtrim((string) config('app.url'), '/');
 @endphp
 
 <x-filament-panels::page>
-    <div class="space-y-6">
-        {{-- Status Summary Cards --}}
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="rounded-xl border border-gray-200 dark:border-white/10 bg-white dark:bg-gray-900 p-4">
-                <p class="text-xs font-medium text-gray-500 dark:text-gray-400">{{ __('ui.admin_pos_sync_status_card') }}</p>
-                <p class="mt-1.5 text-lg font-bold {{ $settings->pos_sync_enabled ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400' }}">
+    <div class="tiqnia-sec-page">
+        {{-- Status Summary KPI Cards --}}
+        <div class="tiqnia-pos-kpis">
+            <div class="tiqnia-pos-kpi">
+                <p class="tiqnia-pos-kpi-label">{{ __('ui.admin_pos_sync_status_card') }}</p>
+                <p class="tiqnia-pos-kpi-val {{ $settings->pos_sync_enabled ? 'is-active' : 'is-muted' }}">
                     {{ $settings->pos_sync_enabled ? __('ui.admin_pos_sync_enabled_badge') : __('ui.admin_pos_sync_disabled_badge') }}
                 </p>
             </div>
 
-            <div class="rounded-xl border border-gray-200 dark:border-white/10 bg-white dark:bg-gray-900 p-4">
-                <p class="text-xs font-medium text-gray-500 dark:text-gray-400">{{ __('ui.admin_pos_sync_credentials_card') }}</p>
-                <p class="mt-1.5 text-sm font-mono font-bold text-gray-900 dark:text-white" dir="ltr">
+            <div class="tiqnia-pos-kpi">
+                <p class="tiqnia-pos-kpi-label">{{ __('ui.admin_pos_sync_credentials_card') }}</p>
+                <p class="tiqnia-pos-kpi-val is-mono" dir="ltr">
                     {{ $settings->hasCredentials() ? $settings->api_token_prefix : __('ui.admin_pos_sync_no_keys') }}
                 </p>
             </div>
 
-            <div class="rounded-xl border border-gray-200 dark:border-white/10 bg-white dark:bg-gray-900 p-4">
-                <p class="text-xs font-medium text-gray-500 dark:text-gray-400">{{ __('ui.admin_pos_sync_last_run_card') }}</p>
-                <p class="mt-1.5 text-sm font-semibold text-gray-900 dark:text-white" dir="ltr">
+            <div class="tiqnia-pos-kpi">
+                <p class="tiqnia-pos-kpi-label">{{ __('ui.admin_pos_sync_last_run_card') }}</p>
+                <p class="tiqnia-pos-kpi-val is-mono" dir="ltr">
                     {{ $settings->last_sync_at !== '' ? \Illuminate\Support\Carbon::parse($settings->last_sync_at)->format('Y-m-d H:i') : '—' }}
                 </p>
             </div>
 
-            <div class="rounded-xl border border-gray-200 dark:border-white/10 bg-white dark:bg-gray-900 p-4">
-                <p class="text-xs font-medium text-gray-500 dark:text-gray-400">{{ __('ui.admin_pos_sync_pending_orders_card') }}</p>
-                <p class="mt-1.5 text-2xl font-bold text-primary-600 dark:text-primary-400">
+            <div class="tiqnia-pos-kpi">
+                <p class="tiqnia-pos-kpi-label">{{ __('ui.admin_pos_sync_pending_orders_card') }}</p>
+                <p class="tiqnia-pos-kpi-val is-primary">
                     {{ $this->pendingWebOrdersCount }}
                 </p>
             </div>
@@ -39,38 +39,49 @@
 
         {{-- One-Time Credential Reveal Alert --}}
         @if ($revealedToken !== null && $revealedSecret !== null)
-            <div role="alert" class="rounded-xl border-2 border-amber-400 bg-amber-50 dark:bg-amber-950/40 p-5 space-y-3">
-                <h2 class="text-base font-bold text-amber-900 dark:text-amber-200">
+            <div role="alert" class="tiqnia-pos-alert">
+                <h2 class="tiqnia-pos-alert-title">
                     {{ __('ui.admin_pos_sync_keys_once_warning') }}
                 </h2>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                <div class="tiqnia-pos-secret-grid">
                     <div>
-                        <label class="block font-semibold text-amber-800 dark:text-amber-300 mb-1">Bearer API Token</label>
-                        <input type="text" readonly dir="ltr" value="{{ $revealedToken }}" class="w-full rounded-lg border border-amber-300 bg-white dark:bg-gray-900 px-3 py-2 font-mono text-gray-900 dark:text-white">
+                        <label class="tiqnia-pos-field-label" dir="ltr">Bearer API Token</label>
+                        <input type="text" readonly dir="ltr" value="{{ $revealedToken }}" class="tiqnia-pos-input">
                     </div>
                     <div>
-                        <label class="block font-semibold text-amber-800 dark:text-amber-300 mb-1">HMAC-SHA256 Secret</label>
-                        <input type="text" readonly dir="ltr" value="{{ $revealedSecret }}" class="w-full rounded-lg border border-amber-300 bg-white dark:bg-gray-900 px-3 py-2 font-mono text-gray-900 dark:text-white">
+                        <label class="tiqnia-pos-field-label" dir="ltr">HMAC-SHA256 Secret</label>
+                        <input type="text" readonly dir="ltr" value="{{ $revealedSecret }}" class="tiqnia-pos-input">
                     </div>
                 </div>
             </div>
         @endif
 
-        {{-- Controls & Credentials --}}
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div class="rounded-xl border border-gray-200 dark:border-white/10 bg-white dark:bg-gray-900 p-6 space-y-4">
-                <h2 class="text-lg font-bold text-gray-900 dark:text-white">{{ __('ui.admin_pos_sync_settings_heading') }}</h2>
-                <form wire:submit="saveSettings" class="space-y-4">
-                    <label class="flex items-start gap-3 cursor-pointer">
-                        <input type="checkbox" wire:model="posSyncEnabled" @disabled(! $canManage) class="mt-1 h-4 w-4 rounded border-gray-300 text-primary-600">
+        {{-- Two-Column Controls & Credentials --}}
+        <div class="tiqnia-sec-grid">
+            <section class="tiqnia-sec-card">
+                <header class="tiqnia-sec-card-head">
+                    <div class="tiqnia-sec-card-title-group">
+                        <span class="tiqnia-sec-card-icon is-primary" aria-hidden="true">
+                            <span class="material-symbols-outlined">shield</span>
+                        </span>
+                        <h2 class="tiqnia-sec-card-title">{{ __('ui.admin_pos_sync_settings_heading') }}</h2>
+                    </div>
+                    <span class="tiqnia-sec-count-badge {{ $settings->pos_sync_enabled ? 'is-success' : 'is-warning' }}">
+                        {{ $settings->pos_sync_enabled ? 'ON' : 'OFF' }}
+                    </span>
+                </header>
+
+                <form wire:submit="saveSettings" class="tiqnia-pos-card-body">
+                    <label class="tiqnia-pos-toggle-row">
+                        <input type="checkbox" wire:model="posSyncEnabled" @disabled(! $canManage) style="margin-top: 0.2rem;">
                         <div>
-                            <span class="block text-sm font-semibold text-gray-900 dark:text-white">{{ __('ui.admin_pos_sync_enable_label') }}</span>
-                            <span class="block text-xs text-gray-500 dark:text-gray-400">{{ __('ui.admin_pos_sync_enable_help') }}</span>
+                            <span class="tiqnia-pos-toggle-title">{{ __('ui.admin_pos_sync_enable_label') }}</span>
+                            <span class="tiqnia-pos-toggle-help">{{ __('ui.admin_pos_sync_enable_help') }}</span>
                         </div>
                     </label>
 
-                    <div class="space-y-1.5">
-                        <label for="pos-allowed-ips" class="block text-sm font-semibold text-gray-900 dark:text-white">
+                    <div>
+                        <label for="pos-allowed-ips" class="tiqnia-pos-field-label">
                             {{ __('ui.admin_pos_sync_allowed_ips_label') }}
                         </label>
                         <textarea
@@ -80,149 +91,174 @@
                             dir="ltr"
                             @disabled(! $canManage)
                             placeholder="197.x.x.x"
-                            class="w-full rounded-lg border border-gray-300 dark:border-white/15 bg-white dark:bg-gray-800 px-3 py-2 font-mono text-xs text-gray-900 dark:text-white"
+                            class="tiqnia-pos-textarea"
                         ></textarea>
-                        <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('ui.admin_pos_sync_allowed_ips_help') }}</p>
+                        <p class="tiqnia-pos-muted" style="margin-block-start: 0.35rem;">{{ __('ui.admin_pos_sync_allowed_ips_help') }}</p>
                     </div>
 
                     @if ($canManage)
-                        <x-filament::button type="submit">
-                            {{ __('ui.admin_pos_sync_save_btn') }}
-                        </x-filament::button>
+                        <div>
+                            <x-filament::button type="submit">
+                                {{ __('ui.admin_pos_sync_save_btn') }}
+                            </x-filament::button>
+                        </div>
                     @endif
                 </form>
-            </div>
+            </section>
 
-            <div class="rounded-xl border border-gray-200 dark:border-white/10 bg-white dark:bg-gray-900 p-6 space-y-4">
-                <h2 class="text-lg font-bold text-gray-900 dark:text-white">{{ __('ui.admin_pos_sync_credentials_heading') }}</h2>
-                <p class="text-sm text-gray-600 dark:text-gray-400">{{ __('ui.admin_pos_sync_credentials_help') }}</p>
-
-                @if ($canManage)
-                    <div class="flex flex-wrap gap-3">
-                        <x-filament::button
-                            color="warning"
-                            wire:click="rotateCredentials"
-                            wire:confirm="{{ __('ui.admin_pos_sync_rotate_confirm') }}"
-                        >
-                            {{ $settings->hasCredentials() ? __('ui.admin_pos_sync_rotate_btn') : __('ui.admin_pos_sync_generate_btn') }}
-                        </x-filament::button>
-
-                        @if ($settings->hasCredentials())
-                            <x-filament::button
-                                color="danger"
-                                wire:click="revokeCredentials"
-                                wire:confirm="{{ __('ui.admin_pos_sync_revoke_confirm') }}"
-                            >
-                                {{ __('ui.admin_pos_sync_revoke_btn') }}
-                            </x-filament::button>
-                        @endif
+            <section class="tiqnia-sec-card">
+                <header class="tiqnia-sec-card-head">
+                    <div class="tiqnia-sec-card-title-group">
+                        <span class="tiqnia-sec-card-icon is-info" aria-hidden="true">
+                            <span class="material-symbols-outlined">key</span>
+                        </span>
+                        <h2 class="tiqnia-sec-card-title">{{ __('ui.admin_pos_sync_credentials_heading') }}</h2>
                     </div>
-                @endif
+                </header>
 
-                <div class="pt-3 border-t border-gray-200 dark:border-white/10 space-y-2 text-xs">
-                    <p class="font-bold text-gray-800 dark:text-gray-200">{{ __('ui.admin_pos_sync_endpoints_heading') }}</p>
-                    <ul class="space-y-1 font-mono text-gray-600 dark:text-gray-400" dir="ltr">
-                        <li>POST {{ $baseUrl }}/api/v1/pos/stock-deltas</li>
-                        <li>POST {{ $baseUrl }}/api/v1/pos/stock-snapshot</li>
-                        <li>GET  {{ $baseUrl }}/api/v1/pos/pending-web-deductions</li>
-                        <li>POST {{ $baseUrl }}/api/v1/pos/ack-web-deductions</li>
-                    </ul>
-                    <p class="text-gray-500 dark:text-gray-400 font-mono" dir="ltr">
-                        X-Pos-Signature = HMAC-SHA256(X-Pos-Timestamp + "." + X-Pos-Nonce + "." + rawBody, secret)
-                    </p>
+                <div class="tiqnia-pos-card-body">
+                    <p class="tiqnia-pos-muted">{{ __('ui.admin_pos_sync_credentials_help') }}</p>
+
+                    @if ($canManage)
+                        <div class="tiqnia-pos-btn-row">
+                            <x-filament::button
+                                color="warning"
+                                wire:click="rotateCredentials"
+                                wire:confirm="{{ __('ui.admin_pos_sync_rotate_confirm') }}"
+                            >
+                                {{ $settings->hasCredentials() ? __('ui.admin_pos_sync_rotate_btn') : __('ui.admin_pos_sync_generate_btn') }}
+                            </x-filament::button>
+
+                            @if ($settings->hasCredentials())
+                                <x-filament::button
+                                    color="danger"
+                                    wire:click="revokeCredentials"
+                                    wire:confirm="{{ __('ui.admin_pos_sync_revoke_confirm') }}"
+                                >
+                                    {{ __('ui.admin_pos_sync_revoke_btn') }}
+                                </x-filament::button>
+                            @endif
+                        </div>
+                    @endif
+
+                    <div class="tiqnia-pos-endpoints">
+                        <p class="tiqnia-pos-field-label" style="margin: 0;">{{ __('ui.admin_pos_sync_endpoints_heading') }}</p>
+                        <ul class="tiqnia-pos-endpoints-list" dir="ltr">
+                            <li>POST {{ $baseUrl }}/api/v1/pos/stock-deltas</li>
+                            <li>POST {{ $baseUrl }}/api/v1/pos/stock-snapshot</li>
+                            <li>GET  {{ $baseUrl }}/api/v1/pos/pending-web-deductions</li>
+                            <li>POST {{ $baseUrl }}/api/v1/pos/ack-web-deductions</li>
+                        </ul>
+                        <p class="tiqnia-pos-muted" dir="ltr" style="font-family: ui-monospace, monospace; font-size: 0.72rem;">
+                            X-Pos-Signature = HMAC-SHA256(X-Pos-Timestamp + "." + X-Pos-Nonce + "." + rawBody, secret)
+                        </p>
+                    </div>
                 </div>
-            </div>
+            </section>
         </div>
 
         {{-- Sync Logs Table --}}
-        <div class="rounded-xl border border-gray-200 dark:border-white/10 bg-white dark:bg-gray-900 overflow-hidden">
-            <div class="px-6 py-4 border-b border-gray-200 dark:border-white/10">
-                <h2 class="text-base font-bold text-gray-900 dark:text-white">{{ __('ui.admin_pos_sync_logs_heading') }}</h2>
-            </div>
-            <div class="overflow-x-auto">
-                <table class="w-full text-sm text-start">
-                    <thead class="bg-gray-50 dark:bg-gray-800/60 text-xs uppercase text-gray-500 dark:text-gray-400">
+        <section class="tiqnia-sec-card">
+            <header class="tiqnia-sec-card-head">
+                <div class="tiqnia-sec-card-title-group">
+                    <span class="tiqnia-sec-card-icon is-primary" aria-hidden="true">
+                        <span class="material-symbols-outlined">history</span>
+                    </span>
+                    <h2 class="tiqnia-sec-card-title">{{ __('ui.admin_pos_sync_logs_heading') }}</h2>
+                </div>
+            </header>
+
+            <div class="tiqnia-sec-table-wrap">
+                <table class="tiqnia-sec-table">
+                    <thead>
                         <tr>
-                            <th class="px-4 py-3 text-start">{{ __('ui.admin_pos_sync_col_time') }}</th>
-                            <th class="px-4 py-3 text-start">{{ __('ui.admin_pos_sync_col_mode') }}</th>
-                            <th class="px-4 py-3 text-start">{{ __('ui.admin_pos_sync_col_status') }}</th>
-                            <th class="px-4 py-3 text-center">{{ __('ui.admin_pos_sync_col_total') }}</th>
-                            <th class="px-4 py-3 text-center">{{ __('ui.admin_pos_sync_col_updated') }}</th>
-                            <th class="px-4 py-3 text-center">{{ __('ui.admin_pos_sync_col_unmatched') }}</th>
-                            <th class="px-4 py-3 text-start">{{ __('ui.admin_pos_sync_col_sample') }}</th>
-                            <th class="px-4 py-3 text-center">{{ __('ui.admin_pos_sync_col_duration') }}</th>
+                            <th>{{ __('ui.admin_pos_sync_col_time') }}</th>
+                            <th>{{ __('ui.admin_pos_sync_col_mode') }}</th>
+                            <th>{{ __('ui.admin_pos_sync_col_status') }}</th>
+                            <th style="text-align: center;">{{ __('ui.admin_pos_sync_col_total') }}</th>
+                            <th style="text-align: center;">{{ __('ui.admin_pos_sync_col_updated') }}</th>
+                            <th style="text-align: center;">{{ __('ui.admin_pos_sync_col_unmatched') }}</th>
+                            <th>{{ __('ui.admin_pos_sync_col_sample') }}</th>
+                            <th style="text-align: center;">{{ __('ui.admin_pos_sync_col_duration') }}</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-gray-200 dark:divide-white/10">
+                    <tbody>
                         @forelse ($this->recentLogs as $log)
                             <tr>
-                                <td class="px-4 py-3 text-xs font-mono" dir="ltr">{{ $log->created_at?->format('Y-m-d H:i:s') }}</td>
-                                <td class="px-4 py-3 font-mono text-xs">{{ $log->mode }}</td>
-                                <td class="px-4 py-3">
-                                    <span @class([
-                                        'inline-flex rounded-full px-2 py-0.5 text-xs font-bold',
-                                        'bg-emerald-100 text-emerald-800' => $log->status === 'success',
-                                        'bg-amber-100 text-amber-800' => $log->status === 'partial',
-                                        'bg-red-100 text-red-800' => in_array($log->status, ['rejected', 'disabled'], true),
-                                    ])>
+                                <td style="font-family: ui-monospace, monospace; font-size: 0.78rem;" dir="ltr">{{ $log->created_at?->format('Y-m-d H:i:s') }}</td>
+                                <td style="font-family: ui-monospace, monospace; font-size: 0.78rem;">{{ $log->mode }}</td>
+                                <td>
+                                    <span class="tiqnia-sec-count-badge {{ $log->status === 'success' ? 'is-success' : ($log->status === 'partial' ? 'is-warning' : 'is-danger') }}">
                                         {{ $log->status }}
                                     </span>
                                 </td>
-                                <td class="px-4 py-3 text-center font-mono">{{ $log->total_items }}</td>
-                                <td class="px-4 py-3 text-center font-mono text-emerald-600 font-bold">{{ $log->updated_count }}</td>
-                                <td class="px-4 py-3 text-center font-mono {{ $log->unmatched_count > 0 ? 'text-amber-600 font-bold' : '' }}">{{ $log->unmatched_count }}</td>
-                                <td class="px-4 py-3 text-xs font-mono text-gray-500" dir="ltr">
+                                <td style="text-align: center; font-family: ui-monospace, monospace;">{{ $log->total_items }}</td>
+                                <td style="text-align: center; font-family: ui-monospace, monospace; font-weight: 700;">{{ $log->updated_count }}</td>
+                                <td style="text-align: center; font-family: ui-monospace, monospace;">{{ $log->unmatched_count }}</td>
+                                <td style="font-family: ui-monospace, monospace; font-size: 0.78rem;" dir="ltr">
                                     {{ is_array($log->unmatched_barcodes_sample) && $log->unmatched_barcodes_sample !== [] ? implode(', ', $log->unmatched_barcodes_sample) : '—' }}
                                 </td>
-                                <td class="px-4 py-3 text-center text-xs font-mono">{{ $log->duration_ms }} ms</td>
+                                <td style="text-align: center; font-family: ui-monospace, monospace; font-size: 0.78rem;">{{ $log->duration_ms }} ms</td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="8" class="px-4 py-6 text-center text-gray-500">{{ __('ui.admin_pos_sync_logs_empty') }}</td>
+                                <td colspan="8" style="text-align: center; color: var(--tiqnia-admin-muted); padding: 1.5rem;">
+                                    {{ __('ui.admin_pos_sync_logs_empty') }}
+                                </td>
                             </tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
-        </div>
+        </section>
 
         {{-- Recent Stock Movements --}}
-        <div class="rounded-xl border border-gray-200 dark:border-white/10 bg-white dark:bg-gray-900 overflow-hidden">
-            <div class="px-6 py-4 border-b border-gray-200 dark:border-white/10">
-                <h2 class="text-base font-bold text-gray-900 dark:text-white">{{ __('ui.admin_pos_sync_movements_heading') }}</h2>
-            </div>
-            <div class="overflow-x-auto">
-                <table class="w-full text-sm text-start">
-                    <thead class="bg-gray-50 dark:bg-gray-800/60 text-xs uppercase text-gray-500 dark:text-gray-400">
+        <section class="tiqnia-sec-card">
+            <header class="tiqnia-sec-card-head">
+                <div class="tiqnia-sec-card-title-group">
+                    <span class="tiqnia-sec-card-icon is-info" aria-hidden="true">
+                        <span class="material-symbols-outlined">swap_vert</span>
+                    </span>
+                    <h2 class="tiqnia-sec-card-title">{{ __('ui.admin_pos_sync_movements_heading') }}</h2>
+                </div>
+            </header>
+
+            <div class="tiqnia-sec-table-wrap">
+                <table class="tiqnia-sec-table">
+                    <thead>
                         <tr>
-                            <th class="px-4 py-3 text-start">{{ __('ui.admin_pos_sync_col_movement_id') }}</th>
-                            <th class="px-4 py-3 text-start">{{ __('ui.admin_product_barcode') }}</th>
-                            <th class="px-4 py-3 text-start">{{ __('ui.admin_item_title') }}</th>
-                            <th class="px-4 py-3 text-center">{{ __('ui.admin_pos_sync_col_delta') }}</th>
-                            <th class="px-4 py-3 text-center">{{ __('ui.admin_pos_sync_col_before_after') }}</th>
-                            <th class="px-4 py-3 text-start">{{ __('ui.admin_pos_sync_col_time') }}</th>
+                            <th>{{ __('ui.admin_pos_sync_col_movement_id') }}</th>
+                            <th>{{ __('ui.admin_product_barcode') }}</th>
+                            <th>{{ __('ui.admin_item_title') }}</th>
+                            <th style="text-align: center;">{{ __('ui.admin_pos_sync_col_delta') }}</th>
+                            <th style="text-align: center;">{{ __('ui.admin_pos_sync_col_before_after') }}</th>
+                            <th>{{ __('ui.admin_pos_sync_col_time') }}</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-gray-200 dark:divide-white/10">
+                    <tbody>
                         @forelse ($this->recentMovements as $mv)
                             <tr>
-                                <td class="px-4 py-2.5 text-xs font-mono" dir="ltr">{{ $mv->external_movement_id }}</td>
-                                <td class="px-4 py-2.5 text-xs font-mono" dir="ltr">{{ $mv->barcode }}</td>
-                                <td class="px-4 py-2.5 text-xs">{{ $mv->product?->getTranslation('name', app()->getLocale(), true) ?? '—' }}</td>
-                                <td class="px-4 py-2.5 text-center font-mono font-bold {{ $mv->delta >= 0 ? 'text-emerald-600' : 'text-red-600' }}" dir="ltr">
+                                <td style="font-family: ui-monospace, monospace; font-size: 0.78rem;" dir="ltr">{{ $mv->external_movement_id }}</td>
+                                <td style="font-family: ui-monospace, monospace; font-size: 0.78rem;" dir="ltr">{{ $mv->barcode }}</td>
+                                <td>{{ $mv->product?->getTranslation('name', app()->getLocale(), true) ?? '—' }}</td>
+                                <td style="text-align: center; font-family: ui-monospace, monospace; font-weight: 700;" dir="ltr">
                                     {{ $mv->delta >= 0 ? '+'.$mv->delta : $mv->delta }}
                                 </td>
-                                <td class="px-4 py-2.5 text-center text-xs font-mono" dir="ltr">{{ $mv->before_qty }} → {{ $mv->after_qty }}</td>
-                                <td class="px-4 py-2.5 text-xs font-mono" dir="ltr">{{ $mv->created_at?->format('Y-m-d H:i') }}</td>
+                                <td style="text-align: center; font-family: ui-monospace, monospace; font-size: 0.78rem;" dir="ltr">
+                                    {{ $mv->before_qty }} → {{ $mv->after_qty }}
+                                </td>
+                                <td style="font-family: ui-monospace, monospace; font-size: 0.78rem;" dir="ltr">{{ $mv->created_at?->format('Y-m-d H:i') }}</td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="px-4 py-6 text-center text-gray-500">{{ __('ui.admin_pos_sync_movements_empty') }}</td>
+                                <td colspan="6" style="text-align: center; color: var(--tiqnia-admin-muted); padding: 1.5rem;">
+                                    {{ __('ui.admin_pos_sync_movements_empty') }}
+                                </td>
                             </tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
-        </div>
+        </section>
     </div>
 </x-filament-panels::page>
