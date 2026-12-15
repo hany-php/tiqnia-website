@@ -1629,4 +1629,6 @@ return [
     'customer_claim_order_btn' => 'Create Account & Save Order',
     'contact_email' => 'Email Address',
     'contact_error_turnstile' => 'Please complete the security verification and try again.',
+    'customer_order_tracking_heading' => 'Order Tracking Status',
+    'customer_order_cancelled_notice' => 'This order has been cancelled. If you have any questions, please contact us on WhatsApp.',
 ];

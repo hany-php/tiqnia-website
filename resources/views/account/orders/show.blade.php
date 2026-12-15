@@ -46,6 +46,21 @@
                         </div>
                     @endif
 
+                    <x-store.order-timeline :status="$order->status" />
+
+                    <div class="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] p-6 space-y-2.5 text-sm">
+                        <div class="flex flex-wrap justify-between gap-2">
+                            <span class="text-[var(--color-text-muted)]">{{ __('ui.store_checkout_fulfilment') }}</span>
+                            <span class="font-bold text-[var(--color-text)]">{{ $order->fulfilment->getLabel() }}</span>
+                        </div>
+                        @if ($order->delivery_address)
+                            <div class="flex flex-wrap justify-between gap-2">
+                                <span class="text-[var(--color-text-muted)]">{{ __('ui.store_checkout_address') }}</span>
+                                <span class="font-semibold text-[var(--color-text)]">{{ $order->delivery_address }}</span>
+                            </div>
+                        @endif
+                    </div>
+
                     <div class="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] p-6 space-y-4">
                         <h2 class="text-lg font-bold text-[var(--color-text)]">{{ __('ui.customer_order_items_heading') }}</h2>
                         <div class="divide-y divide-[var(--color-border)]">

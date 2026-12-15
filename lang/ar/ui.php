@@ -1629,4 +1629,6 @@ return [
     'customer_claim_order_btn' => 'إنشاء حساب وحفظ الطلب',
     'contact_email' => 'البريد الإلكتروني',
     'contact_error_turnstile' => 'يرجى إكمال التحقق الأمني والمحاولة مرة أخرى.',
+    'customer_order_tracking_heading' => 'متابعة حالة الطلب',
+    'customer_order_cancelled_notice' => 'تم إلغاء هذا الطلب. إذا كان لديك أي استفسار يرجى التواصل معنا عبر واتساب.',
 ];
