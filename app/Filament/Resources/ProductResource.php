@@ -354,6 +354,10 @@ class ProductResource extends Resource
                     ->disabled(static fn (Product $record): bool => ! (auth()->user()?->can('update', $record) ?? false))
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
+                SortableColumns::tableColumn()
+                    ->extraCellAttributes(['class' => 'tiqnia-compact-num-col'])
+                    ->extraInputAttributes(['dir' => 'ltr'])
+                    ->toggleable(),
                 ToggleColumn::make('track_serial')
                     ->label(__('ui.admin_product_track_serial'))
                     ->disabled(static fn (Product $record): bool => ! (auth()->user()?->can('update', $record) ?? false))
@@ -374,8 +378,6 @@ class ProductResource extends Resource
                 TextColumn::make('slug')
                     ->label(__('ui.admin_page_slug'))
                     ->toggleable(isToggledHiddenByDefault: true),
-                SortableColumns::tableColumn()
-                    ->toggleable(),
             ])
             ->filters([
                 SelectFilter::make('product_category_id')
