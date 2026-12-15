@@ -3660,3 +3660,23 @@ tr.fi-sortable-ghost {
     flex-direction: row;
   }
 }
+
+.tiqnia-compact-num-col .fi-ta-text-input,
+.tiqnia-compact-num-col .fi-input-wrp {
+  max-width: 5rem;
+  min-width: 4.5rem;
+  width: 5rem;
+}
+
+.tiqnia-compact-price-col .fi-ta-text-input,
+.tiqnia-compact-price-col .fi-input-wrp {
+  max-width: 6.25rem;
+  min-width: 5.5rem;
+  width: 6.25rem;
+}
+
+.tiqnia-compact-num-col input,
+.tiqnia-compact-price-col input {
+  padding-inline: 0.45rem;
+  text-align: center;
+}
