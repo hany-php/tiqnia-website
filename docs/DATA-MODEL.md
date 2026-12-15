@@ -376,7 +376,7 @@ Source: [`docs/VIDEOS-PLAN.md`](VIDEOS-PLAN.md) · [`ADR-0011`](adr/0011-youtube
 ### `youtube_discovered_videos` (Phase 8b — implemented `2026-12-14`)
 - `id`, `channel_id` (`FK -> youtube_channels`, `cascadeOnDelete`), `youtube_video_id` (`string(11) UNIQUE`), `title`, `description` (nullable), `thumbnail_url` (nullable), `published_at` (nullable), `duration_seconds` (nullable), `is_short` (bool), `status` (`YoutubeDiscoveryStatus`: `pending` | `imported` | `dismissed`, indexed), `discovered_at` (timestamp).
 
-### Video Library & Security Center access-matrix rows (85 total `AdminPermission` cases)
+### Video Library, Blog & Security Center access-matrix rows (96 total `AdminPermission` cases)
 | Resource / Page | Public Visitor | Active Admin (Required `AdminPermission` Keys) |
 |---|---|---|
 | `YoutubeChannel` | **Read only** where `is_published = true` | `videos.view`, `videos.create`, `videos.update`, `videos.delete`, `videos.reorder` |
@@ -384,4 +384,7 @@ Source: [`docs/VIDEOS-PLAN.md`](VIDEOS-PLAN.md) · [`ADR-0011`](adr/0011-youtube
 | `YoutubePlaylist` | **Read only** where `is_published = true` and has `>= 1` published visible video | `video_playlists.view`, `video_playlists.create`, `video_playlists.update`, `video_playlists.delete`, `video_playlists.reorder` |
 | `ImportYoutubeVideos` (page & discovery inbox) | **No access** | `videos.import` (+ rate-limited channel fetch & discovery review actions) |
 | `VideoSettings` (`ManageVideoSettings`) | Indirect read of public fields only; API key **never** exposed | `settings.videos.manage` |
+| `BlogCategory` (`blog_categories`) | **Read only** where `is_active = true` | `blog_categories.view`, `blog_categories.create`, `blog_categories.update`, `blog_categories.delete`, `blog_categories.reorder` |
+| `BlogPost` (`blog_posts` + `blog_post_product` + `blog_post_service`) | **Read only** where `is_published = true` and `(published_at IS NULL OR published_at <= now())` and active category; body sanitized server-side via `BlogHtmlSanitizer` | `blog_posts.view` (incl. `?preview=1`), `blog_posts.create`, `blog_posts.update`, `blog_posts.delete`, `blog_posts.reorder` |
+| `BlogSettings` (`ManageBlogSettings`) | Indirect read of public display options only | `settings.blog.manage` |
 | `ManageSecurityCenter` (page) | **No access** | `security.audit.manage` (view/scan); applying package updates requires active `is_super_admin = true` |

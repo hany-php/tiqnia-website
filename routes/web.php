@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\BlogController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\ContactController;
@@ -92,6 +93,12 @@ $registerPublicRoutes = static function (string $namePrefix): void {
         ->where('slug', '^[a-z0-9-]+$')
         ->name($namePrefix.'videos.show');
 
+    Route::get('/blog', [BlogController::class, 'index'])
+        ->name($namePrefix.'blog.index');
+    Route::get('/blog/{slug}', [BlogController::class, 'show'])
+        ->where('slug', '^[a-z0-9-]+$')
+        ->name($namePrefix.'blog.show');
+
     Route::get('/contact', [ContactController::class, 'show'])
         ->name($namePrefix.'contact.show');
     Route::post('/contact', [ContactController::class, 'store'])
@@ -133,7 +140,7 @@ $registerPublicRoutes = static function (string $namePrefix): void {
         ->name($namePrefix.'offline');
 
     Route::get('/{slug}', [PageController::class, 'show'])
-        ->where('slug', '^(?!admin$|up$|livewire$|storage$|en$|ar$|shop$|cart$|checkout$|order$|offline$|videos$)[a-z0-9-]+$')
+        ->where('slug', '^(?!admin$|up$|livewire$|storage$|en$|ar$|shop$|cart$|checkout$|order$|offline$|videos$|blog$)[a-z0-9-]+$')
         ->name($namePrefix.'page');
 };
 

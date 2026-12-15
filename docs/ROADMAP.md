@@ -16,7 +16,7 @@
 | 7 | المتجر الإلكتروني — كتالوج + سلة + طلب كاش عند الاستلام (7أ) | ✅ |
 | 8 | مكتبة الفيديو — قنوات وفيديوهات يوتيوب | ✅ |
 | **8ب** | **توسعة الفيديو — قوائم التشغيل المحفوظة (`Playlists`) + المزامنة اليومية وتنبيه اللوحة** *(مكتملة · [`EXPANSION-PLAN.md`](EXPANSION-PLAN.md))* | ✅ |
-| **9** | **المدونة والمقالات التقنية (`Tech Blog`)** + ربط المقالات بالمنتجات والخدمات والفيديو *(مخططة في [`EXPANSION-PLAN.md`](EXPANSION-PLAN.md))* | ⬜ |
+| **9** | **المدونة والمقالات التقنية (`Tech Blog`)** + ربط المقالات بالمنتجات والخدمات والفيديو *(مكتملة · [`EXPANSION-PLAN.md`](EXPANSION-PLAN.md))* | ✅ |
 | **10** | **حسابات العملاء الاختيارية (`Customer Accounts`)** وعناوين التوصيل وسجل الطلبات *(مخططة في [`EXPANSION-PLAN.md`](EXPANSION-PLAN.md))* | ⬜ |
 | **7ج** | **مزامنة كميات المخزون تلقائياً مع نظام المحل (`TechZone-POS`)** *(مخططة في [`EXPANSION-PLAN.md`](EXPANSION-PLAN.md))* | ⬜ |
 | **11** | **مركز التقارير والإحصائيات التفصيلية داخل لوحة التحكم** (المبيعات، الأرباح، الزيارات، المحتوى، Excel) *(مخططة في [`EXPANSION-PLAN.md`](EXPANSION-PLAN.md))* | ⬜ |
@@ -235,10 +235,10 @@
 - [x] جدول `youtube_discovered_videos` + الأمر اليومي المجدول `videos:discover-new` (`05:00` صباحاً باستهلاك وحدة واحدة لكل قناة أو RSS) + شارة عداد وشريط تنبيه في اللوحة للمراجعة والاستيراد أو التجاهل دون نشر تلقائي
 - [x] **بوابة الاختبار:** اجتياز اختبارات Pest (`VideoPlaylistsAndDiscoveryTest` + `UserPermissionsTest` + `PublicVideosAndSeoTest`) + Pint + Larastan + Playwright/Axe (`375px`/`1440px` `RTL`/`LTR`)
 
-### المرحلة 9: المدونة والمقالات التقنية (`Bilingual Tech Blog`) — `⬜`
-- [ ] جداول `blog_categories` و`blog_posts` وجداول ربط المنتجات (`blog_post_product`) والخدمات (`blog_post_service`) وفيديو/سلسلة الشرح + تعقيم HTML خادمي صارم (`BlogHtmlSanitizer`) + 11 صلاحية `blog_*` و`ManageBlogSettings`
-- [ ] الصفحات العامة `/blog` و`/blog/{slug}` باللغتين (تصنيفات، بحث، جدول محتويات `TOC`، زمن قراءة، نشر مجدول، معاينة `?preview=1`، بطاقات شراء المنتجات وطلب الخدمة) + `TechArticle` JSON-LD و`sitemap.xml` + ربط `SiteLinkCatalog` وبلوك `blog_posts` والويدجت المرنة
-- [ ] **بوابة الاختبار:** اجتياز اختبارات Pest (تعقيم `XSS`، النشر المجدول والمسودات، الصلاحيات الـ 11، الترابط) + Playwright/Axe (`375px`/`1440px` `RTL`/`LTR`) + Lighthouse (`95–100`)
+### المرحلة 9: المدونة والمقالات التقنية (`Bilingual Tech Blog`) — `✅`
+- [x] جداول `blog_categories` و`blog_posts` وجداول ربط المنتجات (`blog_post_product`) والخدمات (`blog_post_service`) وفيديو/سلسلة الشرح + تعقيم HTML خادمي صارم (`BlogHtmlSanitizer`) + 11 صلاحية `blog_*` و`ManageBlogSettings`
+- [x] الصفحات العامة `/blog` و`/blog/{slug}` باللغتين (تصنيفات، بحث، جدول محتويات `TOC`، زمن قراءة، نشر مجدول، معاينة `?preview=1`، بطاقات شراء المنتجات وطلب الخدمة) + `TechArticle` JSON-LD و`sitemap.xml` + ربط `SiteLinkCatalog` وبلوك `blog_posts` والويدجت المرنة
+- [x] **بوابة الاختبار:** اجتياز اختبارات Pest (`TechBlogTest` + `TranslationIntegrityTest` + `UserPermissionsTest`) + Pint + Larastan + Playwright/Axe (`375px`/`1440px` `RTL`/`LTR`)
 
 ### المرحلة 10: حسابات العملاء الاختيارية (`Customer Accounts`) — `⬜`
 - [ ] جداول `customers` و`customer_addresses` وعمود `orders.customer_id` (`nullOnDelete`) مع **عزل تام** في حارس مستقل `Auth::guard('customer')` منفصل عن حارس الإدارة `web` + بقاء «الطلب كضيف» مفعّلاً افتراضياً

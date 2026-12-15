@@ -52,6 +52,7 @@ final class FlexibleSectionWidgets
             self::spacerWidget(),
             self::storeWidget(),
             self::videoLibraryWidget(),
+            self::blogPostsWidget(),
             self::servicesWidget(),
             self::portfolioWidget(),
             self::testimonialsWidget(),
@@ -430,6 +431,17 @@ final class FlexibleSectionWidgets
             ->schema([
                 ...self::widgetControls('12'),
                 ...PageBuilderBlocks::youtubeLibraryFields(),
+            ]);
+    }
+
+    private static function blogPostsWidget(): Block
+    {
+        return Block::make('blog_posts')
+            ->label(static fn (?array $state): string => self::formatLabel(__('ui.widget_blog_posts'), $state, 'heading'))
+            ->icon(Heroicon::OutlinedNewspaper)
+            ->schema([
+                ...self::widgetControls('12'),
+                ...PageBuilderBlocks::blogPostsFields(),
             ]);
     }
 

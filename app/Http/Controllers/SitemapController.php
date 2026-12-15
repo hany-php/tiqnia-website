@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Models\BlogPost;
 use App\Models\Page;
 use App\Models\Product;
 use App\Models\Project;
@@ -12,6 +13,7 @@ use App\Models\YoutubeChannel;
 use App\Models\YoutubePlaylist;
 use App\Models\YoutubeVideo;
 use App\Services\SeoMetaBuilder;
+use App\Settings\BlogSettings;
 use App\Settings\VideoSettings;
 use DateTimeInterface;
 use Illuminate\Http\Request;
@@ -235,6 +237,25 @@ final class SitemapController extends Controller
 
                     $sitemap->add($tag);
                 }
+            }
+        }
+
+        if (Schema::hasTable('blog_posts') && app(BlogSettings::class)->enabled) {
+            $addBilingual('/blog', '/en/blog', 0.8, Url::CHANGE_FREQUENCY_WEEKLY);
+
+            $posts = BlogPost::query()
+                ->published()
+                ->ordered()
+                ->get();
+
+            foreach ($posts as $post) {
+                $addBilingual(
+                    $post->publicUrl('ar'),
+                    $post->publicUrl('en'),
+                    0.8,
+                    Url::CHANGE_FREQUENCY_MONTHLY,
+                    $post->updated_at,
+                );
             }
         }
 

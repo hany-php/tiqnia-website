@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Models\BlogCategory;
+use App\Models\BlogPost;
 use App\Models\Page;
 use App\Models\Product;
 use App\Models\ProductCategory;
@@ -33,6 +35,8 @@ final class SiteLinkCatalog
             'youtube_channel' => __('ui.link_type_youtube_channel'),
             'youtube_playlist' => __('ui.link_type_youtube_playlist'),
             'youtube_video' => __('ui.link_type_youtube_video'),
+            'blog_category' => __('ui.link_type_blog_category'),
+            'blog_post' => __('ui.link_type_blog_post'),
             'anchor' => __('ui.link_type_anchor'),
             'external' => __('ui.link_type_external'),
             'empty' => __('ui.link_type_empty'),
@@ -55,7 +59,7 @@ final class SiteLinkCatalog
             return 'external';
         }
 
-        if (in_array($trimmed, ['/', '/shop', '/cart', '/checkout', '/services', '/portfolio', '/videos', '/contact'], true)) {
+        if (in_array($trimmed, ['/', '/shop', '/cart', '/checkout', '/services', '/portfolio', '/videos', '/blog', '/contact'], true)) {
             return 'core';
         }
 
@@ -91,6 +95,14 @@ final class SiteLinkCatalog
             return 'youtube_video';
         }
 
+        if (str_starts_with($trimmed, '/blog?category=')) {
+            return 'blog_category';
+        }
+
+        if (str_starts_with($trimmed, '/blog/')) {
+            return 'blog_post';
+        }
+
         return 'page';
     }
 
@@ -112,6 +124,7 @@ final class SiteLinkCatalog
                 '/services' => __('ui.nav_services', locale: $loc),
                 '/portfolio' => __('ui.nav_portfolio', locale: $loc),
                 '/videos' => __('ui.nav_videos', locale: $loc),
+                '/blog' => __('ui.nav_blog', locale: $loc),
                 '/contact' => __('ui.nav_contact', locale: $loc),
             ],
             'page' => Schema::hasTable('pages')
@@ -209,6 +222,26 @@ final class SiteLinkCatalog
                     ])
                     ->all()
                 : [],
+            'blog_category' => Schema::hasTable('blog_categories')
+                ? BlogCategory::query()
+                    ->active()
+                    ->ordered()
+                    ->get()
+                    ->mapWithKeys(static fn (BlogCategory $cat): array => [
+                        '/blog?category='.$cat->slug => $cat->localizedName($loc),
+                    ])
+                    ->all()
+                : [],
+            'blog_post' => Schema::hasTable('blog_posts')
+                ? BlogPost::query()
+                    ->published()
+                    ->ordered()
+                    ->get()
+                    ->mapWithKeys(static fn (BlogPost $post): array => [
+                        '/blog/'.$post->slug => $post->localizedTitle($loc),
+                    ])
+                    ->all()
+                : [],
             default => [],
         };
     }
@@ -234,6 +267,8 @@ final class SiteLinkCatalog
             __('ui.link_type_youtube_channel', locale: $loc) => self::optionsForType('youtube_channel', $loc),
             __('ui.link_type_youtube_playlist', locale: $loc) => self::optionsForType('youtube_playlist', $loc),
             __('ui.link_type_youtube_video', locale: $loc) => self::optionsForType('youtube_video', $loc),
+            __('ui.link_type_blog_category', locale: $loc) => self::optionsForType('blog_category', $loc),
+            __('ui.link_type_blog_post', locale: $loc) => self::optionsForType('blog_post', $loc),
         ], static fn (array $group): bool => $group !== []);
     }
 }

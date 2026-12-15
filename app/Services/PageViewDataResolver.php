@@ -6,6 +6,8 @@ namespace App\Services;
 
 use App\Enums\BlockBackground;
 use App\Enums\PageBlockType;
+use App\Models\BlogCategory;
+use App\Models\BlogPost;
 use App\Models\ContentBlock;
 use App\Models\Faq;
 use App\Models\Page;
@@ -17,7 +19,9 @@ use App\Models\Testimonial;
 use App\Models\YoutubeChannel;
 use App\Models\YoutubePlaylist;
 use App\Models\YoutubeVideo;
+use App\Services\Blog\BlogPublicCatalog;
 use App\Services\Youtube\YoutubePublicCatalog;
+use App\Settings\BlogSettings;
 use App\Settings\StoreSettings;
 use App\Settings\VideoSettings;
 use App\Support\PageViewModel;
@@ -514,6 +518,7 @@ final class PageViewDataResolver
             ],
             PageBlockType::StoreProducts => $this->resolveStoreProductsBlock($data, $locale),
             PageBlockType::YoutubeVideos => $this->resolveYoutubeVideosBlock($data, $locale),
+            PageBlockType::BlogPosts => $this->resolveBlogPostsBlock($data, $locale),
             PageBlockType::CustomBlock => $this->resolveCustomBlock($data, $locale),
             PageBlockType::FlexibleSection => $this->resolveFlexibleSection($data, $locale),
         };
@@ -1448,6 +1453,92 @@ final class PageViewDataResolver
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
+    private function resolveBlogPostsBlock(array $data, string $locale): array
+    {
+        $displayMode = $this->allowlistedOption(
+            $data['display_mode'] ?? null,
+            ['latest', 'featured', 'category', 'selected_posts'],
+            'latest',
+        );
+        $columns = in_array((int) ($data['columns'] ?? 3), [2, 3], true) ? (int) ($data['columns'] ?? 3) : 3;
+        $limit = max(1, min(12, (int) ($data['limit'] ?? 3)));
+        $showViewAll = (bool) ($data['show_view_all'] ?? true);
+        $blogBasePath = $locale === 'en' ? '/en/blog' : '/blog';
+
+        $posts = [];
+        $activeCategoryUrl = $blogBasePath;
+        $showReadingTime = true;
+
+        if (Schema::hasTable('blog_posts') && Schema::hasTable('blog_categories')) {
+            /** @var BlogSettings $blogSettings */
+            $blogSettings = app(BlogSettings::class);
+            $showReadingTime = $blogSettings->show_reading_time;
+
+            if ($blogSettings->enabled) {
+                /** @var BlogPublicCatalog $catalog */
+                $catalog = app(BlogPublicCatalog::class);
+
+                if ($displayMode === 'selected_posts') {
+                    $selectedIds = $this->extractIntIds($data['post_ids'] ?? []);
+                    if ($selectedIds !== []) {
+                        $posts = BlogPost::query()
+                            ->published()
+                            ->with(['media', 'category', 'author'])
+                            ->whereIn('id', $selectedIds)
+                            ->get()
+                            ->sortBy(static fn (BlogPost $p): int => (int) array_search($p->id, $selectedIds, true))
+                            ->map(static fn (BlogPost $p): array => $catalog->postDto($p, $locale, false))
+                            ->values()
+                            ->all();
+                    }
+                } else {
+                    $query = BlogPost::query()
+                        ->published()
+                        ->with(['media', 'category', 'author']);
+
+                    if ($displayMode === 'featured') {
+                        $query->featured();
+                    } elseif ($displayMode === 'category') {
+                        $categoryId = is_numeric($data['category_id'] ?? null) ? (int) $data['category_id'] : null;
+                        if ($categoryId !== null) {
+                            $category = BlogCategory::query()->active()->find($categoryId);
+                            if ($category !== null) {
+                                $activeCategoryUrl = $category->publicUrl($locale);
+                                $query->where('blog_category_id', $category->id);
+                            } else {
+                                $query->whereRaw('1 = 0');
+                            }
+                        }
+                    }
+
+                    $posts = $query
+                        ->orderByDesc('is_featured')
+                        ->ordered()
+                        ->limit($limit)
+                        ->get()
+                        ->map(static fn (BlogPost $p): array => $catalog->postDto($p, $locale, false))
+                        ->values()
+                        ->all();
+                }
+            }
+        }
+
+        return [
+            'heading' => $this->str($data['heading'] ?? null),
+            'subheading' => $this->str($data['subheading'] ?? null),
+            'columns' => $columns,
+            'show_view_all' => $showViewAll,
+            'show_reading_time' => $showReadingTime,
+            'blog_url' => $activeCategoryUrl,
+            'posts' => $posts,
+            'locale' => $locale,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
     private function resolveCustomBlock(array $data, string $locale): array
     {
         $blockId = is_numeric($data['content_block_id'] ?? null) ? (int) $data['content_block_id'] : null;
@@ -1579,6 +1670,7 @@ final class PageViewDataResolver
             ],
             'store_widget' => $this->resolveStoreProductsBlock($data + ['show_categories_bar' => false], $locale),
             'video_library' => $this->resolveYoutubeVideosBlock($data, $locale),
+            'blog_posts' => $this->resolveBlogPostsBlock($data, $locale),
             'services_widget' => [
                 'heading' => $this->str($data['heading'] ?? null),
                 'show_cta' => (bool) ($data['show_cta'] ?? true),

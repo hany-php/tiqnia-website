@@ -374,6 +374,68 @@ final class JsonLdBuilder
     }
 
     /**
+     * @param  array{
+     *     title: string,
+     *     seoDescription: string,
+     *     coverHeroUrl: string,
+     *     url: string,
+     *     publishedAtIso: ?string,
+     *     updatedAtIso: ?string,
+     *     authorName: string,
+     *     categoryName: string,
+     * }  $post
+     * @return array<string, mixed>
+     */
+    public function blogArticle(array $post, SiteShellViewModel $shell, string $baseUrl, string $locale): array
+    {
+        $origin = rtrim($baseUrl, '/');
+        $imageUrl = str_starts_with($post['coverHeroUrl'], 'http')
+            ? $post['coverHeroUrl']
+            : $origin.'/'.ltrim($post['coverHeroUrl'], '/');
+
+        $schema = [
+            '@context' => 'https://schema.org',
+            '@type' => 'TechArticle',
+            'headline' => $post['title'],
+            'description' => $post['seoDescription'],
+            'image' => [$imageUrl],
+            'inLanguage' => $locale,
+            'mainEntityOfPage' => [
+                '@type' => 'WebPage',
+                '@id' => $origin.$post['url'],
+            ],
+            'author' => [
+                '@type' => 'Organization',
+                'name' => $post['authorName'],
+                'url' => $origin,
+            ],
+            'publisher' => [
+                '@type' => 'Organization',
+                '@id' => $origin.'/#organization',
+                'name' => $shell->companyName,
+                'logo' => [
+                    '@type' => 'ImageObject',
+                    'url' => $origin.'/images/brand/logo.png',
+                ],
+            ],
+        ];
+
+        if ($post['categoryName'] !== '') {
+            $schema['articleSection'] = $post['categoryName'];
+        }
+
+        if ($post['publishedAtIso'] !== null) {
+            $schema['datePublished'] = $post['publishedAtIso'];
+        }
+
+        if ($post['updatedAtIso'] !== null) {
+            $schema['dateModified'] = $post['updatedAtIso'];
+        }
+
+        return $schema;
+    }
+
+    /**
      * @param  array<string, mixed>  $schema
      */
     public function encode(array $schema): string

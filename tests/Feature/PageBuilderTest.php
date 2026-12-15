@@ -8,6 +8,8 @@ use App\Filament\Resources\PageResource;
 use App\Filament\Resources\PageResource\Pages\CreatePage;
 use App\Filament\Resources\PageResource\Pages\EditPage;
 use App\Filament\Resources\PageResource\Pages\ListPages;
+use App\Models\BlogCategory;
+use App\Models\BlogPost;
 use App\Models\ContentBlock;
 use App\Models\Page;
 use App\Models\User;
@@ -56,6 +58,23 @@ it('renders all 12 page builder blocks in Arabic and English and degrades safely
         'body' => ['ar' => 'محتوى تجريبي للبلوك المخصص.', 'en' => 'Custom block sample body.'],
         'is_active' => true,
         'sort_order' => 1,
+    ]);
+
+    $blogCategory = BlogCategory::query()->create([
+        'slug' => 'showcase-guides',
+        'name' => ['ar' => 'شروحات تقنية', 'en' => 'Tech Guides'],
+        'is_active' => true,
+        'sort_order' => 1,
+    ]);
+
+    BlogPost::query()->create([
+        'blog_category_id' => $blogCategory->id,
+        'slug' => 'showcase-blog-post',
+        'title' => ['ar' => 'مقال تجريبي للمدونة', 'en' => 'Showcase Blog Post'],
+        'excerpt' => ['ar' => 'ملخص تجريبي.', 'en' => 'Sample excerpt.'],
+        'body' => ['ar' => '<p>محتوى تجريبي.</p>', 'en' => '<p>Sample body.</p>'],
+        'is_published' => true,
+        'published_at' => now()->subHour(),
     ]);
 
     $page = Page::query()->create([
@@ -179,6 +198,16 @@ it('renders all 12 page builder blocks in Arabic and English and degrades safely
                         'items' => [
                             ['question' => 'هل يوجد ضمان؟', 'answer' => 'نعم ضمان معتمد.'],
                         ],
+                    ],
+                ],
+                [
+                    'type' => PageBlockType::BlogPosts->value,
+                    'data' => [
+                        'is_visible' => true,
+                        'heading' => 'أحدث المقالات التقنية',
+                        'display_mode' => 'latest',
+                        'limit' => 3,
+                        'columns' => '3',
                     ],
                 ],
                 [

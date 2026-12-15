@@ -63,6 +63,20 @@ enum AdminPermission: string
     case VideoPlaylistsDelete = 'video_playlists.delete';
     case VideoPlaylistsReorder = 'video_playlists.reorder';
 
+    // Blog — Categories
+    case BlogCategoriesView = 'blog_categories.view';
+    case BlogCategoriesCreate = 'blog_categories.create';
+    case BlogCategoriesUpdate = 'blog_categories.update';
+    case BlogCategoriesDelete = 'blog_categories.delete';
+    case BlogCategoriesReorder = 'blog_categories.reorder';
+
+    // Blog — Posts
+    case BlogPostsView = 'blog_posts.view';
+    case BlogPostsCreate = 'blog_posts.create';
+    case BlogPostsUpdate = 'blog_posts.update';
+    case BlogPostsDelete = 'blog_posts.delete';
+    case BlogPostsReorder = 'blog_posts.reorder';
+
     // Store — Products
     case ProductsView = 'products.view';
     case ProductsCreate = 'products.create';
@@ -115,6 +129,7 @@ enum AdminPermission: string
     case SettingsStoreManage = 'settings.store.manage';
     case SettingsPwaManage = 'settings.pwa.manage';
     case SettingsVideosManage = 'settings.videos.manage';
+    case SettingsBlogManage = 'settings.blog.manage';
     case SecurityAuditManage = 'security.audit.manage';
 
     // Access Control — Users
@@ -248,6 +263,26 @@ enum AdminPermission: string
                     self::VideoPlaylistsReorder,
                 ],
             ],
+            'blog_categories' => [
+                'labelKey' => 'ui.admin_blog_categories_label',
+                'permissions' => [
+                    self::BlogCategoriesView,
+                    self::BlogCategoriesCreate,
+                    self::BlogCategoriesUpdate,
+                    self::BlogCategoriesDelete,
+                    self::BlogCategoriesReorder,
+                ],
+            ],
+            'blog_posts' => [
+                'labelKey' => 'ui.admin_blog_posts_label',
+                'permissions' => [
+                    self::BlogPostsView,
+                    self::BlogPostsCreate,
+                    self::BlogPostsUpdate,
+                    self::BlogPostsDelete,
+                    self::BlogPostsReorder,
+                ],
+            ],
             'products' => [
                 'labelKey' => 'ui.admin_products_label',
                 'permissions' => [
@@ -320,6 +355,7 @@ enum AdminPermission: string
                     self::SettingsStoreManage,
                     self::SettingsPwaManage,
                     self::SettingsVideosManage,
+                    self::SettingsBlogManage,
                     self::SecurityAuditManage,
                 ],
             ],
@@ -401,6 +437,14 @@ enum AdminPermission: string
                 self::VideoPlaylistsCreate->value,
                 self::VideoPlaylistsUpdate->value,
                 self::VideoPlaylistsReorder->value,
+                self::BlogCategoriesView->value,
+                self::BlogCategoriesCreate->value,
+                self::BlogCategoriesUpdate->value,
+                self::BlogCategoriesReorder->value,
+                self::BlogPostsView->value,
+                self::BlogPostsCreate->value,
+                self::BlogPostsUpdate->value,
+                self::BlogPostsReorder->value,
             ],
             'store_manager' => [
                 self::ProductsView->value,
@@ -449,6 +493,8 @@ enum AdminPermission: string
                 self::FaqsView->value,
                 self::VideosView->value,
                 self::VideoPlaylistsView->value,
+                self::BlogCategoriesView->value,
+                self::BlogPostsView->value,
             ],
         ];
     }
@@ -475,6 +521,7 @@ enum AdminPermission: string
             self::SettingsStoreManage => __('ui.admin_store_settings_nav'),
             self::SettingsPwaManage => __('ui.admin_pwa_settings_nav'),
             self::SettingsVideosManage => __('ui.admin_video_settings_nav'),
+            self::SettingsBlogManage => __('ui.admin_blog_settings_nav'),
             self::SecurityAuditManage => __('ui.admin_security_center_nav'),
             default => $this->actionLabel(),
         };

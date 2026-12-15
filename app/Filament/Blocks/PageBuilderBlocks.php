@@ -6,6 +6,8 @@ namespace App\Filament\Blocks;
 
 use App\Enums\BlockBackground;
 use App\Enums\PageBlockType;
+use App\Models\BlogCategory;
+use App\Models\BlogPost;
 use App\Models\ContentBlock;
 use App\Models\Faq;
 use App\Models\Product;
@@ -53,6 +55,7 @@ final class PageBuilderBlocks
             self::mapContactBlock(),
             self::storeProductsBlock(),
             self::youtubeVideosBlock(),
+            self::blogPostsBlock(),
             self::customBlockBlock(),
         ];
     }
@@ -948,6 +951,96 @@ final class PageBuilderBlocks
                 ...self::commonControls('videos'),
                 ...self::youtubeLibraryFields(),
             ]);
+    }
+
+    private static function blogPostsBlock(): Block
+    {
+        return Block::make(PageBlockType::BlogPosts->value)
+            ->label(__('ui.block_blog_posts'))
+            ->icon(Heroicon::OutlinedNewspaper)
+            ->schema([
+                ...self::commonControls('blog'),
+                ...self::blogPostsFields(),
+            ]);
+    }
+
+    /**
+     * Shared schema fields for both the Page Builder `blog_posts` block
+     * and the Flexible Section `blog_posts` widget.
+     *
+     * @return list<Component>
+     */
+    public static function blogPostsFields(): array
+    {
+        return [
+            Grid::make(2)
+                ->schema([
+                    TextInput::make('heading')
+                        ->label(__('ui.admin_block_heading'))
+                        ->maxLength(180),
+                    Select::make('display_mode')
+                        ->label(__('ui.admin_display_mode'))
+                        ->options([
+                            'latest' => __('ui.admin_blog_block_mode_latest'),
+                            'featured' => __('ui.admin_blog_block_mode_featured'),
+                            'category' => __('ui.admin_blog_block_mode_category'),
+                            'selected_posts' => __('ui.admin_blog_block_mode_selected'),
+                        ])
+                        ->default('latest')
+                        ->live()
+                        ->required(),
+                    Textarea::make('subheading')
+                        ->label(__('ui.admin_block_subheading'))
+                        ->rows(2)
+                        ->maxLength(400)
+                        ->columnSpanFull(),
+                    Select::make('category_id')
+                        ->label(__('ui.admin_blog_category_singular'))
+                        ->options(static fn (): array => BlogCategory::query()
+                            ->active()
+                            ->ordered()
+                            ->get()
+                            ->mapWithKeys(static fn (BlogCategory $cat): array => [
+                                $cat->id => $cat->localizedName(app()->getLocale()),
+                            ])
+                            ->all())
+                        ->searchable()
+                        ->visible(static fn (Get $get): bool => $get('display_mode') === 'category')
+                        ->required(static fn (Get $get): bool => $get('display_mode') === 'category')
+                        ->columnSpanFull(),
+                    Select::make('post_ids')
+                        ->label(__('ui.admin_blog_block_select_posts'))
+                        ->multiple()
+                        ->searchable()
+                        ->options(static fn (): array => BlogPost::query()
+                            ->published()
+                            ->ordered()
+                            ->get()
+                            ->mapWithKeys(static fn (BlogPost $post): array => [
+                                $post->id => $post->localizedTitle(app()->getLocale()),
+                            ])
+                            ->all())
+                        ->visible(static fn (Get $get): bool => $get('display_mode') === 'selected_posts')
+                        ->required(static fn (Get $get): bool => $get('display_mode') === 'selected_posts')
+                        ->columnSpanFull(),
+                    Select::make('columns')
+                        ->label(__('ui.admin_block_columns'))
+                        ->options([2 => '2', 3 => '3'])
+                        ->default(3)
+                        ->required(),
+                    TextInput::make('limit')
+                        ->label(__('ui.admin_block_limit'))
+                        ->numeric()
+                        ->minValue(1)
+                        ->maxValue(12)
+                        ->default(3)
+                        ->visible(static fn (Get $get): bool => $get('display_mode') !== 'selected_posts')
+                        ->required(),
+                    Toggle::make('show_view_all')
+                        ->label(__('ui.admin_blog_block_show_view_all'))
+                        ->default(true),
+                ]),
+        ];
     }
 
     /**

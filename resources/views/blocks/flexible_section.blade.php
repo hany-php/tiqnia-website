@@ -439,6 +439,55 @@
                                 <x-videos.library-content :data="$widgetData" :inverted="$inverted" :is-widget="true" :span="$span" />
                             </div>
 
+                        @elseif ($widgetType === 'blog_posts')
+                            @php
+                                $blogCols = (int) $span <= 6 || (int) ($widgetData['columns'] ?? 3) === 2
+                                    ? 'grid-cols-1 md:grid-cols-2'
+                                    : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3';
+                                $blogItems = is_array($widgetData['posts'] ?? null) ? $widgetData['posts'] : [];
+                            @endphp
+                            <div class="space-y-6">
+                                @if (($widgetData['heading'] ?? '') !== '')
+                                    <h2 @class(['text-2xl font-bold', 'text-white' => $inverted, 'text-[var(--color-text)]' => ! $inverted])>
+                                        {{ $widgetData['heading'] }}
+                                    </h2>
+                                @endif
+                                @if (($widgetData['subheading'] ?? '') !== '')
+                                    <p @class(['text-sm sm:text-base', 'text-slate-200' => $inverted, 'text-[var(--color-text-muted)]' => ! $inverted])>
+                                        {{ $widgetData['subheading'] }}
+                                    </p>
+                                @endif
+                                @if (count($blogItems) > 0)
+                                    <div class="grid {{ $blogCols }} gap-6">
+                                        @foreach ($blogItems as $blogPost)
+                                            <x-blog.post-card
+                                                :post="$blogPost"
+                                                :show-reading-time="(bool) ($widgetData['show_reading_time'] ?? true)"
+                                            />
+                                        @endforeach
+                                    </div>
+                                @else
+                                    <p @class(['text-sm', 'text-slate-200' => $inverted, 'text-[var(--color-text-muted)]' => ! $inverted])>
+                                        {{ __('ui.blog_empty_state') }}
+                                    </p>
+                                @endif
+                                @if (! empty($widgetData['show_view_all']) && ! empty($widgetData['blog_url']))
+                                    <div class="pt-2 text-center">
+                                        <a
+                                            href="{{ $widgetData['blog_url'] }}"
+                                            @class([
+                                                'inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-3 rounded-xl text-sm font-semibold transition-colors',
+                                                'bg-white text-[var(--color-primary)] hover:bg-slate-100' => $inverted,
+                                                'border border-[var(--color-border)] bg-[var(--color-surface-card)] text-[var(--color-text)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]' => ! $inverted,
+                                            ])
+                                        >
+                                            <span>{{ __('ui.blog_view_all_btn') }}</span>
+                                            <x-ui.material-icon name="arrow_forward" class="w-4 h-4 shrink-0" />
+                                        </a>
+                                    </div>
+                                @endif
+                            </div>
+
                         @elseif ($widgetType === 'services_widget')
                             @php
                                 $srvCols = (int) $span <= 6 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3';

@@ -1121,6 +1121,7 @@ class PageStudio extends FilamentResourcePage
             PageBlockType::MapContact => $base + ['heading' => __('ui.block_map_contact'), 'show_map' => true, 'show_hours' => true, 'show_contact_form' => false],
             PageBlockType::StoreProducts => $base + ['heading' => __('ui.block_store_products'), 'display_mode' => 'all', 'columns' => 3, 'limit' => 6, 'show_categories_bar' => true, 'show_view_all' => true],
             PageBlockType::YoutubeVideos => $base + ['heading' => __('ui.block_youtube_videos'), 'display_mode' => 'latest_featured', 'layout_style' => 'grid', 'columns' => 3, 'limit' => 6, 'play_inline' => false, 'show_description' => true, 'show_date' => true, 'show_view_all' => true],
+            PageBlockType::BlogPosts => $base + ['heading' => __('ui.block_blog_posts'), 'display_mode' => 'latest', 'columns' => 3, 'limit' => 3, 'show_view_all' => true],
             PageBlockType::CustomBlock => $base + ['content_block_id' => null],
             PageBlockType::FlexibleSection => $base + [
                 'section_title' => __('ui.block_flexible_section'),
