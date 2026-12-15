@@ -12,6 +12,7 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Services\CartService;
 use App\Services\JsonLdBuilder;
+use App\Services\OrderPlacementService;
 use App\Services\SeoMetaBuilder;
 use App\Services\SiteShellData;
 use App\Support\Money;
@@ -68,9 +69,18 @@ final class CustomerAccountController extends Controller
         $locale = $this->resolveLocale();
         $customer = $this->currentCustomer();
 
+        $showArchived = $request->boolean('archived');
+
         $orders = $customer->orders()
+            ->when($showArchived, static fn ($q) => $q->whereNotNull('customer_archived_at'))
+            ->when(! $showArchived, static fn ($q) => $q->whereNull('customer_archived_at'))
             ->withCount('items')
-            ->paginate(10);
+            ->paginate(10)
+            ->withQueryString();
+
+        $archivedCount = $customer->orders()
+            ->whereNotNull('customer_archived_at')
+            ->count();
 
         return $this->renderAccountView(
             view: 'account.orders.index',
@@ -84,6 +94,8 @@ final class CustomerAccountController extends Controller
             data: [
                 'customer' => $customer,
                 'orders' => $orders,
+                'showArchived' => $showArchived,
+                'archivedCount' => $archivedCount,
                 'activeTab' => 'orders',
             ],
         );
@@ -186,6 +198,69 @@ final class CustomerAccountController extends Controller
         return redirect()
             ->route($cartRoute)
             ->with('cart_notice', $flash);
+    }
+
+    public function cancelOrder(OrderPlacementService $placementService, string $reference): RedirectResponse
+    {
+        $locale = $this->resolveLocale();
+        $customer = $this->currentCustomer();
+
+        $order = Order::query()
+            ->where('customer_id', $customer->id)
+            ->where('reference', $reference)
+            ->firstOrFail();
+
+        if (! $order->canBeCancelledByCustomer()) {
+            return redirect()
+                ->back()
+                ->withErrors(['order' => __('ui.customer_order_cancel_not_allowed')]);
+        }
+
+        $placementService->cancel($order);
+
+        return redirect()
+            ->route($this->routeName($locale, 'account.orders'))
+            ->with('account_status', __('ui.customer_order_cancelled_success', ['reference' => $order->reference]));
+    }
+
+    public function archiveOrder(string $reference): RedirectResponse
+    {
+        $locale = $this->resolveLocale();
+        $customer = $this->currentCustomer();
+
+        $order = Order::query()
+            ->where('customer_id', $customer->id)
+            ->where('reference', $reference)
+            ->firstOrFail();
+
+        if (! $order->canBeArchivedByCustomer()) {
+            return redirect()
+                ->back()
+                ->withErrors(['order' => __('ui.customer_order_archive_not_allowed')]);
+        }
+
+        $order->forceFill(['customer_archived_at' => now()])->save();
+
+        return redirect()
+            ->route($this->routeName($locale, 'account.orders'))
+            ->with('account_status', __('ui.customer_order_archived_success', ['reference' => $order->reference]));
+    }
+
+    public function unarchiveOrder(string $reference): RedirectResponse
+    {
+        $locale = $this->resolveLocale();
+        $customer = $this->currentCustomer();
+
+        $order = Order::query()
+            ->where('customer_id', $customer->id)
+            ->where('reference', $reference)
+            ->firstOrFail();
+
+        $order->forceFill(['customer_archived_at' => null])->save();
+
+        return redirect()
+            ->route($this->routeName($locale, 'account.orders'))
+            ->with('account_status', __('ui.customer_order_unarchived_success', ['reference' => $order->reference]));
     }
 
     public function addresses(

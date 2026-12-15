@@ -182,6 +182,15 @@ $registerPublicRoutes = static function (string $namePrefix): void {
                     Route::post('/orders/{reference}/reorder', [CustomerAccountController::class, 'reorder'])
                         ->where('reference', '^TQ-[A-Z0-9]{6}$')
                         ->name($namePrefix.'account.orders.reorder');
+                    Route::post('/orders/{reference}/cancel', [CustomerAccountController::class, 'cancelOrder'])
+                        ->where('reference', '^TQ-[A-Z0-9]{6}$')
+                        ->name($namePrefix.'account.orders.cancel');
+                    Route::post('/orders/{reference}/archive', [CustomerAccountController::class, 'archiveOrder'])
+                        ->where('reference', '^TQ-[A-Z0-9]{6}$')
+                        ->name($namePrefix.'account.orders.archive');
+                    Route::post('/orders/{reference}/unarchive', [CustomerAccountController::class, 'unarchiveOrder'])
+                        ->where('reference', '^TQ-[A-Z0-9]{6}$')
+                        ->name($namePrefix.'account.orders.unarchive');
 
                     Route::get('/addresses', [CustomerAccountController::class, 'addresses'])
                         ->name($namePrefix.'account.addresses');

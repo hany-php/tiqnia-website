@@ -336,3 +336,80 @@ it('enforces default-deny CustomerPolicy and renders Filament CustomerResource c
         ->assertDontSee('ui.admin_')
         ->assertDontSee('ui.customer_');
 });
+
+it('lets customers cancel their own New orders (restoring stock) and archive/restore finished orders without deleting accounting rows', function (): void {
+    $category = ProductCategory::query()->create([
+        'slug' => 'archive-test-cat',
+        'name' => ['ar' => 'إكسسوارات', 'en' => 'Accessories'],
+        'is_active' => true,
+        'sort_order' => 1,
+    ]);
+
+    $product = Product::query()->create([
+        'product_category_id' => $category->id,
+        'slug' => 'cable-archive-test',
+        'barcode' => 'CBL-ARC-01',
+        'name' => ['ar' => 'كابل اختبار', 'en' => 'Test Cable'],
+        'sale_price' => 10000,
+        'stock_quantity' => 8,
+        'is_published' => true,
+    ]);
+
+    $customer = Customer::query()->create([
+        'name' => 'سارة محمود',
+        'phone' => '01077778888',
+        'email' => 'sara@example.com',
+        'password' => 'Secret1234!',
+        'locale' => 'ar',
+        'is_active' => true,
+        'consent_accepted_at' => now(),
+    ]);
+
+    $newOrder = Order::query()->create([
+        'reference' => 'TQ-NEW111',
+        'customer_id' => $customer->id,
+        'customer_name' => $customer->name,
+        'customer_phone' => $customer->phone,
+        'fulfilment' => FulfilmentMethod::Pickup,
+        'status' => OrderStatus::New,
+        'subtotal' => 20000,
+        'delivery_fee' => 0,
+        'total' => 20000,
+        'locale' => 'ar',
+        'consent_accepted_at' => now(),
+    ]);
+    $newOrder->items()->create([
+        'product_id' => $product->id,
+        'product_name' => 'كابل اختبار',
+        'product_slug' => $product->slug,
+        'quantity' => 2,
+        'unit_price' => 10000,
+        'line_total' => 20000,
+    ]);
+
+    $this->actingAs($customer, 'customer');
+
+    // 1. Customer cancels their own New order -> status Cancelled & stock restored (+2 -> 10)
+    $this->post('/account/orders/'.$newOrder->reference.'/cancel')
+        ->assertRedirect('/account/orders');
+
+    $newOrder->refresh();
+    $product->refresh();
+    expect($newOrder->status)->toBe(OrderStatus::Cancelled)
+        ->and($newOrder->stockWasRestored())->toBeTrue()
+        ->and($product->stock_quantity)->toBe(10);
+
+    // 2. Customer archives the cancelled order -> hidden from active list, visible in ?archived=1, row intact in DB
+    $this->post('/account/orders/'.$newOrder->reference.'/archive')
+        ->assertRedirect('/account/orders');
+
+    $this->get('/account/orders')->assertOk()->assertDontSee('#'.$newOrder->reference);
+    $this->get('/account/orders?archived=1')->assertOk()->assertSee('#'.$newOrder->reference);
+    expect(Order::query()->where('reference', $newOrder->reference)->exists())->toBeTrue();
+
+    // 3. Customer restores it back to active list
+    $this->post('/account/orders/'.$newOrder->reference.'/unarchive')
+        ->assertRedirect('/account/orders');
+
+    $this->get('/account/orders')->assertOk()->assertSee($newOrder->reference);
+});

@@ -35,6 +35,29 @@
                                     <span>{{ __('ui.customer_reorder_btn') }}</span>
                                 </button>
                             </form>
+                            @if ($order->canBeCancelledByCustomer())
+                                <form method="POST" action="{{ route($prefix.'account.orders.cancel', ['reference' => $order->reference]) }}">
+                                    @csrf
+                                    <button type="submit" class="inline-flex min-h-[42px] items-center rounded-xl border border-red-200 px-3.5 py-2 text-xs font-bold text-red-600 hover:bg-red-50 transition-colors cursor-pointer">
+                                        {{ __('ui.customer_order_cancel_btn') }}
+                                    </button>
+                                </form>
+                            @endif
+                            @if ($order->customer_archived_at !== null)
+                                <form method="POST" action="{{ route($prefix.'account.orders.unarchive', ['reference' => $order->reference]) }}">
+                                    @csrf
+                                    <button type="submit" class="inline-flex min-h-[42px] items-center rounded-xl border border-[var(--color-border)] px-3.5 py-2 text-xs font-bold text-[var(--color-text)] hover:border-[var(--color-primary)] transition-colors cursor-pointer">
+                                        {{ __('ui.customer_order_unarchive_btn') }}
+                                    </button>
+                                </form>
+                            @elseif ($order->canBeArchivedByCustomer())
+                                <form method="POST" action="{{ route($prefix.'account.orders.archive', ['reference' => $order->reference]) }}">
+                                    @csrf
+                                    <button type="submit" class="inline-flex min-h-[42px] items-center rounded-xl border border-[var(--color-border)] px-3.5 py-2 text-xs font-bold text-[var(--color-text-muted)] hover:border-red-300 hover:text-red-600 transition-colors cursor-pointer">
+                                        {{ __('ui.customer_order_archive_btn') }}
+                                    </button>
+                                </form>
+                            @endif
                         </div>
                     </header>
 

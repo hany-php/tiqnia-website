@@ -39,6 +39,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'locale',
     'consent_accepted_at',
     'stock_restored_at',
+    'customer_archived_at',
 ])]
 class Order extends Model
 {
@@ -52,6 +53,7 @@ class Order extends Model
         'total' => 'integer',
         'consent_accepted_at' => 'datetime',
         'stock_restored_at' => 'datetime',
+        'customer_archived_at' => 'datetime',
     ];
 
     /**
@@ -84,5 +86,17 @@ class Order extends Model
     public function stockWasRestored(): bool
     {
         return $this->stock_restored_at !== null;
+    }
+
+    /** Customers may self-cancel only while the order is still New (before shop confirmation). */
+    public function canBeCancelledByCustomer(): bool
+    {
+        return $this->status === OrderStatus::New;
+    }
+
+    /** Customers may archive/hide completed or cancelled orders from their own list (accounting row stays intact). */
+    public function canBeArchivedByCustomer(): bool
+    {
+        return in_array($this->status, [OrderStatus::Delivered, OrderStatus::Cancelled], true);
     }
 }
