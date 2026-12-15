@@ -4,6 +4,13 @@
 
 ---
 
+## [2026-12-15] — Visual Page Studio Live Drop-Zone Indicator & Top/Bottom Insertion
+
+### Added & Improved
+- **Improved** drag-and-drop placement feedback in Visual Page Studio preview ([`resources/views/page.blade.php`](../resources/views/page.blade.php), [`lang/ar/ui.php`](../lang/ar/ui.php), [`lang/en/ui.php`](../lang/en/ui.php)): added a live glowing drop-zone insertion bar with a floating localized badge (`إفلات أعلى: ...` / `إفلات أسفل: ...` / `إفلات هنا في نهاية الصفحة`), distinct color coding for section drops (cyan) vs inner flexible widget drops (emerald), target section/widget highlight tint, dragged-item dimming (`opacity: 0.45`), smooth edge auto-scrolling near top/bottom viewport bounds, and accurate top-half (`before`) vs bottom-half (`after`) index calculation for both sidebar drops and in-page reordering.
+
+---
+
 ## [2026-12-15] — Visual Page Studio Parity for Tech Blog (`blog_posts`) + Permanent Automated Parity Gate
 
 ### Added & Fixed

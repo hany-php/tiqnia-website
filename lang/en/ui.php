@@ -1502,4 +1502,7 @@ return [
     'blog_related_posts_heading' => 'More Technical Guides',
     'blog_cta_heading' => 'Need technical support or an on-site inspection?',
     'blog_cta_subtitle' => 'Our team in Tahta & Sohag is ready to help with supply, installation, and maintenance.',
+    'admin_studio_drop_before' => 'Drop above:',
+    'admin_studio_drop_after' => 'Drop below:',
+    'admin_studio_drop_end' => 'Drop here at end of page',
 ];

@@ -1502,4 +1502,7 @@ return [
     'blog_related_posts_heading' => 'مقالات تقنية أخرى قد تهمك',
     'blog_cta_heading' => 'هل تحتاج مساعدة فنية أو معاينة في موقعك؟',
     'blog_cta_subtitle' => 'فريق تقنية جاهز لدعمك في طهطا وسوهاج بالتوريد والتركيب والصيانة.',
+    'admin_studio_drop_before' => 'إفلات أعلى:',
+    'admin_studio_drop_after' => 'إفلات أسفل:',
+    'admin_studio_drop_end' => 'إفلات هنا في نهاية الصفحة',
 ];

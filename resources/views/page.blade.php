@@ -38,12 +38,78 @@
             [data-studio-section] { cursor: pointer; position: relative; }
             [data-studio-section]:hover { outline: 2px dashed var(--color-primary, #3d4199); outline-offset: -2px; }
             [data-studio-section].is-studio-selected { outline: 3px solid var(--color-accent, #e8458f); outline-offset: -3px; }
-            [data-studio-section].is-drag-over { box-shadow: inset 0 4px 0 0 #22d3ee; }
+            [data-studio-section].is-dragging,
+            [data-studio-widget].is-dragging { opacity: 0.45; }
+            [data-studio-section].is-drag-target {
+                outline: 2px dashed #06b6d4;
+                outline-offset: -2px;
+                background-color: rgba(6, 182, 212, 0.05);
+            }
 
-            [data-studio-widget] { cursor: grab; position: relative; transition: outline 0.12s ease, box-shadow 0.12s ease; }
+            [data-studio-widget] { cursor: grab; position: relative; transition: outline 0.12s ease, box-shadow 0.12s ease, opacity 0.12s ease; }
             [data-studio-widget]:hover { outline: 2px dashed #06b6d4; outline-offset: 2px; border-radius: 0.5rem; }
             [data-studio-widget].is-studio-widget-selected { outline: 2px solid #22d3ee; outline-offset: 2px; border-radius: 0.5rem; }
-            [data-studio-widget].is-drag-over { box-shadow: 0 -4px 0 0 #22d3ee; }
+            [data-studio-widget].is-drag-target {
+                outline: 2px dashed #10b981;
+                outline-offset: 2px;
+                border-radius: 0.5rem;
+                background-color: rgba(16, 185, 129, 0.08);
+            }
+
+            .tiqnia-drop-indicator {
+                position: fixed;
+                z-index: 9999;
+                pointer-events: none;
+                display: none;
+                align-items: center;
+                justify-content: center;
+                height: 4px;
+                border-radius: 9999px;
+                background: linear-gradient(90deg, #06b6d4, #10b981, #06b6d4);
+                box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85), 0 0 14px rgba(6, 182, 212, 0.85);
+                transition: top 0.06s ease-out, left 0.06s ease-out, width 0.06s ease-out;
+            }
+            .tiqnia-drop-indicator::before,
+            .tiqnia-drop-indicator::after {
+                content: '';
+                position: absolute;
+                top: 50%;
+                width: 12px;
+                height: 12px;
+                border-radius: 9999px;
+                background: #06b6d4;
+                border: 2px solid #ffffff;
+                transform: translateY(-50%);
+                box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+            }
+            .tiqnia-drop-indicator::before { left: -6px; }
+            .tiqnia-drop-indicator::after { right: -6px; }
+            .tiqnia-drop-indicator.is-widget {
+                background: linear-gradient(90deg, #10b981, #22d3ee, #10b981);
+                box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85), 0 0 14px rgba(16, 185, 129, 0.85);
+            }
+            .tiqnia-drop-indicator.is-widget::before,
+            .tiqnia-drop-indicator.is-widget::after {
+                background: #10b981;
+            }
+            .tiqnia-drop-indicator-pill {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                padding: 4px 12px;
+                border-radius: 9999px;
+                background: #0f172a;
+                color: #ffffff;
+                font-size: 12px;
+                font-weight: 700;
+                white-space: nowrap;
+                box-shadow: 0 6px 18px rgba(15, 23, 42, 0.4);
+                border: 1.5px solid #22d3ee;
+            }
+            .tiqnia-drop-indicator.is-widget .tiqnia-drop-indicator-pill {
+                background: #065f46;
+                border-color: #34d399;
+            }
 
             .tiqnia-preview-bar {
                 position: absolute;
@@ -199,9 +265,69 @@
                 });
 
                 // Drag & Drop (both in-preview reorder AND sidebar->preview insertion)
+                const dropLabels = {
+                    before: @json(__('ui.admin_studio_drop_before')),
+                    after: @json(__('ui.admin_studio_drop_after')),
+                    end: @json(__('ui.admin_studio_drop_end')),
+                };
+
+                const dropIndicator = document.createElement('div');
+                dropIndicator.className = 'tiqnia-drop-indicator';
+                dropIndicator.setAttribute('aria-hidden', 'true');
+                dropIndicator.innerHTML = '<span class="tiqnia-drop-indicator-pill"></span>';
+                document.body.appendChild(dropIndicator);
+                const dropPill = dropIndicator.querySelector('.tiqnia-drop-indicator-pill');
+
                 let dragKind = null;
                 let dragFrom = null;
                 let dragParentSec = null;
+                let lastDropPos = 'before';
+                let lastDropTarget = null;
+
+                function clearDropIndicator() {
+                    dropIndicator.style.display = 'none';
+                    dropIndicator.classList.remove('is-widget');
+                    document.querySelectorAll('.is-drag-target').forEach((el) => el.classList.remove('is-drag-target'));
+                    lastDropTarget = null;
+                }
+
+                function showDropIndicator(targetEl, pos, isWidget, labelText) {
+                    document.querySelectorAll('.is-drag-target').forEach((el) => {
+                        if (el !== targetEl) el.classList.remove('is-drag-target');
+                    });
+
+                    if (targetEl && targetEl.matches('[data-studio-widget], [data-studio-section]')) {
+                        targetEl.classList.add('is-drag-target');
+                        const rect = targetEl.getBoundingClientRect();
+                        const lineY = pos === 'after' ? rect.bottom : rect.top;
+                        const clampedY = Math.max(18, Math.min(window.innerHeight - 18, lineY));
+                        const insetX = Math.max(12, rect.left + 8);
+                        const barWidth = Math.max(120, Math.min(window.innerWidth - 24, rect.width - 16));
+
+                        dropIndicator.style.top = (clampedY - 2) + 'px';
+                        dropIndicator.style.left = insetX + 'px';
+                        dropIndicator.style.width = barWidth + 'px';
+                        dropIndicator.classList.toggle('is-widget', isWidget);
+                        dropIndicator.style.display = 'flex';
+                        if (dropPill) {
+                            const arrow = pos === 'after' ? '↓' : '↑';
+                            const prefix = pos === 'after' ? dropLabels.after : dropLabels.before;
+                            dropPill.textContent = arrow + ' ' + prefix + ' ' + labelText;
+                        }
+                    } else {
+                        const sections = document.querySelectorAll('[data-studio-section]');
+                        const lastSec = sections.length > 0 ? sections[sections.length - 1] : null;
+                        const y = lastSec ? Math.min(window.innerHeight - 28, lastSec.getBoundingClientRect().bottom + 4) : 120;
+                        dropIndicator.style.top = Math.max(24, y) + 'px';
+                        dropIndicator.style.left = '24px';
+                        dropIndicator.style.width = Math.max(160, window.innerWidth - 48) + 'px';
+                        dropIndicator.classList.remove('is-widget');
+                        dropIndicator.style.display = 'flex';
+                        if (dropPill) {
+                            dropPill.textContent = '+ ' + dropLabels.end;
+                        }
+                    }
+                }
 
                 document.addEventListener('dragstart', (e) => {
                     const wEl = e.target.closest('[data-studio-widget]');
@@ -209,6 +335,7 @@
                         dragKind = 'widget';
                         dragFrom = Number(wEl.getAttribute('data-studio-widget'));
                         dragParentSec = Number(wEl.getAttribute('data-studio-parent-section'));
+                        wEl.classList.add('is-dragging');
                         e.stopPropagation();
                         return;
                     }
@@ -217,22 +344,67 @@
                         dragKind = 'section';
                         dragFrom = Number(sEl.getAttribute('data-studio-section'));
                         dragParentSec = null;
+                        sEl.classList.add('is-dragging');
+                    }
+                });
+
+                document.addEventListener('dragend', () => {
+                    document.querySelectorAll('.is-dragging').forEach((el) => el.classList.remove('is-dragging'));
+                    clearDropIndicator();
+                    dragKind = null;
+                    dragFrom = null;
+                    dragParentSec = null;
+                });
+
+                document.addEventListener('dragleave', (e) => {
+                    if (e.relatedTarget === null || !document.documentElement.contains(e.relatedTarget)) {
+                        clearDropIndicator();
                     }
                 });
 
                 document.addEventListener('dragover', (e) => {
-                    const target = e.target.closest('[data-studio-widget]') || e.target.closest('[data-studio-section]') || document.querySelector('#main-content');
+                    const wEl = dragKind === 'section' ? null : e.target.closest('[data-studio-widget]');
+                    const sEl = e.target.closest('[data-studio-section]');
+                    const target = wEl || sEl || document.querySelector('#main-content');
                     if (!target) return;
+
                     e.preventDefault();
-                    document.querySelectorAll('.is-drag-over').forEach((el) => el.classList.remove('is-drag-over'));
-                    if (target.matches('[data-studio-widget], [data-studio-section]')) {
-                        target.classList.add('is-drag-over');
+                    if (e.dataTransfer) {
+                        e.dataTransfer.dropEffect = dragKind ? 'move' : 'copy';
+                    }
+
+                    // Smooth edge auto-scroll when dragging near top/bottom of preview viewport
+                    if (e.clientY < 64) {
+                        window.scrollBy(0, -14);
+                    } else if (e.clientY > window.innerHeight - 64) {
+                        window.scrollBy(0, 14);
+                    }
+
+                    if (wEl) {
+                        const rect = wEl.getBoundingClientRect();
+                        lastDropPos = (e.clientY - rect.top) > (rect.height / 2) ? 'after' : 'before';
+                        lastDropTarget = wEl;
+                        const label = wEl.getAttribute('data-flex-widget') || 'widget';
+                        showDropIndicator(wEl, lastDropPos, true, label);
+                    } else if (sEl) {
+                        const rect = sEl.getBoundingClientRect();
+                        lastDropPos = (e.clientY - rect.top) > (rect.height / 2) ? 'after' : 'before';
+                        lastDropTarget = sEl;
+                        const label = sEl.getAttribute('data-studio-label') || 'Section';
+                        showDropIndicator(sEl, lastDropPos, false, label);
+                    } else {
+                        lastDropPos = 'end';
+                        lastDropTarget = null;
+                        showDropIndicator(null, 'end', false, '');
                     }
                 });
 
                 document.addEventListener('drop', (e) => {
                     e.preventDefault();
-                    document.querySelectorAll('.is-drag-over').forEach((el) => el.classList.remove('is-drag-over'));
+                    const dropPos = lastDropPos;
+                    const dropTarget = lastDropTarget;
+                    document.querySelectorAll('.is-dragging').forEach((el) => el.classList.remove('is-dragging'));
+                    clearDropIndicator();
 
                     // Check if dropped from the Sidebar palette
                     const rawTransfer = e.dataTransfer ? e.dataTransfer.getData('text/plain') : '';
@@ -241,18 +413,20 @@
                             const payload = JSON.parse(rawTransfer);
                             if (payload && payload.source === 'sidebar') {
                                 if (payload.kind === 'block') {
-                                    const sEl = e.target.closest('[data-studio-section]');
-                                    const atIndex = sEl ? Number(sEl.getAttribute('data-studio-section')) : null;
+                                    const sEl = e.target.closest('[data-studio-section]') || (dropTarget && dropTarget.closest ? dropTarget.closest('[data-studio-section]') : null);
+                                    const baseIdx = sEl ? Number(sEl.getAttribute('data-studio-section')) : null;
+                                    const atIndex = baseIdx === null ? null : (dropPos === 'after' ? baseIdx + 1 : baseIdx);
                                     post({ type: 'tiqnia-studio-drop-block', blockType: payload.type, atIndex });
                                     return;
                                 }
                                 if (payload.kind === 'widget') {
-                                    const wEl = e.target.closest('[data-studio-widget]');
-                                    const sEl = e.target.closest('[data-studio-section]');
+                                    const wEl = e.target.closest('[data-studio-widget]') || (dropTarget && dropTarget.matches && dropTarget.matches('[data-studio-widget]') ? dropTarget : null);
+                                    const sEl = e.target.closest('[data-studio-section]') || (dropTarget && dropTarget.closest ? dropTarget.closest('[data-studio-section]') : null);
                                     const sectionIndex = wEl
                                         ? Number(wEl.getAttribute('data-studio-parent-section'))
                                         : (sEl ? Number(sEl.getAttribute('data-studio-section')) : null);
-                                    const atWidgetIndex = wEl ? Number(wEl.getAttribute('data-studio-widget')) : null;
+                                    const baseWIdx = wEl ? Number(wEl.getAttribute('data-studio-widget')) : null;
+                                    const atWidgetIndex = baseWIdx === null ? null : (dropPos === 'after' ? baseWIdx + 1 : baseWIdx);
                                     post({ type: 'tiqnia-studio-drop-widget', widgetType: payload.type, sectionIndex, atWidgetIndex });
                                     return;
                                 }
@@ -264,16 +438,28 @@
                     if (dragKind === 'widget') {
                         const target = e.target.closest('[data-studio-widget]');
                         if (target) {
-                            const to = Number(target.getAttribute('data-studio-widget'));
+                            const rawTo = Number(target.getAttribute('data-studio-widget'));
                             const tSec = Number(target.getAttribute('data-studio-parent-section'));
-                            if (tSec === dragParentSec && dragFrom !== to) {
-                                post({ type: 'tiqnia-studio-reorder-widget', sectionIndex: dragParentSec, from: dragFrom, to });
+                            if (tSec === dragParentSec) {
+                                const total = document.querySelectorAll('[data-studio-widget][data-studio-parent-section="' + dragParentSec + '"]').length;
+                                let to = dropPos === 'after'
+                                    ? (dragFrom < rawTo ? rawTo : rawTo + 1)
+                                    : (dragFrom < rawTo ? rawTo - 1 : rawTo);
+                                to = Math.max(0, Math.min(total - 1, to));
+                                if (dragFrom !== to) {
+                                    post({ type: 'tiqnia-studio-reorder-widget', sectionIndex: dragParentSec, from: dragFrom, to });
+                                }
                             }
                         }
                     } else if (dragKind === 'section') {
                         const target = e.target.closest('[data-studio-section]');
                         if (target) {
-                            const to = Number(target.getAttribute('data-studio-section'));
+                            const rawTo = Number(target.getAttribute('data-studio-section'));
+                            const total = document.querySelectorAll('[data-studio-section]').length;
+                            let to = dropPos === 'after'
+                                ? (dragFrom < rawTo ? rawTo : rawTo + 1)
+                                : (dragFrom < rawTo ? rawTo - 1 : rawTo);
+                            to = Math.max(0, Math.min(total - 1, to));
                             if (dragFrom !== to) {
                                 post({ type: 'tiqnia-studio-reorder-section', from: dragFrom, to });
                             }
