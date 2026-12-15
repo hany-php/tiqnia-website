@@ -7,9 +7,25 @@
 @section('content')
     <section class="w-full py-12 md:py-16">
         <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-            <h1 id="checkout-form-heading" class="text-3xl font-bold text-[var(--color-text)] mb-8">
+            <h1 id="checkout-form-heading" class="text-3xl font-bold text-[var(--color-text)] mb-4">
                 {{ __('ui.store_checkout_title') }}
             </h1>
+
+            @if (! empty($customer))
+                <div class="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 flex flex-wrap items-center justify-between gap-2">
+                    <span>{{ __('ui.customer_checkout_logged_in_as', ['name' => $customer->name]) }}</span>
+                    <a href="{{ url($locale === 'en' ? '/en/account/addresses' : '/account/addresses') }}" class="font-bold underline">
+                        {{ __('ui.customer_manage_addresses') }}
+                    </a>
+                </div>
+            @elseif (! empty($customerAccountsEnabled))
+                <div class="mb-6 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] px-4 py-3 text-sm text-[var(--color-text-muted)] flex flex-wrap items-center justify-between gap-2">
+                    <span>{{ __('ui.customer_checkout_guest_prompt') }}</span>
+                    <a href="{{ url($locale === 'en' ? '/en/account/login' : '/account/login') }}" class="font-bold text-[var(--color-primary)] hover:underline">
+                        {{ __('ui.customer_login_submit') }}
+                    </a>
+                </div>
+            @endif
 
             @if ($errors->has('checkout_form') || $errors->has('cf-turnstile-response') || $errors->has('cart'))
                 <div
@@ -50,7 +66,7 @@
                                 type="text"
                                 id="checkout-name"
                                 name="name"
-                                value="{{ old('name') }}"
+                                value="{{ old('name', $defaultAddress->recipient_name ?? $customer->name ?? '') }}"
                                 required
                                 minlength="2"
                                 maxlength="120"
@@ -76,7 +92,7 @@
                                 type="tel"
                                 id="checkout-phone"
                                 name="phone"
-                                value="{{ old('phone') }}"
+                                value="{{ old('phone', $defaultAddress->phone ?? $customer->phone ?? '') }}"
                                 required
                                 pattern="[0-9+\-\s\(\)]{7,25}"
                                 maxlength="30"
@@ -105,7 +121,7 @@
                                 type="email"
                                 id="checkout-email"
                                 name="email"
-                                value="{{ old('email') }}"
+                                value="{{ old('email', $customer->email ?? '') }}"
                                 maxlength="150"
                                 dir="ltr"
                                 autocomplete="email"
@@ -179,7 +195,7 @@
                                 data-error="checkout-address-error"
                                 @if ($errors->has('delivery_address')) data-server-invalid="true" @endif
                                 class="tiqnia-form-control w-full rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] px-4 py-2.5 text-[var(--color-text)] focus-visible:border-[var(--color-primary)]"
-                            >{{ old('delivery_address') }}</textarea>
+                            >{{ old('delivery_address', isset($defaultAddress) && $defaultAddress !== null ? $defaultAddress->formattedFullAddress() : '') }}</textarea>
                             <p id="checkout-address-error" class="tiqnia-form-error items-center gap-1.5 mt-1.5 text-xs font-medium text-[var(--color-error)]">
                                 <span role="img" aria-label="{{ __('ui.error_prefix') }}">⚠</span>
                                 <span>{{ $errors->first('delivery_address') ?: __('ui.store_checkout_error_address') }}</span>

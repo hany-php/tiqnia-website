@@ -4,15 +4,18 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Models\Customer;
 use App\Models\Order;
 use App\Services\JsonLdBuilder;
 use App\Services\SeoMetaBuilder;
 use App\Services\SiteShellData;
 use App\Settings\GeneralSettings;
+use App\Settings\StoreSettings;
 use App\Support\Money;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 // Target path in repo: app/Http/Controllers/OrderController.php
 //
@@ -38,11 +41,18 @@ final class OrderController extends Controller
             ->where('reference', $reference)
             ->first();
 
-        $verified = $order !== null && in_array(
+        $authCustomer = Auth::guard('customer')->user();
+        $isOwner = $order !== null && $authCustomer instanceof Customer && $order->customer_id === $authCustomer->id;
+        $inVerifiedSession = $order !== null && in_array(
             $order->id,
             $this->verifiedOrderIds($request),
             true,
         );
+        $verified = $isOwner || $inVerifiedSession;
+        $canClaimGuestOrder = $inVerifiedSession
+            && $order->customer_id === null
+            && ! ($authCustomer instanceof Customer)
+            && app(StoreSettings::class)->enable_customer_accounts;
 
         $shell = $siteShellData->build($locale, $request->getPathInfo());
         $origin = $seoMetaBuilder->resolveOrigin();
@@ -70,6 +80,10 @@ final class OrderController extends Controller
             'locale' => $locale,
             'reference' => $reference,
             'verified' => $verified,
+            'canClaimGuestOrder' => $canClaimGuestOrder,
+            'claimCustomerName' => $canClaimGuestOrder ? $order->customer_name : null,
+            'claimCustomerPhone' => $canClaimGuestOrder ? $order->customer_phone : null,
+            'claimCustomerEmail' => $canClaimGuestOrder ? $order->customer_email : null,
             'quickWhatsappUrl' => $quickWhatsappUrl,
             'order' => $verified ? $this->orderDto($order, $locale, $waNumber) : null,
             'seo' => $seo,

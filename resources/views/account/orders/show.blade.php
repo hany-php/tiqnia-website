@@ -1,0 +1,84 @@
+@extends('layouts.app', [
+    'seo' => $seo,
+    'title' => __('ui.customer_order_detail_title').' #'.$order->reference.' | '.$shell->companyName,
+    'description' => __('ui.customer_dashboard_subtitle'),
+])
+
+@php
+    $prefix = $locale === 'en' ? 'public.en.' : 'public.';
+@endphp
+
+@section('content')
+    <section class="py-10 md:py-14">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                @include('account.partials.nav', ['customer' => $customer, 'locale' => $locale, 'activeTab' => $activeTab])
+
+                <div class="lg:col-span-9 space-y-6">
+                    <header class="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] p-6 flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                            <a href="{{ route($prefix.'account.orders') }}" class="text-xs font-semibold text-[var(--color-primary)] hover:underline">
+                                ← {{ __('ui.customer_nav_orders') }}
+                            </a>
+                            <h1 class="text-2xl font-bold text-[var(--color-text)] mt-1" dir="ltr">#{{ $order->reference }}</h1>
+                            <p class="text-xs text-[var(--color-text-muted)] mt-0.5">{{ $order->created_at?->format('Y-m-d H:i') }}</p>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-3">
+                            <span class="inline-flex items-center rounded-full bg-[var(--color-primary)]/10 px-3 py-1 text-xs font-bold text-[var(--color-primary)]">
+                                {{ $order->status->label($locale) }}
+                            </span>
+                            <form method="POST" action="{{ route($prefix.'account.orders.reorder', ['reference' => $order->reference]) }}">
+                                @csrf
+                                <button type="submit" class="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-4 py-2 text-xs font-bold text-white hover:bg-[var(--color-primary-hover)] transition-colors cursor-pointer">
+                                    <x-ui.material-icon name="refresh" class="h-4 w-4" />
+                                    <span>{{ __('ui.customer_reorder_btn') }}</span>
+                                </button>
+                            </form>
+                        </div>
+                    </header>
+
+                    @if ($errors->any())
+                        <div role="alert" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                            @foreach ($errors->all() as $error)
+                                <p>{{ $error }}</p>
+                            @endforeach
+                        </div>
+                    @endif
+
+                    <div class="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] p-6 space-y-4">
+                        <h2 class="text-lg font-bold text-[var(--color-text)]">{{ __('ui.customer_order_items_heading') }}</h2>
+                        <div class="divide-y divide-[var(--color-border)]">
+                            @foreach ($order->items as $item)
+                                <div class="py-3 flex items-center justify-between gap-4 text-sm">
+                                    <div>
+                                        <p class="font-semibold text-[var(--color-text)]">{{ $item->product_name }}</p>
+                                        <p class="text-xs text-[var(--color-text-muted)]">
+                                            {{ $item->quantity }} × {{ \App\Support\Money::format($item->unit_price, $locale) }}
+                                        </p>
+                                    </div>
+                                    <span class="font-bold text-[var(--color-text)]">{{ \App\Support\Money::format($item->line_total, $locale) }}</span>
+                                </div>
+                            @endforeach
+                        </div>
+
+                        <div class="pt-4 border-t border-[var(--color-border)] space-y-2 text-sm">
+                            <div class="flex justify-between">
+                                <span class="text-[var(--color-text-muted)]">{{ __('ui.store_subtotal') }}</span>
+                                <span class="font-semibold text-[var(--color-text)]">{{ $formattedSubtotal }}</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-[var(--color-text-muted)]">{{ __('ui.store_delivery_fee') }}</span>
+                                <span class="font-semibold text-[var(--color-text)]">{{ $formattedDeliveryFee }}</span>
+                            </div>
+                            <div class="flex justify-between text-base font-bold pt-2 border-t border-[var(--color-border)]">
+                                <span class="text-[var(--color-text)]">{{ __('ui.store_total') }}</span>
+                                <span class="text-[var(--color-primary)]">{{ $formattedTotal }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+@endsection

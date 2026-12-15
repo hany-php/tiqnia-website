@@ -8,6 +8,7 @@ use App\Enums\FulfilmentMethod;
 use App\Enums\OrderStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 // Target path in repo: app/Models/Order.php
@@ -24,6 +25,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'reference',
+    'customer_id',
     'customer_name',
     'customer_phone',
     'customer_email',
@@ -42,6 +44,7 @@ class Order extends Model
 {
     /** @var array<string, string> */
     protected $casts = [
+        'customer_id' => 'integer',
         'fulfilment' => FulfilmentMethod::class,
         'status' => OrderStatus::class,
         'subtotal' => 'integer',
@@ -50,6 +53,14 @@ class Order extends Model
         'consent_accepted_at' => 'datetime',
         'stock_restored_at' => 'datetime',
     ];
+
+    /**
+     * @return BelongsTo<Customer, $this>
+     */
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class);
+    }
 
     /**
      * @return HasMany<OrderItem, $this>

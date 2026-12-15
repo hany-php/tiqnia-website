@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\FulfilmentMethod;
 use App\Http\Requests\StoreOrderRequest;
+use App\Models\Customer;
 use App\Services\CartService;
 use App\Services\JsonLdBuilder;
 use App\Services\OrderPlacementService;
@@ -18,6 +19,7 @@ use App\Support\TiqniaConfig;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 // Target path in repo: app/Http/Controllers/CheckoutController.php
 // Pattern copied from App\Http\Controllers\ContactController (show +
@@ -43,6 +45,17 @@ final class CheckoutController extends Controller
                 ->withErrors(['cart' => __('ui.store_cart_empty')]);
         }
 
+        $authCustomer = Auth::guard('customer')->user();
+        $customer = $authCustomer instanceof Customer && $authCustomer->is_active ? $authCustomer : null;
+
+        if ($storeSettings->enable_customer_accounts && ! $storeSettings->allow_guest_checkout && $customer === null) {
+            return redirect()
+                ->route($locale === 'en' ? 'public.en.account.login' : 'public.account.login')
+                ->withErrors(['login' => __('ui.customer_login_required_for_checkout')]);
+        }
+
+        $defaultAddress = $customer?->defaultAddress()->first();
+
         $shell = $siteShellData->build($locale, $request->getPathInfo());
         $origin = $seoMetaBuilder->resolveOrigin();
 
@@ -67,6 +80,9 @@ final class CheckoutController extends Controller
             'deliveryFee' => $storeSettings->tahta_delivery_fee,
             'formattedDeliveryFee' => Money::format($storeSettings->tahta_delivery_fee, $locale),
             'turnstileSiteKey' => TiqniaConfig::turnstileSiteKey(),
+            'customer' => $customer,
+            'defaultAddress' => $defaultAddress,
+            'customerAccountsEnabled' => $storeSettings->enable_customer_accounts,
             'seo' => $seo,
         ]);
     }
@@ -84,6 +100,16 @@ final class CheckoutController extends Controller
                 ->withErrors(['cart' => __('ui.store_cart_empty')]);
         }
 
+        $storeSettings = app(StoreSettings::class);
+        $authCustomer = Auth::guard('customer')->user();
+        $customer = $authCustomer instanceof Customer && $authCustomer->is_active ? $authCustomer : null;
+
+        if ($storeSettings->enable_customer_accounts && ! $storeSettings->allow_guest_checkout && $customer === null) {
+            return redirect()
+                ->route($locale === 'en' ? 'public.en.account.login' : 'public.account.login')
+                ->withErrors(['login' => __('ui.customer_login_required_for_checkout')]);
+        }
+
         $validated = $request->validated();
 
         try {
@@ -93,6 +119,7 @@ final class CheckoutController extends Controller
                 'email' => isset($validated['email']) && is_string($validated['email']) && trim($validated['email']) !== ''
                     ? trim($validated['email'])
                     : null,
+                'customer_id' => $customer?->id,
                 'fulfilment' => FulfilmentMethod::from((string) $validated['fulfilment']),
                 'delivery_address' => isset($validated['delivery_address']) && is_string($validated['delivery_address'])
                     ? trim($validated['delivery_address'])

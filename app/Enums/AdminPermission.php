@@ -103,6 +103,11 @@ enum AdminPermission: string
     case OrdersCancel = 'orders.cancel';
     case OrdersDelete = 'orders.delete';
 
+    // Store — Customers
+    case CustomersView = 'customers.view';
+    case CustomersUpdate = 'customers.update';
+    case CustomersDelete = 'customers.delete';
+
     // Engagement — Inquiries
     case InquiriesView = 'inquiries.view';
     case InquiriesUpdate = 'inquiries.update';
@@ -318,6 +323,14 @@ enum AdminPermission: string
                     self::OrdersDelete,
                 ],
             ],
+            'customers' => [
+                'labelKey' => 'ui.admin_customers_label',
+                'permissions' => [
+                    self::CustomersView,
+                    self::CustomersUpdate,
+                    self::CustomersDelete,
+                ],
+            ],
             'inquiries' => [
                 'labelKey' => 'ui.admin_inquiries_label',
                 'permissions' => [
@@ -466,6 +479,8 @@ enum AdminPermission: string
                 self::OrdersUpdate->value,
                 self::OrdersConfirm->value,
                 self::OrdersCancel->value,
+                self::CustomersView->value,
+                self::CustomersUpdate->value,
                 self::SettingsStoreManage->value,
             ],
             'sales_staff' => [
@@ -475,6 +490,7 @@ enum AdminPermission: string
                 self::OrdersCreate->value,
                 self::OrdersUpdate->value,
                 self::OrdersConfirm->value,
+                self::CustomersView->value,
                 self::InquiriesView->value,
                 self::InquiriesUpdate->value,
             ],
@@ -495,6 +511,7 @@ enum AdminPermission: string
                 self::VideoPlaylistsView->value,
                 self::BlogCategoriesView->value,
                 self::BlogPostsView->value,
+                self::CustomersView->value,
             ],
         ];
     }

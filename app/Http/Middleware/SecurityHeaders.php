@@ -42,6 +42,10 @@ final class SecurityHeaders
             'en/checkout',
             'order/*',
             'en/order/*',
+            'account',
+            'account/*',
+            'en/account',
+            'en/account/*',
             'offline',
             'en/offline',
         );

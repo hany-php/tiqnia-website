@@ -6,6 +6,8 @@ use App\Http\Controllers\BlogController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\CustomerAccountController;
+use App\Http\Controllers\CustomerAuthController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\OfflineController;
 use App\Http\Controllers\OrderController;
@@ -18,6 +20,8 @@ use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\ShopController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\VideoController;
+use App\Http\Middleware\EnsureCustomerAccountsEnabled;
+use App\Http\Middleware\EnsureCustomerAuthenticated;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Route;
 use Spatie\Honeypot\ProtectAgainstSpam;
@@ -136,11 +140,78 @@ $registerPublicRoutes = static function (string $namePrefix): void {
         ->middleware(['throttle:store-checkout'])
         ->name($namePrefix.'store.order.verify');
 
+    Route::middleware([EnsureCustomerAccountsEnabled::class])
+        ->prefix('account')
+        ->group(static function () use ($namePrefix): void {
+            Route::get('/login', [CustomerAuthController::class, 'showLogin'])
+                ->name($namePrefix.'account.login');
+            Route::post('/login', [CustomerAuthController::class, 'login'])
+                ->middleware([ProtectAgainstSpam::class, 'throttle:customer-auth'])
+                ->name($namePrefix.'account.login.store');
+
+            Route::get('/register', [CustomerAuthController::class, 'showRegister'])
+                ->name($namePrefix.'account.register');
+            Route::post('/register', [CustomerAuthController::class, 'register'])
+                ->middleware([ProtectAgainstSpam::class, 'throttle:customer-auth'])
+                ->name($namePrefix.'account.register.store');
+
+            Route::get('/forgot-password', [CustomerAuthController::class, 'showForgotPassword'])
+                ->name($namePrefix.'account.password.request');
+            Route::post('/forgot-password', [CustomerAuthController::class, 'sendResetLink'])
+                ->middleware([ProtectAgainstSpam::class, 'throttle:customer-auth'])
+                ->name($namePrefix.'account.password.email');
+
+            Route::get('/reset-password/{token}', [CustomerAuthController::class, 'showResetPassword'])
+                ->name($namePrefix.'account.password.reset');
+            Route::post('/reset-password', [CustomerAuthController::class, 'resetPassword'])
+                ->middleware(['throttle:customer-auth'])
+                ->name($namePrefix.'account.password.update');
+
+            Route::middleware([EnsureCustomerAuthenticated::class])
+                ->group(static function () use ($namePrefix): void {
+                    Route::get('/', [CustomerAccountController::class, 'dashboard'])
+                        ->name($namePrefix.'account.dashboard');
+                    Route::post('/logout', [CustomerAuthController::class, 'logout'])
+                        ->name($namePrefix.'account.logout');
+
+                    Route::get('/orders', [CustomerAccountController::class, 'orders'])
+                        ->name($namePrefix.'account.orders');
+                    Route::get('/orders/{reference}', [CustomerAccountController::class, 'showOrder'])
+                        ->where('reference', '^TQ-[A-Z0-9]{6}$')
+                        ->name($namePrefix.'account.orders.show');
+                    Route::post('/orders/{reference}/reorder', [CustomerAccountController::class, 'reorder'])
+                        ->where('reference', '^TQ-[A-Z0-9]{6}$')
+                        ->name($namePrefix.'account.orders.reorder');
+
+                    Route::get('/addresses', [CustomerAccountController::class, 'addresses'])
+                        ->name($namePrefix.'account.addresses');
+                    Route::post('/addresses', [CustomerAccountController::class, 'storeAddress'])
+                        ->name($namePrefix.'account.addresses.store');
+                    Route::put('/addresses/{address}', [CustomerAccountController::class, 'updateAddress'])
+                        ->name($namePrefix.'account.addresses.update');
+                    Route::post('/addresses/{address}/default', [CustomerAccountController::class, 'setDefaultAddress'])
+                        ->name($namePrefix.'account.addresses.default');
+                    Route::delete('/addresses/{address}', [CustomerAccountController::class, 'destroyAddress'])
+                        ->name($namePrefix.'account.addresses.destroy');
+
+                    Route::get('/profile', [CustomerAccountController::class, 'profile'])
+                        ->name($namePrefix.'account.profile');
+                    Route::put('/profile', [CustomerAccountController::class, 'updateProfile'])
+                        ->name($namePrefix.'account.profile.update');
+                    Route::put('/password', [CustomerAccountController::class, 'updatePassword'])
+                        ->name($namePrefix.'account.password.change');
+                    Route::get('/export', [CustomerAccountController::class, 'exportData'])
+                        ->name($namePrefix.'account.export');
+                    Route::delete('/profile', [CustomerAccountController::class, 'destroyAccount'])
+                        ->name($namePrefix.'account.destroy');
+                });
+        });
+
     Route::get('/offline', OfflineController::class)
         ->name($namePrefix.'offline');
 
     Route::get('/{slug}', [PageController::class, 'show'])
-        ->where('slug', '^(?!admin$|up$|livewire$|storage$|en$|ar$|shop$|cart$|checkout$|order$|offline$|videos$|blog$)[a-z0-9-]+$')
+        ->where('slug', '^(?!admin$|up$|livewire$|storage$|en$|ar$|shop$|cart$|checkout$|order$|offline$|videos$|blog$|account$)[a-z0-9-]+$')
         ->name($namePrefix.'page');
 };
 

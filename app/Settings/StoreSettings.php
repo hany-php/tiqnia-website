@@ -19,6 +19,11 @@ class StoreSettings extends Settings
 
     public bool $enable_whatsapp_inquiry = true;
 
+    /** Phase 10: Optional customer accounts (guest checkout stays enabled by default). */
+    public bool $enable_customer_accounts = true;
+
+    public bool $allow_guest_checkout = true;
+
     /** Hero banner & category discovery controls. */
     public bool $show_hero_banner = true;
 

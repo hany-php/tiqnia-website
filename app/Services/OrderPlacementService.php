@@ -48,7 +48,7 @@ final class OrderPlacementService
     ) {}
 
     /**
-     * @param  array{name: string, phone: string, email?: ?string, fulfilment: FulfilmentMethod, delivery_address?: ?string, notes?: ?string, locale: string}  $payload
+     * @param  array{name: string, phone: string, email?: ?string, customer_id?: ?int, fulfilment: FulfilmentMethod, delivery_address?: ?string, notes?: ?string, locale: string}  $payload
      * @param  array<int, int>  $cartLines  product_id => quantity
      */
     public function place(array $payload, array $cartLines): Order
@@ -106,6 +106,7 @@ final class OrderPlacementService
 
             $order = Order::query()->create([
                 'reference' => $this->newReference(),
+                'customer_id' => $payload['customer_id'] ?? null,
                 'customer_name' => $payload['name'],
                 'customer_phone' => $payload['phone'],
                 'customer_email' => $payload['email'] ?? null,

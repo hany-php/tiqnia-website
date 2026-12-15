@@ -605,6 +605,10 @@ test.describe('Phase 8 YouTube Video Library (/videos & /en/videos)', () => {
       ['/en/videos/playlists', 'en', 'ltr'],
       ['/blog', 'ar', 'rtl'],
       ['/en/blog', 'en', 'ltr'],
+      ['/account/login', 'ar', 'rtl'],
+      ['/en/account/login', 'en', 'ltr'],
+      ['/account/register', 'ar', 'rtl'],
+      ['/en/account/register', 'en', 'ltr'],
     ] as const) {
       const res = await page.goto(playlistsUrl);
       expect(res?.status()).toBe(200);

@@ -91,6 +91,12 @@ class ManageStoreSettings extends SettingsPage
                                         Toggle::make('enable_whatsapp_inquiry')
                                             ->label(__('ui.admin_store_enable_whatsapp'))
                                             ->helperText(__('ui.admin_store_enable_whatsapp_helper')),
+                                        Toggle::make('enable_customer_accounts')
+                                            ->label(__('ui.admin_store_enable_customer_accounts'))
+                                            ->helperText(__('ui.admin_store_enable_customer_accounts_helper')),
+                                        Toggle::make('allow_guest_checkout')
+                                            ->label(__('ui.admin_store_allow_guest_checkout'))
+                                            ->helperText(__('ui.admin_store_allow_guest_checkout_helper')),
                                     ]),
                             ]),
 

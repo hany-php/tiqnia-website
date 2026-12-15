@@ -78,5 +78,24 @@ class AppServiceProvider extends ServiceProvider
 
             return Limit::perMinute(20)->by((string) $actor);
         });
+        RateLimiter::for('customer-auth', static function (Request $request): Limit {
+            $identifier = mb_strtolower(trim((string) ($request->input('email') ?? $request->input('login') ?? '')));
+
+            return Limit::perMinute(5)
+                ->by(((string) $request->ip()).'|'.$identifier)
+                ->response(static function (Request $request) {
+                    if ($request->expectsJson()) {
+                        return response()->json([
+                            'message' => __('ui.customer_rate_limited'),
+                        ], 429);
+                    }
+
+                    return redirect()
+                        ->back()
+                        ->withErrors(['login' => __('ui.customer_rate_limited')])
+                        ->withInput($request->except('password', 'password_confirmation'))
+                        ->setStatusCode(429);
+                });
+        });
     }
 }

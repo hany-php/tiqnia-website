@@ -240,9 +240,9 @@
 - [x] الصفحات العامة `/blog` و`/blog/{slug}` باللغتين (تصنيفات، بحث، جدول محتويات `TOC`، زمن قراءة، نشر مجدول، معاينة `?preview=1`، بطاقات شراء المنتجات وطلب الخدمة) + `TechArticle` JSON-LD و`sitemap.xml` + ربط `SiteLinkCatalog` وبلوك `blog_posts` والويدجت المرنة
 - [x] **بوابة الاختبار:** اجتياز اختبارات Pest (`TechBlogTest` + `TranslationIntegrityTest` + `UserPermissionsTest`) + Pint + Larastan + Playwright/Axe (`375px`/`1440px` `RTL`/`LTR`)
 
-### المرحلة 10: حسابات العملاء الاختيارية (`Customer Accounts`) — `⬜`
-- [ ] جداول `customers` و`customer_addresses` وعمود `orders.customer_id` (`nullOnDelete`) مع **عزل تام** في حارس مستقل `Auth::guard('customer')` منفصل عن حارس الإدارة `web` + بقاء «الطلب كضيف» مفعّلاً افتراضياً
-- [ ] صفحات `/account/*` ثنائية اللغة (`noindex, nofollow` ومستثناة من `sw.js`): تسجيل، دخول، استعادة كلمة المرور بالبريد، طلباتي وحالتها، زر «إعادة الطلب»، دفتر العناوين، وحذف/تصدير البيانات وفق قانون `151/2020` + `CustomerResource` و3 صلاحيات `customers.*`
+### المرحلة 10: حسابات العملاء الاختيارية (`Customer Accounts`) — `✅`
+- [x] جداول `customers` و`customer_addresses` وعمود `orders.customer_id` (`nullOnDelete`) مع **عزل تام** في حارس مستقل `Auth::guard('customer')` منفصل عن حارس الإدارة `web` + بقاء «الطلب كضيف» مفعّلاً افتراضياً
+- [x] صفحات `/account/*` ثنائية اللغة (`noindex, nofollow` ومستثناة من `sw.js`): تسجيل، دخول، استعادة كلمة المرور بالبريد، طلباتي وحالتها، زر «إعادة الطلب»، دفتر العناوين، وحذف/تصدير البيانات وفق قانون `151/2020` + `CustomerResource` و3 صلاحيات `customers.*`
 - [ ] **بوابة الاختبار:** اجتياز اختبارات Pest (استحالة دخول العميل لـ `/admin`، منع `IDOR` بين العملاء، استمرار الطلب كضيف، `Rate Limiting`، وحذف الحساب الآمن) + Playwright/Axe
 
 ### المرحلة 7ج: مزامنة كميات المخزون تلقائياً مع نظام المحل (`TechZone-POS`) — `⬜`

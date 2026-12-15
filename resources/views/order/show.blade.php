@@ -105,6 +105,52 @@
                         </div>
                     @endif
                 </div>
+
+                @if (! empty($canClaimGuestOrder))
+                    <div class="mt-6 rounded-[var(--radius-card)] border border-[var(--color-primary)]/30 bg-[var(--color-primary)]/5 p-6 space-y-4">
+                        <div class="space-y-1">
+                            <h2 class="text-lg font-bold text-[var(--color-text)]">{{ __('ui.customer_claim_order_heading') }}</h2>
+                            <p class="text-sm text-[var(--color-text-muted)]">{{ __('ui.customer_claim_order_subtitle') }}</p>
+                        </div>
+
+                        <form method="POST" action="{{ route($locale === 'en' ? 'public.en.account.register.store' : 'public.account.register.store') }}" class="space-y-3">
+                            @csrf
+                            <x-honeypot />
+                            <input type="hidden" name="claim_order_reference" value="{{ $reference }}">
+                            <input type="hidden" name="name" value="{{ $claimCustomerName }}">
+                            <input type="hidden" name="phone" value="{{ $claimCustomerPhone }}">
+
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <div class="space-y-1">
+                                    <label for="claim-email" class="block text-xs font-semibold text-[var(--color-text)]">{{ __('ui.contact_email') }}</label>
+                                    <input id="claim-email" name="email" type="email" dir="ltr" value="{{ old('email', $claimCustomerEmail) }}" required class="w-full min-h-[42px] rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text)]">
+                                </div>
+                                <div class="space-y-1">
+                                    <label for="claim-pass" class="block text-xs font-semibold text-[var(--color-text)]">{{ __('ui.customer_field_password') }}</label>
+                                    <input id="claim-pass" name="password" type="password" required minlength="8" autocomplete="new-password" class="w-full min-h-[42px] rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text)]">
+                                </div>
+                                <div class="space-y-1">
+                                    <label for="claim-pass-confirm" class="block text-xs font-semibold text-[var(--color-text)]">{{ __('ui.customer_field_password_confirm') }}</label>
+                                    <input id="claim-pass-confirm" name="password_confirmation" type="password" required minlength="8" autocomplete="new-password" class="w-full min-h-[42px] rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text)]">
+                                </div>
+                            </div>
+
+                            <label class="flex items-center gap-2 text-xs text-[var(--color-text-muted)] cursor-pointer">
+                                <input type="checkbox" name="consent" value="1" required class="h-4 w-4 rounded border-[var(--color-border)] text-[var(--color-primary)]">
+                                <span>
+                                    {{ __('ui.customer_consent_prefix') }}
+                                    <a href="{{ $locale === 'en' ? '/en/privacy' : '/privacy' }}" target="_blank" rel="noopener noreferrer" class="font-semibold text-[var(--color-primary)] hover:underline">
+                                        {{ __('ui.privacy_policy_link') }}
+                                    </a>
+                                </span>
+                            </label>
+
+                            <button type="submit" class="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-[var(--color-primary)] px-5 py-2 text-sm font-bold text-white hover:bg-[var(--color-primary-hover)] transition-colors cursor-pointer">
+                                <span>{{ __('ui.customer_claim_order_btn') }}</span>
+                            </button>
+                        </form>
+                    </div>
+                @endif
             @endif
         </div>
     </section>

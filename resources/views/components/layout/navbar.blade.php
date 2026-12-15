@@ -109,6 +109,26 @@
                 </a>
             @endif
 
+            @if ($shell->customerAccountsEnabled)
+                @php
+                    $isCustomerLoggedIn = \Illuminate\Support\Facades\Auth::guard('customer')->check();
+                    $accountHref = $shell->isRtl
+                        ? ($isCustomerLoggedIn ? '/account' : '/account/login')
+                        : ($isCustomerLoggedIn ? '/en/account' : '/en/account/login');
+                @endphp
+                <a
+                    href="{{ $accountHref }}"
+                    data-testid="navbar-account-link"
+                    aria-label="{{ $isCustomerLoggedIn ? __('ui.customer_nav_my_account') : __('ui.customer_login_title') }}"
+                    class="hidden sm:inline-flex relative items-center justify-center min-h-[44px] min-w-[44px] rounded-lg border border-[var(--color-border)] text-[var(--color-text)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] transition-colors"
+                >
+                    <x-ui.material-icon name="person" class="w-5 h-5 shrink-0" />
+                    @if ($isCustomerLoggedIn)
+                        <span class="absolute -top-1 -end-1 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-[var(--color-surface)]" aria-hidden="true"></span>
+                    @endif
+                </a>
+            @endif
+
             @if ($shell->enableDarkModeToggle)
                 <button
                     type="button"
@@ -196,6 +216,19 @@
                         </li>
                     @endforeach
                 </ul>
+
+                @if ($shell->customerAccountsEnabled)
+                    <div class="mt-3 pt-3 border-t border-[var(--color-border)]">
+                        <a
+                            href="{{ $accountHref }}"
+                            data-testid="mobile-account-link"
+                            class="w-full inline-flex items-center justify-center gap-2 min-h-[44px] px-3.5 rounded-lg border border-[var(--color-border)] text-sm font-semibold text-[var(--color-text)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] transition-colors"
+                        >
+                            <x-ui.material-icon name="person" class="w-4 h-4 shrink-0" />
+                            <span>{{ $isCustomerLoggedIn ? __('ui.customer_nav_my_account') : __('ui.customer_login_title') }}</span>
+                        </a>
+                    </div>
+                @endif
 
                 @if ($shell->pwaShowInstallButton)
                     <div class="mt-3 pt-3 border-t border-[var(--color-border)]" data-pwa-install-container hidden>
