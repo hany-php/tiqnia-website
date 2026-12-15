@@ -1634,4 +1634,6 @@ return [
     'store_added_short' => 'Added ✓',
     'store_view_cart_btn' => 'View Cart',
     'store_checkout_button' => 'Checkout',
+    'store_in_cart_add_more' => 'In Cart (:count) · Add Another',
+    'store_floating_cart_summary' => 'In Cart: :count item(s)',
 ];

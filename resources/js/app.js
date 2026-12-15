@@ -1231,7 +1231,7 @@ function initAjaxAddToCart() {
     return toastEl;
   };
 
-  const showToast = (html, isError = false) => {
+  const showToast = (html, isError = false, persistent = false) => {
     const el = ensureToast();
     el.innerHTML = html;
     el.classList.toggle('border-red-300', isError);
@@ -1241,13 +1241,51 @@ function initAjaxAddToCart() {
 
     if (toastTimer) {
       window.clearTimeout(toastTimer);
+      toastTimer = null;
     }
 
-    toastTimer = window.setTimeout(() => {
-      el.classList.remove('opacity-100', 'translate-y-0');
-      el.classList.add('opacity-0', 'translate-y-3', 'pointer-events-none');
-    }, 4200);
+    if (!persistent) {
+      toastTimer = window.setTimeout(() => {
+        el.classList.remove('opacity-100', 'translate-y-0');
+        el.classList.add('opacity-0', 'translate-y-3', 'pointer-events-none');
+      }, 4200);
+    }
   };
+
+  const renderPersistentCartBar = (summaryText, cartUrl, checkoutUrl, viewCartLabel, checkoutLabel) => {
+    const safeSummary = String(summaryText || '').replace(/</g, '&lt;');
+    const safeCartLabel = String(viewCartLabel || 'Cart').replace(/</g, '&lt;');
+    const safeCheckoutLabel = String(checkoutLabel || 'Checkout').replace(/</g, '&lt;');
+    const safeCartUrl = String(cartUrl || '/cart');
+    const safeCheckoutUrl = String(checkoutUrl || '/checkout');
+
+    showToast(
+      '<div class="flex flex-col gap-2.5">'
+        + '<div class="flex items-center justify-between gap-2">'
+        + '<span class="text-sm font-bold text-emerald-700 dark:text-emerald-400">✓ ' + safeSummary + '</span>'
+        + '</div>'
+        + '<div class="flex items-center gap-2">'
+        + '<a href="' + safeCartUrl + '" class="flex-1 inline-flex min-h-[40px] items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-xs font-bold text-[var(--color-text)] hover:border-[var(--color-primary)]">' + safeCartLabel + '</a>'
+        + '<a href="' + safeCheckoutUrl + '" class="flex-1 inline-flex min-h-[40px] items-center justify-center rounded-xl bg-[var(--color-primary)] px-3 py-1.5 text-xs font-bold text-white hover:bg-[var(--color-primary-hover)]">' + safeCheckoutLabel + '</a>'
+        + '</div>'
+        + '</div>',
+      false,
+      true,
+    );
+  };
+
+  // If visitor already has items in cart on page load, show persistent bar immediately
+  const firstForm = forms[0];
+  const initialCartTotal = Number(firstForm.dataset.cartTotal || '0');
+  if (initialCartTotal > 0) {
+    renderPersistentCartBar(
+      firstForm.dataset.cartSummary || '',
+      firstForm.dataset.cartUrl || '/cart',
+      firstForm.dataset.checkoutUrl || '/checkout',
+      firstForm.dataset.viewCartLabel || 'Cart',
+      firstForm.dataset.checkoutLabel || 'Checkout',
+    );
+  }
 
   const updateNavbarCartCount = (count) => {
     const cartLink = document.querySelector('[data-testid="navbar-cart-link"]');
@@ -1306,32 +1344,19 @@ function initAjaxAddToCart() {
 
         updateNavbarCartCount(payload.itemCount || 0);
 
-        if (submitBtn && labelSpan && payload.addedLabel) {
-          labelSpan.textContent = payload.addedLabel;
-          submitBtn.classList.add('!bg-emerald-600');
-          window.setTimeout(() => {
-            labelSpan.textContent = originalLabel;
-            submitBtn.classList.remove('!bg-emerald-600');
-          }, 1500);
+        if (submitBtn && labelSpan && payload.productButtonLabel) {
+          labelSpan.textContent = payload.productButtonLabel;
+          submitBtn.dataset.inCart = 'true';
+          submitBtn.classList.remove('bg-[var(--color-primary)]', 'hover:bg-[var(--color-primary-hover)]');
+          submitBtn.classList.add('bg-emerald-600', 'hover:bg-emerald-700');
         }
 
-        const safeMsg = String(payload.message || '').replace(/</g, '&lt;');
-        const safeCartLabel = String(payload.viewCartLabel || 'Cart').replace(/</g, '&lt;');
-        const safeCheckoutLabel = String(payload.checkoutLabel || 'Checkout').replace(/</g, '&lt;');
-        const safeCartUrl = String(payload.cartUrl || '/cart');
-        const safeCheckoutUrl = String(payload.checkoutUrl || '/checkout');
-
-        showToast(
-          '<div class="flex flex-col gap-2.5">'
-            + '<div class="flex items-center justify-between gap-2">'
-            + '<span class="text-sm font-bold text-[var(--color-text)]">✓ ' + safeMsg + ' (' + Number(payload.itemCount || 0) + ')</span>'
-            + '</div>'
-            + '<div class="flex items-center gap-2">'
-            + '<a href="' + safeCartUrl + '" class="flex-1 inline-flex min-h-[38px] items-center justify-center rounded-xl border border-[var(--color-border)] px-3 py-1.5 text-xs font-bold text-[var(--color-text)] hover:border-[var(--color-primary)]">' + safeCartLabel + '</a>'
-            + '<a href="' + safeCheckoutUrl + '" class="flex-1 inline-flex min-h-[38px] items-center justify-center rounded-xl bg-[var(--color-primary)] px-3 py-1.5 text-xs font-bold text-white hover:bg-[var(--color-primary-hover)]">' + safeCheckoutLabel + '</a>'
-            + '</div>'
-            + '</div>',
-          false,
+        renderPersistentCartBar(
+          payload.floatingSummary || payload.message || '',
+          payload.cartUrl || '/cart',
+          payload.checkoutUrl || '/checkout',
+          payload.viewCartLabel || 'Cart',
+          payload.checkoutLabel || 'Checkout',
         );
       } catch (_err) {
         form.submit();

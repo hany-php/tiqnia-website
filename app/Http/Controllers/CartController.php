@@ -135,14 +135,18 @@ final class CartController extends Controller
         }
 
         $cart->add($productId, $quantity);
-        $itemCount = array_sum($cart->lines());
+        $lines = $cart->lines();
+        $itemCount = array_sum($lines);
+        $productQuantity = (int) ($lines[$productId] ?? $quantity);
 
         if ($request->expectsJson()) {
             return response()->json([
                 'ok' => true,
                 'itemCount' => $itemCount,
+                'productQuantity' => $productQuantity,
                 'message' => (string) __('ui.store_cart_added', locale: $locale),
-                'addedLabel' => (string) __('ui.store_added_short', locale: $locale),
+                'floatingSummary' => (string) __('ui.store_floating_cart_summary', ['count' => $itemCount], locale: $locale),
+                'productButtonLabel' => (string) __('ui.store_in_cart_add_more', ['count' => $productQuantity], locale: $locale),
                 'viewCartLabel' => (string) __('ui.store_view_cart_btn', locale: $locale),
                 'checkoutLabel' => (string) __('ui.store_checkout_button', locale: $locale),
                 'cartUrl' => $locale === 'en' ? '/en/cart' : '/cart',

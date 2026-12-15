@@ -1634,4 +1634,6 @@ return [
     'store_added_short' => 'تمت الإضافة ✓',
     'store_view_cart_btn' => 'عرض السلة',
     'store_checkout_button' => 'إتمام الطلب',
+    'store_in_cart_add_more' => 'في السلة (:count) · أضف كمية أخرى',
+    'store_floating_cart_summary' => 'في السلة: :count منتج',
 ];
