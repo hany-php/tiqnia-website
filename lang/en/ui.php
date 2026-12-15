@@ -1636,4 +1636,6 @@ return [
     'store_checkout_button' => 'Checkout',
     'store_in_cart_add_more' => 'In Cart (:count) · Add Another',
     'store_floating_cart_summary' => 'In Cart: :count item(s)',
+    'admin_slug_generate_action' => 'Auto-generate slug from name',
+    'admin_slug_auto_helper' => 'Auto-generated from the name (translating Arabic tech terms to English). You can edit it manually or click the sparkle icon to regenerate.',
 ];

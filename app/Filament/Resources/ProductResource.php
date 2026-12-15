@@ -18,6 +18,7 @@ use App\Models\User;
 use App\Services\ProductPlaceholderResolver;
 use App\Services\SectionExcelService;
 use App\Services\SiteShellData;
+use App\Services\SmartSlugGenerator;
 use App\Services\StoreInventoryExcelService;
 use App\Support\Money;
 use BackedEnum;
@@ -38,6 +39,8 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -113,13 +116,55 @@ class ProductResource extends Resource
                                         TextInput::make('name')
                                             ->label(__('ui.admin_item_title'))
                                             ->required()
-                                            ->maxLength(200),
+                                            ->maxLength(200)
+                                            ->live(onBlur: true)
+                                            ->afterStateUpdated(static function (string $operation, ?string $state, ?string $old, Set $set, Get $get, ?Product $record): void {
+                                                $name = trim((string) $state);
+                                                if ($name === '') {
+                                                    return;
+                                                }
+
+                                                $currentSlug = trim((string) $get('slug'));
+                                                $oldGenerated = trim((string) $old) !== ''
+                                                    ? SmartSlugGenerator::generate((string) $old)
+                                                    : '';
+
+                                                // On create: auto-fill unless the user already typed a custom manual slug.
+                                                // On edit: preserve existing public URL slug unless it is empty.
+                                                if ($currentSlug === '' || ($operation === 'create' && $oldGenerated !== '' && str_starts_with($currentSlug, $oldGenerated))) {
+                                                    $set('slug', SmartSlugGenerator::generateUnique(
+                                                        Product::class,
+                                                        $name,
+                                                        null,
+                                                        $record?->id,
+                                                    ));
+                                                }
+                                            }),
                                         TextInput::make('slug')
                                             ->label(__('ui.admin_page_slug'))
+                                            ->helperText(__('ui.admin_slug_auto_helper'))
                                             ->required()
                                             ->regex('/^[a-z0-9-]+$/')
                                             ->unique(ignoreRecord: true)
-                                            ->maxLength(100),
+                                            ->maxLength(100)
+                                            ->suffixAction(
+                                                Action::make('generateSlug')
+                                                    ->icon(Heroicon::OutlinedSparkles)
+                                                    ->tooltip(__('ui.admin_slug_generate_action'))
+                                                    ->action(static function (Set $set, Get $get, ?Product $record): void {
+                                                        $name = trim((string) $get('name'));
+                                                        if ($name === '') {
+                                                            return;
+                                                        }
+
+                                                        $set('slug', SmartSlugGenerator::generateUnique(
+                                                            Product::class,
+                                                            $name,
+                                                            null,
+                                                            $record?->id,
+                                                        ));
+                                                    }),
+                                            ),
                                         Select::make('product_category_id')
                                             ->label(__('ui.admin_product_category'))
                                             ->options(static fn (): array => ProductCategory::query()

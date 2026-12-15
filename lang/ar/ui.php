@@ -1636,4 +1636,6 @@ return [
     'store_checkout_button' => 'إتمام الطلب',
     'store_in_cart_add_more' => 'في السلة (:count) · أضف كمية أخرى',
     'store_floating_cart_summary' => 'في السلة: :count منتج',
+    'admin_slug_generate_action' => 'توليد المسار تلقائياً من الاسم',
+    'admin_slug_auto_helper' => 'يُنشأ تلقائياً من الاسم (مع ترجمة المصطلحات العربية للإنجليزية)، ويمكنك تعديله يدوياً أو الضغط على أيقونة التوليد.',
 ];
