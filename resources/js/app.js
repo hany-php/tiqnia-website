@@ -1208,6 +1208,38 @@ function initCountdownTimers() {
   });
 }
 
+function initPreviewCloseButtons() {
+  document.querySelectorAll('[data-preview-close="true"]').forEach((button) => {
+    if (button.dataset.previewCloseBound === 'true') {
+      return;
+    }
+    button.dataset.previewCloseBound = 'true';
+
+    button.addEventListener('click', () => {
+      try {
+        if (window.opener && !window.opener.closed) {
+          window.opener.focus();
+          window.close();
+          return;
+        }
+      } catch (_err) {
+        // Ignore cross-window access errors and fall back cleanly.
+      }
+
+      window.close();
+      window.setTimeout(() => {
+        if (!window.closed) {
+          if (document.referrer && document.referrer.startsWith(window.location.origin)) {
+            window.location.href = document.referrer;
+          } else {
+            window.location.href = '/admin';
+          }
+        }
+      }, 150);
+    });
+  });
+}
+
 function bootTiqniaUi() {
   handleLegacyServiceHashes();
   initNoopLinks();
@@ -1222,6 +1254,7 @@ function bootTiqniaUi() {
   initCartInteractions();
   initCheckoutFulfilment();
   initVideoFacades();
+  initPreviewCloseButtons();
 }
 
 if (document.readyState === 'loading') {
