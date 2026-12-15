@@ -32,6 +32,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -250,6 +251,11 @@ class OrderResource extends Resource
                     ->label(__('ui.admin_order_total'))
                     ->formatStateUsing(static fn ($state): string => Money::format((int) $state, app()->getLocale()))
                     ->sortable(),
+                IconColumn::make('pos_deducted_at')
+                    ->label(__('ui.admin_order_pos_deducted'))
+                    ->boolean()
+                    ->getStateUsing(static fn (Order $record): bool => $record->pos_deducted_at !== null)
+                    ->toggleable(),
                 TextColumn::make('created_at')
                     ->label(__('ui.admin_created_at'))
                     ->dateTime()
@@ -314,6 +320,21 @@ class OrderResource extends Resource
                         Notification::make()
                             ->title(__('ui.admin_order_cancelled'))
                             ->body(__('ui.admin_order_stock_restored'))
+                            ->success()
+                            ->send();
+                    }),
+                Action::make('markPosDeducted')
+                    ->label(__('ui.admin_order_mark_pos_deducted'))
+                    ->icon(Heroicon::OutlinedComputerDesktop)
+                    ->color('info')
+                    ->visible(static fn (Order $record): bool => $record->pos_deducted_at === null && $record->status !== OrderStatus::Cancelled && (auth()->user()?->can('update', $record) ?? false))
+                    ->requiresConfirmation()
+                    ->action(function (Order $record): void {
+                        abort_unless(auth()->user()?->can('update', $record) ?? false, 403);
+                        $record->forceFill(['pos_deducted_at' => now()])->save();
+
+                        Notification::make()
+                            ->title(__('ui.admin_order_pos_deducted_done'))
                             ->success()
                             ->send();
                     }),

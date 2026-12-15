@@ -7,6 +7,7 @@ namespace App\Providers;
 use App\Services\MailConfigManager;
 use App\Services\SiteShellData;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -95,6 +96,17 @@ class AppServiceProvider extends ServiceProvider
                         ->withErrors(['login' => __('ui.customer_rate_limited')])
                         ->withInput($request->except('password', 'password_confirmation'))
                         ->setStatusCode(429);
+                });
+        });
+        RateLimiter::for('pos-api', static function (Request $request): Limit {
+            return Limit::perMinute(30)
+                ->by((string) $request->ip())
+                ->response(static function (): JsonResponse {
+                    return response()->json([
+                        'ok' => false,
+                        'error' => 'rate_limited',
+                        'message' => 'Too many POS sync requests.',
+                    ], 429);
                 });
         });
     }

@@ -4,6 +4,17 @@
 
 ---
 
+## [2026-12-15] — Phase 7c: `TechZone-POS` Quantity-Only HMAC Stock Sync (`/api/v1/pos/*`)
+
+### Added & Wired
+- **Added** POS sync schema & settings: [`database/migrations/2026_12_15_200001_create_pos_sync_tables.php`](../database/migrations/2026_12_15_200001_create_pos_sync_tables.php) (`orders.pos_deducted_at`, `pos_stock_movements`, `pos_sync_logs`), [`database/settings/2026_12_15_200002_create_pos_sync_settings.php`](../database/settings/2026_12_15_200002_create_pos_sync_settings.php), [`app/Settings/PosSyncSettings.php`](../app/Settings/PosSyncSettings.php), [`app/Models/PosStockMovement.php`](../app/Models/PosStockMovement.php), and [`app/Models/PosSyncLog.php`](../app/Models/PosSyncLog.php).
+- **Added** Zero-Trust HMAC API security & routes: [`app/Http/Middleware/VerifyPosHmacSignature.php`](../app/Http/Middleware/VerifyPosHmacSignature.php) (Kill Switch `503`, `256 KB` payload cap `413`, optional IP/CIDR allowlist `403`, Bearer Token SHA-256 hash + HMAC-SHA256 signature + `±300s` drift + atomic `10-min` Nonce replay protection `401`), `pos-api` `30/min` rate limiter in [`app/Providers/AppServiceProvider.php`](../app/Providers/AppServiceProvider.php), [`app/Http/Controllers/Api/PosSyncController.php`](../app/Http/Controllers/Api/PosSyncController.php), [`routes/api.php`](../routes/api.php), and [`bootstrap/app.php`](../bootstrap/app.php).
+- **Added** quantity-only sync engine [`app/Services/Pos/PosStockSyncService.php`](../app/Services/Pos/PosStockSyncService.php): idempotent `/stock-deltas`, reserved-web-order-safe `/stock-snapshot` (`shelf_qty - active_unacknowledged_web_qty`), PII-free `/pending-web-deductions` + `/ack-web-deductions`, and automatic store cache invalidation — never altering `sale_price`, `cost_price`, `name`, or `is_published`.
+- **Wired** POS reservation lifecycle & scheduled cleanup: auto-marking `orders.pos_deducted_at` when delivered in [`app/Models/Order.php`](../app/Models/Order.php), manual `markPosDeducted` action & indicator column in [`app/Filament/Resources/OrderResource.php`](../app/Filament/Resources/OrderResource.php), [`app/Filament/Pages/ManagePosSync.php`](../app/Filament/Pages/ManagePosSync.php) + [`resources/views/filament/pages/manage-pos-sync.blade.php`](../resources/views/filament/pages/manage-pos-sync.blade.php), `pos_sync.view` / `pos_sync.manage` in [`app/Enums/AdminPermission.php`](../app/Enums/AdminPermission.php) (101 total permissions), and daily `pos-sync:prune` (`PrunePosSyncLogs`) scheduled in [`routes/console.php`](../routes/console.php).
+- **Added** full verification in [`tests/Feature/PosStockSyncTest.php`](../tests/Feature/PosStockSyncTest.php), localized UI strings in [`lang/ar/ui.php`](../lang/ar/ui.php) & [`lang/en/ui.php`](../lang/en/ui.php), and synchronized [`docs/ROADMAP.md`](ROADMAP.md), [`docs/DATA-MODEL.md`](DATA-MODEL.md), and [`README.md`](../README.md).
+
+---
+
 ## [2026-12-15] — Phase 10: Optional Customer Accounts (`customers` Guard, Saved Addresses, Order History & PDPL Rights)
 
 ### Added & Improved

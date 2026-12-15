@@ -108,6 +108,10 @@ enum AdminPermission: string
     case CustomersUpdate = 'customers.update';
     case CustomersDelete = 'customers.delete';
 
+    // Store — TechZone-POS Stock Sync
+    case PosSyncView = 'pos_sync.view';
+    case PosSyncManage = 'pos_sync.manage';
+
     // Engagement — Inquiries
     case InquiriesView = 'inquiries.view';
     case InquiriesUpdate = 'inquiries.update';
@@ -331,6 +335,13 @@ enum AdminPermission: string
                     self::CustomersDelete,
                 ],
             ],
+            'pos_sync' => [
+                'labelKey' => 'ui.admin_pos_sync_label',
+                'permissions' => [
+                    self::PosSyncView,
+                    self::PosSyncManage,
+                ],
+            ],
             'inquiries' => [
                 'labelKey' => 'ui.admin_inquiries_label',
                 'permissions' => [
@@ -481,6 +492,7 @@ enum AdminPermission: string
                 self::OrdersCancel->value,
                 self::CustomersView->value,
                 self::CustomersUpdate->value,
+                self::PosSyncView->value,
                 self::SettingsStoreManage->value,
             ],
             'sales_staff' => [
@@ -512,6 +524,7 @@ enum AdminPermission: string
                 self::BlogCategoriesView->value,
                 self::BlogPostsView->value,
                 self::CustomersView->value,
+                self::PosSyncView->value,
             ],
         ];
     }

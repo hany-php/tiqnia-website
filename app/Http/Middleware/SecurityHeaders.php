@@ -15,7 +15,7 @@ final class SecurityHeaders
         /** @var Response $response */
         $response = $next($request);
 
-        $isAdminOrLivewire = $request->is('admin', 'admin/*', 'livewire', 'livewire/*');
+        $isAdminOrLivewire = $request->is('admin', 'admin/*', 'livewire', 'livewire/*', 'api', 'api/*');
 
         $response->headers->set('X-Content-Type-Options', 'nosniff', false);
         $response->headers->set('X-Frame-Options', 'SAMEORIGIN', false);

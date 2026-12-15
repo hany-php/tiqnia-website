@@ -42,3 +42,8 @@ try {
 Schedule::command('videos:discover-new')
     ->dailyAt($videoSyncHour)
     ->withoutOverlapping();
+
+// Prune TechZone-POS sync audit logs and idempotency movement history older than 90 days.
+Schedule::command('pos-sync:prune')
+    ->dailyAt('04:30')
+    ->withoutOverlapping();

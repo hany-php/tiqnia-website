@@ -39,10 +39,20 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'locale',
     'consent_accepted_at',
     'stock_restored_at',
+    'pos_deducted_at',
     'customer_archived_at',
 ])]
 class Order extends Model
 {
+    protected static function booted(): void
+    {
+        static::saving(static function (self $order): void {
+            if ($order->status === OrderStatus::Delivered && $order->pos_deducted_at === null) {
+                $order->forceFill(['pos_deducted_at' => now()]);
+            }
+        });
+    }
+
     /** @var array<string, string> */
     protected $casts = [
         'customer_id' => 'integer',
@@ -53,6 +63,7 @@ class Order extends Model
         'total' => 'integer',
         'consent_accepted_at' => 'datetime',
         'stock_restored_at' => 'datetime',
+        'pos_deducted_at' => 'datetime',
         'customer_archived_at' => 'datetime',
     ];
 
