@@ -230,7 +230,7 @@ class PageResource extends Resource
                     ->icon(Heroicon::OutlinedPaintBrush)
                     ->color('primary')
                     ->url(static fn (Page $record): string => self::getUrl('studio', ['record' => $record]))
-                    ->openUrlInNewTab(),
+                    ->extraAttributes(['target' => '_blank', 'rel' => 'opener']),
                 Action::make('preview')
                     ->label(__('ui.admin_preview_page'))
                     ->icon(Heroicon::OutlinedArrowTopRightOnSquare)

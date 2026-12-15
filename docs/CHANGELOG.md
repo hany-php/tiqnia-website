@@ -7,6 +7,7 @@
 ## [2026-12-15] — Visual Page Studio Live Drop-Zone Indicator & Top/Bottom Insertion
 
 ### Added & Improved
+- **Improved** Visual Page Studio tab return & auto-close behavior ([`app/Filament/Resources/PageResource.php`](../app/Filament/Resources/PageResource.php), [`app/Filament/Resources/PageResource/Pages/EditPage.php`](../app/Filament/Resources/PageResource/Pages/EditPage.php), [`resources/views/filament/pages/page-studio.blade.php`](../resources/views/filament/pages/page-studio.blade.php)): switched same-origin Studio launch links to `target="_blank" rel="opener"` so `window.opener` stays intact; clicking **Save** now reloads & focuses the exact opener tab and closes the Studio tab, and clicking **Detailed Editor** navigates the opener tab to the detailed editor, focuses it, and closes the Studio tab.
 - **Improved** drag-and-drop placement feedback in Visual Page Studio preview ([`resources/views/page.blade.php`](../resources/views/page.blade.php), [`lang/ar/ui.php`](../lang/ar/ui.php), [`lang/en/ui.php`](../lang/en/ui.php)): added a live glowing drop-zone insertion bar with a floating localized badge (`إفلات أعلى: ...` / `إفلات أسفل: ...` / `إفلات هنا في نهاية الصفحة`), distinct color coding for section drops (cyan) vs inner flexible widget drops (emerald), target section/widget highlight tint, dragged-item dimming (`opacity: 0.45`), smooth edge auto-scrolling near top/bottom viewport bounds, and accurate top-half (`before`) vs bottom-half (`after`) index calculation for both sidebar drops and in-page reordering.
 
 ---

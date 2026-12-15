@@ -54,7 +54,7 @@ class EditPage extends EditRecord
                 ->icon(Heroicon::OutlinedPaintBrush)
                 ->color('primary')
                 ->url(fn (): string => PageResource::getUrl('studio', ['record' => $this->getRecord()]))
-                ->openUrlInNewTab(),
+                ->extraAttributes(['target' => '_blank', 'rel' => 'opener']),
             Action::make('preview')
                 ->label(__('ui.admin_preview_page'))
                 ->icon(Heroicon::OutlinedArrowTopRightOnSquare)

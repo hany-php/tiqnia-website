@@ -31,8 +31,35 @@
                     }
                 });
             }
+            returnToOpener(targetUrl = null, reloadOpener = false, fallbackUrl = null) {
+                try {
+                    if (window.opener && !window.opener.closed) {
+                        if (targetUrl) {
+                            window.opener.location.href = targetUrl;
+                        } else if (reloadOpener) {
+                            window.opener.location.reload();
+                        }
+                        window.opener.focus();
+                        window.close();
+                        return;
+                    }
+                } catch (e) {}
+
+                window.close();
+                setTimeout(() => {
+                    if (!window.closed) {
+                        if (targetUrl) {
+                            window.location.href = targetUrl;
+                        } else if (document.referrer && document.referrer.startsWith(window.location.origin)) {
+                            window.location.href = document.referrer;
+                        } else if (fallbackUrl) {
+                            window.location.href = fallbackUrl;
+                        }
+                    }
+                }, 150);
+            }
         }"
-        x-on:tiqnia-studio-saved.window="setTimeout(() => { window.close(); if (!window.closed && $event.detail?.fallbackUrl) { window.location.href = $event.detail.fallbackUrl; } }, 350)"
+        x-on:tiqnia-studio-saved.window="setTimeout(() => { returnToOpener(null, true, $event.detail?.fallbackUrl || null); }, 350)"
         x-on:tiqnia-studio-refresh.window="const f = $refs.studioIframe; if (f && f.contentWindow && $event.detail?.url) { f.contentWindow.postMessage({ type: 'tiqnia-studio-soft-refresh', url: $event.detail.url }, window.location.origin); }"
     >
         {{-- Odoo-Style Dark Edge-to-Edge Sidebar --}}
@@ -94,6 +121,7 @@
                 </div>
                 <a
                     href="{{ \App\Filament\Resources\PageResource::getUrl('edit', ['record' => $record]).'?tab=builder' }}"
+                    x-on:click.prevent="returnToOpener($el.href, false, $el.href)"
                     class="tiqnia-odoo-editor-link"
                 >
                     {{ __('ui.admin_studio_back_to_editor') }} ↗
