@@ -36,7 +36,9 @@
 ## 4. Framework, Google Standards & UI Rules
 - **Mass assignment:** Never use `$guarded = []`. Explicitly declare `$fillable` on every model.
 - **Validation:** Every public POST/PATCH action uses a dedicated `FormRequest` class. Every Filament field declaring HTML or URLs validates/sanitizes before saving and rendering (`MapUrlSanitizer`, `ThemeCssGenerator`, safe rich-text tag allowlist).
-- **Blade XSS prevention:** Always use `{{ $value }}`. Never use `{!! $value !!}` unless the field passed through a strict HTML sanitizer (`mews/purifier` or Symfony HtmlSanitizer) AND is documented in `SECURITY.md`.
+- **Blade XSS prevention:** Always use `{{ $value }}`. Never use `{!! $value !!}` unless the field passed through a strict HTML sanitizer (`BlogHtmlSanitizer` or Symfony HtmlSanitizer) AND is documented in `SECURITY.md`.
+- **Strict Public CSP (No `unsafe-eval` / No Inline Alpine Expressions):** Public pages enforce `script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com` (without `'unsafe-eval'`). Therefore, NEVER put inline Alpine `x-data="{ ... }"` or `x-on:*` JavaScript expressions in public Blade views (`resources/views/**` outside `resources/views/filament/**`). Always wire public UI interactions via `data-*` attributes and clean event listeners in `resources/js/app.js` (and rebuild with `npm run build`).
+- **Same-Origin Admin Preview & Studio Tabs:** When a Filament admin action opens a same-origin tab that must return focus to its opener tab and close itself (e.g., Visual Page Studio, `?preview=1` draft previews), use `->extraAttributes(['target' => '_blank', 'rel' => 'opener'])` instead of `->openUrlInNewTab()` (which adds `rel="noopener"` and nulls `window.opener`). Validate any inline Alpine `x-data` edits in `resources/views/filament/**` with `node` before committing.
 - **Google Style Guide Alignment (`google-web-standards`):** HTML/CSS/JS/Shell/Markdown files follow Google Style Guide conventions (no CSS `#id` selectors, unitless `0`, alphabetized CSS declarations with progressive-fallback source-order exceptions documented inline, single-quoted CSS/JS strings, `const`/`let`, strict `===`, JSDoc helpers, and `[[ ... ]]` in Bash scripts).
 - **Material Symbols & Tailwind RTL:** Render public UI icons exclusively through the allowlisted [`<x-ui.material-icon>`](../resources/views/components/ui/material-icon.blade.php) component (`google/material-design-icons` 24px Outlined SVGs), using logical spacing/alignment (`ms-*`, `me-*`, `text-start`, automatic `rtl:-scale-x-100` on directional icons). Zero raw hex codes in Blade templates.
 - **UI copy:** Never hardcode visible Arabic/English strings in Blade or Controllers; put static strings in `lang/ar/*.php` and `lang/en/*.php`, or read from translated Settings/Models.
@@ -61,5 +63,6 @@
 - [ ] `declare(strict_types=1);` present on new PHP files
 - [ ] Zero `env()`, `$guarded = []`, unescaped `{!! !!}`, or raw CSS hex values in Blade
 - [ ] Logical CSS utilities (`ms-`/`me-`/`text-start`) used instead of `ml-`/`mr-`
-- [ ] `pint --test` and `phpstan analyse` pass cleanly
+- [ ] Zero inline Alpine `x-data`/`x-on` JS expressions on public Blade views (strict CSP without `unsafe-eval`)
+- [ ] `pint --test`, `phpstan analyse`, and `TranslationIntegrityTest` / `PageStudioParityTest` pass cleanly
 - [ ] Relevant Pest + Playwright tests added/updated
