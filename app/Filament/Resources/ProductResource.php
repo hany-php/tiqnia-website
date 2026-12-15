@@ -52,6 +52,7 @@ use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Str;
 use LaraZeus\SpatieTranslatable\Resources\Concerns\Translatable;
 use UnitEnum;
 
@@ -139,6 +140,18 @@ class ProductResource extends Resource
                                                         $record?->id,
                                                     ));
                                                 }
+
+                                                // Auto-fill SEO Title (<= 70 chars) if empty or still matching previous auto-fill
+                                                $currentSeoTitle = trim((string) $get('seo_title'));
+                                                $oldSeoTitle = trim((string) $old) !== '' ? Str::limit(trim((string) $old), 70, '') : '';
+                                                if ($currentSeoTitle === '' || ($oldSeoTitle !== '' && $currentSeoTitle === $oldSeoTitle)) {
+                                                    $set('seo_title', Str::limit($name, 70, ''));
+                                                }
+
+                                                // Auto-fill SEO Description from name if both description & seo_description are empty
+                                                if (trim((string) $get('seo_description')) === '' && trim((string) $get('description')) === '') {
+                                                    $set('seo_description', Str::limit($name, 160, ''));
+                                                }
                                             }),
                                         TextInput::make('slug')
                                             ->label(__('ui.admin_page_slug'))
@@ -184,6 +197,26 @@ class ProductResource extends Resource
                                             ->label(__('ui.admin_product_description'))
                                             ->rows(3)
                                             ->maxLength(1000)
+                                            ->live(onBlur: true)
+                                            ->afterStateUpdated(static function (?string $state, ?string $old, Set $set, Get $get): void {
+                                                $plain = trim((string) (preg_replace('/\s+/u', ' ', strip_tags((string) $state)) ?? ''));
+                                                if ($plain === '') {
+                                                    return;
+                                                }
+
+                                                $currentSeoDesc = trim((string) $get('seo_description'));
+                                                $oldPlain = trim((string) (preg_replace('/\s+/u', ' ', strip_tags((string) $old)) ?? ''));
+                                                $oldSeoDesc = $oldPlain !== '' ? Str::limit($oldPlain, 160, '') : '';
+                                                $nameFallback = Str::limit(trim((string) $get('name')), 160, '');
+
+                                                if (
+                                                    $currentSeoDesc === ''
+                                                    || ($oldSeoDesc !== '' && $currentSeoDesc === $oldSeoDesc)
+                                                    || ($nameFallback !== '' && $currentSeoDesc === $nameFallback)
+                                                ) {
+                                                    $set('seo_description', Str::limit($plain, 160, ''));
+                                                }
+                                            })
                                             ->columnSpanFull(),
                                         Toggle::make('is_published')
                                             ->label(__('ui.admin_is_published'))
@@ -192,18 +225,6 @@ class ProductResource extends Resource
                                             ->label(__('ui.admin_product_is_featured'))
                                             ->default(false),
                                         SortableColumns::formInput(),
-                                    ]),
-                                Section::make(__('ui.admin_seo_section'))
-                                    ->columns(1)
-                                    ->collapsed()
-                                    ->schema([
-                                        TextInput::make('seo_title')
-                                            ->label(__('ui.admin_seo_title'))
-                                            ->maxLength(70),
-                                        Textarea::make('seo_description')
-                                            ->label(__('ui.admin_seo_description'))
-                                            ->rows(2)
-                                            ->maxLength(160),
                                     ]),
                                 Section::make(__('ui.admin_tab_product_pricing'))
                                     ->columns(2)
@@ -246,6 +267,43 @@ class ProductResource extends Resource
                                             ->rows(2)
                                             ->maxLength(500)
                                             ->columnSpanFull(),
+                                    ]),
+                                Section::make(__('ui.admin_seo_section'))
+                                    ->columns(1)
+                                    ->collapsed()
+                                    ->schema([
+                                        TextInput::make('seo_title')
+                                            ->label(__('ui.admin_seo_title'))
+                                            ->maxLength(70)
+                                            ->suffixAction(
+                                                Action::make('generateSeoTitle')
+                                                    ->icon(Heroicon::OutlinedSparkles)
+                                                    ->tooltip(__('ui.admin_slug_generate_action'))
+                                                    ->action(static function (Set $set, Get $get): void {
+                                                        $name = trim((string) $get('name'));
+                                                        if ($name !== '') {
+                                                            $set('seo_title', Str::limit($name, 70, ''));
+                                                        }
+                                                    }),
+                                            ),
+                                        Textarea::make('seo_description')
+                                            ->label(__('ui.admin_seo_description'))
+                                            ->rows(2)
+                                            ->maxLength(160)
+                                            ->hintAction(
+                                                Action::make('generateSeoDescription')
+                                                    ->icon(Heroicon::OutlinedSparkles)
+                                                    ->label(__('ui.admin_slug_generate_action'))
+                                                    ->action(static function (Set $set, Get $get): void {
+                                                        $source = trim((string) $get('description')) !== ''
+                                                            ? (string) $get('description')
+                                                            : (string) $get('name');
+                                                        $plain = trim((string) (preg_replace('/\s+/u', ' ', strip_tags($source)) ?? ''));
+                                                        if ($plain !== '') {
+                                                            $set('seo_description', Str::limit($plain, 160, ''));
+                                                        }
+                                                    }),
+                                            ),
                                     ]),
                             ]),
                         Tab::make(__('ui.admin_tab_product_media'))
