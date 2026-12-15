@@ -309,6 +309,7 @@
                         @if ($currentType === 'blog_posts')
                             @php
                                 $blogMode = (string) ($current['data']['display_mode'] ?? 'latest');
+                                $selectedBlogPostIds = array_map('intval', is_array($current['data']['post_ids'] ?? null) ? $current['data']['post_ids'] : []);
                             @endphp
                             <div class="tiqnia-odoo-row">
                                 <label>{{ __('ui.admin_display_mode') }}</label>
@@ -316,6 +317,7 @@
                                     <option value="latest">{{ __('ui.admin_blog_block_mode_latest') }}</option>
                                     <option value="featured">{{ __('ui.admin_blog_block_mode_featured') }}</option>
                                     <option value="category">{{ __('ui.admin_blog_block_mode_category') }}</option>
+                                    <option value="selected_posts">{{ __('ui.admin_blog_block_mode_selected') }}</option>
                                 </select>
                             </div>
                             @if ($blogMode === 'category')
@@ -329,10 +331,24 @@
                                     </select>
                                 </div>
                             @endif
-                            <div class="tiqnia-odoo-row">
-                                <label>{{ __('ui.admin_block_limit') }}</label>
-                                <input type="number" min="1" max="12" wire:model="sections.{{ $selectedIndex }}.data.limit" wire:change="updateSelectedSection">
-                            </div>
+                            @if ($blogMode === 'selected_posts')
+                                <div class="tiqnia-odoo-row-col">
+                                    <label>{{ __('ui.admin_blog_block_select_posts') }}</label>
+                                    <div class="tiqnia-odoo-check-list">
+                                        @foreach ($this->publishedBlogPostOptions() as $bpId => $bpLabel)
+                                            <label class="tiqnia-odoo-check-item">
+                                                <input type="checkbox" @checked(in_array((int) $bpId, $selectedBlogPostIds, true)) wire:click="toggleBlogPostId({{ $bpId }})">
+                                                <span>{{ $bpLabel }}</span>
+                                            </label>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            @else
+                                <div class="tiqnia-odoo-row">
+                                    <label>{{ __('ui.admin_block_limit') }}</label>
+                                    <input type="number" min="1" max="12" wire:model="sections.{{ $selectedIndex }}.data.limit" wire:change="updateSelectedSection">
+                                </div>
+                            @endif
                         @endif
 
                         @if ($currentType === 'media_gallery')
@@ -576,12 +592,14 @@
                                     @elseif ($wType === 'blog_posts')
                                         @php
                                             $wBlogMode = (string) ($wItem['data']['display_mode'] ?? 'latest');
+                                            $wBpIds = array_map('intval', is_array($wItem['data']['post_ids'] ?? null) ? $wItem['data']['post_ids'] : []);
                                         @endphp
                                         <input type="text" wire:model.blur="sections.{{ $selectedIndex }}.data.widgets.{{ $wIdx }}.data.heading" wire:change="updateSelectedSection" placeholder="{{ __('ui.admin_block_heading') }}">
                                         <select wire:model="sections.{{ $selectedIndex }}.data.widgets.{{ $wIdx }}.data.display_mode" wire:change="updateSelectedSection">
                                             <option value="latest">{{ __('ui.admin_blog_block_mode_latest') }}</option>
                                             <option value="featured">{{ __('ui.admin_blog_block_mode_featured') }}</option>
                                             <option value="category">{{ __('ui.admin_blog_block_mode_category') }}</option>
+                                            <option value="selected_posts">{{ __('ui.admin_blog_block_mode_selected') }}</option>
                                         </select>
                                         @if ($wBlogMode === 'category')
                                             <select wire:model="sections.{{ $selectedIndex }}.data.widgets.{{ $wIdx }}.data.category_id" wire:change="updateSelectedSection">
@@ -590,8 +608,18 @@
                                                     <option value="{{ $bcId }}">{{ $bcLabel }}</option>
                                                 @endforeach
                                             </select>
+                                        @elseif ($wBlogMode === 'selected_posts')
+                                            <div class="tiqnia-odoo-check-list">
+                                                @foreach ($this->publishedBlogPostOptions() as $bpId => $bpLabel)
+                                                    <label class="tiqnia-odoo-check-item">
+                                                        <input type="checkbox" @checked(in_array((int) $bpId, $wBpIds, true)) wire:click="toggleFlexBlogPostId({{ $wIdx }}, {{ $bpId }})">
+                                                        <span>{{ $bpLabel }}</span>
+                                                    </label>
+                                                @endforeach
+                                            </div>
+                                        @else
+                                            <input type="number" min="1" max="12" wire:model="sections.{{ $selectedIndex }}.data.widgets.{{ $wIdx }}.data.limit" wire:change="updateSelectedSection">
                                         @endif
-                                        <input type="number" min="1" max="12" wire:model="sections.{{ $selectedIndex }}.data.widgets.{{ $wIdx }}.data.limit" wire:change="updateSelectedSection">
 
                                     @elseif ($wType === 'safe_html')
                                         <textarea rows="4" dir="ltr" wire:model.blur="sections.{{ $selectedIndex }}.data.widgets.{{ $wIdx }}.data.html" wire:change="updateSelectedSection" placeholder="{{ __('ui.admin_widget_safe_html_label') }}"></textarea>

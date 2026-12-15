@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Enums\PageBlockType;
 use App\Filament\Blocks\FlexibleSectionWidgets;
 use App\Filament\Resources\PageResource\Pages\PageStudio;
+use App\Models\BlogCategory;
+use App\Models\BlogPost;
 use App\Models\Page;
 use App\Models\User;
 use Filament\Facades\Filament;
@@ -44,6 +46,23 @@ it('renders blog_posts in Visual Page Studio and allows adding it as both a sect
     Filament::setCurrentPanel(Filament::getPanel('admin'));
     app()->setLocale('ar');
 
+    $category = BlogCategory::query()->create([
+        'slug' => 'studio-blog-cat',
+        'name' => ['ar' => 'تصنيف تجريبي', 'en' => 'Sample Category'],
+        'is_active' => true,
+        'sort_order' => 1,
+    ]);
+
+    $post = BlogPost::query()->create([
+        'blog_category_id' => $category->id,
+        'slug' => 'studio-manual-post',
+        'title' => ['ar' => 'مقال مختار يدوياً', 'en' => 'Manually Selected Post'],
+        'excerpt' => ['ar' => 'ملخص', 'en' => 'Excerpt'],
+        'body' => ['ar' => '<p>محتوى</p>', 'en' => '<p>Body</p>'],
+        'is_published' => true,
+        'published_at' => now()->subHour(),
+    ]);
+
     Livewire::test(PageStudio::class, ['record' => $page->getKey()])
         ->assertOk()
         ->assertSee(__('ui.block_blog_posts'))
@@ -52,7 +71,13 @@ it('renders blog_posts in Visual Page Studio and allows adding it as both a sect
         ->assertDontSee('ui.widget_')
         ->call('addBlock', PageBlockType::BlogPosts->value)
         ->assertSet('sections.0.type', PageBlockType::BlogPosts->value)
+        ->set('sections.0.data.display_mode', 'selected_posts')
+        ->call('toggleBlogPostId', $post->id)
+        ->assertSet('sections.0.data.post_ids', [$post->id])
         ->call('addInnerElement', 'blog_posts')
         ->assertSet('sections.1.type', PageBlockType::FlexibleSection->value)
-        ->assertSet('sections.1.data.widgets.0.type', 'blog_posts');
+        ->assertSet('sections.1.data.widgets.0.type', 'blog_posts')
+        ->set('sections.1.data.widgets.0.data.display_mode', 'selected_posts')
+        ->call('toggleFlexBlogPostId', 0, $post->id)
+        ->assertSet('sections.1.data.widgets.0.data.post_ids', [$post->id]);
 });

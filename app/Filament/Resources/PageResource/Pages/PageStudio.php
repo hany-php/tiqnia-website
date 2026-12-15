@@ -11,6 +11,7 @@ use App\Enums\ThemeFont;
 use App\Filament\Resources\PageResource;
 use App\Http\Controllers\PageStudioPreviewController;
 use App\Models\BlogCategory;
+use App\Models\BlogPost;
 use App\Models\ContentBlock;
 use App\Models\Page;
 use App\Models\Product;
@@ -487,6 +488,21 @@ class PageStudio extends FilamentResourcePage
     /**
      * @return array<int, string>
      */
+    public function publishedBlogPostOptions(): array
+    {
+        return BlogPost::query()
+            ->published()
+            ->ordered()
+            ->get()
+            ->mapWithKeys(fn (BlogPost $p): array => [
+                $p->id => (string) $p->getTranslation('title', $this->activeLocale, true),
+            ])
+            ->all();
+    }
+
+    /**
+     * @return array<int, string>
+     */
     /**
      * @return array<string, array<string, string>>
      */
@@ -834,6 +850,48 @@ class PageStudio extends FilamentResourcePage
         }
 
         $this->sections[$this->selectedIndex]['data']['widgets'][$widgetIndex]['data']['product_ids'] = $ids;
+        $this->pushHistory();
+        $this->syncDraftCache();
+    }
+
+    public function toggleBlogPostId(int $postId): void
+    {
+        if ($this->selectedIndex === null || ! isset($this->sections[$this->selectedIndex])) {
+            return;
+        }
+
+        $ids = array_map('intval', is_array($this->sections[$this->selectedIndex]['data']['post_ids'] ?? null)
+            ? $this->sections[$this->selectedIndex]['data']['post_ids']
+            : []);
+
+        if (in_array($postId, $ids, true)) {
+            $ids = array_values(array_diff($ids, [$postId]));
+        } else {
+            $ids[] = $postId;
+        }
+
+        $this->sections[$this->selectedIndex]['data']['post_ids'] = $ids;
+        $this->pushHistory();
+        $this->syncDraftCache();
+    }
+
+    public function toggleFlexBlogPostId(int $widgetIndex, int $postId): void
+    {
+        if ($this->selectedIndex === null || ! isset($this->sections[$this->selectedIndex]['data']['widgets'][$widgetIndex])) {
+            return;
+        }
+
+        $ids = array_map('intval', is_array($this->sections[$this->selectedIndex]['data']['widgets'][$widgetIndex]['data']['post_ids'] ?? null)
+            ? $this->sections[$this->selectedIndex]['data']['widgets'][$widgetIndex]['data']['post_ids']
+            : []);
+
+        if (in_array($postId, $ids, true)) {
+            $ids = array_values(array_diff($ids, [$postId]));
+        } else {
+            $ids[] = $postId;
+        }
+
+        $this->sections[$this->selectedIndex]['data']['widgets'][$widgetIndex]['data']['post_ids'] = $ids;
         $this->pushHistory();
         $this->syncDraftCache();
     }
