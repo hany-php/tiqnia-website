@@ -1631,4 +1631,7 @@ return [
     'contact_error_turnstile' => 'Please complete the security verification and try again.',
     'customer_order_tracking_heading' => 'Order Tracking Status',
     'customer_order_cancelled_notice' => 'This order has been cancelled. If you have any questions, please contact us on WhatsApp.',
+    'store_added_short' => 'Added ✓',
+    'store_view_cart_btn' => 'View Cart',
+    'store_checkout_button' => 'Checkout',
 ];

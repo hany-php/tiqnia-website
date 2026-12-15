@@ -1208,6 +1208,142 @@ function initCountdownTimers() {
   });
 }
 
+function initAjaxAddToCart() {
+  const forms = document.querySelectorAll('form[data-ajax-cart-form="true"]');
+  if (forms.length === 0) {
+    return;
+  }
+
+  let toastEl = null;
+  let toastTimer = null;
+
+  const ensureToast = () => {
+    if (toastEl) {
+      return toastEl;
+    }
+
+    toastEl = document.createElement('div');
+    toastEl.setAttribute('role', 'status');
+    toastEl.setAttribute('aria-live', 'polite');
+    toastEl.setAttribute('data-testid', 'cart-toast');
+    toastEl.className = 'fixed bottom-4 inset-x-4 sm:inset-x-auto sm:end-6 sm:max-w-md z-50 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-card)] px-4 py-3.5 shadow-xl transition-all duration-200 opacity-0 translate-y-3 pointer-events-none';
+    document.body.appendChild(toastEl);
+    return toastEl;
+  };
+
+  const showToast = (html, isError = false) => {
+    const el = ensureToast();
+    el.innerHTML = html;
+    el.classList.toggle('border-red-300', isError);
+    el.classList.toggle('bg-red-50', isError);
+    el.classList.remove('opacity-0', 'translate-y-3', 'pointer-events-none');
+    el.classList.add('opacity-100', 'translate-y-0');
+
+    if (toastTimer) {
+      window.clearTimeout(toastTimer);
+    }
+
+    toastTimer = window.setTimeout(() => {
+      el.classList.remove('opacity-100', 'translate-y-0');
+      el.classList.add('opacity-0', 'translate-y-3', 'pointer-events-none');
+    }, 4200);
+  };
+
+  const updateNavbarCartCount = (count) => {
+    const cartLink = document.querySelector('[data-testid="navbar-cart-link"]');
+    if (!cartLink) {
+      return;
+    }
+
+    let badge = cartLink.querySelector('[data-testid="navbar-cart-count"]');
+    if (!badge && count > 0) {
+      badge = document.createElement('span');
+      badge.setAttribute('data-testid', 'navbar-cart-count');
+      badge.className = 'absolute -top-1.5 -end-1.5 inline-flex items-center justify-center min-w-[20px] h-5 px-1 rounded-full bg-[var(--color-primary)] text-white text-xs font-bold leading-none';
+      cartLink.appendChild(badge);
+    }
+
+    if (badge) {
+      badge.textContent = String(count);
+    }
+  };
+
+  forms.forEach((form) => {
+    if (form.dataset.ajaxCartBound === 'true') {
+      return;
+    }
+    form.dataset.ajaxCartBound = 'true';
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+
+      const submitBtn = form.querySelector('button[type="submit"]');
+      const labelSpan = submitBtn ? submitBtn.querySelector('span') : null;
+      const originalLabel = labelSpan ? labelSpan.textContent : '';
+
+      if (submitBtn) {
+        submitBtn.disabled = true;
+      }
+
+      try {
+        const res = await fetch(form.action, {
+          method: 'POST',
+          headers: {
+            Accept: 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+          },
+          body: new FormData(form),
+          credentials: 'same-origin',
+        });
+
+        const payload = await res.json().catch(() => null);
+
+        if (!res.ok || !payload || !payload.ok) {
+          const errMsg = (payload && payload.message) ? payload.message : 'Unable to add item to cart.';
+          showToast('<p class="text-sm font-semibold text-red-700">' + errMsg.replace(/</g, '&lt;') + '</p>', true);
+          return;
+        }
+
+        updateNavbarCartCount(payload.itemCount || 0);
+
+        if (submitBtn && labelSpan && payload.addedLabel) {
+          labelSpan.textContent = payload.addedLabel;
+          submitBtn.classList.add('!bg-emerald-600');
+          window.setTimeout(() => {
+            labelSpan.textContent = originalLabel;
+            submitBtn.classList.remove('!bg-emerald-600');
+          }, 1500);
+        }
+
+        const safeMsg = String(payload.message || '').replace(/</g, '&lt;');
+        const safeCartLabel = String(payload.viewCartLabel || 'Cart').replace(/</g, '&lt;');
+        const safeCheckoutLabel = String(payload.checkoutLabel || 'Checkout').replace(/</g, '&lt;');
+        const safeCartUrl = String(payload.cartUrl || '/cart');
+        const safeCheckoutUrl = String(payload.checkoutUrl || '/checkout');
+
+        showToast(
+          '<div class="flex flex-col gap-2.5">'
+            + '<div class="flex items-center justify-between gap-2">'
+            + '<span class="text-sm font-bold text-[var(--color-text)]">✓ ' + safeMsg + ' (' + Number(payload.itemCount || 0) + ')</span>'
+            + '</div>'
+            + '<div class="flex items-center gap-2">'
+            + '<a href="' + safeCartUrl + '" class="flex-1 inline-flex min-h-[38px] items-center justify-center rounded-xl border border-[var(--color-border)] px-3 py-1.5 text-xs font-bold text-[var(--color-text)] hover:border-[var(--color-primary)]">' + safeCartLabel + '</a>'
+            + '<a href="' + safeCheckoutUrl + '" class="flex-1 inline-flex min-h-[38px] items-center justify-center rounded-xl bg-[var(--color-primary)] px-3 py-1.5 text-xs font-bold text-white hover:bg-[var(--color-primary-hover)]">' + safeCheckoutLabel + '</a>'
+            + '</div>'
+            + '</div>',
+          false,
+        );
+      } catch (_err) {
+        form.submit();
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+        }
+      }
+    });
+  });
+}
+
 function initPreviewCloseButtons() {
   document.querySelectorAll('[data-preview-close="true"]').forEach((button) => {
     if (button.dataset.previewCloseBound === 'true') {
@@ -1252,6 +1388,7 @@ function bootTiqniaUi() {
   initShopStorefront();
   initProductGallery();
   initCartInteractions();
+  initAjaxAddToCart();
   initCheckoutFulfilment();
   initVideoFacades();
   initPreviewCloseButtons();

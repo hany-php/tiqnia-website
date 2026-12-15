@@ -16,6 +16,7 @@ use App\Services\WhatsAppLinkBuilder;
 use App\Settings\StoreSettings;
 use App\Support\Money;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -111,8 +112,9 @@ final class CartController extends Controller
         ]);
     }
 
-    public function add(Request $request, CartService $cart): RedirectResponse
+    public function add(Request $request, CartService $cart): RedirectResponse|JsonResponse
     {
+        $locale = $this->resolveLocale();
         $productId = (int) $request->input('product_id');
         $quantity = max(1, min(99, (int) $request->input('quantity', 1)));
 
@@ -120,15 +122,36 @@ final class CartController extends Controller
         $currentQuantity = $cart->lines()[$productId] ?? 0;
 
         if ($product === null || $product->stock_quantity < ($currentQuantity + $quantity)) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => (string) __('ui.store_cart_out_of_stock', locale: $locale),
+                ], 422);
+            }
+
             return redirect()->back()->withErrors([
                 'cart' => __('ui.store_cart_out_of_stock'),
             ]);
         }
 
         $cart->add($productId, $quantity);
+        $itemCount = array_sum($cart->lines());
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'itemCount' => $itemCount,
+                'message' => (string) __('ui.store_cart_added', locale: $locale),
+                'addedLabel' => (string) __('ui.store_added_short', locale: $locale),
+                'viewCartLabel' => (string) __('ui.store_view_cart_btn', locale: $locale),
+                'checkoutLabel' => (string) __('ui.store_checkout_button', locale: $locale),
+                'cartUrl' => $locale === 'en' ? '/en/cart' : '/cart',
+                'checkoutUrl' => $locale === 'en' ? '/en/checkout' : '/checkout',
+            ]);
+        }
 
         return redirect()
-            ->route($this->resolveLocale() === 'en' ? 'public.en.store.cart' : 'public.store.cart')
+            ->route($locale === 'en' ? 'public.en.store.cart' : 'public.store.cart')
             ->with('cart_success', __('ui.store_cart_added'));
     }
 

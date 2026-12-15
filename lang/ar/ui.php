@@ -1631,4 +1631,7 @@ return [
     'contact_error_turnstile' => 'يرجى إكمال التحقق الأمني والمحاولة مرة أخرى.',
     'customer_order_tracking_heading' => 'متابعة حالة الطلب',
     'customer_order_cancelled_notice' => 'تم إلغاء هذا الطلب. إذا كان لديك أي استفسار يرجى التواصل معنا عبر واتساب.',
+    'store_added_short' => 'تمت الإضافة ✓',
+    'store_view_cart_btn' => 'عرض السلة',
+    'store_checkout_button' => 'إتمام الطلب',
 ];

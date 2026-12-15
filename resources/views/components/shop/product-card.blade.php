@@ -94,7 +94,7 @@
         @if ($canAddToCart || ($enableWhatsapp && $product['whatsappUrl'] !== ''))
             <footer class="mt-4 flex items-center gap-2 border-t border-[var(--color-border)] pt-4">
                 @if ($canAddToCart)
-                    <form method="POST" action="{{ url($locale === 'en' ? '/en/cart/add' : '/cart/add') }}" class="flex-1">
+                    <form method="POST" action="{{ url($locale === 'en' ? '/en/cart/add' : '/cart/add') }}" data-ajax-cart-form="true" class="flex-1">
                         @csrf
                         <input type="hidden" name="product_id" value="{{ $product['id'] }}">
                         <button
