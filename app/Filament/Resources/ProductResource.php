@@ -278,7 +278,7 @@ class ProductResource extends Resource
                                             ->suffixAction(
                                                 Action::make('generateSeoTitle')
                                                     ->icon(Heroicon::OutlinedSparkles)
-                                                    ->tooltip(__('ui.admin_slug_generate_action'))
+                                                    ->tooltip(__('ui.admin_seo_title_generate_action'))
                                                     ->action(static function (Set $set, Get $get): void {
                                                         $name = trim((string) $get('name'));
                                                         if ($name !== '') {
@@ -293,7 +293,7 @@ class ProductResource extends Resource
                                             ->hintAction(
                                                 Action::make('generateSeoDescription')
                                                     ->icon(Heroicon::OutlinedSparkles)
-                                                    ->label(__('ui.admin_slug_generate_action'))
+                                                    ->label(__('ui.admin_seo_description_generate_action'))
                                                     ->action(static function (Set $set, Get $get): void {
                                                         $source = trim((string) $get('description')) !== ''
                                                             ? (string) $get('description')

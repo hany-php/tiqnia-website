@@ -1638,4 +1638,6 @@ return [
     'store_floating_cart_summary' => 'في السلة: :count منتج',
     'admin_slug_generate_action' => 'توليد المسار تلقائياً من الاسم',
     'admin_slug_auto_helper' => 'يُنشأ تلقائياً من الاسم (مع ترجمة المصطلحات العربية للإنجليزية)، ويمكنك تعديله يدوياً أو الضغط على أيقونة التوليد.',
+    'admin_seo_title_generate_action' => 'توليد عنوان السيو تلقائياً من الاسم',
+    'admin_seo_description_generate_action' => 'توليد وصف السيو تلقائياً من الوصف',
 ];

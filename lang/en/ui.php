@@ -1638,4 +1638,6 @@ return [
     'store_floating_cart_summary' => 'In Cart: :count item(s)',
     'admin_slug_generate_action' => 'Auto-generate slug from name',
     'admin_slug_auto_helper' => 'Auto-generated from the name (translating Arabic tech terms to English). You can edit it manually or click the sparkle icon to regenerate.',
+    'admin_seo_title_generate_action' => 'Auto-generate SEO title from name',
+    'admin_seo_description_generate_action' => 'Auto-generate SEO description from description',
 ];
