@@ -235,7 +235,7 @@ class PageResource extends Resource
                     ->label(__('ui.admin_preview_page'))
                     ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
                     ->url(static fn (Page $record): string => $record->publicUrl(app()->getLocale()).'?preview=1')
-                    ->openUrlInNewTab(),
+                    ->extraAttributes(['target' => '_blank', 'rel' => 'opener']),
                 EditAction::make(),
                 DeleteAction::make()
                     ->hidden(static fn (Page $record): bool => $record->is_system || $record->is_homepage),

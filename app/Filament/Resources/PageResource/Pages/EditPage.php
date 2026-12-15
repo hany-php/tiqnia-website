@@ -59,7 +59,7 @@ class EditPage extends EditRecord
                 ->label(__('ui.admin_preview_page'))
                 ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
                 ->url(fn (): string => $this->resolvePreviewUrl())
-                ->openUrlInNewTab(),
+                ->extraAttributes(['target' => '_blank', 'rel' => 'opener']),
             DeleteAction::make()
                 ->hidden(fn (): bool => $this->isProtectedPage()),
         ];

@@ -9,9 +9,14 @@
         <div
             data-testid="page-preview-banner"
             role="status"
-            class="bg-[var(--color-accent-tint)] border-b border-[var(--color-accent-border)] text-[var(--color-accent-text)] px-4 py-2.5 text-center text-sm font-semibold"
+            class="bg-[var(--color-accent-tint)] border-b border-[var(--color-accent-border)] text-[var(--color-accent-text)] px-4 py-2.5 text-sm font-semibold"
         >
-            {{ __('ui.page_preview_banner') }}
+            <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-center gap-3">
+                <span>{{ __('ui.page_preview_banner') }}</span>
+                @if (empty($studioMode))
+                    <x-ui.preview-close-button />
+                @endif
+            </div>
         </div>
     @endif
 

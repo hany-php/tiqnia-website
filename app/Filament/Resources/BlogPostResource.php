@@ -294,7 +294,7 @@ class BlogPostResource extends Resource
                     ->icon(Heroicon::OutlinedEye)
                     ->color('gray')
                     ->url(static fn (BlogPost $record): string => $record->publicUrl('ar').'?preview=1')
-                    ->openUrlInNewTab(),
+                    ->extraAttributes(['target' => '_blank', 'rel' => 'opener']),
                 EditAction::make(),
                 DeleteAction::make(),
             ])

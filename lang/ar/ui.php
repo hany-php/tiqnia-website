@@ -1505,4 +1505,5 @@ return [
     'admin_studio_drop_before' => 'إفلات أعلى:',
     'admin_studio_drop_after' => 'إفلات أسفل:',
     'admin_studio_drop_end' => 'إفلات هنا في نهاية الصفحة',
+    'preview_close_and_return' => 'إغلاق المعاينة والعودة',
 ];

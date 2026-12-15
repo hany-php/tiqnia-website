@@ -1505,4 +1505,5 @@ return [
     'admin_studio_drop_before' => 'Drop above:',
     'admin_studio_drop_after' => 'Drop below:',
     'admin_studio_drop_end' => 'Drop here at end of page',
+    'preview_close_and_return' => 'Close Preview & Return',
 ];

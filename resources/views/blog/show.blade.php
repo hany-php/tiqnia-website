@@ -4,8 +4,11 @@
 
 @section('content')
     @if ($isPreview)
-        <div class="w-full bg-amber-600 text-white py-2.5 px-4 text-center text-sm font-semibold" role="status">
-            {{ __('ui.blog_preview_banner') }}
+        <div class="w-full bg-amber-600 text-white py-2.5 px-4 text-sm font-semibold" role="status">
+            <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-center gap-3">
+                <span>{{ __('ui.blog_preview_banner') }}</span>
+                <x-ui.preview-close-button />
+            </div>
         </div>
     @endif
 

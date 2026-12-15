@@ -31,7 +31,7 @@ class EditBlogPost extends EditRecord
                 ->icon(Heroicon::OutlinedEye)
                 ->color('gray')
                 ->url(fn (): string => $this->record instanceof BlogPost ? $this->record->publicUrl('ar').'?preview=1' : '/blog')
-                ->openUrlInNewTab(),
+                ->extraAttributes(['target' => '_blank', 'rel' => 'opener']),
             DeleteAction::make(),
         ];
     }
