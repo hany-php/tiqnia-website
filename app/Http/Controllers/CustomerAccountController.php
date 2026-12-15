@@ -35,9 +35,17 @@ final class CustomerAccountController extends Controller
         $locale = $this->resolveLocale();
         $customer = $this->currentCustomer();
 
-        $latestOrder = $customer->orders()->with('items')->first();
+        $latestOrder = $customer->orders()
+            ->whereNull('customer_archived_at')
+            ->with('items')
+            ->first();
         $defaultAddress = $customer->defaultAddress()->first();
-        $ordersCount = $customer->orders()->count();
+        $ordersCount = $customer->orders()
+            ->whereNull('customer_archived_at')
+            ->count();
+        $archivedOrdersCount = $customer->orders()
+            ->whereNotNull('customer_archived_at')
+            ->count();
         $addressesCount = $customer->addresses()->count();
 
         return $this->renderAccountView(
@@ -54,6 +62,7 @@ final class CustomerAccountController extends Controller
                 'latestOrder' => $latestOrder,
                 'defaultAddress' => $defaultAddress,
                 'ordersCount' => $ordersCount,
+                'archivedOrdersCount' => $archivedOrdersCount,
                 'addressesCount' => $addressesCount,
                 'activeTab' => 'dashboard',
             ],

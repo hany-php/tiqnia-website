@@ -78,9 +78,16 @@
                                 </div>
                             @else
                                 <p class="text-sm text-[var(--color-text-muted)]">{{ __('ui.customer_no_orders_yet') }}</p>
-                                <a href="{{ route($prefix.'store.index') }}" class="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-4 py-2 text-xs font-bold text-white hover:bg-[var(--color-primary-hover)] transition-colors">
-                                    <span>{{ __('ui.customer_browse_store') }}</span>
-                                </a>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <a href="{{ route($prefix.'store.index') }}" class="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-4 py-2 text-xs font-bold text-white hover:bg-[var(--color-primary-hover)] transition-colors">
+                                        <span>{{ __('ui.customer_browse_store') }}</span>
+                                    </a>
+                                    @if (($archivedOrdersCount ?? 0) > 0)
+                                        <a href="{{ route($prefix.'account.orders', ['archived' => 1]) }}" class="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--color-border)] px-4 py-2 text-xs font-bold text-[var(--color-text)] hover:border-[var(--color-primary)] transition-colors">
+                                            <span>{{ __('ui.customer_orders_tab_archived') }} ({{ $archivedOrdersCount }})</span>
+                                        </a>
+                                    @endif
+                                </div>
                             @endif
                         </div>
 

@@ -403,6 +403,7 @@ it('lets customers cancel their own New orders (restoring stock) and archive/res
     $this->post('/account/orders/'.$newOrder->reference.'/archive')
         ->assertRedirect('/account/orders');
 
+    $this->get('/account')->assertOk()->assertDontSee('#'.$newOrder->reference);
     $this->get('/account/orders')->assertOk()->assertDontSee('#'.$newOrder->reference);
     $this->get('/account/orders?archived=1')->assertOk()->assertSee('#'.$newOrder->reference);
     expect(Order::query()->where('reference', $newOrder->reference)->exists())->toBeTrue();
