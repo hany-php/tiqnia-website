@@ -34,7 +34,7 @@
                                         <div class="flex flex-wrap items-center gap-2">
                                             <span class="font-bold text-[var(--color-text)]" dir="ltr">#{{ $order->reference }}</span>
                                             <span class="inline-flex items-center rounded-full bg-[var(--color-primary)]/10 px-2.5 py-0.5 text-xs font-bold text-[var(--color-primary)]">
-                                                {{ $order->status->label($locale) }}
+                                                {{ $order->status->getLabel() }}
                                             </span>
                                         </div>
                                         <p class="text-xs text-[var(--color-text-muted)]">

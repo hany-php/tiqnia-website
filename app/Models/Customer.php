@@ -109,6 +109,8 @@ class Customer extends Authenticatable implements CanResetPassword
             ->whereIn('status', [
                 OrderStatus::New->value,
                 OrderStatus::Confirmed->value,
+                OrderStatus::Preparing->value,
+                OrderStatus::OutForDelivery->value,
             ])
             ->exists();
     }

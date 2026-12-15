@@ -26,7 +26,7 @@
 
                         <div class="flex flex-wrap items-center gap-3">
                             <span class="inline-flex items-center rounded-full bg-[var(--color-primary)]/10 px-3 py-1 text-xs font-bold text-[var(--color-primary)]">
-                                {{ $order->status->label($locale) }}
+                                {{ $order->status->getLabel() }}
                             </span>
                             <form method="POST" action="{{ route($prefix.'account.orders.reorder', ['reference' => $order->reference]) }}">
                                 @csrf

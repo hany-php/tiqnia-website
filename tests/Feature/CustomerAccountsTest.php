@@ -179,6 +179,29 @@ it('supports logged-in checkout autofill, re-order at current DB prices, and saf
         ],
     ]);
 
+    // Render all authenticated customer portal pages cleanly (dashboard, orders index, order detail, addresses, profile)
+    $this->get('/account')
+        ->assertOk()
+        ->assertSee($pastOrder->reference);
+
+    $this->get('/account/orders')
+        ->assertOk()
+        ->assertSee($pastOrder->reference)
+        ->assertSee($pastOrder->status->getLabel());
+
+    $this->get('/account/orders/'.$pastOrder->reference)
+        ->assertOk()
+        ->assertSee($pastOrder->reference)
+        ->assertSee($pastOrder->status->getLabel());
+
+    $this->get('/account/addresses')
+        ->assertOk()
+        ->assertSee('شارع بورسعيد بجوار البريد');
+
+    $this->get('/account/profile')
+        ->assertOk()
+        ->assertSee('mohamed@example.com');
+
     // Re-order adds only the in-stock product at current server price
     $this->post('/account/orders/'.$pastOrder->reference.'/reorder')
         ->assertRedirect('/cart')
