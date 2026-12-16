@@ -23,6 +23,7 @@ Everything in `AGENTS.md` applies without exception. Additional operating instru
 - Enter planning mode before multi-file refactors, new Filament resources, new Page Builder blocks, or dependency changes.
 - Keep each change focused on the active phase; avoid unrelated cleanup outside scope.
 - Run the narrowest verification first (single Pest test or single Playwright spec), then run the full local quality gate (`./scripts/check.sh`) before marking a task complete.
+- **Mandatory Pre-Push `/admin/manage-security-center` Check:** Before pushing any commit to GitHub, always run a full check in `/admin/manage-security-center` (`SecurityAuditService::runScan(true, true)`) for security advisories, direct Composer updates, npm updates, and Docker runtime image tags so the pushed branch always reflects the latest verified packages and security posture as of that day and hour (asking the owner first if updates are found).
 - Never report a test or check as passing unless you executed it after your final edit and observed all assertions pass.
 - If the same error or test failure occurs twice, stop and re-evaluate or ask the owner rather than guessing a third workaround.
 - **Visual & RTL Verification:** Verify every UI change in Playwright or browser screenshots at both `375x812` (mobile) and `1440x900` (desktop) in both `ar` (`dir="rtl"`) and `en` (`dir="ltr"`). Check contrast, no horizontal overflow (`scrollWidth <= innerWidth`), and correct directional alignment.

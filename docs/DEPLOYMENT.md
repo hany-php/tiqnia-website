@@ -37,6 +37,7 @@ Per owner requirement, **all project source code, configuration, database, uploa
 ## 3. Deployment Model (Pull-Only — No GitHub Actions)
 
 - **Zero GitHub Actions / Zero server credentials in GitHub** ([`ADR-0006`](adr/0006-local-quality-gates-no-github-actions.md)).
+- Before **every** `git push` to `main`, run the full `/admin/manage-security-center` audit (`SecurityAuditService::runScan(true, true)`) to verify zero vulnerabilities and check for any same-day/same-hour safe Composer, `npm`, or Docker runtime updates, rebuild locally if updated, and pass `./scripts/check.ps1` / `./scripts/check.sh`.
 - Quality gates (`./scripts/check.sh`) run locally before pushing to GitHub `main`.
 - On release, the operator (or an authorized deploy agent following [`DEPLOY-RUNBOOK.md`](DEPLOY-RUNBOOK.md)) runs the VPS deploy script inside `/opt/tiqnia/app`, which pulls tested `main` via read-only GitHub deploy key, builds the container image on-host, runs migrations, warms caches, and verifies `/up`.
 

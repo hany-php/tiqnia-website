@@ -4,6 +4,19 @@
 
 ---
 
+## [2026-12-16] — Mandatory Pre-Push `/admin/manage-security-center` Security & Updates Gate
+
+### Documented
+- **Updated** [`AGENTS.md`](../AGENTS.md), [`CLAUDE.md`](../CLAUDE.md), [`docs/DEPLOY-RUNBOOK.md`](DEPLOY-RUNBOOK.md), and [`docs/DEPLOYMENT.md`](DEPLOYMENT.md) to enforce running a comprehensive `/admin/manage-security-center` scan (`SecurityAuditService::runScan(true, true)` covering Composer security advisories, direct Composer packages, npm packages, and Docker Hub runtime tags) **before every `git push`**, applying owner-approved updates and rebuilding locally before pushing so every release reflects the latest verified state of that day and hour.
+
+---
+
+## [2026-12-16] — Automated Stack Package Update (Security Update)
+
+### Upgraded & Synced
+- **Upgraded** via Admin Security Center: `symfony/dom-crawler` (`8.1.10` → `8.2.2`), `symfony/error-handler` (`8.2.1` → `8.2.2`), `symfony/html-sanitizer` (`8.2.1` → `8.2.2`), `symfony/http-foundation` (`8.2.1` → `8.2.2`), `symfony/http-kernel` (`8.2.1` → `8.2.2`), `symfony/mailer` (`8.2.1` → `8.2.2`), `symfony/mime` (`8.2.1` → `8.2.2`), `symfony/routing` (`8.2.1` → `8.2.2`).
+
+---
 ## [2026-12-15] — Phase 11: Privacy-First Visitor Analytics & Reports Center (`/admin/reports-center`)
 
 ### Added & Wired

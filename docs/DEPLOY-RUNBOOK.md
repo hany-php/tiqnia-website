@@ -52,6 +52,20 @@ labels:
 
 ---
 
+## 3.5 Mandatory Pre-Push Checklist (`/admin/manage-security-center`)
+
+Before pushing commits to `origin/main` (and before running `scripts/update.sh` on the live VPS):
+
+1. Open `/admin/manage-security-center` locally (or run `php artisan tinker --execute="echo json_encode(app(\App\Services\SecurityAuditService::class)->runScan(true, true));"`) to execute a full real-time check across:
+   - Composer security advisories (`composer audit`)
+   - Direct Composer updates (`composer outdated --direct`)
+   - Frontend `npm` package updates (`npm outdated`)
+   - Pinned Docker Hub runtime tags in `Dockerfile` & `.nvmrc` (FrankenPHP/PHP, Node.js, Composer)
+2. If security patches or safe package/runtime updates are detected, confirm with the owner, apply the updates locally inside `/admin/manage-security-center`, and rebuild assets/containers if prompted (`npm run build` / `docker compose up -d --build`).
+3. Run the local quality gate (`./scripts/check.ps1` / `./scripts/check.sh`) cleanly, then push `origin/main` and deploy on the VPS so every live release includes the latest verified packages as of that exact day and hour.
+
+---
+
 ## 4. Standard Update & Deploy Procedure ([`scripts/update.sh`](../scripts/update.sh))
 
 The repository includes an executable production updater script at [`scripts/update.sh`](../scripts/update.sh) that auto-detects the base directory (`..` relative to `app/`, supporting `/docker/tiqniacom`, `/opt/tiqnia`, or custom paths via `TIQNIA_ENV_FILE` / `TIQNIA_BACKUP_DIR`), refuses to deploy if `APP_DEBUG` is enabled or `APP_ENV` is not `production` in the production `.env`, safely backs up SQLite (`WAL`-safe `.backup`) and `storage/app/public`, records the pre-update `HEAD` commit (`previous_sha`), pulls `origin/main` fast-forward only, rebuilds `compose.prod.yml`, runs `migrate --force`, refreshes framework caches, and verifies both `/up` and `/`. **Automatic Rollback:** if the Docker rebuild, database migration/cache step, or health verification (`/up` and `/`) fails, `rollback_update()` automatically stops `app`, restores the pre-update SQLite snapshot (`db-<stamp>.sqlite`), resets Git to `previous_sha`, rebuilds the previous working container, and re-verifies health:

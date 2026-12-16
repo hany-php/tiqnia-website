@@ -105,6 +105,7 @@ npx playwright test
 
 ## 7. Definition of Done
 - [ ] Unified local quality gate passes (`pint --test`, `phpstan`, `pest`, `npm run build`, `playwright`)
+- [ ] Mandatory Pre-Push Security & Updates Scan (`/admin/manage-security-center` via `SecurityAuditService::runScan(true, true)`) executed on the same day/hour before pushing to GitHub, with any approved safe Composer/npm/Docker runtime updates applied, rebuilt, and verified
 - [ ] New domain/UI/security behavior has tests; bug fixes start with a failing regression test
 - [ ] UI verified in both Arabic (`ar` RTL) and English (`en` LTR) at mobile (`375px`) and desktop (`1440px`)
 - [ ] Access control (`Policy`) defined and tested for every new model/resource
@@ -127,6 +128,7 @@ npx playwright test
 - Branch naming: `phase-<n>/<short-topic>` (e.g., `phase-0/laravel-docker-setup`).
 - Commits: Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `test:`, `refactor:`).
 - Never push directly to `main` once Phase 0 branch protection is active; use branches + `.github/pull_request_template.md` and paste local `./scripts/check.sh` results.
+- **Mandatory Pre-Push Security & Dependency Gate (`/admin/manage-security-center`):** Before **every** `git push` to GitHub, always run a full scan in `/admin/manage-security-center` (`SecurityAuditService::runScan(true, true)`) covering Composer security advisories, outdated direct Composer packages, npm packages, and Docker runtime tags (`Dockerfile` / `.nvmrc`). Present any available updates (and obtain owner approval per Section 6 or via the admin dashboard actions), apply verified safe updates, rebuild (`npm run build` / `docker compose up -d --build` when build files change), pass `./scripts/check.ps1` / `./scripts/check.sh`, and push immediately afterward so every release ships with the latest verified versions of that day and hour.
 - Pre-push hook runs the local quality gate automatically.
 
 ## 10. Never Do
