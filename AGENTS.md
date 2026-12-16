@@ -27,7 +27,7 @@ Instructions for any AI coding agent and human developer working in this reposit
 If any doc and the code disagree, stop and resolve the mismatch before proceeding.
 
 ## 3. Stack (Pinned — Change Only via ADR)
-PHP `8.6.0` (`dunglas/frankenphp:1.14.1-php8.6-alpine`) · Laravel `13.46.0` · Filament `5.12.6` · Livewire `4.4.12` · SQLite (WAL mode) · Node `24.24.0` · Vite `8.4.3` · Tailwind CSS `4.3.5` · Alpine.js `3.17.6` · Pint `1.32.3` · Larastan `3.16.0` · Pest `5.4.0` · Playwright `1.66.0`.
+PHP `8.6.0` (`dunglas/frankenphp:1.14.1-php8.6-alpine`) · Laravel `13.46.0` · Filament `5.12.6` · Livewire `4.4.13` · SQLite (WAL mode) · Node `24.24.0` · Vite `8.4.4` · Tailwind CSS `4.3.5` · Alpine.js `3.17.6` · Pint `1.33.0` · Larastan `3.16.0` · Pest `5.4.0` · Playwright `1.66.0`.
 
 Exact pinned versions, compatibility constraints, and verification dates: [`docs/STACK.md`](docs/STACK.md) and [`docs/adr/0007-php-runtime-security-upgrade-nov-2026.md`](docs/adr/0007-php-runtime-security-upgrade-nov-2026.md).
 

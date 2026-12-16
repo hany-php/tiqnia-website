@@ -17,7 +17,7 @@ RUN apk add --no-cache \
     pcntl \
     zip
 
-COPY --from=composer:2.11.3 /usr/bin/composer /usr/bin/composer
+COPY --from=composer:2.11.4 /usr/bin/composer /usr/bin/composer
 
 RUN { \
     echo "upload_max_filesize=55M"; \

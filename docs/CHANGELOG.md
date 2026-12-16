@@ -4,6 +4,26 @@
 
 ---
 
+## [2026-12-16] — Verified Stack Updates (`Livewire`, `MediaLibrary`, `Translatable`, `Pint`, `Vite`, `Composer 2.11.4`) & Compatibility Pin
+
+### Upgraded & Verified
+- **Upgraded & Synced:** `livewire/livewire` (`4.4.12` → `4.4.13`), `spatie/laravel-medialibrary` (`11.23.17` → `11.25.0`), `spatie/laravel-translatable` (`6.15.0` → `6.15.1`), `lara-zeus/spatie-translatable` (`2.2.3` → `2.2.4`), `laravel/pint` (`1.32.3` → `1.33.0`), `vite` (`8.4.3` → `8.4.4`), and `composer` (`2.11.3` → `2.11.4` in [`Dockerfile`](../Dockerfile)), rebuilt local Docker image + Vite/Filament assets, and passed the full local quality gate.
+- **Kept** `laravel/framework` pinned at `13.46.0` because local verification caught a FatalError in `v13.47.0` (`RouteTranslationsCacheCommand::buildRouteCacheFile()` incompatible with `AbstractRouteCollection` in `mcamara/laravel-localization:2.4.2`).
+
+---
+
+## [2026-12-16] — Automated Stack Package Update (Docker Runtime Update)
+
+### Upgraded & Synced
+- **Upgraded** via Admin Security Center: `composer` (`2.11.3` → `2.11.4`). Automatically synchronized pinned versions across `docs/STACK.md`, `docs/FILES.md`.
+
+---
+## [2026-12-16] — Automated Stack Package Update (Safe npm Update)
+
+### Upgraded & Synced
+- **Upgraded** via Admin Security Center: `vite` (`8.4.3` → `8.4.4`). Automatically synchronized pinned versions across `docs/STACK.md`, `AGENTS.md`, `README.md`, `docs/FILES.md`.
+
+---
 ## [2026-12-16] — Mandatory Pre-Push `/admin/manage-security-center` Security & Updates Gate
 
 ### Documented
