@@ -1898,4 +1898,9 @@ return [
     'admin_coupon_scope_all_badge' => 'All Products',
     'admin_coupon_scope_products_badge' => ':count selected',
     'store_coupon_not_applicable_products' => 'This coupon does not apply to any of the products currently in your cart.',
+    // Inline AJAX cart stepper controls on product cards and detail pages
+    'store_cart_decrease_qty' => 'Decrease quantity by 1',
+    'store_cart_remove_item' => 'Remove product from cart',
+    'store_cart_increase_qty' => 'Increase quantity by 1',
+    'store_cart_qty_updated' => 'Cart quantity updated.',
 ];

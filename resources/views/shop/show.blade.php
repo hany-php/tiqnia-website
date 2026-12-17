@@ -310,27 +310,46 @@
 
                     <div class="flex flex-col sm:flex-row gap-3">
                         @if ($canAddToCart)
-                            <form method="POST" action="{{ url($locale === 'en' ? '/en/cart/add' : '/cart/add') }}" class="flex items-center gap-3 flex-1">
-                                @csrf
-                                <input type="hidden" name="product_id" value="{{ $product['id'] }}">
-                                <label class="sr-only" for="quantity">{{ __('ui.store_quantity') }}</label>
-                                <input
-                                    type="number"
-                                    id="quantity"
-                                    name="quantity"
-                                    value="1"
-                                    min="1"
-                                    max="{{ min(99, max(1, $product['stockQuantity'])) }}"
-                                    class="w-20 min-h-[48px] rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2.5 text-center font-bold text-[var(--color-text)]"
+                            @php
+                                $showSessionCart = session('store.cart', []);
+                                $showInCartQty = is_array($showSessionCart) ? (int) ($showSessionCart[$product['id']] ?? 0) : 0;
+                                $showMaxCartQty = min(99, max(1, (int) $product['stockQuantity']));
+                            @endphp
+                            <div data-cart-control data-product-id="{{ $product['id'] }}" class="flex-1 min-w-0">
+                                <form
+                                    method="POST"
+                                    action="{{ url($locale === 'en' ? '/en/cart/add' : '/cart/add') }}"
+                                    @class(['flex items-center gap-3 w-full', 'hidden' => $showInCartQty > 0])
                                 >
-                                <button
-                                    type="submit"
-                                    class="inline-flex flex-1 min-h-[48px] items-center justify-center gap-2 rounded-[var(--radius-card)] bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] px-6 py-2.5 font-bold text-white transition-colors"
-                                >
-                                    <x-ui.material-icon name="add_shopping_cart" class="w-5 h-5" />
-                                    <span>{{ __('ui.store_add_to_cart') }}</span>
-                                </button>
-                            </form>
+                                    @csrf
+                                    <input type="hidden" name="product_id" value="{{ $product['id'] }}">
+                                    <label class="sr-only" for="quantity">{{ __('ui.store_quantity') }}</label>
+                                    <input
+                                        type="number"
+                                        id="quantity"
+                                        name="quantity"
+                                        value="1"
+                                        min="1"
+                                        max="{{ $showMaxCartQty }}"
+                                        class="w-20 min-h-[48px] rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2.5 text-center font-bold text-[var(--color-text)]"
+                                    >
+                                    <button
+                                        type="submit"
+                                        class="inline-flex flex-1 min-h-[48px] items-center justify-center gap-2 rounded-[var(--radius-card)] bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] px-6 py-2.5 font-bold text-white transition-colors"
+                                    >
+                                        <x-ui.material-icon name="add_shopping_cart" class="w-5 h-5" />
+                                        <span>{{ __('ui.store_add_to_cart') }}</span>
+                                    </button>
+                                </form>
+
+                                <x-shop.cart-stepper
+                                    :product-id="$product['id']"
+                                    :quantity="$showInCartQty"
+                                    :max-quantity="$showMaxCartQty"
+                                    :locale="$locale"
+                                    height-class="min-h-[48px]"
+                                />
+                            </div>
                         @endif
 
                         @if ($enableCart)

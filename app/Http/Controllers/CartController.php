@@ -197,8 +197,9 @@ final class CartController extends Controller
             ->with('cart_success', __('ui.store_cart_added'));
     }
 
-    public function update(UpdateCartRequest $request, CartService $cart): RedirectResponse
+    public function update(UpdateCartRequest $request, CartService $cart): RedirectResponse|JsonResponse
     {
+        $locale = $this->resolveLocale();
         $validated = $request->validated();
         $productId = (int) $validated['product_id'];
         $quantity = (int) $validated['quantity'];
@@ -207,6 +208,13 @@ final class CartController extends Controller
             $product = Product::query()->published()->find($productId);
 
             if ($product === null || $product->stock_quantity < $quantity) {
+                if ($request->expectsJson()) {
+                    return response()->json([
+                        'ok' => false,
+                        'message' => (string) __('ui.store_cart_out_of_stock', locale: $locale),
+                    ], 422);
+                }
+
                 return redirect()->back()->withErrors([
                     'cart' => __('ui.store_cart_out_of_stock'),
                 ]);
@@ -214,6 +222,26 @@ final class CartController extends Controller
         }
 
         $cart->update($productId, $quantity);
+        $lines = $cart->lines();
+        $itemCount = array_sum($lines);
+        $productQuantity = (int) ($lines[$productId] ?? 0);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'productId' => $productId,
+                'itemCount' => $itemCount,
+                'productQuantity' => $productQuantity,
+                'message' => (string) __($productQuantity > 0 ? 'ui.store_cart_qty_updated' : 'ui.store_cart_item_removed', locale: $locale),
+                'floatingSummary' => $itemCount > 0
+                    ? (string) __('ui.store_floating_cart_summary', ['count' => $itemCount], locale: $locale)
+                    : '',
+                'viewCartLabel' => (string) __('ui.store_view_cart_btn', locale: $locale),
+                'checkoutLabel' => (string) __('ui.store_checkout_button', locale: $locale),
+                'cartUrl' => $locale === 'en' ? '/en/cart' : '/cart',
+                'checkoutUrl' => $locale === 'en' ? '/en/checkout' : '/checkout',
+            ]);
+        }
 
         return redirect()->back();
     }

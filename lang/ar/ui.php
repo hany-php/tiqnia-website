@@ -1898,4 +1898,9 @@ return [
     'admin_coupon_scope_all_badge' => 'كل المنتجات',
     'admin_coupon_scope_products_badge' => ':count منتجات محددة',
     'store_coupon_not_applicable_products' => 'هذا الكوبون لا يسري على أي من المنتجات الموجودة في سلتك الحالية.',
+    // شريط تعديل الكمية الفوري في البطاقات وصفحة المنتج
+    'store_cart_decrease_qty' => 'تقليل الكمية بمقدار 1',
+    'store_cart_remove_item' => 'إزالة المنتج من السلة',
+    'store_cart_increase_qty' => 'زيادة الكمية بمقدار 1',
+    'store_cart_qty_updated' => 'تم تحديث الكمية في السلة.',
 ];

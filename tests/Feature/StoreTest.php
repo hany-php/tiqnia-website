@@ -557,3 +557,56 @@ it('filters store products by brand, model/SKU, price range, availability, and r
         ->assertSee('data-product-placeholder="laptop"', false)
         ->assertSee('DELL 6540');
 });
+
+it('supports inline AJAX cart stepper updates including increment, stock enforcement, decrement, and removal', function (): void {
+    $this->seed(DatabaseSeeder::class);
+
+    $product = storeProduct([
+        'slug' => 'stepper-camera-'.uniqid(),
+        'sale_price' => 45000,
+        'stock_quantity' => 2,
+    ]);
+
+    // 1. Add via JSON returns qty 1 and productId/itemCount.
+    $this->postJson('/cart/add', ['product_id' => $product->id, 'quantity' => 1])
+        ->assertOk()
+        ->assertJson([
+            'ok' => true,
+            'itemCount' => 1,
+            'productQuantity' => 1,
+        ]);
+
+    // 2. Both shop listing and product detail page render the active stepper with count 1.
+    $this->get('/shop')
+        ->assertOk()
+        ->assertSee('data-testid="cart-stepper-'.$product->id.'"', false)
+        ->assertSee('data-qty="1"', false);
+
+    $this->get('/shop/'.$product->slug)
+        ->assertOk()
+        ->assertSee('data-testid="cart-stepper-'.$product->id.'"', false)
+        ->assertSee('data-qty="1"', false);
+
+    // 3. Increment via JSON /cart/update works up to stock limit and blocks exceeding stock.
+    $this->postJson('/cart/update', ['product_id' => $product->id, 'quantity' => 2])
+        ->assertOk()
+        ->assertJson([
+            'ok' => true,
+            'itemCount' => 2,
+            'productQuantity' => 2,
+        ]);
+
+    $this->postJson('/cart/update', ['product_id' => $product->id, 'quantity' => 3])
+        ->assertStatus(422)
+        ->assertJson(['ok' => false]);
+
+    // 4. Decrementing to 0 via JSON removes product from cart cleanly.
+    $this->postJson('/cart/update', ['product_id' => $product->id, 'quantity' => 0])
+        ->assertOk()
+        ->assertJson([
+            'ok' => true,
+            'itemCount' => 0,
+            'productQuantity' => 0,
+        ])
+        ->assertSessionMissing('store.cart.'.$product->id);
+});

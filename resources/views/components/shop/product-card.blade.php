@@ -125,34 +125,42 @@
                         $sessionCart = session('store.cart', []);
                         $inCartQty = is_array($sessionCart) ? (int) ($sessionCart[$product['id']] ?? 0) : 0;
                         $totalCartQty = is_array($sessionCart) ? array_sum(array_map('intval', $sessionCart)) : 0;
+                        $maxCartQty = min(99, max(1, (int) ($product['stockQuantity'] ?? 99)));
                     @endphp
-                    <form
-                        method="POST"
-                        action="{{ url($locale === 'en' ? '/en/cart/add' : '/cart/add') }}"
-                        data-ajax-cart-form="true"
-                        data-cart-total="{{ $totalCartQty }}"
-                        data-cart-summary="{{ __('ui.store_floating_cart_summary', ['count' => $totalCartQty]) }}"
-                        data-cart-url="{{ $locale === 'en' ? '/en/cart' : '/cart' }}"
-                        data-checkout-url="{{ $locale === 'en' ? '/en/checkout' : '/checkout' }}"
-                        data-view-cart-label="{{ __('ui.store_view_cart_btn') }}"
-                        data-checkout-label="{{ __('ui.store_checkout_button') }}"
-                        class="flex-1"
-                    >
-                        @csrf
-                        <input type="hidden" name="product_id" value="{{ $product['id'] }}">
-                        <button
-                            type="submit"
-                            data-in-cart="{{ $inCartQty > 0 ? 'true' : 'false' }}"
-                            @class([
-                                'inline-flex w-full min-h-[44px] items-center justify-center gap-2 rounded-[var(--radius-card)] px-3.5 py-2.5 text-sm font-semibold text-white transition-colors cursor-pointer',
-                                'bg-emerald-600 hover:bg-emerald-700' => $inCartQty > 0,
-                                'bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)]' => $inCartQty === 0,
-                            ])
+                    <div data-cart-control data-product-id="{{ $product['id'] }}" class="flex-1 min-w-0">
+                        <form
+                            method="POST"
+                            action="{{ url($locale === 'en' ? '/en/cart/add' : '/cart/add') }}"
+                            data-ajax-cart-form="true"
+                            data-product-id="{{ $product['id'] }}"
+                            data-cart-total="{{ $totalCartQty }}"
+                            data-cart-summary="{{ __('ui.store_floating_cart_summary', ['count' => $totalCartQty]) }}"
+                            data-cart-url="{{ $locale === 'en' ? '/en/cart' : '/cart' }}"
+                            data-checkout-url="{{ $locale === 'en' ? '/en/checkout' : '/checkout' }}"
+                            data-view-cart-label="{{ __('ui.store_view_cart_btn') }}"
+                            data-checkout-label="{{ __('ui.store_checkout_button') }}"
+                            @class(['w-full', 'hidden' => $inCartQty > 0])
                         >
-                            <x-ui.material-icon name="{{ $inCartQty > 0 ? 'check_circle' : 'add_shopping_cart' }}" class="w-4 h-4 shrink-0" />
-                            <span>{{ $inCartQty > 0 ? __('ui.store_in_cart_add_more', ['count' => $inCartQty]) : __('ui.store_add_to_cart') }}</span>
-                        </button>
-                    </form>
+                            @csrf
+                            <input type="hidden" name="product_id" value="{{ $product['id'] }}">
+                            <button
+                                type="submit"
+                                data-in-cart="false"
+                                class="inline-flex w-full min-h-[44px] items-center justify-center gap-2 rounded-[var(--radius-card)] bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] px-3.5 py-2.5 text-sm font-semibold text-white transition-colors cursor-pointer"
+                            >
+                                <x-ui.material-icon name="add_shopping_cart" class="w-4 h-4 shrink-0" />
+                                <span>{{ __('ui.store_add_to_cart') }}</span>
+                            </button>
+                        </form>
+
+                        <x-shop.cart-stepper
+                            :product-id="$product['id']"
+                            :quantity="$inCartQty"
+                            :max-quantity="$maxCartQty"
+                            :locale="$locale"
+                            height-class="min-h-[44px]"
+                        />
+                    </div>
 
                     @if ($enableWhatsapp && $product['whatsappUrl'] !== '')
                         <a

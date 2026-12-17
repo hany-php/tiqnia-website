@@ -6,6 +6,9 @@
 
 ## [2026-12-17] — Phase 12 Completion, Coupon Enhancements, Invoice Close Flow & `spatie/laravel-translatable` `6.15.2` Update
 
+### Added & Updated (Inline Cart Quantity Stepper)
+- **Added** reusable [`resources/views/components/shop/cart-stepper.blade.php`](../resources/views/components/shop/cart-stepper.blade.php) component and AJAX JSON handling in [`app/Http/Controllers/CartController.php`](../app/Http/Controllers/CartController.php) (`update()`) and [`resources/js/app.js`](../resources/js/app.js) (`initAjaxAddToCart()` / `syncCartControlsForProduct()`), replacing multi-line "Add Another" buttons with a crisp inline `- / count / +` (trash icon at `1`) stepper in [`resources/views/components/shop/product-card.blade.php`](../resources/views/components/shop/product-card.blade.php) and [`resources/views/shop/show.blade.php`](../resources/views/shop/show.blade.php) (+ bilingual `store_cart_*` keys in `lang/ar/ui.php` & `lang/en/ui.php`, verified in [`tests/Feature/StoreTest.php`](../tests/Feature/StoreTest.php)).
+
 ### Fixed
 - **Coupon & Stock Alert Flex Input Overflow:** Added `min-w-0 w-full` to flex `<input>` fields and `min-w-0` to coupon forms in [`resources/views/cart/index.blade.php`](../resources/views/cart/index.blade.php), [`resources/views/checkout/show.blade.php`](../resources/views/checkout/show.blade.php), and [`resources/views/shop/show.blade.php`](../resources/views/shop/show.blade.php) so the "Apply" button never overflows outside narrow summary cards.
 
