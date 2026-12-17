@@ -420,7 +420,7 @@
                                         maxlength="150"
                                         dir="ltr"
                                         placeholder="{{ __('ui.stock_alert_email_placeholder') }}"
-                                        class="flex-1 min-h-[44px] rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] px-3.5 py-2 text-sm text-[var(--color-text)] focus-visible:border-[var(--color-primary)]"
+                                        class="flex-1 min-w-0 w-full min-h-[44px] rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] px-3.5 py-2 text-sm text-[var(--color-text)] focus-visible:border-[var(--color-primary)]"
                                     >
                                     <button
                                         type="submit"

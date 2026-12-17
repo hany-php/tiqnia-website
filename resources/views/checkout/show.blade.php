@@ -362,7 +362,7 @@
                                     </form>
                                 </div>
                             @else
-                                <form method="POST" action="{{ url($locale === 'en' ? '/en/cart/coupon' : '/cart/coupon') }}" class="flex items-center gap-2">
+                                <form method="POST" action="{{ url($locale === 'en' ? '/en/cart/coupon' : '/cart/coupon') }}" class="flex min-w-0 items-center gap-2">
                                     @csrf
                                     <label for="checkout-coupon-code" class="sr-only">{{ __('ui.store_coupon_code_label') }}</label>
                                     <input
@@ -372,7 +372,7 @@
                                         maxlength="40"
                                         dir="ltr"
                                         placeholder="{{ __('ui.store_coupon_placeholder') }}"
-                                        class="min-h-[40px] flex-1 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-sm uppercase text-[var(--color-text)] focus-visible:border-[var(--color-primary)]"
+                                        class="min-h-[40px] min-w-0 w-full flex-1 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-sm uppercase text-[var(--color-text)] focus-visible:border-[var(--color-primary)]"
                                     >
                                     <button
                                         type="submit"

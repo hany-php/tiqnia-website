@@ -6,6 +6,9 @@
 
 ## [2026-12-17] — Phase 12 Completion, Coupon Enhancements, Invoice Close Flow & `spatie/laravel-translatable` `6.15.2` Update
 
+### Fixed
+- **Coupon & Stock Alert Flex Input Overflow:** Added `min-w-0 w-full` to flex `<input>` fields and `min-w-0` to coupon forms in [`resources/views/cart/index.blade.php`](../resources/views/cart/index.blade.php), [`resources/views/checkout/show.blade.php`](../resources/views/checkout/show.blade.php), and [`resources/views/shop/show.blade.php`](../resources/views/shop/show.blade.php) so the "Apply" button never overflows outside narrow summary cards.
+
 ### Upgraded
 - **Upgraded** `spatie/laravel-translatable` (`6.15.1` → `6.15.2`) in [`composer.json`](../composer.json) / [`composer.lock`](../composer.lock) following the mandatory pre-push `SecurityAuditService::runScan(true, true)` scan, and synchronized [`docs/STACK.md`](STACK.md) & [`README.md`](../README.md) via `php artisan security:sync-stack-docs` (`0` security advisories, `0` outdated dependencies).
 
