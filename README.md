@@ -23,7 +23,7 @@
 
 ### 2. البنية التقنية والإصدارات المثبتة
 - **بيئة التشغيل:** `PHP 8.6.0` داخل صورة `dunglas/frankenphp:1.14.1-php8.6-alpine` (خادم Caddy + FrankenPHP على المنفذ الداخلي `8080`).
-- **الإطار الأساسي ولوحة التحكم:** `Laravel 13.46.0` + `Filament 5.12.6` + `Livewire 4.4.13`.
+- **الإطار الأساسي ولوحة التحكم:** `Laravel 13.48.0` + `Filament 5.12.6` + `Livewire 4.4.13`.
 - **قاعدة البيانات:** `SQLite` في وضع `WAL` محفوظة على قرص المضيف الدائم (`/data/database/database.sqlite` محلياً تحت `./docker-data/`).
 - **الواجهة الأمامية والأيقونات:** `Tailwind CSS 4.3.5` (مع الخصائص المنطقية فقط لدعم RTL/LTR)، `Vite 8.4.4`، `Alpine.js 3.17.6`، خطوط `IBM Plex Sans Arabic` و`Cairo` مستضافة محلياً، وأيقونات **Google Material Symbols Outlined** عبر مكوّن [`<x-ui.material-icon>`](resources/views/components/ui/material-icon.blade.php).
 - **الوسائط والأمان والتوطين والمتجر:** `spatie/laravel-medialibrary` (`11.25.0`) + `filament/spatie-laravel-media-library-plugin` (`5.12.6`) لتحويل الصور تلقائياً إلى `WebP`، `spatie/laravel-honeypot` (`4.7.3`) للحماية من السبام، `spatie/laravel-sitemap` (`8.2.1`) لخرائط الموقع ثنائية اللغة، `phpoffice/phpspreadsheet` (`5.13.0`) لمركز استيراد وتصدير المنتجات والتصنيفات بصيغتي `.xlsx` و`.csv` (متوافق مع ملفات برنامج الكاشير والمخزون مع معاينة مقارنة وتحديد انتقائي قبل الحفظ)، بالإضافة إلى `spatie/laravel-settings` (`3.10.3`)، `spatie/laravel-translatable` (`6.15.1`)، `lara-zeus/spatie-translatable` (`2.2.4`)، و`mcamara/laravel-localization` (`2.4.2`).
@@ -131,7 +131,7 @@ It replaces the archived 5-page static HTML site (kept read-only under [`legacy/
 
 ### 2. Pinned Stack & Current Status
 - **Runtime:** `PHP 8.6.0` (`dunglas/frankenphp:1.14.1-php8.6-alpine`, internal HTTP port `8080`).
-- **Framework & Admin:** `Laravel 13.46.0`, `Filament 5.12.6`, `Livewire 4.4.13`.
+- **Framework & Admin:** `Laravel 13.48.0`, `Filament 5.12.6`, `Livewire 4.4.13`.
 - **Database:** `SQLite` (WAL mode) persisted on host bind mount (`/data/database/database.sqlite` -> `./docker-data/`).
 - **Frontend & Icons:** `Tailwind CSS 4.3.5` (logical properties only), `Vite 8.4.4`, `Alpine.js 3.17.6`, self-hosted `@fontsource/ibm-plex-sans-arabic` & `@fontsource-variable/cairo`, and **Google Material Symbols Outlined** via [`<x-ui.material-icon>`](resources/views/components/ui/material-icon.blade.php).
 - **Packages:** `spatie/laravel-medialibrary` (`11.25.0`), `filament/spatie-laravel-media-library-plugin` (`5.12.6`), `spatie/laravel-honeypot` (`4.7.3`), `spatie/laravel-sitemap` (`8.2.1`), `phpoffice/phpspreadsheet` (`5.13.0`), `spatie/laravel-settings` (`3.10.3`), `spatie/laravel-translatable` (`6.15.1`), `lara-zeus/spatie-translatable` (`2.2.4`), `mcamara/laravel-localization` (`2.4.2`).
