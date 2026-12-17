@@ -4,6 +4,14 @@
 
 ---
 
+## [2026-12-17] — Pre-Push Security Update (`guzzlehttp/guzzle`, `nette/php-generator`) & `spatie/laravel-sitemap` `8.2.1`
+
+### Upgraded & Verified
+- **Upgraded** transitive security dependencies & sitemap package in [`composer.json`](../composer.json) / [`composer.lock`](../composer.lock): `guzzlehttp/guzzle` → `8.8.1` (resolves high advisory `PKSA-m2sm-vwsc-j9wy`), `nette/php-generator` → `4.2.5` (resolves medium advisory `PKSA-255c-td5d-vgjc`), and `spatie/laravel-sitemap` (`8.2.0` → `8.2.1`).
+- **Synchronized** [`README.md`](../README.md) & [`docs/STACK.md`](STACK.md) and passed full local verification (`composer audit` clean: `0` advisories) prior to pushing `main`.
+
+---
+
 ## [2026-12-17] — Phase Closure: Expansion `v2.0` Official Lighthouse Audit & Documentation Sync
 
 ### Verified & Closed
