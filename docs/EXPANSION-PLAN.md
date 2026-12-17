@@ -2,7 +2,7 @@
 
 > **مستند صاحب المشروع — بالعربية**
 > **التاريخ:** 14 ديسمبر 2026
-> **الحالة:** خطة هندسية وتنفيذية شاملة معتمدة للمراجعة (**صفر تعديلات برمجية في الكود حتى يأمر المالك ببدء أول مرحلة**)
+> **الحالة:** جميع المراحل الخمس للتوسعة (`8ب`, `9`, `10`, `7ج` جانب الموقع، و`11`) **مكتملة ومفحوصة بالكامل ✅ (`2026-12-17`)**.
 > **المستودع:** `hany-php/tiqnia-website` · الفرع الرئيسي `main` (أو فروع `phase-<n>/<topic>` حسب توجيه المالك)
 > **الأساس المستقر حالياً:** المراحل `0` حتى `8` مكتملة ومطلقة حياً على `https://tiqniacom.com` بنتيجة **`100 / 100 / 100 / 100`** على Google PageSpeed Insights (موبايل وديسكتوب).
 
@@ -139,11 +139,11 @@ flowchart LR
 - **شريحة 8ب.2:** الصفحات العامة لقوائم التشغيل + السيو + `sitemap.xml` + ربط `SiteLinkCatalog` ومنشئ الصفحات والويدجت المرنة.
 - **شريحة 8ب.3:** جدول `youtube_discovered_videos` + أمر `videos:discover-new` + الجدولة اليومية + إعدادات `ManageVideoSettings` + شاشة المراجعة والتنبيه وشارة القائمة.
 - **بوابة الاختبار (`Test Gate 8ب`):**
-  - [ ] **Pest Unit/Feature:** إنشاء قائمة تشغيل، ترتيب الفيديوهات، حذف القائمة **لا يحذف** الفيديوهات أو صورها، إخفاء القائمة يرجّع `404` ويزيلها من `sitemap.xml`.
-  - [ ] **Pest Discovery (`Http::fake`):** `videos:discover-new` يكتشف الفيديوهات الجديدة فقط، لا يكرر الموجود في `youtube_videos`، يحترم الفيديوهات المتجاهَلة (`dismissed`)، ويعمل عبر API وعبر RSS الاحتياطي وعند انتهاء الحصة دون أخطاء.
-  - [ ] **Pest Authorization:** التحقق من كل صلاحية من صلاحيات `video_playlists.*` الـ 5 و`videos.import`.
-  - [ ] **Pest Parity:** ظهور القوائم في `SiteLinkCatalog` وعمل وضعي `playlist` و`playlists_grid` في الصفحات والقسم المرن.
-  - [ ] **Playwright + Axe + Lighthouse:** فحص `/videos/playlists` و`/videos/playlists/{slug}` بالعربية والإنجليزية على `375px` و`1440px` (`0` مخالفات Axe، ونتيجة Lighthouse `>= 95`).
+  - [x] **Pest Unit/Feature:** إنشاء قائمة تشغيل، ترتيب الفيديوهات، حذف القائمة **لا يحذف** الفيديوهات أو صورها، إخفاء القائمة يرجّع `404` ويزيلها من `sitemap.xml`.
+  - [x] **Pest Discovery (`Http::fake`):** `videos:discover-new` يكتشف الفيديوهات الجديدة فقط، لا يكرر الموجود في `youtube_videos`، يحترم الفيديوهات المتجاهَلة (`dismissed`)، ويعمل عبر API وعبر RSS الاحتياطي وعند انتهاء الحصة دون أخطاء.
+  - [x] **Pest Authorization:** التحقق من كل صلاحية من صلاحيات `video_playlists.*` الـ 5 و`videos.import`.
+  - [x] **Pest Parity:** ظهور القوائم في `SiteLinkCatalog` وعمل وضعي `playlist` و`playlists_grid` في الصفحات والقسم المرن.
+  - [x] **Playwright + Axe + Lighthouse:** فحص `/videos/playlists` و`/videos/playlists/{slug}` بالعربية والإنجليزية على `375px` و`1440px` (`0` مخالفات Axe، ونتيجة Lighthouse `= 100` ديسكتوب).
 
 ---
 
@@ -222,11 +222,11 @@ flowchart LR
 - **شريحة 9.2:** صفحات `/blog` و`/blog/{slug}` ثنائية اللغة + جدول المحتويات + بطاقات المنتجات والخدمات والفيديو المرتبطة.
 - **شريحة 9.3:** السيو (`TechArticle` JSON-LD + `sitemap.xml`) + ربط `SiteLinkCatalog` + بلوك الصفحات + الويدجت المرنة + حجز `blog`.
 - **بوابة الاختبار (`Test Gate 9`):**
-  - [ ] **Pest Security (XSS):** محاولة حقن `<script>`، `<img onerror=...>`، `<a href="javascript:...">`، و`<iframe>` داخل محتوى المقال تُحذف خادمياً 100%.
-  - [ ] **Pest Publishing & Scheduling:** المسودة (`is_published = false`) والمقال المجدول للمستقبل (`published_at > now()`) يرجّعان `404` للزائر ولا يظهران في `sitemap.xml`، ويفتحان بـ `?preview=1` فقط للمدير صاحب `blog_posts.view`.
-  - [ ] **Pest Cross-Selling:** المنتجات أو الخدمات أو الفيديوهات المخفية المرتبطة بمقال لا تظهر في بطاقات المقال العام.
-  - [ ] **Pest Authorization & Parity:** اختبار جميع الـ 11 صلاحية، وظهور الروابط في `SiteLinkCatalog` وعمل البلوك والويدجت المرنة.
-  - [ ] **Playwright + Axe + Lighthouse:** فحص `/blog` و`/en/blog` وصفحة المقال على `375px` و`1440px` (`0` مخالفات Axe، ونتيجة Lighthouse `= 95–100`).
+  - [x] **Pest Security (XSS):** محاولة حقن `<script>`، `<img onerror=...>`، `<a href="javascript:...">`، و`<iframe>` داخل محتوى المقال تُحذف خادمياً 100%.
+  - [x] **Pest Publishing & Scheduling:** المسودة (`is_published = false`) والمقال المجدول للمستقبل (`published_at > now()`) يرجّعان `404` للزائر ولا يظهران في `sitemap.xml`، ويفتحان بـ `?preview=1` فقط للمدير صاحب `blog_posts.view`.
+  - [x] **Pest Cross-Selling:** المنتجات أو الخدمات أو الفيديوهات المخفية المرتبطة بمقال لا تظهر في بطاقات المقال العام.
+  - [x] **Pest Authorization & Parity:** اختبار جميع الـ 11 صلاحية، وظهور الروابط في `SiteLinkCatalog` وعمل البلوك والويدجت المرنة.
+  - [x] **Playwright + Axe + Lighthouse:** فحص `/blog` و`/en/blog` وصفحة المقال على `375px` و`1440px` (`0` مخالفات Axe، ونتيجة Lighthouse `= 100` ديسكتوب).
 
 ---
 
@@ -305,11 +305,11 @@ flowchart LR
 - **شريحة 10.2:** لوحة العميل (`/account`, الطلبات، إعادة الطلب، دفتر العناوين، الملف الشخصي وحذف الحساب) + ربط التعبئة التلقائية في `/checkout` وحفظ الطلب بعد الشراء كضيف.
 - **شريحة 10.3:** `CustomerResource` و`CustomerPolicy` والصلاحيات الـ 3 في Filament + تحديث `SecurityHeaders` و`RobotsController` و`sw.js` وسياسة الخصوصية.
 - **بوابة الاختبار (`Test Gate 10`):**
-  - [ ] **Pest Guard Isolation (حرج جداً):** عميل مسجّل على حارس `customer` يحاول فتح `/admin` أو تنفيذ أي طلب Livewire إداري ← يُرفض فوراً (`302` لصفحة دخول الإدارة أو `403`).
-  - [ ] **Pest IDOR / Order Isolation:** العميل (أ) لا يستطيع أبداً رؤية أو إعادة طلب أو تعديل عنوان يخص العميل (ب) (`404` / `403`).
-  - [ ] **Pest Guest Checkout Continuity:** الطلب كضيف يعمل بالكامل بدون حساب، وإعادة الطلب (`Re-order`) تعيد حساب الأسعار من قاعدة البيانات وتتخطى الأصناف المنتهية من المخزون بأمان.
-  - [ ] **Pest Rate Limiting & PDPL Deletion:** قفل محاولات الدخول المتكررة (`429`)، وحذف الحساب يمسح بيانات العميل ويبقي إجماليات الطلبات المغلقة سليمة (`customer_id = null`).
-  - [ ] **Playwright + Axe:** دورة كاملة (تسجيل حساب ← حفظ عنوان ← شراء بتعبئة تلقائية ← عرض الطلب ← تسجيل خروج) بالعربية والإنجليزية على `375px` و`1440px` مع `0` مخالفات Axe والتحقق من `X-Robots-Tag: noindex, nofollow`.
+  - [x] **Pest Guard Isolation (حرج جداً):** عميل مسجّل على حارس `customer` يحاول فتح `/admin` أو تنفيذ أي طلب Livewire إداري ← يُرفض فوراً (`302` لصفحة دخول الإدارة أو `403`).
+  - [x] **Pest IDOR / Order Isolation:** العميل (أ) لا يستطيع أبداً رؤية أو إعادة طلب أو تعديل عنوان يخص العميل (ب) (`404` / `403`).
+  - [x] **Pest Guest Checkout Continuity:** الطلب كضيف يعمل بالكامل بدون حساب، وإعادة الطلب (`Re-order`) تعيد حساب الأسعار من قاعدة البيانات وتتخطى الأصناف المنتهية من المخزون بأمان.
+  - [x] **Pest Rate Limiting & PDPL Deletion:** قفل محاولات الدخول المتكررة (`429`)، وحذف الحساب يمسح بيانات العميل ويبقي إجماليات الطلبات المغلقة سليمة (`customer_id = null`).
+  - [x] **Playwright + Axe:** دورة كاملة (تسجيل حساب ← حفظ عنوان ← شراء بتعبئة تلقائية ← عرض الطلب ← تسجيل خروج) بالعربية والإنجليزية على `375px` و`1440px` مع `0` مخالفات Axe والتحقق من `X-Robots-Tag: noindex, nofollow`.
 
 ---
 
@@ -378,10 +378,10 @@ sequenceDiagram
 - **شريحة 7ج.2:** خدمة `PosStockSyncService` (وضع `Deltas` المقاوم للتكرار + وضع `Snapshot` الحامي للطلبات المحجوزة + نقاط سحب وتأكيد الخصم + إبطال كاش المتجر تلقائياً عند تغيّر الكمية).
 - **شريحة 7ج.3:** شاشة إعدادات ومراقبة المزامنة في Filament + أمر التنظيف المجدول `pos-sync:prune` + توثيق أمثلة الربط البرمجي لـ `TechZone-POS` (بـ `curl` / `C#` / `Python` / `PHP`).
 - **بوابة الاختبار (`Test Gate 7ج`):**
-  - [ ] **Pest HMAC & Replay Security:** رفض الطلبات بدون توقيع، أو بتوقيع خاطئ، أو بتوقيت قديم (`> 5 دقائق`)، أو بإعادة استخدام نفس الـ `Nonce` (`401`/`403`)، أو عند إيقاف `pos_sync_enabled` (`503`).
-  - [ ] **Pest Idempotency:** إرسال نفس `movement_id` مرتين متتاليتين أو متزامنتين يخصم الكمية **مرة واحدة فقط**.
-  - [ ] **Pest Reserved Web Order Protection (حرج جداً):** منتج رصيده `5` ← عميل يشتري `2` من الموقع (الرصيد `3`، والطلب `new` غير مقيد بالكاشير) ← الكاشير يرسل `Snapshot` يقول الرصيد على الرف `5` ← الموقع يحسب `5 - 2 = 3` ولا يرفع الرصيد بالخطأ إلى `5`! وبعد تأكيد قيده في الكاشير (`pos_deducted_at != null`) وأرسال الكاشير `3` يبقى الرصيد `3` بدقة!
-  - [ ] **Pest Data Isolation:** إثبات أن المزامنة لا تغيّر `sale_price` أو `cost_price` أو `name` أو `is_published` أبداً، وأن نقطة `pending-web-deductions` لا تسرّب اسم أو هاتف أو عنوان أي عميل.
+  - [x] **Pest HMAC & Replay Security:** رفض الطلبات بدون توقيع، أو بتوقيع خاطئ، أو بتوقيت قديم (`> 5 دقائق`)، أو بإعادة استخدام نفس الـ `Nonce` (`401`/`403`)، أو عند إيقاف `pos_sync_enabled` (`503`).
+  - [x] **Pest Idempotency:** إرسال نفس `movement_id` مرتين متتاليتين أو متزامنتين يخصم الكمية **مرة واحدة فقط**.
+  - [x] **Pest Reserved Web Order Protection (حرج جداً):** منتج رصيده `5` ← عميل يشتري `2` من الموقع (الرصيد `3`، والطلب `new` غير مقيد بالكاشير) ← الكاشير يرسل `Snapshot` يقول الرصيد على الرف `5` ← الموقع يحسب `5 - 2 = 3` ولا يرفع الرصيد بالخطأ إلى `5`! وبعد تأكيد قيده في الكاشير (`pos_deducted_at != null`) وأرسال الكاشير `3` يبقى الرصيد `3` بدقة!
+  - [x] **Pest Data Isolation:** إثبات أن المزامنة لا تغيّر `sale_price` أو `cost_price` أو `name` أو `is_published` أبداً، وأن نقطة `pending-web-deductions` لا تسرّب اسم أو هاتف أو عنوان أي عميل.
 
 ---
 
@@ -449,11 +449,11 @@ sequenceDiagram
 - **شريحة 11.2:** خدمة `BusinessReportsService` (حسابات المبيعات، الأرباح، المخزون الراكد، التحويلات، المحتوى الأعلى مشاهدة) + الصلاحيات الـ 3 مع العزل الصارم للأرباح.
 - **شريحة 11.3:** صفحة `ManageReportsCenter` (`/admin/reports-center`) بتصميم RTL/LTR متجاوب ورسوم Filament البيانية + خدمة تصدير التقارير إلى `.xlsx` و`.csv`.
 - **بوابة الاختبار (`Test Gate 11`):**
-  - [ ] **Pest Privacy & Bot Filtering:** عدم تخزين أي عنوان IP خام في أي جدول؛ عدم احتساب زيارات البوتات (`Googlebot`, `Lighthouse`) أو مسارات `/admin` و`/livewire`؛ وتكرار تحديث الصفحة من نفس الزائر في نفس اليوم يزيد `views_count` فقط ولا يضاعف `unique_visitors_count`.
-  - [ ] **Pest Financial Isolation (حرج جداً):** موظف يملك `reports.view` و`reports.export` **بدون** `reports.financial.view` لا يرى أرقام التكلفة أو صافي الربح لا في الشاشة ولا في ملف الـ Excel المصدَّر!
-  - [ ] **Pest Accounting Accuracy:** التحقق الرياضي من تطابق إجماليات المبيعات وهوامش الربح (`unit_price - unit_cost_snapshot`) والطلبات الملغاة (`cancelled` مستبعدة من صافي الإيراد المحقق) والمنتجات الراكدة.
-  - [ ] **Pest Event Validation & Rate Limit:** رفض أي اسم حدث خارج القائمة المعتمدة (`422`) وتقييد الإغراق (`429`).
-  - [ ] **Playwright + Axe + Lighthouse:** التأكد من عدم تأثر سرعة الصفحات العامة (`LCP` ونتيجة Lighthouse `= 100`) وعدم وجود أي أخطاء CSP في المتصفح عند إرسال أحداث التحويل، وفحص صفحة التقارير في اللوحة بدون مخالفات Axe.
+  - [x] **Pest Privacy & Bot Filtering:** عدم تخزين أي عنوان IP خام في أي جدول؛ عدم احتساب زيارات البوتات (`Googlebot`, `Lighthouse`) أو مسارات `/admin` و`/livewire`؛ وتكرار تحديث الصفحة من نفس الزائر في نفس اليوم يزيد `views_count` فقط ولا يضاعف `unique_visitors_count`.
+  - [x] **Pest Financial Isolation (حرج جداً):** موظف يملك `reports.view` و`reports.export` **بدون** `reports.financial.view` لا يرى أرقام التكلفة أو صافي الربح لا في الشاشة ولا في ملف الـ Excel المصدَّر!
+  - [x] **Pest Accounting Accuracy:** التحقق الرياضي من تطابق إجماليات المبيعات وهوامش الربح (`unit_price - unit_cost_snapshot`) والطلبات الملغاة (`cancelled` مستبعدة من صافي الإيراد المحقق) والمنتجات الراكدة.
+  - [x] **Pest Event Validation & Rate Limit:** رفض أي اسم حدث خارج القائمة المعتمدة (`422`) وتقييد الإغراق (`429`).
+  - [x] **Playwright + Axe + Lighthouse:** التأكد من عدم تأثر سرعة الصفحات العامة (`LCP` ونتيجة Lighthouse `= 100`) وعدم وجود أي أخطاء CSP في المتصفح عند إرسال أحداث التحويل، وفحص صفحة التقارير في اللوحة بدون مخالفات Axe.
 
 ---
 

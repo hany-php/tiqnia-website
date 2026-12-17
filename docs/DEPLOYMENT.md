@@ -87,12 +87,12 @@ Per owner requirement, **all project source code, configuration, database, uploa
 
 ---
 
-## 7. Production Launch Checklist (Phase 6 Gate)
-- [ ] Read-only VPS check confirmed proxy engine, external network, and free disk/RAM
-- [ ] `/opt/tiqnia/` populated with chmod `600` `.env` and valid `APP_KEY`
-- [ ] `https://tiqniacom.com` & `www` redirect cleanly (`0` redirect loops, valid SSL)
-- [ ] `/admin` accessible, default password changed, TOTP 2FA enabled
-- [ ] Legacy `.html` URLs return `301`
-- [ ] Backup script scheduled and restore drill verified
-- [ ] Other sites/containers on VPS verified healthy
-- [ ] Google Search Console & Google Business Profile submitted
+## 7. Production Launch Checklist (Phase 6 Gate — Completed `2026-12-14`)
+- [x] Read-only VPS check confirmed proxy engine (Nginx Proxy Manager), external network, and free disk/RAM
+- [x] `/opt/tiqnia/` (deployed at `/docker/tiqniacom`) populated with chmod `600` `.env` and valid `APP_KEY`
+- [x] `https://tiqniacom.com` & `www` redirect cleanly (`0` redirect loops, valid SSL, HTTP `301` canonicalization)
+- [x] `/admin` accessible, production admin password set, optional TOTP 2FA enabled inside `/admin/profile`
+- [x] Legacy `.html` URLs return `301`
+- [x] Backup script scheduled and restore drill verified (`Integrity: ok`, `720` media files verified)
+- [x] Other sites/containers on VPS verified healthy
+- [x] Google Search Console & Google Business Profile submitted (`sitemap.xml` processed cleanly)

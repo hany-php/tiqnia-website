@@ -4,6 +4,16 @@
 
 ---
 
+## [2026-12-17] — Phase Closure: Expansion `v2.0` Official Lighthouse Audit & Documentation Sync
+
+### Verified & Closed
+- **Executed** official Lighthouse (`scripts/lighthouse.sh`) audits across core & Expansion `v2.0` pages on both Desktop & Mobile:
+  - Desktop: `/` (`100/100/100/100 · 505 KB`), `/en` (`100/97/100/100 · 297 KB`), `/shop` (`100/100/100/100 · 675 KB`), `/videos` (`100/100/100/100 · 471 KB`), `/videos/playlists` (`100/100/100/100 · 338 KB`), `/blog` (`100/100/100/100 · 338 KB`), `/return-policy` (`100/100/100/100 · 342 KB`).
+  - Mobile: `/` (`99/97/100/100 · 327 KB`), `/videos/playlists` (`100/100/100/100 · 338 KB`), `/blog` (`100/100/100/100 · 338 KB`).
+- **Synchronized** all remaining completion badges & test-gate checkboxes across [`docs/ROADMAP.md`](ROADMAP.md) (summary table `10`, `7ج`, `11` → `✅` + Lighthouse measurements), [`docs/EXPANSION-PLAN.md`](EXPANSION-PLAN.md) (`Test Gate 8ب/9/10/7ج/11` → `[x]`), [`docs/DEPLOYMENT.md`](DEPLOYMENT.md) (Phase 6 launch checklist → `[x]`), and [`docs/FILES.md`](FILES.md).
+
+---
+
 ## [2026-12-16] — Verified Stack Updates (`Livewire`, `MediaLibrary`, `Translatable`, `Pint`, `Vite`, `Composer 2.11.4`) & Compatibility Pin
 
 ### Upgraded & Verified
