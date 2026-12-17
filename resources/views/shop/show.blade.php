@@ -319,7 +319,8 @@
                                 <form
                                     method="POST"
                                     action="{{ url($locale === 'en' ? '/en/cart/add' : '/cart/add') }}"
-                                    @class(['flex items-center gap-3 w-full', 'hidden' => $showInCartQty > 0])
+                                    data-display-class="flex"
+                                    @class(['items-center gap-3 w-full', 'flex' => $showInCartQty === 0, 'hidden' => $showInCartQty > 0])
                                 >
                                     @csrf
                                     <input type="hidden" name="product_id" value="{{ $product['id'] }}">

@@ -567,6 +567,12 @@ it('supports inline AJAX cart stepper updates including increment, stock enforce
         'stock_quantity' => 2,
     ]);
 
+    // 0. Before adding, stepper must be hidden (never inline-flex + hidden simultaneously).
+    $initialShopHtml = $this->get('/shop')->assertOk()->getContent();
+    expect($initialShopHtml)
+        ->toContain('data-testid="cart-stepper-'.$product->id.'"')
+        ->not->toContain('inline-flex w-full items-center justify-between gap-1 rounded-[var(--radius-card)] border border-emerald-600/35');
+
     // 1. Add via JSON returns qty 1 and productId/itemCount.
     $this->postJson('/cart/add', ['product_id' => $product->id, 'quantity' => 1])
         ->assertOk()

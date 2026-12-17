@@ -1375,9 +1375,11 @@ function initAjaxAddToCart() {
 
       if (qty > 0) {
         if (addForm) {
+          addForm.classList.remove('flex', 'block');
           addForm.classList.add('hidden');
         }
         stepper.classList.remove('hidden');
+        stepper.classList.add('inline-flex');
 
         if (countEl) {
           countEl.textContent = String(qty);
@@ -1400,9 +1402,12 @@ function initAjaxAddToCart() {
           incBtn.disabled = qty >= maxQty;
         }
       } else {
+        stepper.classList.remove('inline-flex');
         stepper.classList.add('hidden');
         if (addForm) {
+          const displayClass = addForm.dataset.displayClass || 'block';
           addForm.classList.remove('hidden');
+          addForm.classList.add(displayClass);
         }
       }
     });

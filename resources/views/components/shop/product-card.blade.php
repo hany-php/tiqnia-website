@@ -139,7 +139,7 @@
                             data-checkout-url="{{ $locale === 'en' ? '/en/checkout' : '/checkout' }}"
                             data-view-cart-label="{{ __('ui.store_view_cart_btn') }}"
                             data-checkout-label="{{ __('ui.store_checkout_button') }}"
-                            @class(['w-full', 'hidden' => $inCartQty > 0])
+                            @class(['w-full', 'block' => $inCartQty === 0, 'hidden' => $inCartQty > 0])
                         >
                             @csrf
                             <input type="hidden" name="product_id" value="{{ $product['id'] }}">

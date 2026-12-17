@@ -33,8 +33,9 @@
     data-checkout-label="{{ __('ui.store_checkout_button', [], $locale) }}"
     data-testid="cart-stepper-{{ $productId }}"
     @class([
-        'inline-flex w-full items-center justify-between gap-1 rounded-[var(--radius-card)] border border-emerald-600/35 bg-emerald-50/80 px-1.5 py-1 text-emerald-900 dark:border-emerald-500/40 dark:bg-emerald-950/35 dark:text-emerald-200 transition-colors',
+        'w-full items-center justify-between gap-1 rounded-[var(--radius-card)] border border-emerald-600/35 bg-emerald-50/80 px-1.5 py-1 text-emerald-900 dark:border-emerald-500/40 dark:bg-emerald-950/35 dark:text-emerald-200 transition-colors',
         $heightClass,
+        'inline-flex' => $qty > 0,
         'hidden' => $qty === 0,
     ])
 >
