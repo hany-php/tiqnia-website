@@ -96,12 +96,21 @@ class OrderResource extends Resource
                         TextEntry::make('fulfilment')
                             ->label(__('ui.admin_order_fulfilment'))
                             ->badge(),
+                        TextEntry::make('shipping_zone_name')
+                            ->label(__('ui.admin_shipping_zone_singular'))
+                            ->placeholder('—'),
                         TextEntry::make('delivery_address')
                             ->label(__('ui.store_checkout_address'))
                             ->placeholder('—'),
                         TextEntry::make('subtotal')
                             ->label(__('ui.store_subtotal'))
                             ->formatStateUsing(static fn ($state): string => Money::format((int) $state, app()->getLocale())),
+                        TextEntry::make('coupon_code')
+                            ->label(__('ui.admin_coupon_code'))
+                            ->placeholder('—'),
+                        TextEntry::make('discount_amount')
+                            ->label(__('ui.store_coupon_discount'))
+                            ->formatStateUsing(static fn ($state): string => (int) $state > 0 ? '−'.Money::format((int) $state, app()->getLocale()) : '—'),
                         TextEntry::make('delivery_fee')
                             ->label(__('ui.store_delivery_fee'))
                             ->formatStateUsing(static fn ($state): string => Money::format((int) $state, app()->getLocale())),
@@ -166,12 +175,27 @@ class OrderResource extends Resource
                             ->disabled()
                             ->dehydrated(false)
                             ->formatStateUsing(static fn ($state): string => $state instanceof FulfilmentMethod ? $state->getLabel() : (string) $state),
+                        TextInput::make('shipping_zone_name')
+                            ->label(__('ui.admin_shipping_zone_singular'))
+                            ->disabled()
+                            ->dehydrated(false)
+                            ->placeholder('—'),
                         TextInput::make('delivery_address')
                             ->label(__('ui.store_checkout_address'))
                             ->disabled()
                             ->dehydrated(false),
                         TextInput::make('subtotal')
                             ->label(__('ui.store_subtotal'))
+                            ->disabled()
+                            ->dehydrated(false)
+                            ->formatStateUsing(static fn ($state): string => Money::format((int) $state, app()->getLocale())),
+                        TextInput::make('coupon_code')
+                            ->label(__('ui.admin_coupon_code'))
+                            ->disabled()
+                            ->dehydrated(false)
+                            ->placeholder('—'),
+                        TextInput::make('discount_amount')
+                            ->label(__('ui.store_coupon_discount'))
                             ->disabled()
                             ->dehydrated(false)
                             ->formatStateUsing(static fn ($state): string => Money::format((int) $state, app()->getLocale())),
@@ -271,6 +295,12 @@ class OrderResource extends Resource
             ])
             ->recordActions([
                 ViewAction::make(),
+                Action::make('printInvoice')
+                    ->label(__('ui.invoice_print_btn'))
+                    ->icon(Heroicon::OutlinedPrinter)
+                    ->color('gray')
+                    ->visible(static fn (Order $record): bool => auth()->user()?->can('view', $record) ?? false)
+                    ->url(static fn (Order $record): string => route('admin.orders.invoice', ['order' => $record]), true),
                 EditAction::make(),
                 Action::make('confirmOrder')
                     ->label(__('ui.admin_order_confirm'))

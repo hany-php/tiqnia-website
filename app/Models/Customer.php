@@ -100,6 +100,14 @@ class Customer extends Authenticatable implements CanResetPassword
     }
 
     /**
+     * @return HasMany<CustomerWishlist, $this>
+     */
+    public function wishlistItems(): HasMany
+    {
+        return $this->hasMany(CustomerWishlist::class)->latest('id');
+    }
+
+    /**
      * True when the customer has an in-flight order that has not yet been delivered or cancelled.
      * Used to protect active fulfilments during self-service PDPL account deletion.
      */

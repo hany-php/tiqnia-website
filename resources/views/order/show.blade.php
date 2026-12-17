@@ -77,6 +77,9 @@
                     <p class="flex justify-between gap-2"><span class="text-[var(--color-text-muted)]">{{ __('ui.store_checkout_name') }}</span><span class="font-bold text-[var(--color-text)]">{{ $order['customerName'] }}</span></p>
                     <p class="flex justify-between gap-2"><span class="text-[var(--color-text-muted)]">{{ __('ui.admin_order_status') }}</span><span class="font-bold text-[var(--color-text)]">{{ $order['statusLabel'] }}</span></p>
                     <p class="flex justify-between gap-2"><span class="text-[var(--color-text-muted)]">{{ __('ui.store_checkout_fulfilment') }}</span><span class="font-bold text-[var(--color-text)]">{{ $order['fulfilmentLabel'] }}</span></p>
+                    @if (! empty($order['shippingZoneName']))
+                        <p class="flex justify-between gap-2"><span class="text-[var(--color-text-muted)]">{{ __('ui.store_checkout_shipping_zone') }}</span><span class="font-bold text-[var(--color-text)]">{{ $order['shippingZoneName'] }}</span></p>
+                    @endif
                     @if ($order['deliveryAddress'] !== null)
                         <p class="flex justify-between gap-2"><span class="text-[var(--color-text-muted)]">{{ __('ui.store_checkout_address') }}</span><span class="font-bold text-[var(--color-text)]">{{ $order['deliveryAddress'] }}</span></p>
                     @endif
@@ -92,11 +95,27 @@
                         @endforeach
                     </div>
                     <p class="flex justify-between border-t border-[var(--color-border)] pt-3"><span class="text-[var(--color-text-muted)]">{{ __('ui.store_subtotal') }}</span><span>{{ $order['subtotal'] }}</span></p>
+                    @if (! empty($order['discountAmount']))
+                        <p class="flex justify-between text-emerald-700 dark:text-emerald-400">
+                            <span>{{ __('ui.store_coupon_discount') }}@if (! empty($order['couponCode'])) (<span dir="ltr" class="font-mono font-bold">{{ $order['couponCode'] }}</span>)@endif</span>
+                            <span dir="ltr">-{{ $order['discountAmount'] }}</span>
+                        </p>
+                    @endif
                     <p class="flex justify-between"><span class="text-[var(--color-text-muted)]">{{ __('ui.store_delivery_fee') }}</span><span>{{ $order['deliveryFee'] }}</span></p>
                     <p class="flex justify-between text-lg font-bold text-[var(--color-text)]"><span>{{ __('ui.store_total') }}</span><span>{{ $order['total'] }}</span></p>
                     <p class="text-xs text-[var(--color-text-muted)] pt-2">{{ __('ui.store_checkout_cod_note') }}</p>
-                    @if (! empty($order['whatsappUrl']))
-                        <div class="pt-3">
+                    <div class="pt-3 flex flex-wrap items-center gap-3">
+                        <a
+                            href="{{ route($locale === 'en' ? 'public.en.store.order.invoice' : 'public.store.order.invoice', ['reference' => $order['reference']]) }}"
+                            target="_blank"
+                            rel="opener"
+                            data-testid="order-invoice-link"
+                            class="inline-flex items-center justify-center gap-2 w-full sm:w-auto min-h-[48px] px-5 py-2.5 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] hover:border-[var(--color-primary)] text-[var(--color-text)] font-bold text-sm transition-colors"
+                        >
+                            <x-ui.material-icon name="receipt_long" class="w-4 h-4 shrink-0" />
+                            <span>{{ __('ui.invoice_view_btn') }}</span>
+                        </a>
+                        @if (! empty($order['whatsappUrl']))
                             <a
                                 href="{{ $order['whatsappUrl'] }}"
                                 target="_blank"
@@ -106,8 +125,8 @@
                                 <x-ui.material-icon name="chat" class="w-4 h-4 shrink-0" />
                                 <span>{{ __('ui.store_order_confirm_whatsapp') }}</span>
                             </a>
-                        </div>
-                    @endif
+                        @endif
+                    </div>
                 </div>
 
                 @if (! empty($canClaimGuestOrder))

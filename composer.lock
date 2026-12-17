@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "9bbedc6a4b9c676bc5d30c1e15621266",
+    "content-hash": "0004e2121fdf7151edf7a92187494851",
     "packages": [
         {
             "name": "anourvalar/eloquent-serialize",
@@ -6868,16 +6868,16 @@
         },
         {
             "name": "spatie/laravel-translatable",
-            "version": "6.15.1",
+            "version": "6.15.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/spatie/laravel-translatable.git",
-                "reference": "f511dd08b2edb491fce500e10046e3e7d0416e52"
+                "reference": "979bc1b8339f8c47a193060ae62ac117a79b2c4a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/spatie/laravel-translatable/zipball/f511dd08b2edb491fce500e10046e3e7d0416e52",
-                "reference": "f511dd08b2edb491fce500e10046e3e7d0416e52",
+                "url": "https://api.github.com/repos/spatie/laravel-translatable/zipball/979bc1b8339f8c47a193060ae62ac117a79b2c4a",
+                "reference": "979bc1b8339f8c47a193060ae62ac117a79b2c4a",
                 "shasum": ""
             },
             "require": {
@@ -6940,7 +6940,7 @@
             ],
             "support": {
                 "issues": "https://github.com/spatie/laravel-translatable/issues",
-                "source": "https://github.com/spatie/laravel-translatable/tree/6.15.1"
+                "source": "https://github.com/spatie/laravel-translatable/tree/6.15.2"
             },
             "funding": [
                 {
@@ -6948,8 +6948,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-15T11:32:32+00:00",
-            "published-time": "2026-12-15T11:32:53+00:00"
+            "time": "2026-12-17T12:04:48+00:00",
+            "published-time": "2026-12-17T12:06:07+00:00"
         },
         {
             "name": "spatie/robots-txt",

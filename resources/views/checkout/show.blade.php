@@ -27,19 +27,20 @@
                 </div>
             @endif
 
-            @if ($errors->has('checkout_form') || $errors->has('cf-turnstile-response') || $errors->has('cart'))
+            @if ($errors->has('checkout_form') || $errors->has('cf-turnstile-response') || $errors->has('cart') || $errors->has('coupon_code'))
                 <div
                     data-testid="checkout-error-alert"
                     role="alert"
                     class="mb-6 rounded-xl border border-[var(--color-error-border)] bg-[var(--color-error-bg)] px-4 py-3.5 text-sm font-semibold text-[var(--color-error)]"
                 >
-                    {{ $errors->first('checkout_form') ?: ($errors->first('cf-turnstile-response') ?: $errors->first('cart')) }}
+                    {{ $errors->first('checkout_form') ?: ($errors->first('cf-turnstile-response') ?: ($errors->first('cart') ?: $errors->first('coupon_code'))) }}
                 </div>
             @endif
 
             <div
                 data-checkout-summary
                 data-subtotal="{{ (int) $subtotal }}"
+                data-discount="{{ (int) ($discountAmount ?? 0) }}"
                 data-delivery-fee="{{ (int) $deliveryFee }}"
                 data-currency="{{ $locale === 'en' ? 'EGP' : 'ج.م' }}"
                 data-free-label="{{ __('ui.store_delivery_free') }}"
@@ -55,6 +56,9 @@
                     >
                         @csrf
                         <x-honeypot />
+                        @if (! empty($appliedCouponCode))
+                            <input type="hidden" name="coupon_code" value="{{ $appliedCouponCode }}">
+                        @endif
 
                         <div>
                             <label for="checkout-name" class="block text-sm font-semibold text-[var(--color-text)] mb-1.5">
@@ -163,10 +167,12 @@
                                 >
                                 <span class="text-sm font-medium text-[var(--color-text)]">
                                     {{ __('ui.fulfilment_tahta_delivery') }}
-                                    @if ($deliveryFee > 0)
-                                        ({{ $formattedDeliveryFee }})
-                                    @else
-                                        ({{ __('ui.store_delivery_free') }})
+                                    @if (empty($shippingZones))
+                                        @if ($deliveryFee > 0)
+                                            ({{ $formattedDeliveryFee }})
+                                        @else
+                                            ({{ __('ui.store_delivery_free') }})
+                                        @endif
                                     @endif
                                 </span>
                             </label>
@@ -174,6 +180,45 @@
                                 <p class="text-xs font-medium text-[var(--color-error)] mt-1">{{ $message }}</p>
                             @enderror
                         </fieldset>
+
+                        @if (! empty($shippingZones))
+                            @php
+                                $selectedZoneId = old('shipping_zone_id', $shippingZones[0]['id'] ?? null);
+                                $isDeliverySelected = old('fulfilment', 'pickup') === 'tahta_delivery';
+                            @endphp
+                            <div
+                                data-checkout-zone-wrapper
+                                class="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] p-4 space-y-2 @if (! $isDeliverySelected) hidden @endif"
+                            >
+                                <label for="checkout-shipping-zone" class="block text-sm font-semibold text-[var(--color-text)]">
+                                    {{ __('ui.store_checkout_shipping_zone') }}
+                                    <span class="text-[var(--color-error)]" aria-hidden="true">*</span>
+                                </label>
+                                <select
+                                    id="checkout-shipping-zone"
+                                    name="shipping_zone_id"
+                                    data-checkout-zone
+                                    class="tiqnia-form-control w-full min-h-[46px] rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-2 text-sm text-[var(--color-text)] focus-visible:border-[var(--color-primary)]"
+                                >
+                                    @foreach ($shippingZones as $zone)
+                                        <option
+                                            value="{{ $zone['id'] }}"
+                                            data-effective-fee="{{ $zone['effectiveFee'] }}"
+                                            data-eta="{{ $zone['estimatedDelivery'] }}"
+                                            data-free-threshold="{{ $zone['formattedThreshold'] ?? '' }}"
+                                            data-free-applied="{{ $zone['isFreeByThreshold'] ? '1' : '0' }}"
+                                            @selected((string) $selectedZoneId === (string) $zone['id'])
+                                        >
+                                            {{ $zone['name'] }} — {{ $zone['formattedEffectiveFee'] }}@if ($zone['estimatedDelivery'] !== '') ({{ $zone['estimatedDelivery'] }})@endif
+                                        </option>
+                                    @endforeach
+                                </select>
+                                <p data-checkout-zone-meta class="text-xs text-[var(--color-text-muted)]"></p>
+                                @error('shipping_zone_id')
+                                    <p class="text-xs font-medium text-[var(--color-error)]">{{ $message }}</p>
+                                @enderror
+                            </div>
+                        @endif
 
                         <div>
                             <label for="checkout-address" class="block text-sm font-semibold text-[var(--color-text)] mb-1">
@@ -287,14 +332,56 @@
                                 <span>{{ __('ui.store_subtotal') }}</span>
                                 <span class="font-semibold text-[var(--color-text)]">{{ $formattedSubtotal }}</span>
                             </p>
+                            @if (! empty($appliedCouponCode) && ($discountAmount ?? 0) > 0)
+                                <p class="flex justify-between text-emerald-700 dark:text-emerald-400">
+                                    <span>{{ __('ui.store_coupon_discount') }} (<span dir="ltr" class="font-mono font-bold">{{ $appliedCouponCode }}</span>)</span>
+                                    <span class="font-bold" dir="ltr">-{{ $formattedDiscountAmount }}</span>
+                                </p>
+                            @endif
                             <p class="flex justify-between text-[var(--color-text-muted)]">
                                 <span>{{ __('ui.store_delivery_fee') }}</span>
                                 <span class="font-semibold text-[var(--color-text)]" data-checkout-delivery>{{ old('fulfilment', 'pickup') === 'tahta_delivery' && $deliveryFee > 0 ? $formattedDeliveryFee : __('ui.store_delivery_free') }}</span>
                             </p>
                             <p class="flex justify-between border-t border-[var(--color-border)] pt-2.5 text-base font-extrabold text-[var(--color-text)]">
                                 <span>{{ __('ui.store_total') }}</span>
-                                <span class="tiqnia-price-text" data-checkout-total>{{ old('fulfilment', 'pickup') === 'tahta_delivery' && $deliveryFee > 0 ? \App\Support\Money::format($subtotal + $deliveryFee, $locale) : $formattedSubtotal }}</span>
+                                <span class="tiqnia-price-text" data-checkout-total>{{ old('fulfilment', 'pickup') === 'tahta_delivery' && $deliveryFee > 0 ? \App\Support\Money::format(($netSubtotal ?? $subtotal) + $deliveryFee, $locale) : ($formattedNetSubtotal ?? $formattedSubtotal) }}</span>
                             </p>
+                        </div>
+                        <div class="mt-4 border-t border-[var(--color-border)] pt-4 space-y-2">
+                            @if (session('coupon_success'))
+                                <p role="status" class="text-xs font-semibold text-[var(--color-success)]">{{ session('coupon_success') }}</p>
+                            @endif
+                            @if (! empty($appliedCouponCode))
+                                <div class="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs">
+                                    <span class="font-bold text-emerald-800" dir="ltr">{{ $appliedCouponCode }}</span>
+                                    <form method="POST" action="{{ url($locale === 'en' ? '/en/cart/coupon/remove' : '/cart/coupon/remove') }}">
+                                        @csrf
+                                        <button type="submit" class="font-semibold text-[var(--color-error)] hover:underline cursor-pointer">
+                                            {{ __('ui.store_coupon_remove') }}
+                                        </button>
+                                    </form>
+                                </div>
+                            @else
+                                <form method="POST" action="{{ url($locale === 'en' ? '/en/cart/coupon' : '/cart/coupon') }}" class="flex items-center gap-2">
+                                    @csrf
+                                    <label for="checkout-coupon-code" class="sr-only">{{ __('ui.store_coupon_code_label') }}</label>
+                                    <input
+                                        type="text"
+                                        id="checkout-coupon-code"
+                                        name="coupon_code"
+                                        maxlength="40"
+                                        dir="ltr"
+                                        placeholder="{{ __('ui.store_coupon_placeholder') }}"
+                                        class="min-h-[40px] flex-1 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-sm uppercase text-[var(--color-text)] focus-visible:border-[var(--color-primary)]"
+                                    >
+                                    <button
+                                        type="submit"
+                                        class="min-h-[40px] shrink-0 rounded-xl border border-[var(--color-primary)] px-3 py-1.5 text-xs font-bold text-[var(--color-primary)] hover:bg-[var(--color-primary)] hover:text-white transition-colors cursor-pointer"
+                                    >
+                                        {{ __('ui.store_coupon_apply') }}
+                                    </button>
+                                </form>
+                            @endif
                         </div>
                     </div>
                 </aside>

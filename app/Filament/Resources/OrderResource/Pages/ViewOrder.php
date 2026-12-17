@@ -81,6 +81,12 @@ class ViewOrder extends ViewRecord
                         ->success()
                         ->send();
                 }),
+            Action::make('printInvoice')
+                ->label(__('ui.invoice_print_btn'))
+                ->icon(Heroicon::OutlinedPrinter)
+                ->color('gray')
+                ->visible(fn (): bool => $this->record instanceof Order && (auth()->user()?->can('view', $this->record) ?? false))
+                ->url(fn (): string => route('admin.orders.invoice', ['order' => $this->record]), true),
             EditAction::make(),
         ];
     }

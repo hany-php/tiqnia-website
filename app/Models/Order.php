@@ -31,8 +31,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'customer_email',
     'delivery_address',
     'fulfilment',
+    'shipping_zone_id',
+    'shipping_zone_name',
+    'coupon_id',
+    'coupon_code',
     'status',
     'subtotal',
+    'discount_amount',
     'delivery_fee',
     'total',
     'admin_notes',
@@ -56,9 +61,12 @@ class Order extends Model
     /** @var array<string, string> */
     protected $casts = [
         'customer_id' => 'integer',
+        'shipping_zone_id' => 'integer',
+        'coupon_id' => 'integer',
         'fulfilment' => FulfilmentMethod::class,
         'status' => OrderStatus::class,
         'subtotal' => 'integer',
+        'discount_amount' => 'integer',
         'delivery_fee' => 'integer',
         'total' => 'integer',
         'consent_accepted_at' => 'datetime',
@@ -73,6 +81,22 @@ class Order extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
+    }
+
+    /**
+     * @return BelongsTo<ShippingZone, $this>
+     */
+    public function shippingZone(): BelongsTo
+    {
+        return $this->belongsTo(ShippingZone::class);
+    }
+
+    /**
+     * @return BelongsTo<Coupon, $this>
+     */
+    public function coupon(): BelongsTo
+    {
+        return $this->belongsTo(Coupon::class);
     }
 
     /**

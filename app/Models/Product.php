@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Services\BackInStockAlertService;
 use App\Services\ProductPlaceholderResolver;
 use App\Services\SiteShellData;
 use App\Services\StoreCatalogFilterService;
@@ -17,6 +18,7 @@ use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\Translatable\HasTranslations;
+use Throwable;
 
 // Target path in repo: app/Models/Product.php
 // Pattern copied from App\Models\Service (media conversions, coverUrl,
@@ -69,6 +71,19 @@ class Product extends Model implements HasMedia
 
         static::saved(static function (): void {
             SiteShellData::flushCache();
+        });
+
+        static::updated(static function (self $product): void {
+            $wasOutOfStock = $product->wasChanged('stock_quantity')
+                && (int) $product->getOriginal('stock_quantity') <= 0;
+
+            if ($wasOutOfStock && $product->is_published && $product->stock_quantity > 0) {
+                try {
+                    app(BackInStockAlertService::class)->notifyProductRestocked($product);
+                } catch (Throwable) {
+                    // Never allow stock-alert mail dispatch issues to fail a product or stock update.
+                }
+            }
         });
 
         static::deleted(static function (): void {

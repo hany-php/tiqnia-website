@@ -41,6 +41,7 @@ class DatabaseSeeder extends Seeder
             NavigationItemSeeder::class,
             PageSeeder::class,
             CatalogSeeder::class,
+            ShippingZoneSeeder::class,
         ]);
     }
 }

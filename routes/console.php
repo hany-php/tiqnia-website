@@ -52,3 +52,8 @@ Schedule::command('pos-sync:prune')
 Schedule::command('analytics:prune')
     ->dailyAt('04:45')
     ->withoutOverlapping();
+
+// Hourly sweep for any pending back-in-stock product alerts.
+Schedule::command('stock-alerts:dispatch')
+    ->hourly()
+    ->withoutOverlapping();

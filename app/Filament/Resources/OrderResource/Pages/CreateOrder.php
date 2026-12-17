@@ -7,8 +7,11 @@ namespace App\Filament\Resources\OrderResource\Pages;
 use App\Enums\FulfilmentMethod;
 use App\Filament\Resources\OrderResource;
 use App\Models\Product;
+use App\Models\ShippingZone;
 use App\Services\OrderPlacementService;
+use App\Services\StoreCouponInvalidException;
 use App\Services\StoreOutOfStockException;
+use App\Support\Money;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -64,11 +67,28 @@ class CreateOrder extends CreateRecord
                             ->required()
                             ->live()
                             ->default(FulfilmentMethod::Pickup->value),
+                        Select::make('shipping_zone_id')
+                            ->label(__('ui.admin_shipping_zone_singular'))
+                            ->options(static fn (): array => ShippingZone::query()
+                                ->active()
+                                ->ordered()
+                                ->get()
+                                ->mapWithKeys(static fn (ShippingZone $zone): array => [
+                                    $zone->id => $zone->getTranslation('name', app()->getLocale(), true)
+                                        .' — '
+                                        .($zone->fee > 0 ? Money::format($zone->fee, app()->getLocale()) : __('ui.store_delivery_free')),
+                                ])
+                                ->all())
+                            ->visible(fn ($get): bool => $get('fulfilment') === FulfilmentMethod::TahtaDelivery->value)
+                            ->required(fn ($get): bool => $get('fulfilment') === FulfilmentMethod::TahtaDelivery->value && ShippingZone::query()->active()->exists()),
                         Textarea::make('delivery_address')
                             ->label(__('ui.store_checkout_address'))
                             ->rows(2)
                             ->maxLength(300)
                             ->required(fn ($get): bool => $get('fulfilment') === FulfilmentMethod::TahtaDelivery->value),
+                        TextInput::make('coupon_code')
+                            ->label(__('ui.store_coupon_code_label'))
+                            ->maxLength(40),
                         Textarea::make('notes')
                             ->label(__('ui.store_checkout_notes'))
                             ->rows(2)
@@ -127,6 +147,12 @@ class CreateOrder extends CreateRecord
                 'name' => trim((string) $data['name']),
                 'phone' => trim((string) $data['phone']),
                 'fulfilment' => FulfilmentMethod::from((string) $data['fulfilment']),
+                'shipping_zone_id' => isset($data['shipping_zone_id']) && is_numeric($data['shipping_zone_id'])
+                    ? (int) $data['shipping_zone_id']
+                    : null,
+                'coupon_code' => isset($data['coupon_code']) && is_string($data['coupon_code']) && trim($data['coupon_code']) !== ''
+                    ? trim($data['coupon_code'])
+                    : null,
                 'delivery_address' => isset($data['delivery_address']) && is_string($data['delivery_address']) && $data['delivery_address'] !== ''
                     ? trim($data['delivery_address'])
                     : null,
@@ -138,6 +164,10 @@ class CreateOrder extends CreateRecord
         } catch (StoreOutOfStockException) {
             throw ValidationException::withMessages([
                 'items' => __('ui.admin_order_create_failed'),
+            ]);
+        } catch (StoreCouponInvalidException $exception) {
+            throw ValidationException::withMessages([
+                'coupon_code' => __($exception->messageKey, $exception->replace),
             ]);
         }
     }

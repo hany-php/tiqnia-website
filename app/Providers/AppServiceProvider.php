@@ -112,5 +112,11 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('analytics-events', static function (Request $request): Limit {
             return Limit::perMinute(60)->by((string) $request->ip());
         });
+        RateLimiter::for('coupon-apply', static function (Request $request): Limit {
+            return Limit::perMinute(15)->by((string) $request->ip());
+        });
+        RateLimiter::for('stock-alerts', static function (Request $request): Limit {
+            return Limit::perMinute(10)->by((string) $request->ip());
+        });
     }
 }

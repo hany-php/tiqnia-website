@@ -88,6 +88,26 @@
 
             @if ($shell->storeCartEnabled)
                 @php
+                    $wishlistCount = app(\App\Services\WishlistService::class)->count();
+                    $wishlistHref = $shell->isRtl ? '/wishlist' : '/en/wishlist';
+                @endphp
+                <a
+                    href="{{ $wishlistHref }}"
+                    data-testid="navbar-wishlist-link"
+                    aria-label="{{ __('ui.wishlist_title') }}"
+                    class="hidden sm:inline-flex relative items-center justify-center min-h-[44px] min-w-[44px] rounded-lg border border-[var(--color-border)] text-[var(--color-text)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] transition-colors"
+                >
+                    <x-ui.material-icon name="favorite" class="w-5 h-5 shrink-0" />
+                    @if ($wishlistCount > 0)
+                        <span
+                            data-testid="navbar-wishlist-count"
+                            class="absolute -top-1.5 -end-1.5 inline-flex items-center justify-center min-w-[20px] h-5 px-1 rounded-full bg-[var(--color-accent)] text-white text-xs font-bold leading-none"
+                        >
+                            {{ $wishlistCount }}
+                        </span>
+                    @endif
+                </a>
+                @php
                     $rawCart = session('store.cart', []);
                     $cartCount = is_array($rawCart) ? array_sum(array_map('intval', $rawCart)) : 0;
                 @endphp

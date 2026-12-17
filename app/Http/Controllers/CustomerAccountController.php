@@ -10,11 +10,15 @@ use App\Models\Customer;
 use App\Models\CustomerAddress;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\StockAlert;
 use App\Services\CartService;
 use App\Services\JsonLdBuilder;
 use App\Services\OrderPlacementService;
 use App\Services\SeoMetaBuilder;
 use App\Services\SiteShellData;
+use App\Services\WhatsAppLinkBuilder;
+use App\Services\WishlistService;
+use App\Settings\StoreSettings;
 use App\Support\Money;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -65,6 +69,59 @@ final class CustomerAccountController extends Controller
                 'archivedOrdersCount' => $archivedOrdersCount,
                 'addressesCount' => $addressesCount,
                 'activeTab' => 'dashboard',
+            ],
+        );
+    }
+
+    public function wishlist(
+        Request $request,
+        SiteShellData $siteShellData,
+        SeoMetaBuilder $seoMetaBuilder,
+        JsonLdBuilder $jsonLdBuilder,
+        WhatsAppLinkBuilder $whatsapp,
+        StoreSettings $storeSettings,
+        WishlistService $wishlistService,
+    ): View {
+        $locale = $this->resolveLocale();
+        $customer = $this->currentCustomer();
+        $origin = $seoMetaBuilder->resolveOrigin();
+
+        $items = $wishlistService->products()->map(
+            static fn (Product $product): array => $product->publicDto(
+                $locale,
+                $storeSettings->low_stock_threshold,
+                $storeSettings->enable_whatsapp_inquiry
+                    ? $whatsapp->forProduct(
+                        (string) $product->getTranslation('name', $locale, true),
+                        $origin.$product->publicUrl($locale),
+                        $locale,
+                    )
+                    : '',
+            ),
+        )->all();
+
+        return $this->renderAccountView(
+            view: 'account.wishlist',
+            request: $request,
+            siteShellData: $siteShellData,
+            seoMetaBuilder: $seoMetaBuilder,
+            jsonLdBuilder: $jsonLdBuilder,
+            locale: $locale,
+            titleKey: 'ui.wishlist_title',
+            path: $locale === 'en' ? '/en/account/wishlist' : '/account/wishlist',
+            data: [
+                'customer' => $customer,
+                'items' => $items,
+                'storefront' => [
+                    'enableCart' => $storeSettings->enable_cart,
+                    'enableWhatsapp' => $storeSettings->enable_whatsapp_inquiry,
+                    'cardStyle' => $storeSettings->resolvedCardStyle(),
+                    'placeholderStyle' => $storeSettings->resolvedPlaceholderStyle(),
+                    'showCardBrandBadge' => $storeSettings->show_card_brand_badge,
+                    'showCardSku' => $storeSettings->show_card_sku,
+                    'showCardStockBadge' => $storeSettings->show_card_stock_badge,
+                ],
+                'activeTab' => 'wishlist',
             ],
         );
     }
@@ -144,6 +201,35 @@ final class CustomerAccountController extends Controller
                 'activeTab' => 'orders',
             ],
         );
+    }
+
+    public function invoice(
+        Request $request,
+        SiteShellData $siteShellData,
+        string $reference,
+    ): Response {
+        $locale = $this->resolveLocale();
+        $customer = $this->currentCustomer();
+
+        $order = Order::query()
+            ->with('items')
+            ->where('customer_id', $customer->id)
+            ->where('reference', $reference)
+            ->firstOrFail();
+
+        $shell = $siteShellData->build($locale, $request->getPathInfo());
+
+        return response()
+            ->view('orders.invoice', [
+                'order' => $order,
+                'shell' => $shell,
+                'locale' => $locale,
+                'backUrl' => route($locale === 'en' ? 'public.en.account.orders.show' : 'public.account.orders.show', [
+                    'reference' => $order->reference,
+                ]),
+                'isAdminView' => false,
+            ])
+            ->header('Cache-Control', 'private, no-store');
     }
 
     public function reorder(
@@ -487,7 +573,7 @@ final class CustomerAccountController extends Controller
     public function exportData(): Response
     {
         $customer = $this->currentCustomer();
-        $customer->load(['addresses', 'orders.items']);
+        $customer->load(['addresses', 'orders.items', 'wishlistItems.product']);
 
         $payload = [
             'exported_at' => now()->toIso8601String(),
@@ -522,6 +608,11 @@ final class CustomerAccountController extends Controller
                     'unit_price_piasters' => $i->unit_price,
                     'line_total_piasters' => $i->line_total,
                 ])->values()->all(),
+            ])->values()->all(),
+            'wishlist_products' => $customer->wishlistItems->map(static fn ($w): array => [
+                'product_id' => $w->product_id,
+                'slug' => $w->product?->slug,
+                'added_at' => $w->created_at?->toIso8601String(),
             ])->values()->all(),
         ];
 
@@ -566,6 +657,11 @@ final class CustomerAccountController extends Controller
                     'customer_email' => null,
                     'delivery_address' => null,
                 ]);
+
+            StockAlert::query()
+                ->where('customer_id', $customer->id)
+                ->orWhere('email', mb_strtolower(trim($customer->email)))
+                ->delete();
 
             $customer->delete();
         });

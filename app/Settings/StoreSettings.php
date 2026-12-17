@@ -14,6 +14,9 @@ class StoreSettings extends Settings
     /** Stock at or below this quantity counts as "low stock" in the panel. */
     public int $low_stock_threshold = 3;
 
+    /** Default uppercase prefix prepended to auto-generated promo coupon codes. */
+    public string $coupon_code_prefix = 'TQ-';
+
     /** Master toggles for storefront purchasing & inquiry modes. */
     public bool $enable_cart = true;
 
@@ -219,5 +222,13 @@ class StoreSettings extends Settings
         return in_array($this->placeholder_style, ['illustrated', 'minimal_icon'], true)
             ? $this->placeholder_style
             : 'illustrated';
+    }
+
+    public function resolvedCouponPrefix(): string
+    {
+        $clean = mb_strtoupper(trim($this->coupon_code_prefix));
+        $sanitized = preg_replace('/[^A-Z0-9_-]/', '', $clean) ?? '';
+
+        return mb_substr($sanitized, 0, 12);
     }
 }

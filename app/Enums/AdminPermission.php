@@ -103,6 +103,23 @@ enum AdminPermission: string
     case OrdersCancel = 'orders.cancel';
     case OrdersDelete = 'orders.delete';
 
+    // Store — Shipping Zones
+    case ShippingZonesView = 'shipping_zones.view';
+    case ShippingZonesCreate = 'shipping_zones.create';
+    case ShippingZonesUpdate = 'shipping_zones.update';
+    case ShippingZonesDelete = 'shipping_zones.delete';
+    case ShippingZonesReorder = 'shipping_zones.reorder';
+
+    // Store — Promo Coupons
+    case CouponsView = 'coupons.view';
+    case CouponsCreate = 'coupons.create';
+    case CouponsUpdate = 'coupons.update';
+    case CouponsDelete = 'coupons.delete';
+
+    // Store — Stock Alerts
+    case StockAlertsView = 'stock_alerts.view';
+    case StockAlertsDelete = 'stock_alerts.delete';
+
     // Store — Customers
     case CustomersView = 'customers.view';
     case CustomersUpdate = 'customers.update';
@@ -332,6 +349,32 @@ enum AdminPermission: string
                     self::OrdersDelete,
                 ],
             ],
+            'shipping_zones' => [
+                'labelKey' => 'ui.admin_shipping_zones_label',
+                'permissions' => [
+                    self::ShippingZonesView,
+                    self::ShippingZonesCreate,
+                    self::ShippingZonesUpdate,
+                    self::ShippingZonesDelete,
+                    self::ShippingZonesReorder,
+                ],
+            ],
+            'coupons' => [
+                'labelKey' => 'ui.admin_coupons_label',
+                'permissions' => [
+                    self::CouponsView,
+                    self::CouponsCreate,
+                    self::CouponsUpdate,
+                    self::CouponsDelete,
+                ],
+            ],
+            'stock_alerts' => [
+                'labelKey' => 'ui.admin_stock_alerts_label',
+                'permissions' => [
+                    self::StockAlertsView,
+                    self::StockAlertsDelete,
+                ],
+            ],
             'customers' => [
                 'labelKey' => 'ui.admin_customers_label',
                 'permissions' => [
@@ -503,6 +546,17 @@ enum AdminPermission: string
                 self::OrdersUpdate->value,
                 self::OrdersConfirm->value,
                 self::OrdersCancel->value,
+                self::ShippingZonesView->value,
+                self::ShippingZonesCreate->value,
+                self::ShippingZonesUpdate->value,
+                self::ShippingZonesDelete->value,
+                self::ShippingZonesReorder->value,
+                self::CouponsView->value,
+                self::CouponsCreate->value,
+                self::CouponsUpdate->value,
+                self::CouponsDelete->value,
+                self::StockAlertsView->value,
+                self::StockAlertsDelete->value,
                 self::CustomersView->value,
                 self::CustomersUpdate->value,
                 self::PosSyncView->value,
@@ -517,6 +571,9 @@ enum AdminPermission: string
                 self::OrdersCreate->value,
                 self::OrdersUpdate->value,
                 self::OrdersConfirm->value,
+                self::ShippingZonesView->value,
+                self::CouponsView->value,
+                self::StockAlertsView->value,
                 self::CustomersView->value,
                 self::InquiriesView->value,
                 self::InquiriesUpdate->value,
@@ -531,6 +588,9 @@ enum AdminPermission: string
                 self::ProductsView->value,
                 self::ProductCategoriesView->value,
                 self::OrdersView->value,
+                self::ShippingZonesView->value,
+                self::CouponsView->value,
+                self::StockAlertsView->value,
                 self::InquiriesView->value,
                 self::TestimonialsView->value,
                 self::FaqsView->value,

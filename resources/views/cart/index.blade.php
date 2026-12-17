@@ -229,11 +229,62 @@
                                 <dt>{{ __('ui.store_subtotal') }}</dt>
                                 <dd class="font-semibold text-[var(--color-text)]">{{ $formattedSubtotal }}</dd>
                             </div>
+                            @if (! empty($appliedCouponCode) && ($discountAmount ?? 0) > 0)
+                                <div class="flex items-center justify-between gap-2 text-emerald-700 dark:text-emerald-400">
+                                    <dt>{{ __('ui.store_coupon_discount') }} (<span dir="ltr" class="font-mono font-bold">{{ $appliedCouponCode }}</span>)</dt>
+                                    <dd class="font-bold" dir="ltr">-{{ $formattedDiscountAmount }}</dd>
+                                </div>
+                            @endif
                             <div class="flex items-center justify-between gap-2 border-t border-[var(--color-border)] pt-3 text-base">
                                 <dt class="font-bold text-[var(--color-text)]">{{ __('ui.store_subtotal') }}</dt>
-                                <dd class="tiqnia-price-text text-xl font-extrabold">{{ $formattedSubtotal }}</dd>
+                                <dd class="tiqnia-price-text text-xl font-extrabold">{{ $formattedNetSubtotal ?? $formattedSubtotal }}</dd>
                             </div>
                         </dl>
+
+                        {{-- Promo Coupon Form --}}
+                        <div class="mt-4 border-t border-[var(--color-border)] pt-4 space-y-2">
+                            @if (session('coupon_success'))
+                                <p role="status" class="text-xs font-semibold text-[var(--color-success)]">{{ session('coupon_success') }}</p>
+                            @endif
+                            @if (! empty($couponNotice))
+                                <p role="status" class="text-xs font-semibold text-[var(--color-error)]">{{ $couponNotice }}</p>
+                            @endif
+                            @error('coupon_code')
+                                <p role="alert" class="text-xs font-semibold text-[var(--color-error)]">{{ $message }}</p>
+                            @enderror
+
+                            @if (! empty($appliedCouponCode))
+                                <div class="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs">
+                                    <span class="font-bold text-emerald-800" dir="ltr">{{ $appliedCouponCode }}</span>
+                                    <form method="POST" action="{{ url($locale === 'en' ? '/en/cart/coupon/remove' : '/cart/coupon/remove') }}">
+                                        @csrf
+                                        <button type="submit" class="font-semibold text-[var(--color-error)] hover:underline cursor-pointer">
+                                            {{ __('ui.store_coupon_remove') }}
+                                        </button>
+                                    </form>
+                                </div>
+                            @else
+                                <form method="POST" action="{{ url($locale === 'en' ? '/en/cart/coupon' : '/cart/coupon') }}" class="flex items-center gap-2">
+                                    @csrf
+                                    <label for="cart-coupon-code" class="sr-only">{{ __('ui.store_coupon_code_label') }}</label>
+                                    <input
+                                        type="text"
+                                        id="cart-coupon-code"
+                                        name="coupon_code"
+                                        maxlength="40"
+                                        dir="ltr"
+                                        placeholder="{{ __('ui.store_coupon_placeholder') }}"
+                                        class="min-h-[42px] flex-1 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm uppercase text-[var(--color-text)] focus-visible:border-[var(--color-primary)]"
+                                    >
+                                    <button
+                                        type="submit"
+                                        class="min-h-[42px] shrink-0 rounded-xl border border-[var(--color-primary)] px-3.5 py-2 text-xs font-bold text-[var(--color-primary)] hover:bg-[var(--color-primary)] hover:text-white transition-colors cursor-pointer"
+                                    >
+                                        {{ __('ui.store_coupon_apply') }}
+                                    </button>
+                                </form>
+                            @endif
+                        </div>
                         <p class="mt-3 text-xs text-[var(--color-text-muted)] leading-relaxed">
                             {{ __('ui.store_cart_delivery_calculated_at_checkout', ['fee' => $formattedDeliveryFee]) }}
                         </p>

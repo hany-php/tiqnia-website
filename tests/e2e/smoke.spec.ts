@@ -606,6 +606,8 @@ test.describe('Phase 8 YouTube Video Library (/videos & /en/videos)', () => {
       ['/en/videos/playlists', 'en', 'ltr'],
       ['/blog', 'ar', 'rtl'],
       ['/en/blog', 'en', 'ltr'],
+      ['/wishlist', 'ar', 'rtl'],
+      ['/en/wishlist', 'en', 'ltr'],
       ['/account/login', 'ar', 'rtl'],
       ['/en/account/login', 'en', 'ltr'],
       ['/account/register', 'ar', 'rtl'],

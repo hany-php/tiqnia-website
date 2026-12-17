@@ -18,6 +18,7 @@
     $cardStyle = (string) ($storefront['cardStyle'] ?? 'elevated');
     $placeholderStyle = (string) ($storefront['placeholderStyle'] ?? 'illustrated');
     $canAddToCart = $enableCart && $product['inStock'] && $hasPrice;
+    $isWishlisted = app(\App\Services\WishlistService::class)->contains((int) $product['id']);
 
     $cardChrome = match ($cardStyle) {
         'bordered' => 'border-2 border-[var(--color-border)] bg-[var(--color-surface-card)] hover:border-[var(--color-primary)]',
@@ -91,8 +92,34 @@
             </div>
         </div>
 
-        @if ($canAddToCart || ($enableWhatsapp && $product['whatsappUrl'] !== ''))
+        @if ($canAddToCart || ($enableWhatsapp && $product['whatsappUrl'] !== '') || $enableCart)
             <footer class="mt-4 flex items-center gap-2 border-t border-[var(--color-border)] pt-4">
+                @if ($enableCart)
+                    <form
+                        method="POST"
+                        action="{{ url($locale === 'en' ? '/en/wishlist/toggle' : '/wishlist/toggle') }}"
+                        data-wishlist-form="true"
+                    >
+                        @csrf
+                        <input type="hidden" name="product_id" value="{{ $product['id'] }}">
+                        <button
+                            type="submit"
+                            data-wishlist-button
+                            data-wishlisted="{{ $isWishlisted ? 'true' : 'false' }}"
+                            data-testid="wishlist-toggle-{{ $product['id'] }}"
+                            aria-pressed="{{ $isWishlisted ? 'true' : 'false' }}"
+                            aria-label="{{ $isWishlisted ? __('ui.wishlist_remove_label') : __('ui.wishlist_add_label') }}"
+                            @class([
+                                'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--radius-card)] border px-2.5 py-2 transition-colors cursor-pointer',
+                                'border-[var(--color-accent)] bg-[var(--color-accent-tint)] text-[var(--color-accent)]' => $isWishlisted,
+                                'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)] hover:border-[var(--color-accent)] hover:text-[var(--color-accent)]' => ! $isWishlisted,
+                            ])
+                        >
+                            <x-ui.material-icon :name="$isWishlisted ? 'favorite_filled' : 'favorite'" class="w-5 h-5" />
+                        </button>
+                    </form>
+                @endif
+
                 @if ($canAddToCart)
                     @php
                         $sessionCart = session('store.cart', []);

@@ -21,6 +21,7 @@ use App\Filament\Resources\UserResource\Pages\EditUser;
 use App\Filament\Resources\UserResource\Pages\ListUsers;
 use App\Filament\Widgets\TiqniaOverviewWidget;
 use App\Models\ContentBlock;
+use App\Models\Coupon;
 use App\Models\Faq;
 use App\Models\Inquiry;
 use App\Models\NavigationItem;
@@ -31,6 +32,8 @@ use App\Models\ProductCategory;
 use App\Models\Project;
 use App\Models\ProjectCategory;
 use App\Models\Service;
+use App\Models\ShippingZone;
+use App\Models\StockAlert;
 use App\Models\Testimonial;
 use App\Models\User;
 use App\Models\YoutubeChannel;
@@ -51,8 +54,8 @@ it('sanitizes arbitrary permissions against the closed AdminPermission catalog',
         }
     }
 
-    expect(count(AdminPermission::cases()))->toBe(104)
-        ->and(count($allModulePermissions))->toBe(104)
+    expect(count(AdminPermission::cases()))->toBe(115)
+        ->and(count($allModulePermissions))->toBe(115)
         ->and(AdminPermission::sanitize([
             AdminPermission::ProductsView->value,
             'products.view',
@@ -120,6 +123,9 @@ it('enforces default-deny across all admin pages, resources, draft preview, and 
         ->and($staff->can('viewAny', Product::class))->toBeFalse()
         ->and($staff->can('viewAny', ProductCategory::class))->toBeFalse()
         ->and($staff->can('viewAny', Order::class))->toBeFalse()
+        ->and($staff->can('viewAny', ShippingZone::class))->toBeFalse()
+        ->and($staff->can('viewAny', Coupon::class))->toBeFalse()
+        ->and($staff->can('viewAny', StockAlert::class))->toBeFalse()
         ->and($staff->can('viewAny', Inquiry::class))->toBeFalse()
         ->and($staff->can('viewAny', Testimonial::class))->toBeFalse()
         ->and($staff->can('viewAny', Faq::class))->toBeFalse()

@@ -7,11 +7,14 @@ namespace App\Http\Controllers;
 use App\Enums\FulfilmentMethod;
 use App\Http\Requests\StoreOrderRequest;
 use App\Models\Customer;
+use App\Models\ShippingZone;
 use App\Services\CartService;
+use App\Services\CouponService;
 use App\Services\JsonLdBuilder;
 use App\Services\OrderPlacementService;
 use App\Services\SeoMetaBuilder;
 use App\Services\SiteShellData;
+use App\Services\StoreCouponInvalidException;
 use App\Services\StoreOutOfStockException;
 use App\Settings\StoreSettings;
 use App\Support\Money;
@@ -35,6 +38,7 @@ final class CheckoutController extends Controller
         SeoMetaBuilder $seoMetaBuilder,
         JsonLdBuilder $jsonLdBuilder,
         CartService $cart,
+        CouponService $couponService,
         StoreSettings $storeSettings,
     ): View|RedirectResponse {
         $locale = $this->resolveLocale();
@@ -55,6 +59,62 @@ final class CheckoutController extends Controller
         }
 
         $defaultAddress = $customer?->defaultAddress()->first();
+        $subtotal = $cart->subtotal();
+
+        $appliedCouponCode = $cart->appliedCouponCode();
+        $activeCouponCode = null;
+        $discountAmount = 0;
+
+        if ($appliedCouponCode !== null && $subtotal > 0) {
+            $eval = $couponService->evaluate(
+                rawCode: $appliedCouponCode,
+                subtotalPiasters: $subtotal,
+                customerId: $customer?->id,
+                phone: $customer?->phone,
+                locale: $locale,
+                lineAmounts: $cart->lineAmounts(),
+            );
+
+            if ($eval['valid']) {
+                $activeCouponCode = $appliedCouponCode;
+                $discountAmount = $eval['discount'];
+            } else {
+                $cart->clearCouponCode();
+            }
+        }
+
+        $netSubtotal = max(0, $subtotal - $discountAmount);
+
+        $shippingZones = ShippingZone::query()
+            ->active()
+            ->ordered()
+            ->get()
+            ->map(static function (ShippingZone $zone) use ($locale, $subtotal): array {
+                $baseFee = max(0, $zone->fee);
+                $effectiveFee = $zone->calculateFee($subtotal);
+                $threshold = $zone->free_shipping_threshold;
+
+                return [
+                    'id' => $zone->id,
+                    'slug' => $zone->slug,
+                    'name' => (string) $zone->getTranslation('name', $locale, true),
+                    'estimatedDelivery' => trim((string) $zone->getTranslation('estimated_delivery', $locale, true)),
+                    'baseFee' => $baseFee,
+                    'effectiveFee' => $effectiveFee,
+                    'freeThreshold' => $threshold,
+                    'formattedBaseFee' => $baseFee > 0 ? Money::format($baseFee, $locale) : (string) __('ui.store_delivery_free', locale: $locale),
+                    'formattedEffectiveFee' => $effectiveFee > 0 ? Money::format($effectiveFee, $locale) : (string) __('ui.store_delivery_free', locale: $locale),
+                    'formattedThreshold' => $threshold !== null && $threshold > 0 ? Money::format($threshold, $locale) : null,
+                    'isFreeByThreshold' => $baseFee > 0 && $effectiveFee === 0,
+                ];
+            })
+            ->values()
+            ->all();
+
+        $defaultZone = $shippingZones[0] ?? null;
+        $initialDeliveryFee = $storeSettings->tahta_delivery_fee > 0 && $defaultZone === null
+            ? $storeSettings->tahta_delivery_fee
+            : ($defaultZone['effectiveFee'] ?? $storeSettings->tahta_delivery_fee);
 
         $shell = $siteShellData->build($locale, $request->getPathInfo());
         $origin = $seoMetaBuilder->resolveOrigin();
@@ -75,10 +135,18 @@ final class CheckoutController extends Controller
             'shell' => $shell,
             'locale' => $locale,
             'lines' => $cart->pricedLines(),
-            'subtotal' => $cart->subtotal(),
-            'formattedSubtotal' => Money::format($cart->subtotal(), $locale),
-            'deliveryFee' => $storeSettings->tahta_delivery_fee,
-            'formattedDeliveryFee' => Money::format($storeSettings->tahta_delivery_fee, $locale),
+            'subtotal' => $subtotal,
+            'formattedSubtotal' => Money::format($subtotal, $locale),
+            'appliedCouponCode' => $activeCouponCode,
+            'discountAmount' => $discountAmount,
+            'formattedDiscountAmount' => Money::format($discountAmount, $locale),
+            'netSubtotal' => $netSubtotal,
+            'formattedNetSubtotal' => Money::format($netSubtotal, $locale),
+            'deliveryFee' => $initialDeliveryFee,
+            'formattedDeliveryFee' => $initialDeliveryFee > 0
+                ? Money::format($initialDeliveryFee, $locale)
+                : (string) __('ui.store_delivery_free', locale: $locale),
+            'shippingZones' => $shippingZones,
             'turnstileSiteKey' => TiqniaConfig::turnstileSiteKey(),
             'customer' => $customer,
             'defaultAddress' => $defaultAddress,
@@ -111,6 +179,9 @@ final class CheckoutController extends Controller
         }
 
         $validated = $request->validated();
+        $couponCode = isset($validated['coupon_code']) && is_string($validated['coupon_code']) && trim($validated['coupon_code']) !== ''
+            ? trim($validated['coupon_code'])
+            : $cart->appliedCouponCode();
 
         try {
             $order = $placementService->place([
@@ -121,6 +192,10 @@ final class CheckoutController extends Controller
                     : null,
                 'customer_id' => $customer?->id,
                 'fulfilment' => FulfilmentMethod::from((string) $validated['fulfilment']),
+                'shipping_zone_id' => isset($validated['shipping_zone_id']) && is_numeric($validated['shipping_zone_id'])
+                    ? (int) $validated['shipping_zone_id']
+                    : null,
+                'coupon_code' => $couponCode,
                 'delivery_address' => isset($validated['delivery_address']) && is_string($validated['delivery_address'])
                     ? trim($validated['delivery_address'])
                     : null,
@@ -133,6 +208,13 @@ final class CheckoutController extends Controller
             return redirect()
                 ->route($locale === 'en' ? 'public.en.store.cart' : 'public.store.cart')
                 ->withErrors(['cart' => __('ui.store_checkout_out_of_stock')]);
+        } catch (StoreCouponInvalidException $exception) {
+            $cart->clearCouponCode();
+
+            return redirect()
+                ->back()
+                ->withInput()
+                ->withErrors(['coupon_code' => __($exception->messageKey, $exception->replace)]);
         }
 
         $cart->clear();

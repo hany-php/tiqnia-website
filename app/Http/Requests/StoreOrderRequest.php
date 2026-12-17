@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests;
 
 use App\Enums\FulfilmentMethod;
+use App\Models\ShippingZone;
 use App\Services\TurnstileVerifier;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -33,6 +34,8 @@ class StoreOrderRequest extends FormRequest
             'phone' => ['required', 'string', 'max:30', 'regex:/^[0-9+\-\s()]{7,25}$/'],
             'email' => ['nullable', 'email', 'max:150'],
             'fulfilment' => ['required', Rule::enum(FulfilmentMethod::class)],
+            'shipping_zone_id' => ['nullable', 'integer'],
+            'coupon_code' => ['nullable', 'string', 'max:40'],
             'delivery_address' => ['required_if:fulfilment,tahta_delivery', 'nullable', 'string', 'max:300'],
             'notes' => ['nullable', 'string', 'max:500'],
             'consent' => ['accepted'],
@@ -52,6 +55,7 @@ class StoreOrderRequest extends FormRequest
             'email.email' => __('ui.contact_error_email'),
             'fulfilment.required' => __('ui.store_checkout_error_fulfilment'),
             'fulfilment.enum' => __('ui.store_checkout_error_fulfilment'),
+            'shipping_zone_id.integer' => __('ui.store_checkout_error_shipping_zone'),
             'delivery_address.required_if' => __('ui.store_checkout_error_address'),
             'consent.accepted' => __('ui.store_checkout_error_consent'),
         ];
@@ -60,6 +64,19 @@ class StoreOrderRequest extends FormRequest
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $validator): void {
+            if ($this->input('fulfilment') === FulfilmentMethod::TahtaDelivery->value) {
+                $zoneId = $this->input('shipping_zone_id');
+
+                if ($zoneId !== null && $zoneId !== '') {
+                    $exists = is_numeric($zoneId)
+                        && ShippingZone::query()->active()->whereKey((int) $zoneId)->exists();
+
+                    if (! $exists) {
+                        $validator->errors()->add('shipping_zone_id', __('ui.store_checkout_error_shipping_zone'));
+                    }
+                }
+            }
+
             $verifier = app(TurnstileVerifier::class);
 
             if (! $verifier->isConfigured()) {

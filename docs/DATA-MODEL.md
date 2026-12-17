@@ -55,6 +55,7 @@
 |---|---|---|
 | `tahta_delivery_fee` | int (piasters) | Default `0` (free until the owner sets a fee) |
 | `low_stock_threshold` | int | Default `3` |
+| `coupon_code_prefix` | string (max 12) | Default `'TQ-'`; sanitized uppercase prefix (`[A-Z0-9_-]`) used when auto-generating coupon codes |
 | `enable_cart` / `enable_whatsapp_inquiry` | boolean | Defaults `true`; toggles add-to-cart flow and WhatsApp buttons |
 | `show_hero_banner`, `show_hero_search`, `show_trust_badges`, `show_category_strip`, `hide_empty_categories` | boolean | Defaults `true`; controls hero banner, search bar, trust bar, and category strip |
 | `hero_badge`, `hero_title`, `hero_subtitle` | bilingual array `{ar, en}` | Editable storefront hero copy |
@@ -258,8 +259,13 @@ Derived, never stored: margin (`sale_price − cost_price`), stock value (`sale_
 | `customer_email` | string, nullable | Optional customer email; cleared by `orders:anonymize-old` after 36 months on closed orders |
 | `delivery_address` | string, nullable | Required for Tahta delivery; cleared by `orders:anonymize-old` after 36 months on closed orders |
 | `fulfilment` | string | Enum `FulfilmentMethod`: pickup / tahta_delivery |
+| `shipping_zone_id` | nullable FK → shipping_zones | `nullOnDelete` |
+| `shipping_zone_name` | string(160), nullable | Localized zone name snapshot at order time |
+| `coupon_id` | nullable FK → coupons | `nullOnDelete` |
+| `coupon_code` | string(40), nullable | Applied promo code snapshot |
 | `status` | string, default `new` | Enum `OrderStatus`: new → confirmed → preparing → out_for_delivery → delivered / cancelled |
 | `subtotal` | unsigned int | Piasters |
+| `discount_amount` | unsigned int, default 0 | Piasters deducted from merchandise subtotal |
 | `delivery_fee` | unsigned int, default 0 | Piasters |
 | `total` | unsigned int | Piasters |
 | `admin_notes` | text, nullable | |
@@ -377,7 +383,7 @@ Source: [`docs/VIDEOS-PLAN.md`](VIDEOS-PLAN.md) · [`ADR-0011`](adr/0011-youtube
 ### `youtube_discovered_videos` (Phase 8b — implemented `2026-12-14`)
 - `id`, `channel_id` (`FK -> youtube_channels`, `cascadeOnDelete`), `youtube_video_id` (`string(11) UNIQUE`), `title`, `description` (nullable), `thumbnail_url` (nullable), `published_at` (nullable), `duration_seconds` (nullable), `is_short` (bool), `status` (`YoutubeDiscoveryStatus`: `pending` | `imported` | `dismissed`, indexed), `discovered_at` (timestamp).
 
-### Video Library, Blog, POS Sync, Reports & Security Center access-matrix rows (`104` total `AdminPermission` cases)
+### Video Library, Blog, POS Sync, Reports & Security Center access-matrix rows (`115` total `AdminPermission` cases)
 | Resource / Page | Public Visitor | Active Admin (Required `AdminPermission` Keys) |
 |---|---|---|
 | `YoutubeChannel` | **Read only** where `is_published = true` | `videos.view`, `videos.create`, `videos.update`, `videos.delete`, `videos.reorder` |
@@ -391,6 +397,10 @@ Source: [`docs/VIDEOS-PLAN.md`](VIDEOS-PLAN.md) · [`ADR-0011`](adr/0011-youtube
 | `Customer` / `CustomerAddress` (`customers`, `customer_addresses`) | Self-only via isolated `Auth::guard('customer')` (`/account/*`, `noindex`) | `customers.view`, `customers.update`, `customers.delete` |
 | `PosStockMovement` / `PosSyncLog` / `PosSyncSettings` (`/api/v1/pos/*`, `ManagePosSync`) | **No public access**; `/api/v1/pos/*` requires `pos_sync_enabled` + Bearer Token + HMAC-SHA256 + Timestamp/Nonce + optional IP allowlist | `pos_sync.view` (view logs/pending count), `pos_sync.manage` (toggle/IPs/rotate/revoke keys) |
 | `ManageReportsCenter` (`/admin/reports-center`) | **No access**; public telemetry only via cookie-free middleware & `POST /analytics/event` | `reports.view` (tabs/KPIs excluding cost & profit), `reports.financial.view` (COGS, Gross Profit, Margin %, Cost Inventory Valuation), `reports.export` (`.xlsx`/`.csv` respecting financial isolation) |
+| `ShippingZone` (`shipping_zones`) | **Read only** where `is_active = true` (server-side checkout calculation) | `shipping_zones.view`, `shipping_zones.create`, `shipping_zones.update`, `shipping_zones.delete`, `shipping_zones.reorder` |
+| `Coupon` (`coupons`) | **Evaluate only** via rate-limited `POST /cart/coupon` & server-side checkout | `coupons.view`, `coupons.create`, `coupons.update`, `coupons.delete` |
+| `StockAlert` (`stock_alerts`) | **Create own** via rate-limited `POST /stock-alerts` & one-click token unsubscribe | `stock_alerts.view`, `stock_alerts.delete` |
+| `CustomerWishlist` (`customer_wishlists`) | **Self-only** via `customer` guard (`/account/wishlist`) or guest session (`/wishlist`, `noindex`) | Managed strictly by owning customer |
 | `ManageSecurityCenter` (page) | **No access** | `security.audit.manage` (view/scan); applying package updates requires active `is_super_admin = true` |
 
 ### Privacy-First Daily Analytics Tables (Phase 11 — implemented `2026-12-15`)
@@ -399,3 +409,10 @@ Zero cookies, zero third-party scripts, and zero raw IP addresses or User-Agents
 - `analytics_daily_pages`: `id`, `date`, `entity_type` (`page`|`service`|`project`|`product`|`blog_post`|`video`|`playlist`|`other`, indexed), `entity_id` (nullable), `path` (`200`), `views_count`, `unique_visitors_count`; `UNIQUE(date, path)`. Pruned after 12 months by `analytics:prune`.
 - `analytics_daily_referrers`: `id`, `date`, `source_category` (`direct`|`search`|`social`|`referral`, indexed), `source_host` (`120`), `visits_count`; `UNIQUE(date, source_host)`. Pruned after 12 months by `analytics:prune`.
 - `analytics_daily_events`: `id`, `date`, `event_name` (`whatsapp_click`|`phone_click`|`add_to_cart`|`video_play`), `locale`, `events_count`; `UNIQUE(date, event_name, locale)`. Traffic & events rollups pruned after 36 months by `analytics:prune`.
+
+### Store Logistics & Conversion Tables (Phase 12 — implemented `2026-12-17`)
+- `shipping_zones`: `id`, `slug` (`UNIQUE`), `name` (translatable), `estimated_delivery` (translatable nullable), `fee` (unsigned int piasters), `free_shipping_threshold` (unsigned int nullable piasters), `is_active` (bool, indexed), `sort_order` (unsigned int).
+- `coupons`: `id`, `code` (`UNIQUE`, normalized uppercase), `name` (translatable), `discount_type` (`CouponDiscountType`: `percent` | `fixed`), `discount_value` (unsigned int), `max_discount` (unsigned int nullable piasters), `min_order_subtotal` (unsigned int piasters), `max_uses` (unsigned int nullable), `max_uses_per_customer` (unsigned int nullable), `used_count` (unsigned int), `applies_to_all_products` (bool default `true`), `starts_at` / `expires_at` (nullable timestamps), `is_active` (bool, indexed).
+- `coupon_product`: `id`, `coupon_id` (`FK -> coupons`, `cascadeOnDelete`), `product_id` (`FK -> products`, `cascadeOnDelete`), `UNIQUE(coupon_id, product_id)`. Restricts scoped coupons (`applies_to_all_products = false`) — both discount math and `min_order_subtotal` — strictly to matching cart items.
+- `customer_wishlists`: `id`, `customer_id` (`FK -> customers`, `cascadeOnDelete`), `product_id` (`FK -> products`, `cascadeOnDelete`), `created_at`, `UNIQUE(customer_id, product_id)`.
+- `stock_alerts`: `id`, `product_id` (`FK -> products`, `cascadeOnDelete`), `customer_id` (`nullable FK -> customers`, `nullOnDelete`), `email` (`150`), `locale` (`ar`|`en`), `unsubscribe_token` (`64 UNIQUE`), `consent_accepted_at` (`timestamp`), `notified_at` (`nullable timestamp`, indexed), `UNIQUE(product_id, email)`.

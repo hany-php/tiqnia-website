@@ -28,6 +28,16 @@
                             <span class="inline-flex items-center rounded-full bg-[var(--color-primary)]/10 px-3 py-1 text-xs font-bold text-[var(--color-primary)]">
                                 {{ $order->status->getLabel() }}
                             </span>
+                            <a
+                                href="{{ route($prefix.'account.orders.invoice', ['reference' => $order->reference]) }}"
+                                target="_blank"
+                                rel="opener"
+                                data-testid="account-order-invoice-link"
+                                class="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-[var(--color-border)] px-3.5 py-2 text-xs font-bold text-[var(--color-text)] hover:border-[var(--color-primary)] transition-colors"
+                            >
+                                <x-ui.material-icon name="receipt_long" class="h-4 w-4" />
+                                <span>{{ __('ui.invoice_print_btn') }}</span>
+                            </a>
                             <form method="POST" action="{{ route($prefix.'account.orders.reorder', ['reference' => $order->reference]) }}">
                                 @csrf
                                 <button type="submit" class="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-4 py-2 text-xs font-bold text-white hover:bg-[var(--color-primary-hover)] transition-colors cursor-pointer">
@@ -76,6 +86,12 @@
                             <span class="text-[var(--color-text-muted)]">{{ __('ui.store_checkout_fulfilment') }}</span>
                             <span class="font-bold text-[var(--color-text)]">{{ $order->fulfilment->getLabel() }}</span>
                         </div>
+                        @if ($order->shipping_zone_name)
+                            <div class="flex flex-wrap justify-between gap-2">
+                                <span class="text-[var(--color-text-muted)]">{{ __('ui.store_checkout_shipping_zone') }}</span>
+                                <span class="font-semibold text-[var(--color-text)]">{{ $order->shipping_zone_name }}</span>
+                            </div>
+                        @endif
                         @if ($order->delivery_address)
                             <div class="flex flex-wrap justify-between gap-2">
                                 <span class="text-[var(--color-text-muted)]">{{ __('ui.store_checkout_address') }}</span>
@@ -105,6 +121,12 @@
                                 <span class="text-[var(--color-text-muted)]">{{ __('ui.store_subtotal') }}</span>
                                 <span class="font-semibold text-[var(--color-text)]">{{ $formattedSubtotal }}</span>
                             </div>
+                            @if ($order->discount_amount > 0)
+                                <div class="flex justify-between text-emerald-700 dark:text-emerald-400">
+                                    <span>{{ __('ui.store_coupon_discount') }}@if ($order->coupon_code) (<span dir="ltr" class="font-mono font-bold">{{ $order->coupon_code }}</span>)@endif</span>
+                                    <span class="font-bold" dir="ltr">-{{ \App\Support\Money::format($order->discount_amount, $locale) }}</span>
+                                </div>
+                            @endif
                             <div class="flex justify-between">
                                 <span class="text-[var(--color-text-muted)]">{{ __('ui.store_delivery_fee') }}</span>
                                 <span class="font-semibold text-[var(--color-text)]">{{ $formattedDeliveryFee }}</span>

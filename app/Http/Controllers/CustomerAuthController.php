@@ -11,6 +11,7 @@ use App\Models\Order;
 use App\Services\JsonLdBuilder;
 use App\Services\SeoMetaBuilder;
 use App\Services\SiteShellData;
+use App\Services\WishlistService;
 use App\Support\TiqniaConfig;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -76,6 +77,7 @@ final class CustomerAuthController extends Controller
 
         Auth::guard('customer')->login($customer, $remember);
         $request->session()->regenerate();
+        app(WishlistService::class)->mergeSessionToCustomer($customer);
         $customer->forceFill(['last_login_at' => now()])->save();
 
         return redirect()->intended(route($this->routeName($locale, 'account.dashboard')));
@@ -146,6 +148,7 @@ final class CustomerAuthController extends Controller
 
         Auth::guard('customer')->login($customer, true);
         $request->session()->regenerate();
+        app(WishlistService::class)->mergeSessionToCustomer($customer);
 
         return redirect()
             ->route($this->routeName($locale, 'account.dashboard'))

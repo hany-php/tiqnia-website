@@ -170,7 +170,7 @@ final class BusinessReportsService
     ): array {
         $orders = Order::query()
             ->whereBetween('created_at', [$from, $to])
-            ->get(['id', 'status', 'fulfilment', 'subtotal', 'delivery_fee', 'total']);
+            ->get(['id', 'status', 'fulfilment', 'subtotal', 'discount_amount', 'delivery_fee', 'total']);
 
         $activeOrders = $orders->filter(static fn (Order $o): bool => $o->status !== OrderStatus::Cancelled);
         $deliveredOrders = $orders->filter(static fn (Order $o): bool => $o->status === OrderStatus::Delivered);
@@ -179,6 +179,8 @@ final class BusinessReportsService
         $activeRevenue = (int) $activeOrders->sum('total');
         $deliveredRevenue = (int) $deliveredOrders->sum('total');
         $deliveredSubtotal = (int) $deliveredOrders->sum('subtotal');
+        $deliveredDiscounts = (int) $deliveredOrders->sum('discount_amount');
+        $activeDiscounts = (int) $activeOrders->sum('discount_amount');
         $deliveredFees = (int) $deliveredOrders->sum('delivery_fee');
         $activeCount = $activeOrders->count();
         $deliveredCount = $deliveredOrders->count();
@@ -231,7 +233,7 @@ final class BusinessReportsService
                 ')
                 ->first();
 
-            $merchandiseRevenue = (int) ($financialRow->merchandise_revenue ?? 0);
+            $merchandiseRevenue = max(0, (int) ($financialRow->merchandise_revenue ?? 0) - $deliveredDiscounts);
             $totalCogs = (int) ($financialRow->total_cogs ?? 0);
             $grossProfit = $merchandiseRevenue - $totalCogs;
             $grossMarginPct = $merchandiseRevenue > 0 ? round(($grossProfit / $merchandiseRevenue) * 100, 1) : 0.0;
@@ -257,6 +259,8 @@ final class BusinessReportsService
             'active_revenue_piasters' => $activeRevenue,
             'delivered_revenue_piasters' => $deliveredRevenue,
             'delivered_subtotal_piasters' => $deliveredSubtotal,
+            'delivered_discounts_piasters' => $deliveredDiscounts,
+            'active_discounts_piasters' => $activeDiscounts,
             'delivered_delivery_fees_piasters' => $deliveredFees,
             'avg_order_value_piasters' => $avgOrderValue,
             'orders_growth_pct' => $this->growthPct($activeCount, $prevActiveCount),

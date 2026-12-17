@@ -15,6 +15,7 @@ use App\Support\Money;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 
 // Target path in repo: app/Http/Controllers/OrderController.php
@@ -116,6 +117,41 @@ final class OrderController extends Controller
             ]);
     }
 
+    public function invoice(
+        Request $request,
+        SiteShellData $siteShellData,
+        string $reference,
+    ): Response {
+        $locale = $this->resolveLocale();
+
+        $order = Order::query()
+            ->with('items')
+            ->where('reference', $reference)
+            ->first();
+
+        $authCustomer = Auth::guard('customer')->user();
+        $isOwner = $order !== null && $authCustomer instanceof Customer && $order->customer_id === $authCustomer->id;
+        $inVerifiedSession = $order !== null && in_array($order->id, $this->verifiedOrderIds($request), true);
+
+        if ($order === null || (! $isOwner && ! $inVerifiedSession)) {
+            abort(404);
+        }
+
+        $shell = $siteShellData->build($locale, $request->getPathInfo());
+
+        return response()
+            ->view('orders.invoice', [
+                'order' => $order,
+                'shell' => $shell,
+                'locale' => $locale,
+                'backUrl' => route($locale === 'en' ? 'public.en.store.order.show' : 'public.store.order.show', [
+                    'reference' => $reference,
+                ]),
+                'isAdminView' => false,
+            ])
+            ->header('Cache-Control', 'private, no-store');
+    }
+
     /**
      * @return list<int>
      */
@@ -131,7 +167,7 @@ final class OrderController extends Controller
     }
 
     /**
-     * @return array{reference: string, status: string, statusLabel: string, fulfilmentLabel: string, customerName: string, customerEmail: ?string, deliveryAddress: ?string, notes: ?string, subtotal: string, deliveryFee: string, total: string, whatsappUrl: ?string, items: list<array{name: string, quantity: int, unitPrice: string, lineTotal: string}>}
+     * @return array{reference: string, status: string, statusLabel: string, fulfilmentLabel: string, shippingZoneName: ?string, couponCode: ?string, discountAmount: ?string, customerName: string, customerEmail: ?string, deliveryAddress: ?string, notes: ?string, subtotal: string, deliveryFee: string, total: string, whatsappUrl: ?string, items: list<array{name: string, quantity: int, unitPrice: string, lineTotal: string}>}
      */
     private function orderDto(Order $order, string $locale, string $waNumber): array
     {
@@ -156,6 +192,9 @@ final class OrderController extends Controller
             'status' => $order->status->value,
             'statusLabel' => $order->status->getLabel(),
             'fulfilmentLabel' => $order->fulfilment->getLabel(),
+            'shippingZoneName' => $order->shipping_zone_name,
+            'couponCode' => $order->coupon_code,
+            'discountAmount' => $order->discount_amount > 0 ? Money::format($order->discount_amount, $locale) : null,
             'customerName' => $order->customer_name,
             'customerEmail' => $order->customer_email,
             'deliveryAddress' => $order->delivery_address,

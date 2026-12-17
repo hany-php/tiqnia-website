@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Http\Requests\UpdateCartRequest;
+use App\Models\Customer;
 use App\Models\Product;
 use App\Services\CartService;
+use App\Services\CouponService;
 use App\Services\JsonLdBuilder;
 use App\Services\MaterialSymbolCatalog;
 use App\Services\ProductPlaceholderResolver;
@@ -19,6 +21,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 // Thin controller: HTTP binding + responses only. Totals come from
 // CartService::subtotal(), which re-prices from the database.
@@ -32,6 +35,7 @@ final class CartController extends Controller
         JsonLdBuilder $jsonLdBuilder,
         WhatsAppLinkBuilder $whatsapp,
         CartService $cart,
+        CouponService $couponService,
         StoreSettings $storeSettings,
         ProductPlaceholderResolver $placeholderResolver,
     ): View {
@@ -74,6 +78,35 @@ final class CartController extends Controller
             ? (string) __('ui.store_delivery_free', locale: $locale)
             : Money::format($deliveryFee, $locale);
 
+        $authCustomer = Auth::guard('customer')->user();
+        $customer = $authCustomer instanceof Customer && $authCustomer->is_active ? $authCustomer : null;
+
+        $appliedCouponCode = $cart->appliedCouponCode();
+        $discountAmount = 0;
+        $couponNotice = null;
+        $activeCouponCode = null;
+
+        if ($appliedCouponCode !== null && $subtotal > 0) {
+            $eval = $couponService->evaluate(
+                rawCode: $appliedCouponCode,
+                subtotalPiasters: $subtotal,
+                customerId: $customer?->id,
+                phone: $customer?->phone,
+                locale: $locale,
+                lineAmounts: $cart->lineAmounts(),
+            );
+
+            if ($eval['valid']) {
+                $activeCouponCode = $appliedCouponCode;
+                $discountAmount = $eval['discount'];
+            } else {
+                $cart->clearCouponCode();
+                $couponNotice = (string) __($eval['errorKey'] ?? 'ui.store_coupon_invalid', $eval['errorReplace'], locale: $locale);
+            }
+        }
+
+        $netSubtotal = max(0, $subtotal - $discountAmount);
+
         $seo = $seoMetaBuilder->build(
             shell: $shell,
             canonicalPath: $locale === 'en' ? '/en/cart' : '/cart',
@@ -100,9 +133,14 @@ final class CartController extends Controller
             'itemCount' => $itemCount,
             'subtotal' => $subtotal,
             'formattedSubtotal' => Money::format($subtotal, $locale),
+            'appliedCouponCode' => $activeCouponCode,
+            'discountAmount' => $discountAmount,
+            'formattedDiscountAmount' => Money::format($discountAmount, $locale),
+            'formattedNetSubtotal' => Money::format($netSubtotal, $locale),
+            'couponNotice' => $couponNotice,
             'deliveryFee' => $deliveryFee,
             'formattedDeliveryFee' => $formattedDeliveryFee,
-            'formattedEstimatedTotal' => Money::format($subtotal + $deliveryFee, $locale),
+            'formattedEstimatedTotal' => Money::format($netSubtotal + $deliveryFee, $locale),
             'placeholderStyle' => $storeSettings->resolvedPlaceholderStyle(),
             'loadMaterialSymbolsFont' => MaterialSymbolCatalog::needsFontForIcons($usedIcons),
             'whatsappUrl' => $storeSettings->enable_whatsapp_inquiry
@@ -196,5 +234,52 @@ final class CartController extends Controller
         return redirect()
             ->route($this->resolveLocale() === 'en' ? 'public.en.store.cart' : 'public.store.cart')
             ->with('cart_success', __('ui.store_cart_cleared'));
+    }
+
+    public function applyCoupon(Request $request, CartService $cart, CouponService $couponService): RedirectResponse
+    {
+        $locale = $this->resolveLocale();
+        $rawCode = is_string($request->input('coupon_code')) ? $request->input('coupon_code') : '';
+        $subtotal = $cart->subtotal();
+
+        if ($subtotal <= 0) {
+            return redirect()->back()->withErrors(['coupon_code' => __('ui.store_cart_empty')]);
+        }
+
+        $authCustomer = Auth::guard('customer')->user();
+        $customer = $authCustomer instanceof Customer && $authCustomer->is_active ? $authCustomer : null;
+
+        $eval = $couponService->evaluate(
+            rawCode: $rawCode,
+            subtotalPiasters: $subtotal,
+            customerId: $customer?->id,
+            phone: $customer?->phone,
+            locale: $locale,
+            lineAmounts: $cart->lineAmounts(),
+        );
+
+        if (! $eval['valid'] || $eval['coupon'] === null) {
+            return redirect()
+                ->back()
+                ->withErrors(['coupon_code' => __($eval['errorKey'] ?? 'ui.store_coupon_invalid', $eval['errorReplace'])]);
+        }
+
+        $cart->applyCouponCode($eval['coupon']->code);
+
+        return redirect()
+            ->back()
+            ->with('coupon_success', __('ui.store_coupon_applied', [
+                'code' => $eval['coupon']->code,
+                'amount' => Money::format($eval['discount'], $locale),
+            ]));
+    }
+
+    public function removeCoupon(CartService $cart): RedirectResponse
+    {
+        $cart->clearCouponCode();
+
+        return redirect()
+            ->back()
+            ->with('coupon_success', __('ui.store_coupon_removed'));
     }
 }

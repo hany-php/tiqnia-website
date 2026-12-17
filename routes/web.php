@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\AdminOrderInvoiceController;
 use App\Http\Controllers\AnalyticsEventController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\CartController;
@@ -20,7 +21,9 @@ use App\Http\Controllers\RobotsController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\ShopController;
 use App\Http\Controllers\SitemapController;
+use App\Http\Controllers\StockAlertController;
 use App\Http\Controllers\VideoController;
+use App\Http\Controllers\WishlistController;
 use App\Http\Middleware\EnsureCustomerAccountsEnabled;
 use App\Http\Middleware\EnsureCustomerAuthenticated;
 use Illuminate\Http\RedirectResponse;
@@ -30,6 +33,9 @@ use Spatie\Honeypot\ProtectAgainstSpam;
 Route::get('/admin/pages/{page}/studio-preview', [PageStudioPreviewController::class, 'show'])
     ->middleware(['web', 'auth'])
     ->name('admin.pages.studio-preview');
+Route::get('/admin/orders/{order}/invoice', AdminOrderInvoiceController::class)
+    ->middleware(['web', 'auth'])
+    ->name('admin.orders.invoice');
 
 Route::get('/sitemap.xml', SitemapController::class)
     ->withoutMiddleware(['web'])
@@ -121,6 +127,18 @@ $registerPublicRoutes = static function (string $namePrefix): void {
         ->where('slug', '^[a-z0-9-]+$')
         ->name($namePrefix.'store.show');
 
+    Route::get('/wishlist', [WishlistController::class, 'index'])
+        ->name($namePrefix.'store.wishlist');
+    Route::post('/wishlist/toggle', [WishlistController::class, 'toggle'])
+        ->name($namePrefix.'store.wishlist.toggle');
+
+    Route::post('/stock-alerts', [StockAlertController::class, 'store'])
+        ->middleware([ProtectAgainstSpam::class, 'throttle:stock-alerts'])
+        ->name($namePrefix.'store.stock_alerts.store');
+    Route::get('/stock-alerts/unsubscribe/{token}', [StockAlertController::class, 'unsubscribe'])
+        ->where('token', '^[A-Za-z0-9]{16,64}$')
+        ->name($namePrefix.'store.stock_alerts.unsubscribe');
+
     Route::get('/cart', [CartController::class, 'index'])
         ->name($namePrefix.'store.cart');
     Route::post('/cart/add', [CartController::class, 'add'])
@@ -131,6 +149,11 @@ $registerPublicRoutes = static function (string $namePrefix): void {
         ->name($namePrefix.'store.cart.remove');
     Route::post('/cart/clear', [CartController::class, 'clear'])
         ->name($namePrefix.'store.cart.clear');
+    Route::post('/cart/coupon', [CartController::class, 'applyCoupon'])
+        ->middleware(['throttle:coupon-apply'])
+        ->name($namePrefix.'store.cart.coupon.apply');
+    Route::post('/cart/coupon/remove', [CartController::class, 'removeCoupon'])
+        ->name($namePrefix.'store.cart.coupon.remove');
 
     Route::get('/checkout', [CheckoutController::class, 'show'])
         ->name($namePrefix.'store.checkout');
@@ -141,6 +164,9 @@ $registerPublicRoutes = static function (string $namePrefix): void {
     Route::get('/order/{reference}', [OrderController::class, 'show'])
         ->where('reference', '^TQ-[A-Z0-9]{6}$')
         ->name($namePrefix.'store.order.show');
+    Route::get('/order/{reference}/invoice', [OrderController::class, 'invoice'])
+        ->where('reference', '^TQ-[A-Z0-9]{6}$')
+        ->name($namePrefix.'store.order.invoice');
     Route::post('/order/{reference}/verify', [OrderController::class, 'verify'])
         ->where('reference', '^TQ-[A-Z0-9]{6}$')
         ->middleware(['throttle:store-checkout'])
@@ -182,9 +208,14 @@ $registerPublicRoutes = static function (string $namePrefix): void {
 
                     Route::get('/orders', [CustomerAccountController::class, 'orders'])
                         ->name($namePrefix.'account.orders');
+                    Route::get('/wishlist', [CustomerAccountController::class, 'wishlist'])
+                        ->name($namePrefix.'account.wishlist');
                     Route::get('/orders/{reference}', [CustomerAccountController::class, 'showOrder'])
                         ->where('reference', '^TQ-[A-Z0-9]{6}$')
                         ->name($namePrefix.'account.orders.show');
+                    Route::get('/orders/{reference}/invoice', [CustomerAccountController::class, 'invoice'])
+                        ->where('reference', '^TQ-[A-Z0-9]{6}$')
+                        ->name($namePrefix.'account.orders.invoice');
                     Route::post('/orders/{reference}/reorder', [CustomerAccountController::class, 'reorder'])
                         ->where('reference', '^TQ-[A-Z0-9]{6}$')
                         ->name($namePrefix.'account.orders.reorder');
@@ -226,7 +257,7 @@ $registerPublicRoutes = static function (string $namePrefix): void {
         ->name($namePrefix.'offline');
 
     Route::get('/{slug}', [PageController::class, 'show'])
-        ->where('slug', '^(?!admin$|up$|livewire$|storage$|en$|ar$|shop$|cart$|checkout$|order$|offline$|videos$|blog$|account$|analytics$)[a-z0-9-]+$')
+        ->where('slug', '^(?!admin$|up$|livewire$|storage$|en$|ar$|shop$|cart$|checkout$|order$|wishlist$|stock-alerts$|offline$|videos$|blog$|account$|analytics$)[a-z0-9-]+$')
         ->name($namePrefix.'page');
 };
 

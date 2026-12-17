@@ -18,6 +18,8 @@ final class CartService
 {
     private const SESSION_KEY = 'store.cart';
 
+    private const COUPON_SESSION_KEY = 'store.coupon_code';
+
     public function __construct(
         private readonly Session $session,
     ) {}
@@ -77,6 +79,38 @@ final class CartService
     public function clear(): void
     {
         $this->session->forget(self::SESSION_KEY);
+        $this->session->forget(self::COUPON_SESSION_KEY);
+    }
+
+    public function appliedCouponCode(): ?string
+    {
+        $code = $this->session->get(self::COUPON_SESSION_KEY);
+
+        if (! is_string($code)) {
+            return null;
+        }
+
+        $normalized = mb_strtoupper(trim($code));
+
+        return $normalized !== '' ? $normalized : null;
+    }
+
+    public function applyCouponCode(string $code): void
+    {
+        $normalized = mb_strtoupper(trim($code));
+
+        if ($normalized === '') {
+            $this->clearCouponCode();
+
+            return;
+        }
+
+        $this->session->put(self::COUPON_SESSION_KEY, $normalized);
+    }
+
+    public function clearCouponCode(): void
+    {
+        $this->session->forget(self::COUPON_SESSION_KEY);
     }
 
     public function count(): int
@@ -140,5 +174,19 @@ final class CartService
         }
 
         return $total;
+    }
+
+    /**
+     * @return list<array{product_id: int, line_total: int}>
+     */
+    public function lineAmounts(): array
+    {
+        return array_map(
+            static fn (array $line): array => [
+                'product_id' => $line['product']->id,
+                'line_total' => $line['lineTotal'],
+            ],
+            $this->pricedLines(),
+        );
     }
 }

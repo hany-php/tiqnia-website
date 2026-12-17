@@ -3,6 +3,7 @@
     $tabs = [
         ['key' => 'dashboard', 'route' => $prefix.'account.dashboard', 'icon' => 'dashboard', 'label' => __('ui.customer_nav_dashboard')],
         ['key' => 'orders', 'route' => $prefix.'account.orders', 'icon' => 'receipt_long', 'label' => __('ui.customer_nav_orders')],
+        ['key' => 'wishlist', 'route' => $prefix.'account.wishlist', 'icon' => 'favorite', 'label' => __('ui.wishlist_title')],
         ['key' => 'addresses', 'route' => $prefix.'account.addresses', 'icon' => 'location_on', 'label' => __('ui.customer_nav_addresses')],
         ['key' => 'profile', 'route' => $prefix.'account.profile', 'icon' => 'person', 'label' => __('ui.customer_nav_profile')],
     ];

@@ -333,6 +333,36 @@
                             </form>
                         @endif
 
+                        @if ($enableCart)
+                            @php
+                                $isProductWishlisted = app(\App\Services\WishlistService::class)->contains((int) $product['id']);
+                            @endphp
+                            <form
+                                method="POST"
+                                action="{{ url($locale === 'en' ? '/en/wishlist/toggle' : '/wishlist/toggle') }}"
+                                data-wishlist-form="true"
+                            >
+                                @csrf
+                                <input type="hidden" name="product_id" value="{{ $product['id'] }}">
+                                <button
+                                    type="submit"
+                                    data-wishlist-button
+                                    data-wishlisted="{{ $isProductWishlisted ? 'true' : 'false' }}"
+                                    data-testid="product-wishlist-toggle"
+                                    aria-pressed="{{ $isProductWishlisted ? 'true' : 'false' }}"
+                                    aria-label="{{ $isProductWishlisted ? __('ui.wishlist_remove_label') : __('ui.wishlist_add_label') }}"
+                                    @class([
+                                        'inline-flex w-full sm:w-auto min-h-[48px] min-w-[48px] items-center justify-center gap-2 rounded-[var(--radius-card)] border px-4 py-2.5 font-semibold transition-colors cursor-pointer',
+                                        'border-[var(--color-accent)] bg-[var(--color-accent-tint)] text-[var(--color-accent)]' => $isProductWishlisted,
+                                        'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] hover:border-[var(--color-accent)] hover:text-[var(--color-accent)]' => ! $isProductWishlisted,
+                                    ])
+                                >
+                                    <x-ui.material-icon :name="$isProductWishlisted ? 'favorite_filled' : 'favorite'" class="w-5 h-5" />
+                                    <span class="sm:sr-only">{{ $isProductWishlisted ? __('ui.wishlist_remove_label') : __('ui.wishlist_add_label') }}</span>
+                                </button>
+                            </form>
+                        @endif
+
                         @if ($product['whatsappUrl'] !== '')
                             <a
                                 href="{{ $product['whatsappUrl'] }}"
@@ -345,6 +375,73 @@
                             </a>
                         @endif
                     </div>
+
+                    @if (! $product['inStock'])
+                        @php
+                            $authCustomer = \Illuminate\Support\Facades\Auth::guard('customer')->user();
+                            $prefillEmail = $authCustomer instanceof \App\Models\Customer ? $authCustomer->email : '';
+                        @endphp
+                        <div class="mt-6 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 space-y-3" data-testid="back-in-stock-box">
+                            <div class="flex items-center gap-2 text-[var(--color-primary)]">
+                                <x-ui.material-icon name="notifications_active" class="w-5 h-5 shrink-0" />
+                                <h2 class="text-sm sm:text-base font-bold text-[var(--color-text)]">
+                                    {{ __('ui.stock_alert_heading') }}
+                                </h2>
+                            </div>
+                            <p class="text-xs sm:text-sm text-[var(--color-text-muted)]">
+                                {{ __('ui.stock_alert_subtitle') }}
+                            </p>
+
+                            @if (session('stock_alert_success'))
+                                <div role="status" class="rounded-xl border border-[var(--color-success-border)] bg-[var(--color-success-bg)] px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-[var(--color-success)]">
+                                    {{ session('stock_alert_success') }}
+                                </div>
+                            @endif
+
+                            @if ($errors->has('email') || $errors->has('product_id') || $errors->has('consent'))
+                                <div role="alert" class="rounded-xl border border-[var(--color-error-border)] bg-[var(--color-error-bg)] px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-[var(--color-error)]">
+                                    {{ $errors->first('email') ?: ($errors->first('product_id') ?: $errors->first('consent')) }}
+                                </div>
+                            @endif
+
+                            <form method="POST" action="{{ url($locale === 'en' ? '/en/stock-alerts' : '/stock-alerts') }}" class="space-y-3">
+                                @csrf
+                                <x-honeypot />
+                                <input type="hidden" name="product_id" value="{{ $product['id'] }}">
+
+                                <div class="flex flex-col sm:flex-row gap-2.5">
+                                    <label for="stock-alert-email" class="sr-only">{{ __('ui.contact_email') }}</label>
+                                    <input
+                                        type="email"
+                                        id="stock-alert-email"
+                                        name="email"
+                                        value="{{ old('email', $prefillEmail) }}"
+                                        required
+                                        maxlength="150"
+                                        dir="ltr"
+                                        placeholder="{{ __('ui.stock_alert_email_placeholder') }}"
+                                        class="flex-1 min-h-[44px] rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] px-3.5 py-2 text-sm text-[var(--color-text)] focus-visible:border-[var(--color-primary)]"
+                                    >
+                                    <button
+                                        type="submit"
+                                        class="min-h-[44px] shrink-0 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] px-5 py-2 text-sm font-bold text-white transition-colors cursor-pointer"
+                                    >
+                                        {{ __('ui.stock_alert_submit') }}
+                                    </button>
+                                </div>
+
+                                <label class="flex items-start gap-2 text-xs text-[var(--color-text-muted)] cursor-pointer">
+                                    <input type="checkbox" name="consent" value="1" required class="mt-0.5 h-4 w-4 rounded border-[var(--color-border)] accent-[var(--color-primary)] shrink-0">
+                                    <span>
+                                        {{ __('ui.stock_alert_consent') }}
+                                        <a href="{{ $locale === 'en' ? '/en/privacy' : '/privacy' }}" class="font-semibold text-[var(--color-primary)] underline">
+                                            {{ __('ui.privacy_policy_link') }}
+                                        </a>
+                                    </span>
+                                </label>
+                            </form>
+                        </div>
+                    @endif
 
                     <p class="text-xs text-[var(--color-text-muted)] mt-3">{{ __('ui.store_whatsapp_hint') }}</p>
 

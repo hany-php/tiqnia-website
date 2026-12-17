@@ -85,6 +85,12 @@ class ManageStoreSettings extends SettingsPage
                                             ->minValue(0)
                                             ->maxValue(100)
                                             ->required(),
+                                        TextInput::make('coupon_code_prefix')
+                                            ->label(__('ui.admin_store_coupon_prefix'))
+                                            ->helperText(__('ui.admin_store_coupon_prefix_helper'))
+                                            ->maxLength(12)
+                                            ->regex('/^[A-Za-z0-9_-]*$/')
+                                            ->dehydrateStateUsing(static fn (?string $state): string => strtoupper(trim((string) $state))),
                                         Toggle::make('enable_cart')
                                             ->label(__('ui.admin_store_enable_cart'))
                                             ->helperText(__('ui.admin_store_enable_cart_helper')),

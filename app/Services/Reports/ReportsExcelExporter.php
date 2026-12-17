@@ -88,6 +88,7 @@ final class ReportsExcelExporter
             [__('ui.admin_reports_cancelled_orders'), (int) $report['sales']['cancelled_orders_count']],
             [__('ui.admin_reports_active_revenue'), Money::format((int) $report['sales']['active_revenue_piasters'], $locale)],
             [__('ui.admin_reports_delivered_revenue'), Money::format((int) $report['sales']['delivered_revenue_piasters'], $locale)],
+            [__('ui.admin_reports_delivered_discounts'), Money::format((int) ($report['sales']['delivered_discounts_piasters'] ?? 0), $locale)],
             [__('ui.admin_reports_avg_order_value'), Money::format((int) $report['sales']['avg_order_value_piasters'], $locale)],
             [__('ui.admin_reports_inv_retail_val'), Money::format((int) $report['sales']['inventory']['retail_valuation_piasters'], $locale)],
         ];

@@ -12,7 +12,7 @@ Inspection of the development workstation (`2026-11-19`) showed:
 - Host PHP is `8.2.29` and global `composer.phar` is missing (`C:\ProgramData\ComposerSetup\bin\composer.phar`).
 - Host `Node` (`v24.22.1`) and `Docker CLI` (`29.7.2`) exist; `Docker Engine 29.1.5` + `Docker Compose v5.0.1` run natively inside **WSL `Ubuntu-24.04`**, while Windows Docker Desktop service is stopped.
 
-Because `spatie/laravel-translatable` (`6.15.1`), `spatie/laravel-sitemap` (`8.2.1`), and `pestphp/pest` (`5.4.0`) require **`php:^8.4`** — and we run the newest active PHP security release (**PHP `8.6.0`**, see [`ADR-0007`](adr/0007-php-runtime-security-upgrade-nov-2026.md)) — all PHP, Composer, Artisan, Pint, Larastan, and Pest commands **must execute inside the Docker `app` container**. In local development, `compose.yml` uses a named `tiqnia_vendor` volume for `/app/vendor` to avoid Windows NTFS symlink issues, and `./scripts/check.ps1` automatically detects whether native Windows Docker or WSL `Ubuntu-24.04` Docker is active.
+Because `spatie/laravel-translatable` (`6.15.2`), `spatie/laravel-sitemap` (`8.2.1`), and `pestphp/pest` (`5.4.0`) require **`php:^8.4`** — and we run the newest active PHP security release (**PHP `8.6.0`**, see [`ADR-0007`](adr/0007-php-runtime-security-upgrade-nov-2026.md)) — all PHP, Composer, Artisan, Pint, Larastan, and Pest commands **must execute inside the Docker `app` container**. In local development, `compose.yml` uses a named `tiqnia_vendor` volume for `/app/vendor` to avoid Windows NTFS symlink issues, and `./scripts/check.ps1` automatically detects whether native Windows Docker or WSL `Ubuntu-24.04` Docker is active.
 
 ---
 
@@ -40,7 +40,7 @@ Because `spatie/laravel-translatable` (`6.15.1`), `spatie/laravel-sitemap` (`8.2
 | `filament/spatie-laravel-settings-plugin` | `5.12.6` | Filament settings pages UI | Installed & verified in Phase 1 |
 | `spatie/laravel-medialibrary` | `11.25.0` | Media uploads, responsive images, automatic `WebP` conversions | Installed & verified in Phase 3 (`GD WebP`, sync non-queued) |
 | `filament/spatie-laravel-media-library-plugin` | `5.12.6` | Filament media picker / upload fields | Installed & verified in Phase 3 (`filament/filament` `5.12.6`) |
-| `spatie/laravel-translatable` | `6.15.1` | JSON-column bilingual (`ar`/`en`) model attributes | Installed & verified in Phase 1 |
+| `spatie/laravel-translatable` | `6.15.2` | JSON-column bilingual (`ar`/`en`) model attributes | Installed & verified in Phase 1 |
 | `lara-zeus/spatie-translatable` | `2.2.4` | Filament 5 locale switcher integration for `spatie/laravel-translatable` | Installed & verified in Phase 1 (`^2.1.3`) |
 | `mcamara/laravel-localization` | `2.4.2` | Canonical bilingual config & route localization (`/` for `ar`, `/en/...` for `en`) | Installed & verified in Phase 1 |
 | `spatie/laravel-sitemap` | `8.2.1` | Dynamic bilingual `sitemap.xml` generation | Requires `php:^8.4`, Laravel `^12.0\|^13.0` |

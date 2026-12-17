@@ -7,8 +7,10 @@ namespace App\Services;
 use App\Enums\FulfilmentMethod;
 use App\Enums\OrderStatus;
 use App\Mail\OrderNotificationMail;
+use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\ShippingZone;
 use App\Settings\NotificationSettings;
 use App\Settings\StoreSettings;
 use Illuminate\Support\Facades\DB;
@@ -45,10 +47,11 @@ final class OrderPlacementService
         private readonly NotificationSettings $notificationSettings,
         private readonly StoreSettings $storeSettings,
         private readonly MailConfigManager $mailConfigManager,
+        private readonly CouponService $couponService,
     ) {}
 
     /**
-     * @param  array{name: string, phone: string, email?: ?string, customer_id?: ?int, fulfilment: FulfilmentMethod, delivery_address?: ?string, notes?: ?string, locale: string}  $payload
+     * @param  array{name: string, phone: string, email?: ?string, customer_id?: ?int, fulfilment: FulfilmentMethod, shipping_zone_id?: ?int, coupon_code?: ?string, delivery_address?: ?string, notes?: ?string, locale: string}  $payload
      * @param  array<int, int>  $cartLines  product_id => quantity
      */
     public function place(array $payload, array $cartLines): Order
@@ -93,9 +96,49 @@ final class OrderPlacementService
                 ];
             }
 
-            $deliveryFee = $payload['fulfilment'] === FulfilmentMethod::TahtaDelivery
-                ? $this->storeSettings->tahta_delivery_fee
-                : 0;
+            [$shippingZoneId, $shippingZoneName, $deliveryFee] = $this->resolveShipping(
+                $payload['fulfilment'],
+                $payload['shipping_zone_id'] ?? null,
+                $subtotal,
+                $payload['locale'],
+            );
+
+            $couponId = null;
+            $couponCode = null;
+            $discountAmount = 0;
+
+            $requestedCoupon = trim((string) ($payload['coupon_code'] ?? ''));
+
+            if ($requestedCoupon !== '') {
+                $evaluation = $this->couponService->evaluate(
+                    rawCode: $requestedCoupon,
+                    subtotalPiasters: $subtotal,
+                    customerId: $payload['customer_id'] ?? null,
+                    phone: $payload['phone'],
+                    locale: $payload['locale'],
+                    lockForUpdate: true,
+                    lineAmounts: array_map(
+                        static fn (array $item): array => [
+                            'product_id' => $item['product_id'],
+                            'line_total' => $item['line_total'],
+                        ],
+                        $items,
+                    ),
+                );
+
+                if (! $evaluation['valid'] || ! $evaluation['coupon'] instanceof Coupon) {
+                    throw new StoreCouponInvalidException(
+                        $evaluation['errorKey'] ?? 'ui.store_coupon_invalid',
+                        $evaluation['errorReplace'],
+                    );
+                }
+
+                $coupon = $evaluation['coupon'];
+                $coupon->increment('used_count');
+                $couponId = $coupon->id;
+                $couponCode = $coupon->code;
+                $discountAmount = $evaluation['discount'];
+            }
 
             // Decrement stock now, inside the same transaction, while the
             // rows are still locked. A later failure rolls everything back.
@@ -113,10 +156,15 @@ final class OrderPlacementService
                 'customer_email' => $payload['email'] ?? null,
                 'delivery_address' => $payload['delivery_address'] ?? null,
                 'fulfilment' => $payload['fulfilment'],
+                'shipping_zone_id' => $shippingZoneId,
+                'shipping_zone_name' => $shippingZoneName,
+                'coupon_id' => $couponId,
+                'coupon_code' => $couponCode,
                 'status' => OrderStatus::New,
                 'subtotal' => $subtotal,
+                'discount_amount' => $discountAmount,
                 'delivery_fee' => $deliveryFee,
-                'total' => $subtotal + $deliveryFee,
+                'total' => max(0, $subtotal - $discountAmount) + $deliveryFee,
                 'admin_notes' => $payload['notes'] ?? null,
                 'locale' => $payload['locale'],
                 'consent_accepted_at' => now(),
@@ -178,6 +226,7 @@ final class OrderPlacementService
 
             if ($locked->stock_restored_at === null) {
                 $this->restoreStock($locked);
+                $this->restoreCouponUsage($locked);
                 $locked->forceFill(['stock_restored_at' => now()]);
             }
 
@@ -208,8 +257,69 @@ final class OrderPlacementService
                 continue; // Product deleted since the order — nothing to restore.
             }
 
-            $product->increment('stock_quantity', $item->quantity);
+            $product->forceFill([
+                'stock_quantity' => $product->stock_quantity + $item->quantity,
+            ])->save();
         }
+    }
+
+    private function restoreCouponUsage(Order $order): void
+    {
+        if ($order->coupon_id === null) {
+            return;
+        }
+
+        $coupon = Coupon::query()
+            ->whereKey($order->coupon_id)
+            ->lockForUpdate()
+            ->first();
+
+        if ($coupon !== null && $coupon->used_count > 0) {
+            $coupon->decrement('used_count');
+        }
+    }
+
+    /**
+     * @return array{0: ?int, 1: ?string, 2: int}
+     */
+    private function resolveShipping(
+        FulfilmentMethod $fulfilment,
+        ?int $requestedZoneId,
+        int $subtotal,
+        string $locale,
+    ): array {
+        if ($fulfilment !== FulfilmentMethod::TahtaDelivery) {
+            return [null, null, 0];
+        }
+
+        if ($requestedZoneId !== null && $requestedZoneId > 0) {
+            $zone = ShippingZone::query()->active()->find($requestedZoneId);
+
+            if ($zone === null) {
+                throw new \InvalidArgumentException('Selected shipping zone is unavailable.');
+            }
+
+            return [
+                $zone->id,
+                (string) $zone->getTranslation('name', $locale, true),
+                $zone->calculateFee($subtotal),
+            ];
+        }
+
+        if ($this->storeSettings->tahta_delivery_fee > 0) {
+            return [null, null, max(0, $this->storeSettings->tahta_delivery_fee)];
+        }
+
+        $defaultZone = ShippingZone::query()->active()->ordered()->first();
+        if ($defaultZone !== null) {
+            return [
+                $defaultZone->id,
+                (string) $defaultZone->getTranslation('name', $locale, true),
+                $defaultZone->calculateFee($subtotal),
+            ];
+        }
+
+        return [null, null, 0];
     }
 
     private function newReference(): string
