@@ -8,6 +8,7 @@
 
 ### Upgraded & Verified
 - **Upgraded** `laravel/framework` (`13.46.0` → `13.48.0`) in [`composer.json`](../composer.json) / [`composer.lock`](../composer.lock) after local verification confirmed upstream `13.48.0` restored `RouteCacheCommand::buildRouteCacheFile(RouteCollection $routes)` compatibility with `mcamara/laravel-localization:2.4.2`.
+- **Fixed** `extendExecutionTimeLimit()` in [`app/Services/StoreMediaZipService.php`](../app/Services/StoreMediaZipService.php) so ZIP batch processing never lowers CLI/test `max_execution_time=0` (unlimited) down to `300s` mid-suite.
 - **Synchronized** [`AGENTS.md`](../AGENTS.md), [`README.md`](../README.md), and [`docs/STACK.md`](STACK.md) and verified `ManageSecurityCenter` reports `0` security advisories and `0` outdated direct packages prior to pushing `main`.
 
 ---

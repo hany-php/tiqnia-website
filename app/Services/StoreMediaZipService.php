@@ -62,9 +62,7 @@ final class StoreMediaZipService
      */
     public function importProductImages(UploadedFile $zipFile, bool $replaceExisting = false): array
     {
-        if (function_exists('set_time_limit')) {
-            @set_time_limit(300);
-        }
+        $this->extendExecutionTimeLimit();
 
         $entries = $this->extractSafeImages($zipFile, 'products');
 
@@ -171,9 +169,7 @@ final class StoreMediaZipService
      */
     public function importCategoryImages(UploadedFile $zipFile): array
     {
-        if (function_exists('set_time_limit')) {
-            @set_time_limit(300);
-        }
+        $this->extendExecutionTimeLimit();
 
         $entries = $this->extractSafeImages($zipFile, 'categories');
 
@@ -251,9 +247,7 @@ final class StoreMediaZipService
      */
     public function reviewProductImages(UploadedFile $zipFile): array
     {
-        if (function_exists('set_time_limit')) {
-            @set_time_limit(300);
-        }
+        $this->extendExecutionTimeLimit();
 
         $this->pruneStaleStagingDirs();
         $entries = $this->extractSafeImages($zipFile, 'products');
@@ -389,9 +383,7 @@ final class StoreMediaZipService
      */
     public function reviewCategoryImages(UploadedFile $zipFile): array
     {
-        if (function_exists('set_time_limit')) {
-            @set_time_limit(300);
-        }
+        $this->extendExecutionTimeLimit();
 
         $this->pruneStaleStagingDirs();
         $entries = $this->extractSafeImages($zipFile, 'categories');
@@ -535,9 +527,7 @@ final class StoreMediaZipService
      */
     public function confirmReviewedImport(string $token, array $selectedRows, bool $replaceExisting = false): array
     {
-        if (function_exists('set_time_limit')) {
-            @set_time_limit(300);
-        }
+        $this->extendExecutionTimeLimit();
 
         /** @var array{target: string, stageDir: string, items: array<int, array{recordId: int, stagedPath: string, originalName: string, extension: string}>}|null $payload */
         $payload = Cache::pull(self::REVIEW_CACHE_PREFIX.$token);
@@ -1051,5 +1041,18 @@ final class StoreMediaZipService
         imagedestroy($source);
 
         return $bytes !== '' ? 'data:image/jpeg;base64,'.base64_encode($bytes) : null;
+    }
+
+    /**
+     * Raises web-request execution timeout for large ZIP media batches without
+     * overriding unlimited (`0`) CLI/test execution limits.
+     */
+    private function extendExecutionTimeLimit(): void
+    {
+        $current = (int) ini_get('max_execution_time');
+
+        if ($current > 0 && $current < 300 && function_exists('set_time_limit')) {
+            @set_time_limit(300);
+        }
     }
 }
