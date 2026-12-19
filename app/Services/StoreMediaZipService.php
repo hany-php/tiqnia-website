@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Models\Product;
 use App\Models\ProductCategory;
+use App\Services\StoreImport\ZipMediaExtractor;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
@@ -29,26 +30,18 @@ use ZipArchive;
  */
 final class StoreMediaZipService
 {
-    private const MAX_ZIP_BYTES = 52_428_800; // 50 MB
-
-    private const MAX_ENTRIES = 300;
-
-    private const MAX_IMAGE_BYTES = 5_242_880; // 5 MB
-
-    private const MAX_TOTAL_UNCOMPRESSED_BYTES = 125_829_120; // 120 MB
-
     private const MAX_IMAGES_PER_PRODUCT = 8;
 
     private const REVIEW_CACHE_PREFIX = 'tiqnia.store_zip_review.';
 
     private const REVIEW_TTL_MINUTES = 30;
 
-    /** @var array<string, string> */
-    private const ALLOWED_MIME_TO_EXT = [
-        'image/jpeg' => 'jpg',
-        'image/png' => 'png',
-        'image/webp' => 'webp',
-    ];
+    private readonly ZipMediaExtractor $extractor;
+
+    public function __construct(?ZipMediaExtractor $extractor = null)
+    {
+        $this->extractor = $extractor ?? new ZipMediaExtractor;
+    }
 
     /**
      * Imports product images from a ZIP archive matched by SKU/barcode or product slug.
@@ -754,159 +747,7 @@ final class StoreMediaZipService
      */
     private function extractSafeImages(UploadedFile $zipFile, ?string $preferredFolder = null): array
     {
-        $extension = strtolower($zipFile->getClientOriginalExtension());
-        if ($extension !== 'zip') {
-            throw new InvalidArgumentException('Only .zip archives are accepted.');
-        }
-
-        if ($zipFile->getSize() > self::MAX_ZIP_BYTES) {
-            throw new InvalidArgumentException('ZIP archive exceeds the 50 MB size limit.');
-        }
-
-        $zip = new ZipArchive;
-        if ($zip->open($zipFile->getRealPath()) !== true) {
-            throw new InvalidArgumentException('Could not open the uploaded ZIP archive.');
-        }
-
-        $files = [];
-        $skipped = [];
-        $totalUncompressed = 0;
-
-        try {
-            $numFiles = $zip->numFiles;
-            $otherFolder = match ($preferredFolder) {
-                'products' => 'categories',
-                'categories' => 'products',
-                default => null,
-            };
-
-            $hasPreferredFolder = false;
-            if ($preferredFolder !== null) {
-                for ($i = 0; $i < $numFiles; $i++) {
-                    $stat = $zip->statIndex($i);
-                    if (! is_array($stat)) {
-                        continue;
-                    }
-
-                    $normPath = ltrim(str_replace('\\', '/', $stat['name']), '/');
-                    if (str_starts_with(strtolower($normPath), $preferredFolder.'/')) {
-                        $hasPreferredFolder = true;
-                        break;
-                    }
-                }
-            }
-
-            for ($i = 0; $i < $numFiles; $i++) {
-                $stat = $zip->statIndex($i);
-                if (! is_array($stat)) {
-                    continue;
-                }
-
-                $entryName = $stat['name'];
-                if ($entryName === '' || str_ends_with($entryName, '/')) {
-                    continue;
-                }
-
-                // Skip macOS metadata folders and hidden system files silently.
-                if (str_contains($entryName, '__MACOSX/') || str_starts_with(basename($entryName), '.')) {
-                    continue;
-                }
-
-                // When re-importing a full exported archive containing both products/ and categories/,
-                // silently ignore the sibling folder so product & category imports never collide.
-                $normalizedEntry = ltrim(str_replace('\\', '/', $entryName), '/');
-                if ($hasPreferredFolder && $otherFolder !== null && str_starts_with(strtolower($normalizedEntry), $otherFolder.'/')) {
-                    continue;
-                }
-
-                if (str_contains($entryName, '..') || str_starts_with($entryName, '/') || str_starts_with($entryName, '\\')) {
-                    $skipped[] = ['file' => basename($entryName), 'reason' => 'Unsafe archive path rejected.'];
-
-                    continue;
-                }
-
-                if (count($files) >= self::MAX_ENTRIES) {
-                    $skipped[] = ['file' => basename($entryName), 'reason' => 'Maximum limit of '.self::MAX_ENTRIES.' images per ZIP reached.'];
-
-                    continue;
-                }
-
-                $baseName = basename($entryName);
-                $entryExt = strtolower(pathinfo($baseName, PATHINFO_EXTENSION));
-                if (! in_array($entryExt, ['jpg', 'jpeg', 'png', 'webp'], true)) {
-                    if ($entryExt !== 'txt') {
-                        $skipped[] = ['file' => $baseName, 'reason' => 'Unsupported file type (only PNG, JPEG, WebP allowed).'];
-                    }
-
-                    continue;
-                }
-
-                $uncompressedSize = $stat['size'];
-                if ($uncompressedSize <= 0 || $uncompressedSize > self::MAX_IMAGE_BYTES) {
-                    $skipped[] = ['file' => $baseName, 'reason' => 'Image size must be between 1 byte and 5 MB.'];
-
-                    continue;
-                }
-
-                $totalUncompressed += $uncompressedSize;
-                if ($totalUncompressed > self::MAX_TOTAL_UNCOMPRESSED_BYTES) {
-                    throw new InvalidArgumentException('Uncompressed archive contents exceed the 120 MB safety limit.');
-                }
-
-                $stream = $zip->getStream($entryName);
-                if ($stream === false) {
-                    $skipped[] = ['file' => $baseName, 'reason' => 'Could not read file from ZIP archive.'];
-
-                    continue;
-                }
-
-                $tempPath = tempnam(sys_get_temp_dir(), 'tiqnia-zip-img-');
-                if ($tempPath === false) {
-                    fclose($stream);
-
-                    continue;
-                }
-
-                $contents = stream_get_contents($stream, self::MAX_IMAGE_BYTES + 1);
-                fclose($stream);
-
-                if (! is_string($contents) || strlen($contents) > self::MAX_IMAGE_BYTES) {
-                    @unlink($tempPath);
-                    $skipped[] = ['file' => $baseName, 'reason' => 'Image exceeded 5 MB limit when extracted.'];
-
-                    continue;
-                }
-
-                file_put_contents($tempPath, $contents);
-
-                $imageInfo = @getimagesize($tempPath);
-                $mime = is_array($imageInfo) ? strtolower($imageInfo['mime']) : '';
-
-                if (! array_key_exists($mime, self::ALLOWED_MIME_TO_EXT)) {
-                    @unlink($tempPath);
-                    $skipped[] = ['file' => $baseName, 'reason' => 'File is not a valid PNG, JPEG, or WebP image.'];
-
-                    continue;
-                }
-
-                $files[] = [
-                    'originalName' => $baseName,
-                    'stem' => pathinfo($baseName, PATHINFO_FILENAME),
-                    'extension' => self::ALLOWED_MIME_TO_EXT[$mime],
-                    'tempPath' => $tempPath,
-                ];
-            }
-        } finally {
-            $zip->close();
-        }
-
-        // Deterministic sort so _1, _2 gallery order is preserved.
-        usort($files, static fn (array $a, array $b): int => strnatcasecmp($a['originalName'], $b['originalName']));
-
-        return [
-            'files' => $files,
-            'skipped' => $skipped,
-        ];
+        return $this->extractor->extractSafeImages($zipFile, $preferredFolder);
     }
 
     /**
@@ -964,10 +805,7 @@ final class StoreMediaZipService
 
     private function safeFilename(string $base, string $extension): string
     {
-        $clean = preg_replace('/[^a-z0-9-]+/i', '-', strtolower($base));
-        $clean = trim((string) $clean, '-');
-
-        return ($clean !== '' ? $clean : 'store-image').'.'.$extension;
+        return $this->extractor->safeFilename($base, $extension);
     }
 
     /**
@@ -975,84 +813,26 @@ final class StoreMediaZipService
      */
     private function cleanupTempFiles(array $files): void
     {
-        foreach ($files as $entry) {
-            if (is_file($entry['tempPath'])) {
-                @unlink($entry['tempPath']);
-            }
-        }
+        $this->extractor->cleanupTempFiles($files);
     }
 
     private function stagingDirectory(string $token): string
     {
-        $safeToken = preg_replace('/[^a-zA-Z0-9-]/', '', $token) ?: 'session';
-
-        return storage_path('app/private/zip-reviews/'.$safeToken);
+        return $this->extractor->stagingDirectory($token);
     }
 
     private function pruneStaleStagingDirs(): void
     {
-        $baseDir = storage_path('app/private/zip-reviews');
-        if (! is_dir($baseDir)) {
-            return;
-        }
-
-        $cutoff = time() - 7200;
-        foreach (File::directories($baseDir) as $dir) {
-            $mtime = @filemtime($dir);
-            if ($mtime !== false && $mtime < $cutoff) {
-                File::deleteDirectory($dir);
-            }
-        }
+        $this->extractor->pruneStaleStagingDirs();
     }
 
     private function createPreviewDataUri(string $filePath): ?string
     {
-        $raw = @file_get_contents($filePath);
-        if (! is_string($raw) || $raw === '' || ! function_exists('imagecreatefromstring')) {
-            return null;
-        }
-
-        $source = @imagecreatefromstring($raw);
-        if ($source === false) {
-            return null;
-        }
-
-        $srcW = imagesx($source);
-        $srcH = imagesy($source);
-
-        $targetW = 120;
-        $targetH = 90;
-        $scale = min($targetW / $srcW, $targetH / $srcH, 1.0);
-        $newW = max(1, (int) round($srcW * $scale));
-        $newH = max(1, (int) round($srcH * $scale));
-
-        $thumb = imagecreatetruecolor($newW, $newH);
-        $white = imagecolorallocate($thumb, 255, 255, 255);
-        if ($white !== false) {
-            imagefill($thumb, 0, 0, $white);
-        }
-        imagecopyresampled($thumb, $source, 0, 0, 0, 0, $newW, $newH, $srcW, $srcH);
-
-        ob_start();
-        imagejpeg($thumb, null, 72);
-        $bytes = (string) ob_get_clean();
-
-        imagedestroy($thumb);
-        imagedestroy($source);
-
-        return $bytes !== '' ? 'data:image/jpeg;base64,'.base64_encode($bytes) : null;
+        return $this->extractor->createPreviewDataUri($filePath);
     }
 
-    /**
-     * Raises web-request execution timeout for large ZIP media batches without
-     * overriding unlimited (`0`) CLI/test execution limits.
-     */
     private function extendExecutionTimeLimit(): void
     {
-        $current = (int) ini_get('max_execution_time');
-
-        if ($current > 0 && $current < 300 && function_exists('set_time_limit')) {
-            @set_time_limit(300);
-        }
+        $this->extractor->extendExecutionTimeLimit();
     }
 }

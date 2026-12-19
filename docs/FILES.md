@@ -11,29 +11,21 @@ Complete, file-by-file documentation of the Tiqnia repository: what every tracke
 
 ## 1. Repository at a glance
 
-Current tracked set: **284 files**, **27,330 text lines**, **14.03 MB** on disk (of which 12.45 MB is PNG brand and legacy imagery). The count includes this document and [`FUTURE-A2UI-CHATBOT.md`](FUTURE-A2UI-CHATBOT.md), both added in the same commit as this inventory.
+Current tracked/workspace snapshot (**updated `2026-12-19`** after Phase 12 and Audit Remediation decomposition): **648+ tracked files** (plus newly extracted collaborators below).
 
-| Directory | Files | Text lines | Role |
-|---|---|---|---|
-| `app/` | 97 | 8,680 | Domain: enums, models, policies, services, HTTP, Filament admin, settings, DTOs |
-| `resources/` | 35 | 4,080 | Blade views, Tailwind v4 CSS, Alpine/vanilla JS |
-| `docs/` | 25 | 2,544 | Arabic owner docs, English specs, ADRs, changelog, this inventory |
-| `legacy/` | 20 | 2,478 | Read-only archive of the original 5-page static site |
-| `database/` | 23 | 2,457 | Migrations, settings migrations, seeders, factory |
-| `tests/` | 14 | 2,256 | Pest (Unit/Feature) + Playwright/Axe (e2e) |
-| Root files | 21 | 2,132 | Docker, compose, quality gates, manifests, agent instructions |
-| `config/` | 15 | 1,555 | Laravel + 5 package configs + project `tiqnia.php` |
-| `lang/` | 2 | 666 | Bilingual UI dictionary (305 keys per language) |
-| `scripts/` | 3 | 246 | Local quality gate (bash + PowerShell) and VPS update |
-| `routes/` | 2 | 87 | Public web routes, console routes |
-| `bootstrap/` | 3 | 55 | App bootstrap, provider manifest |
-| `docker/` | 2 | 30 | Caddyfile, container entrypoint |
-| `.github/`, `.githooks/` | 2 | 23 | PR template, pre-push hook |
-| `design/brand/` | 3 | 21 | Brand source assets + palette notes |
-| `public/` | 6 | 20 | Front controller, rewrite rules, served brand assets |
-| `storage/` | 11 | 0 | Empty `.gitignore` placeholders only |
+| Directory | Files | Role |
+|---|---|---|
+| `app/` | 315 | Domain: enums, models (+ `Concerns/`), observers, policies, services (+ `PageBlocks/`, `Reports/`, `CustomerAccount/`, `StoreImport/`, `SectionExcel/`), HTTP, Filament admin (+ `Concerns/`), settings, DTOs/support |
+| `resources/` | 99 | Blade views, Tailwind v4 CSS, Alpine/vanilla JS |
+| `database/` | 68 | Migrations, settings migrations, seeders, factories |
+| `tests/` | 55 | Pest (Unit/Feature) + Playwright/Axe (`e2e/`) |
+| `docs/` | 33 | Arabic owner docs, English specs, ADRs, changelog, this inventory |
+| `legacy/` | 20 | Read-only archive of the original 5-page static site |
+| `config/` | 15+ | Laravel + package configs + project `tiqnia.php` |
+| `lang/` | 2 | Bilingual UI dictionary (`ar/` and `en/`) |
+| `scripts/` | 4 | Local quality gate (`check.sh` / `check.ps1`), Lighthouse (`lighthouse.sh`), backup & VPS update |
 
-Language mix: 186 PHP files, 31 Markdown, 17 PNG, 14 `.gitignore` placeholders, 5 legacy HTML, 4 JSON, 3 CSS, 3 shell, 3 JS, 2 TypeScript, 2 YAML, and 1 each of `.ico`, `.ps1`, `.xml`, `.htaccess`, `.neon`, plus 6 extensionless config files.
+*(Original Phase 0 baseline was 284 files / 27,330 lines; live counts reflect Phase 12 + audit remediation as of `2026-12-19`.)*
 
 ---
 
@@ -69,10 +61,10 @@ Rules enforced by tests (`tests/Unit/ArchitectureTest.php`): `declare(strict_typ
 | `AGENTS.md` | Non-negotiable engineering rules: stack pins, repo layout, commands, definition of done, language policy, git workflow, prohibitions. | Read first in any session. Sections §1–§10. |
 | `CLAUDE.md` | Session-start ritual, owner communication rules (Egyptian Arabic in `<div dir="rtl">`), visual/RTL verification at 375px & 1440px, ADR discipline. | Includes `@AGENTS.md`. |
 | `README.md` | Owner-facing bilingual overview: project description, pinned stack, phase status, full Docker run guide, repository structure. | Arabic section first, then English. |
-| `Dockerfile` | Four-stage build: `base` (FrankenPHP PHP 8.6 + extensions + tuned php.ini) → `dev` / `assets` (Node 24 + `npm ci` + `npm run build`) / `prod`. | `dunglas/frankenphp:1.14.1-php8.6-alpine`, `composer:2.11.4`, `node:24.24.0-alpine`; extensions `bcmath exif gd intl mbstring pcntl zip`; prod strips `legacy/ design/ docs/ tests/ playwright.config.ts`; opcache 192M/32531 files + JIT tracing. |
+| `Dockerfile` | Four-stage build: `base` (FrankenPHP PHP 8.6 + extensions + tuned php.ini) → `dev` / `assets` (Node 24 + `npm ci` + `npm run build`) / `prod`. | `dunglas/frankenphp:1.14.2-php8.6-alpine`, `composer:2.11.4`, `node:24.24.0-alpine`; extensions `bcmath exif gd intl mbstring pcntl zip`; prod strips `legacy/ design/ docs/ tests/ playwright.config.ts`; opcache 192M/32531 files + JIT tracing. |
 | `compose.yml` | Local dev stack: `app` (target `dev`, bind mount `.`, named `tiqnia_vendor` volume, `./docker-data:/data`, loopback `127.0.0.1:8080`), `mailpit` (`v1.34.0`, `:8025` UI, `:1025` SMTP). | Healthcheck `curl -fsS http://127.0.0.1:8080/up`. |
 | `compose.prod.yml` | Production stack on the shared VPS proxy network: `prod` target, `mem_limit 512m`, `cpus 1.0`, `no-new-privileges`, `${TIQNIA_DATA_DIR:-/opt/tiqnia/data}:/data`, external `${DOCKER_PROXY_NETWORK:-proxy}`. | Never binds 80/443. |
-| `composer.json` | Exact-pinned PHP dependencies (no version ranges) + dev tooling. | `laravel/framework 13.48.0`, `filament/filament 5.12.6`, `livewire/livewire 4.4.13`, `spatie/laravel-{settings,translatable,medialibrary,honeypot,sitemap}`, `lara-zeus/spatie-translatable 2.2.4`, `mcamara/laravel-localization 2.4.2`, `pestphp/pest 5.4.0`, `larastan/larastan 3.16.0`, `laravel/pint 1.33.0`. |
+| `composer.json` | Exact-pinned PHP dependencies (no version ranges) + dev tooling. | `laravel/framework 13.48.0`, `filament/filament 5.12.7`, `livewire/livewire 4.4.13`, `spatie/laravel-{settings,translatable,medialibrary,honeypot,sitemap}`, `lara-zeus/spatie-translatable 2.2.4`, `mcamara/laravel-localization 2.4.2`, `pestphp/pest 5.4.0`, `larastan/larastan 3.16.0`, `laravel/pint 1.33.0`. |
 | `composer.lock` | Locked dependency graph (resolution of `composer.json`). | 490 KB; regenerate only with an ADR-backed dependency change. |
 | `package.json` | Frontend manifest: `@fontsource` Arabic fonts, Alpine 3, Vite 8 + Tailwind 4 + Playwright/Axe. | `npm run dev`, `npm run build`, `npm run test:e2e`. |
 | `package-lock.json` | Locked npm tree. | 1,514 lines. |
@@ -263,7 +255,7 @@ All are thin subclasses whose form/table comes from the parent resource; the onl
 - `app/Filament/Pages/SectionExcelWorkspace.php` + `resources/views/filament/pages/section-excel-workspace.blade.php` — Full-page Export Preview & Import Diff Comparison workspace matching ImportStoreInventory across all 9 CMS & Store sections.
 | `app/Services/TurnstileVerifier.php` | Optional Cloudflare Turnstile verification (fail-closed). | `isConfigured()`, `verify($token, $remoteIp)`; `challenges.cloudflare.com/turnstile/v0/siteverify`, 5 s timeout |
 | `app/Services/JsonLdBuilder.php` | Builds schema.org payloads: `LocalBusiness`/`ProfessionalService`, `Service`, `BreadcrumbList`, `FAQPage`, page-level composition, XSS-safe encoding. | `localBusiness()`, `service()`, `serviceData()`, `breadcrumbList()`, `faqPage()`, `pageSchemas()`, `encode()` |
-| `app/Services/PageViewDataResolver.php` | The block rendering engine: normalizes translatable data, drops unknown/hidden blocks, hides empty testimonials, sanitizes anchors/URLs/images, and prepares payloads for all 12 blocks (DB-backed with inline fallback). | `resolve()`, `resolvePublishedBySlug()`, `prepareBlockData()`, `normalizeLocalizedData()`, `safeUrl()`, `imageUrl()`, `sanitizeAnchorId()`; key `tiqnia.page_vm_arr.v{version}.{slug}.{locale}` |
+| `app/Services/PageViewDataResolver.php` | Block rendering dispatcher (`~408 lines`): normalizes translatable data, drops unknown/hidden blocks, hides empty testimonials, caches published view models, and delegates to `PageBlocks/{BlockValueSanitizer, CoreContentBlockResolver, FlexibleSectionBlockResolver, CatalogAndMediaBlockResolver}`. | `resolve()`, `resolvePublishedHomepage()`, `resolvePublishedBySlug()`, `resolveHomepageSlug()` |
 | `app/Services/SeoMetaBuilder.php` | Builds titles, descriptions, canonical, ar/en/x-default alternates, Open Graph/Twitter values and JSON-LD script strings. | `build()`, `resolveOrigin()`; `DEFAULT_OG_IMAGE_PATH = /images/brand/og-default.png` (1200×630); title precedence SEO title → `page | company` → `company | tagline` |
 | `app/Services/SiteShellData.php` | Builds (and caches 30 min per locale) the shared shell: nav links with `isCurrent`, locale switcher URL, `tel:`/`wa.me` hrefs, sanitized map, logo/favicon, theme CSS, social links. | `build()`, contentVersion(), flushCache(), resolvePayload(), resolveNavigationItems(); keys `tiqnia.site_shell.{locale}`, `tiqnia.content.version` |
 | `app/Services/SeoMetaBuilder.php` / `SiteShellData::flushCache()` | Cache invalidation contract: `flushCache()` forgets the shell and bumps both sitemap and content versions so all downstream keys rotate. | Called by every content model `saved`/`deleted` hook and every settings `afterSave()` |
@@ -271,7 +263,7 @@ All are thin subclasses whose form/table comes from the parent resource; the onl
 | `app/Services/ProductCategoryExcelService.php` | POS-compatible `.xlsx`/`.csv` category export, template download, and two-step diff review + selective transactional confirm (2 POS columns + legacy 5-column auto-detection, safe duplicate skipping). | `HEADERS`, `LEGACY_HEADERS`, `review()`, `confirm()`, `export()`, `downloadTemplate()` |
 | `app/Services/PwaManifestBuilder.php` | Builds validated bilingual W3C Web App Manifest payloads (`id: "/"`, `scope: "/"`, sanitized Hex colors, 4 icons, 3 localized shortcuts). | `ALLOWED_DISPLAY_MODES`, `build()`, `resolveThemeColor()`, `resolveBackgroundColor()` |
 | `app/Services/ProductPlaceholderResolver.php` | Resolves 17 category-aware placeholder vector archetypes, Material icons, admin `options()`, and manual product/category overrides for products without uploaded images. | `archetypeKeys()`, `sanitizeArchetype()`, `options()`, `labelFor()`, `forProduct()`, `iconForCategory()`, `resolve()` |
-| `app/Services/StoreCatalogFilterService.php` | Smart storefront filtering (multi-word cross-language search, 32-brand detection with POS aliases, model/SKU + quick-spec filters, EGP price bounds/range, availability/featured facets, active filter chips). | `parseFilters()`, `detectBrandForProduct()`, `detectBrandSlug()`, `analyze()`, `buildUrl()` |
+| `app/Services/StoreCatalogFilterService.php` | SQL-backed smart storefront filtering (`parseFilterValues()` free of HTTP `Request`, `applyFiltersToQuery()` via SQLite `json_extract` + `ESCAPE '!'`, compact `cachedFacetSummary()` via `chunkById(200)` + SQL `GROUP BY`/`MIN`/`MAX`, 32-brand detection, active filter chips). | `parseFilterValues()`, `applyFiltersToQuery()`, `detectBrandForProduct()`, `detectBrandSlug()`, `analyze()`, `buildUrl()` |
 | `app/Services/StoreMediaZipService.php` | Secure bulk `.zip` import (matched by SKU/slug/name with zip-bomb, path-traversal, and real MIME `getimagesize()` checks) and `.zip` export for all product & category store images. | `importProductImages()`, `importCategoryImages()`, `exportAllImages()` |
 
 ### 4.8 `app/Settings/` (5 files)
@@ -281,7 +273,7 @@ All are thin subclasses whose form/table comes from the parent resource; the onl
 | `app/Settings/GeneralSettings.php` | `general` group: company name/tagline, phone, WhatsApp, address, hours, map URL, social links, logo/favicon paths, FAB/mobile-bar toggles. | `localizedValue(array, string $locale)` fallback chain; `group()` |
 | `app/Settings/ThemeSettings.php` | `theme` group: five colours, font, radius style, dark-mode toggle. | `group()`; consumed by `ThemeCssGenerator` |
 | `app/Settings/NotificationSettings.php` | `notifications` group: recipient, CC list, subject prefix, auto-reply switch + bilingual copy. | `group()`; consumed by `InquirySubmissionService` and the mailables |
-| `app/Settings/StoreSettings.php` | `store` group: `tahta_delivery_fee` (piasters) and `low_stock_threshold`. | `group()` |
+| `app/Settings/StoreSettings.php` | `store` group: delivery fees, `low_stock_threshold`, `coupon_code_prefix` (`resolvedCouponPrefix()`), storefront layout/hero/sidebar/filter-block controls, cart & WhatsApp toggles, and pagination defaults. | `group()`, `resolvedCouponPrefix()`, `resolvedDesktopColumns()`, `activeFilterBlocks()` |
 | `app/Settings/PwaSettings.php` | `pwa` group: activation toggles (`enabled`, `enable_install_button`, `enable_admin_pwa`), `display`, bilingual `app_name`/`short_name`/`description`, optional Hex `theme_color`/`background_color`. | `group()`, `localizedValue()` |
 
 ### 4.9 `app/Support/` (4 files)
@@ -735,3 +727,15 @@ All 10 previously recorded gaps have been resolved:
 - **Services, Mail & Commands:** `app/Services/{CouponService,StoreCouponInvalidException,WishlistService,BackInStockAlertService}.php`, `app/Mail/BackInStockMail.php`, `app/Console/Commands/DispatchStockAlertsCommand.php`.
 - **Controllers, Requests & Admin Resources:** `app/Http/Controllers/{AdminOrderInvoiceController,WishlistController,StockAlertController}.php`, `app/Http/Requests/StoreStockAlertRequest.php`, `app/Filament/Resources/{ShippingZoneResource,CouponResource,StockAlertResource}.php` (+ Pages).
 - **Views & Tests:** `resources/views/orders/invoice.blade.php`, `resources/views/wishlist/index.blade.php`, `resources/views/account/wishlist.blade.php`, `resources/views/stock-alerts/unsubscribed.blade.php`, `resources/views/emails/back-in-stock.blade.php`, `tests/Feature/{ShippingZonesTest,CouponsTest,OrderInvoiceTest,WishlistAndStockAlertsTest}.php`.
+
+## Added / Refactored in Cart Stepper & Audit Remediation (`2026-12-17`)
+- **Support, Concerns & Observers:** `app/Support/{ContentCacheRegistry,MaterialSymbolRegistry,SafeLogContext}.php`, `app/Models/Concerns/FlushesContentCache.php`, `app/Observers/{BlogPostObserver,ProductObserver}.php`.
+- **Services & Presenters:** `app/Services/ProductPresenter.php`, `app/Services/PageBlocks/{BlockValueSanitizer,CatalogAndMediaBlockResolver}.php`.
+- **Views & Tests:** `resources/views/components/shop/cart-stepper.blade.php`, `tests/Feature/{QualityGateScriptsTest,SecurityLoggingAndSessionTest}.php`.
+
+## Added / Refactored in Full Audit Remediation Completion (`2026-12-19`)
+- **Report Builders:** `app/Services/Reports/{SalesReportBuilder,TrafficReportBuilder,ContentReportBuilder,CustomersInquiriesReportBuilder}.php` (extracted from `BusinessReportsService`).
+- **Page Block Resolvers:** `app/Services/PageBlocks/{CoreContentBlockResolver,FlexibleSectionBlockResolver}.php` (extracted from `PageViewDataResolver`).
+- **Storefront & Customer Domain Services:** `app/Services/StorefrontPageBuilder.php`, `app/Services/CustomerAccount/{CustomerAddressService,CustomerOrderService,CustomerPrivacyService}.php`.
+- **Import/Export & Studio Collaborators:** `app/Services/StoreImport/{InventoryCategoryMatcher,ZipMediaExtractor}.php`, `app/Services/SectionExcel/{SectionRowExporter,SectionRowImporter}.php`, `app/Filament/Resources/PageResource/Pages/Concerns/HandlesStudioMedia.php`.
+- **Database Performance Indexes:** `database/migrations/2026_12_19_000001_add_audit_performance_indexes.php` (`orders_created_at_status_index`, `products_published_sort_id_index`).

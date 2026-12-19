@@ -76,6 +76,9 @@
                         <label for="rep-to-date" class="tiqnia-pos-field-label">{{ __('ui.admin_reports_date_to') }}</label>
                         <input id="rep-to-date" type="date" wire:model.live="customTo" class="tiqnia-pos-input">
                     </div>
+                    <p class="tiqnia-rep-sub" style="align-self: flex-end; margin: 0;">
+                        {{ ($period['is_capped'] ?? false) ? __('ui.admin_reports_range_capped_notice') : __('ui.admin_reports_max_range_hint') }}
+                    </p>
                 </div>
             @endif
         </section>

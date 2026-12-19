@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Enums\NavigationLocation;
-use App\Http\Controllers\SitemapController;
 use App\Models\NavigationItem;
 use App\Settings\GeneralSettings;
 use App\Settings\PwaSettings;
 use App\Settings\StoreSettings;
 use App\Settings\ThemeSettings;
+use App\Support\ContentCacheRegistry;
 use App\Support\SiteShellViewModel;
 use App\Support\TiqniaConfig;
 use Illuminate\Support\Facades\Cache;
@@ -18,9 +18,7 @@ use Illuminate\Support\Facades\Storage;
 
 final class SiteShellData
 {
-    private const CACHE_KEY_PREFIX = 'tiqnia.site_shell.';
-
-    private const CONTENT_VERSION_KEY = 'tiqnia.content.version';
+    private const CACHE_KEY_PREFIX = ContentCacheRegistry::SITE_SHELL_PREFIX;
 
     public function __construct(
         private readonly GeneralSettings $generalSettings,
@@ -35,22 +33,12 @@ final class SiteShellData
 
     public static function contentVersion(): string
     {
-        $raw = Cache::get(self::CONTENT_VERSION_KEY, 1);
-
-        return is_scalar($raw) ? (string) $raw : '1';
+        return ContentCacheRegistry::contentVersion();
     }
 
     public static function flushCache(): void
     {
-        foreach (TiqniaConfig::locales() as $locale) {
-            Cache::forget(self::CACHE_KEY_PREFIX.$locale);
-        }
-
-        foreach ([SitemapController::CACHE_VERSION_KEY, self::CONTENT_VERSION_KEY] as $versionKey) {
-            $current = Cache::get($versionKey, 1);
-            $next = is_numeric($current) ? ((int) $current + 1) : 2;
-            Cache::forever($versionKey, $next);
-        }
+        ContentCacheRegistry::flushAll();
     }
 
     public function build(string $locale, string $currentPath = '/'): SiteShellViewModel

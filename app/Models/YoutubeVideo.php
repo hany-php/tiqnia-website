@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\YoutubeDiscoveryStatus;
-use App\Services\SiteShellData;
+use App\Models\Concerns\FlushesContentCache;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -42,6 +42,7 @@ use Spatie\Translatable\HasTranslations;
 ])]
 class YoutubeVideo extends Model implements HasMedia
 {
+    use FlushesContentCache;
     use HasTranslations;
     use InteractsWithMedia;
 
@@ -62,12 +63,6 @@ class YoutubeVideo extends Model implements HasMedia
                     ->where('status', '!=', YoutubeDiscoveryStatus::Imported->value)
                     ->update(['status' => YoutubeDiscoveryStatus::Imported->value]);
             }
-
-            SiteShellData::flushCache();
-        });
-
-        static::deleted(static function (): void {
-            SiteShellData::flushCache();
         });
     }
 

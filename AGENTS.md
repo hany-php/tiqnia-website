@@ -27,26 +27,28 @@ Instructions for any AI coding agent and human developer working in this reposit
 If any doc and the code disagree, stop and resolve the mismatch before proceeding.
 
 ## 3. Stack (Pinned — Change Only via ADR)
-PHP `8.6.0` (`dunglas/frankenphp:1.14.1-php8.6-alpine`) · Laravel `13.48.0` · Filament `5.12.6` · Livewire `4.4.13` · SQLite (WAL mode) · Node `24.24.0` · Vite `8.4.4` · Tailwind CSS `4.3.5` · Alpine.js `3.17.6` · Pint `1.33.0` · Larastan `3.16.0` · Pest `5.4.0` · Playwright `1.66.0`.
+PHP `8.6.0` (`dunglas/frankenphp:1.14.2-php8.6-alpine`) · Laravel `13.48.0` · Filament `5.12.7` · Livewire `4.4.13` · SQLite (WAL mode) · Node `24.24.0` · Vite `8.4.4` · Tailwind CSS `4.3.5` · Alpine.js `3.17.6` · Pint `1.33.0` · Larastan `3.16.0` · Pest `5.4.0` · Playwright `1.66.1`.
 
-Exact pinned versions, compatibility constraints, and verification dates: [`docs/STACK.md`](docs/STACK.md) and [`docs/adr/0007-php-runtime-security-upgrade-nov-2026.md`](docs/adr/0007-php-runtime-security-upgrade-nov-2026.md).
+Exact pinned versions, compatibility constraints (note: `composer.json` allows `"php": "^8.5"` floor while Docker pins runtime PHP `8.6.0`), and verification dates: [`docs/STACK.md`](docs/STACK.md) and [`docs/adr/0007-php-runtime-security-upgrade-nov-2026.md`](docs/adr/0007-php-runtime-security-upgrade-nov-2026.md).
 
 ## 4. Repository Layout
-> **Current state:** The original 5-page static HTML site is archived inside `legacy/` (read-only reference). The repository root is clean and ready for Phase 0 Laravel + Filament scaffolding.
+> **Current state:** Production Laravel `13.48.0` + Filament `5.12.7` application (Phases 0–12 complete). The original 5-page static HTML site is archived inside `legacy/` (read-only reference).
 
-Target layout (Phase 0–1 foundation & settings/navigation modules live; CMS modules roll out in Phases 2–4):
+Actual layout:
 ```text
 app/
-├── Enums/                 # Backed enums (ThemeFont, BorderRadiusStyle, NavigationLocation)
-├── Filament/              # Admin resources, Settings pages, Page Builder blocks
+├── Console/               # Artisan commands (discovery, docs sync, checks)
+├── Enums/                 # Backed enums (ThemeFont, BorderRadiusStyle, NavigationLocation, OrderStatus, etc.)
+├── Filament/              # Admin resources, Settings pages, Page Studio (+ Concerns/), Page Builder blocks
 ├── Http/                  # Thin controllers, FormRequests, public middleware
-├── Mail/                  # Mailable classes for lead notifications
-├── Models/                # Eloquent models (Spatie Translatable + Media Library)
+├── Mail/                  # Mailable classes for inquiries, orders, and stock alerts
+├── Models/                # Eloquent models (+ Concerns/FlushesContentCache)
+├── Observers/             # BlogPostObserver, ProductObserver
 ├── Policies/              # Default-deny authorization policies
 ├── Providers/             # AppServiceProvider & Filament AdminPanelProvider
-├── Services/              # Business logic (ThemeCssGenerator, InquiryHandler, etc.)
-├── Settings/              # Spatie Settings classes (General, Theme, Notification, SEO)
-└── Support/               # Typed config helpers (TiqniaConfig, no direct env() calls)
+├── Services/              # Domain services, PageBlocks/, Reports/, CustomerAccount/, StoreImport/, SectionExcel/, Youtube/
+├── Settings/              # Spatie Settings classes (General, Theme, Notification, Store, Video, Blog, Pwa)
+└── Support/               # Typed helpers (TiqniaConfig, Money, ContentCacheRegistry, SafeLogContext, SpreadsheetFileReader)
 config/                    # Laravel & package configs (env() allowed ONLY here)
 database/                  # Migrations, seeders, factories (never commit *.sqlite)
 design/                    # Brand source assets & approved mockups (never serve directly)
@@ -67,6 +69,7 @@ tests/                     # Pest (Unit/Feature) and Playwright (e2e/) suites
 - Blade views and Livewire/Filament components call Services or read prepared ViewModels; never put raw queries or business rules in Blade templates.
 - Controllers handle HTTP binding, validation (`FormRequest`), and responses only; domain logic lives in `app/Services/`.
 - `env()` is strictly forbidden outside `config/*.php`. Always read via `config(...)`, `TiqniaConfig`, or Settings classes.
+- Never import `App\Http\Controllers\*` or `Illuminate\Http\Request` from `App\Services\*`, and never import `App\Services\*` from `App\Models\*` (enforced by `tests/Unit/ArchitectureTest.php`).
 - Never serve files directly from `design/` or `legacy/` in production routes.
 
 ## 5. Commands
@@ -128,7 +131,7 @@ npx playwright test
 - Branch naming: `phase-<n>/<short-topic>` (e.g., `phase-0/laravel-docker-setup`).
 - Commits: Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `test:`, `refactor:`).
 - Never push directly to `main` once Phase 0 branch protection is active; use branches + `.github/pull_request_template.md` and paste local `./scripts/check.sh` results.
-- **Mandatory Pre-Push Security & Dependency Gate (`/admin/manage-security-center`):** Before **every** `git push` to GitHub, always run a full scan in `/admin/manage-security-center` (`SecurityAuditService::runScan(true, true)`) covering Composer security advisories, outdated direct Composer packages, npm packages, and Docker runtime tags (`Dockerfile` / `.nvmrc`). Present any available updates (and obtain owner approval per Section 6 or via the admin dashboard actions), apply verified safe updates, rebuild (`npm run build` / `docker compose up -d --build` when build files change), pass `./scripts/check.ps1` / `./scripts/check.sh`, and push immediately afterward so every release ships with the latest verified versions of that day and hour.
+- **Mandatory Pre-Push Security & Dependency Gate (`/admin/manage-security-center`):** Before **every** `git push` to GitHub — **automatically, without waiting for the owner to ask** — always run a full scan in `/admin/manage-security-center` (`SecurityAuditService::runScan(true, true)`) covering Composer security advisories, outdated direct Composer packages, npm packages, and Docker runtime tags (`Dockerfile` / `.nvmrc`). Verify zero advisories and ensure all safe patch/minor updates available as of that exact day and hour are applied (with owner approval when introducing major/breaking changes, new dependencies, or migrations), run `php artisan security:sync-stack-docs`, rebuild (`npm run build` / `docker compose up -d --build` when build files change), pass `./scripts/check.ps1` / `./scripts/check.sh`, and push immediately afterward.
 - Pre-push hook runs the local quality gate automatically.
 
 ## 10. Never Do

@@ -22,12 +22,12 @@
 - **تطبيق الويب التقدمي (PWA) والشعار المتجهي (`SVG`):** إمكانية تثبيت الموقع ولوحة التحكم (`/admin`) على الهاتف والكمبيوتر عبر `manifest.webmanifest` ديناميكي بلغتين، وأيقونات `PNG` و`Maskable` و`Apple Touch` مولّدة من شعار تقنية المتجهي (`design/brand/logo.svg`)، و`Service Worker` آمن (بدون تخزين بيانات الأدمن أو السلة/الطلبات في الكاش)، وصفحة عدم اتصال (`/offline`)، وتحكم كامل من صفحة إعدادات `PWA` في Filament.
 
 ### 2. البنية التقنية والإصدارات المثبتة
-- **بيئة التشغيل:** `PHP 8.6.0` داخل صورة `dunglas/frankenphp:1.14.1-php8.6-alpine` (خادم Caddy + FrankenPHP على المنفذ الداخلي `8080`).
-- **الإطار الأساسي ولوحة التحكم:** `Laravel 13.48.0` + `Filament 5.12.6` + `Livewire 4.4.13`.
+- **بيئة التشغيل:** `PHP 8.6.0` داخل صورة `dunglas/frankenphp:1.14.2-php8.6-alpine` (خادم Caddy + FrankenPHP على المنفذ الداخلي `8080`).
+- **الإطار الأساسي ولوحة التحكم:** `Laravel 13.48.0` + `Filament 5.12.7` + `Livewire 4.4.13`.
 - **قاعدة البيانات:** `SQLite` في وضع `WAL` محفوظة على قرص المضيف الدائم (`/data/database/database.sqlite` محلياً تحت `./docker-data/`).
 - **الواجهة الأمامية والأيقونات:** `Tailwind CSS 4.3.5` (مع الخصائص المنطقية فقط لدعم RTL/LTR)، `Vite 8.4.4`، `Alpine.js 3.17.6`، خطوط `IBM Plex Sans Arabic` و`Cairo` مستضافة محلياً، وأيقونات **Google Material Symbols Outlined** عبر مكوّن [`<x-ui.material-icon>`](resources/views/components/ui/material-icon.blade.php).
-- **الوسائط والأمان والتوطين والمتجر:** `spatie/laravel-medialibrary` (`11.25.0`) + `filament/spatie-laravel-media-library-plugin` (`5.12.6`) لتحويل الصور تلقائياً إلى `WebP`، `spatie/laravel-honeypot` (`4.7.3`) للحماية من السبام، `spatie/laravel-sitemap` (`8.2.1`) لخرائط الموقع ثنائية اللغة، `phpoffice/phpspreadsheet` (`5.13.0`) لمركز استيراد وتصدير المنتجات والتصنيفات بصيغتي `.xlsx` و`.csv` (متوافق مع ملفات برنامج الكاشير والمخزون مع معاينة مقارنة وتحديد انتقائي قبل الحفظ)، بالإضافة إلى `spatie/laravel-settings` (`3.10.3`)، `spatie/laravel-translatable` (`6.15.2`)، `lara-zeus/spatie-translatable` (`2.2.4`)، و`mcamara/laravel-localization` (`2.4.2`).
-- **الجودة والاختبارات:** `Laravel Pint` (`1.33.0`), `Larastan` مستوى 6 (`3.16.0`), `Pest` (`5.4.0`), و`Playwright` (`1.66.0`) + `@axe-core/playwright` (`4.14.1`).
+- **الوسائط والأمان والتوطين والمتجر:** `spatie/laravel-medialibrary` (`11.25.1`) + `filament/spatie-laravel-media-library-plugin` (`5.12.7`) لتحويل الصور تلقائياً إلى `WebP`، `spatie/laravel-honeypot` (`4.7.3`) للحماية من السبام، `spatie/laravel-sitemap` (`8.2.2`) لخرائط الموقع ثنائية اللغة، `phpoffice/phpspreadsheet` (`5.13.0`) لمركز استيراد وتصدير المنتجات والتصنيفات بصيغتي `.xlsx` و`.csv` (متوافق مع ملفات برنامج الكاشير والمخزون مع معاينة مقارنة وتحديد انتقائي قبل الحفظ)، بالإضافة إلى `spatie/laravel-settings` (`3.10.3`)، `spatie/laravel-translatable` (`6.15.2`)، `lara-zeus/spatie-translatable` (`2.2.4`)، و`mcamara/laravel-localization` (`2.4.2`).
+- **الجودة والاختبارات:** `Laravel Pint` (`1.33.0`), `Larastan` مستوى 6 (`3.16.0`), `Pest` (`5.4.0`), و`Playwright` (`1.66.1`) + `@axe-core/playwright` (`4.14.1`).
 
 ### 3. حالة المراحل الحالية
 - **المرحلة 0 (الأساس وبيئة Docker وبوابة الجودة):** مكتملة ومعتمدة ✅
@@ -131,12 +131,12 @@ It replaces the archived 5-page static HTML site (kept read-only under [`legacy/
 - **Storefront Catalog, Smart Live Filters & Storefront Command Center (Phase 7a):** Bilingual `/shop` & `/en/shop` storefront with instant live facet filtering (brand/company, model/SKU & quick specs, EGP price presets, availability/featured), mobile native `<dialog>` filter drawer, 37 curated archetypes + full self-hosted Google Material Symbols library (`material-symbols@0.51.0`, 3,945 icons loaded strictly on-demand), separate primary cover + 8-photo gallery in Filament with clean thumbnail table columns, 4-tab `ManageStoreSettings` storefront customization (with Up/Down & drag-and-drop repeater controls and navbar cart visibility sync), redesigned two-column `/cart` with quantity steppers & Clear Cart confirmation modal, and unified Excel/CSV + bulk ZIP image import/export.
 
 ### 2. Pinned Stack & Current Status
-- **Runtime:** `PHP 8.6.0` (`dunglas/frankenphp:1.14.1-php8.6-alpine`, internal HTTP port `8080`).
-- **Framework & Admin:** `Laravel 13.48.0`, `Filament 5.12.6`, `Livewire 4.4.13`.
+- **Runtime:** `PHP 8.6.0` (`dunglas/frankenphp:1.14.2-php8.6-alpine`, internal HTTP port `8080`).
+- **Framework & Admin:** `Laravel 13.48.0`, `Filament 5.12.7`, `Livewire 4.4.13`.
 - **Database:** `SQLite` (WAL mode) persisted on host bind mount (`/data/database/database.sqlite` -> `./docker-data/`).
 - **Frontend & Icons:** `Tailwind CSS 4.3.5` (logical properties only), `Vite 8.4.4`, `Alpine.js 3.17.6`, self-hosted `@fontsource/ibm-plex-sans-arabic` & `@fontsource-variable/cairo`, and **Google Material Symbols Outlined** via [`<x-ui.material-icon>`](resources/views/components/ui/material-icon.blade.php).
-- **Packages:** `spatie/laravel-medialibrary` (`11.25.0`), `filament/spatie-laravel-media-library-plugin` (`5.12.6`), `spatie/laravel-honeypot` (`4.7.3`), `spatie/laravel-sitemap` (`8.2.1`), `phpoffice/phpspreadsheet` (`5.13.0`), `spatie/laravel-settings` (`3.10.3`), `spatie/laravel-translatable` (`6.15.2`), `lara-zeus/spatie-translatable` (`2.2.4`), `mcamara/laravel-localization` (`2.4.2`).
-- **Quality & Testing:** `Laravel Pint` (`1.33.0`), `Larastan` level 6 (`3.16.0`), `Pest` (`5.4.0`), `Playwright` (`1.66.0`) + `@axe-core/playwright` (`4.14.1`).
+- **Packages:** `spatie/laravel-medialibrary` (`11.25.1`), `filament/spatie-laravel-media-library-plugin` (`5.12.7`), `spatie/laravel-honeypot` (`4.7.3`), `spatie/laravel-sitemap` (`8.2.2`), `phpoffice/phpspreadsheet` (`5.13.0`), `spatie/laravel-settings` (`3.10.3`), `spatie/laravel-translatable` (`6.15.2`), `lara-zeus/spatie-translatable` (`2.2.4`), `mcamara/laravel-localization` (`2.4.2`).
+- **Quality & Testing:** `Laravel Pint` (`1.33.0`), `Larastan` level 6 (`3.16.0`), `Pest` (`5.4.0`), `Playwright` (`1.66.1`) + `@axe-core/playwright` (`4.14.1`).
 - **Progress:** Phase 0 ✅ · Phase 1 ✅ · Phase 2 ✅ · Phase 3 ✅ · Phase 4 ✅ · Phase 5 ✅ · Phase 6 ✅ · Phase 7a ✅ · Phase 8 (YouTube Video Library) ✅ · Phase 8b (Saved Video Playlists & Daily YouTube Discovery Alerts) ✅ · Phase 9 (Bilingual Tech Blog) ✅ · Phase 10 (Customer Accounts, Address Book & PDPL Rights) ✅ · Phase 7c (`TechZone-POS` HMAC Stock Sync) ✅ · Phase 11 (Admin Reports Center & Privacy-First Analytics) ✅ · Phase 12 (Store Logistics & Conversion: Shipping Zones, Promo Coupons, Printable Invoices, Wishlist & Back-in-Stock Alerts) ✅.
 
 ### 3. Docker Setup & Running Locally
@@ -180,7 +180,7 @@ It replaces the archived 5-page static HTML site (kept read-only under [`legacy/
 
 #### Quality Gate & Useful Commands
 ```powershell
-# Windows (runs Pint, Larastan level 6, Pest, Vite build, Playwright+Axe, Composer/npm audit)
+# Windows (runs Pint --test, Larastan level 6, Pest, JS lint + Vite build, Playwright+Axe, Composer/npm audit)
 ./scripts/check.ps1
 ```
 ```bash

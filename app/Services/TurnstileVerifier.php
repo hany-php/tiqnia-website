@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Support\SafeLogContext;
 use App\Support\TiqniaConfig;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -50,9 +51,10 @@ final class TurnstileVerifier
 
             return (bool) $response->json('success', false);
         } catch (Throwable $exception) {
-            Log::warning('Turnstile verification request failed.', [
-                'exception' => $exception->getMessage(),
-            ]);
+            Log::warning(
+                'Turnstile verification request failed.',
+                SafeLogContext::exception($exception),
+            );
 
             return false;
         }

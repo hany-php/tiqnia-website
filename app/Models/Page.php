@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use App\Services\SiteShellData;
+use App\Models\Concerns\FlushesContentCache;
 use App\Support\TiqniaConfig;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -26,6 +26,7 @@ use Spatie\Translatable\HasTranslations;
 ])]
 class Page extends Model
 {
+    use FlushesContentCache;
     use HasTranslations;
 
     /** @var list<string> */
@@ -63,12 +64,6 @@ class Page extends Model
                     ->where('is_homepage', true)
                     ->update(['is_homepage' => false]);
             }
-
-            SiteShellData::flushCache();
-        });
-
-        static::deleted(static function (): void {
-            SiteShellData::flushCache();
         });
     }
 

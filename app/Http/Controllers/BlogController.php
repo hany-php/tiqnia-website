@@ -14,6 +14,7 @@ use App\Models\YoutubePlaylist;
 use App\Models\YoutubeVideo;
 use App\Services\Blog\BlogPublicCatalog;
 use App\Services\JsonLdBuilder;
+use App\Services\ProductPresenter;
 use App\Services\SeoMetaBuilder;
 use App\Services\SiteShellData;
 use App\Services\WhatsAppLinkBuilder;
@@ -151,6 +152,7 @@ final class BlogController extends Controller
         StoreSettings $storeSettings,
         VideoSettings $videoSettings,
         WhatsAppLinkBuilder $whatsapp,
+        ProductPresenter $productPresenter,
     ): View {
         $user = auth()->user();
         $canPreview = $request->boolean('preview')
@@ -187,7 +189,8 @@ final class BlogController extends Controller
 
         // Related published store products (never exposes hidden/draft products or admin costs)
         $relatedProducts = $post->products
-            ->map(static fn (Product $product): array => $product->publicDto(
+            ->map(static fn (Product $product): array => $productPresenter->publicDto(
+                $product,
                 $locale,
                 $storeSettings->low_stock_threshold,
                 $storeSettings->enable_whatsapp_inquiry

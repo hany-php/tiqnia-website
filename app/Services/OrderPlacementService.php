@@ -13,6 +13,7 @@ use App\Models\Product;
 use App\Models\ShippingZone;
 use App\Settings\NotificationSettings;
 use App\Settings\StoreSettings;
+use App\Support\SafeLogContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -352,11 +353,11 @@ final class OrderPlacementService
             $this->mailConfigManager->apply($this->notificationSettings);
             Mail::to($recipient)->send(new OrderNotificationMail($order, $this->notificationSettings));
         } catch (Throwable $exception) {
-            // Keep the order persisted and avoid leaking PII in logs.
-            Log::warning('Failed to dispatch order notification email.', [
-                'order_id' => $order->id,
-                'exception' => $exception->getMessage(),
-            ]);
+            // Keep the order persisted and avoid leaking PII or SMTP details in logs.
+            Log::warning(
+                'Failed to dispatch order notification email.',
+                SafeLogContext::exception($exception, ['order_id' => $order->id]),
+            );
         }
     }
 }

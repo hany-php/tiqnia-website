@@ -14,6 +14,8 @@ use App\Models\Project;
 use App\Models\ProjectCategory;
 use App\Models\Service;
 use App\Models\Testimonial;
+use App\Services\SectionExcel\SectionRowExporter;
+use App\Services\SectionExcel\SectionRowImporter;
 use App\Settings\StoreSettings;
 use App\Support\Money;
 use App\Support\SpreadsheetFileReader;
@@ -146,9 +148,18 @@ final class SectionExcelService
         ],
     ];
 
+    private readonly SectionRowExporter $rowExporter;
+
+    private readonly SectionRowImporter $rowImporter;
+
     public function __construct(
         private readonly SafeUrlValidator $urlValidator,
-    ) {}
+        ?SectionRowExporter $rowExporter = null,
+        ?SectionRowImporter $rowImporter = null,
+    ) {
+        $this->rowExporter = $rowExporter ?? new SectionRowExporter;
+        $this->rowImporter = $rowImporter ?? new SectionRowImporter($this->urlValidator);
+    }
 
     /**
      * Returns [columnIndex => headerLabel] for selectable export columns
@@ -820,128 +831,43 @@ final class SectionExcelService
     /** @return list<mixed> */
     private function serviceCells(Service $service): array
     {
-        return [
-            $service->slug,
-            (string) $service->getTranslation('title', 'ar', false),
-            (string) $service->getTranslation('title', 'en', false),
-            (string) $service->getTranslation('short_description', 'ar', false),
-            (string) $service->getTranslation('short_description', 'en', false),
-            (string) $service->getTranslation('full_description', 'ar', false),
-            (string) $service->getTranslation('full_description', 'en', false),
-            (string) $service->getTranslation('cta_label', 'ar', false),
-            (string) $service->getTranslation('cta_label', 'en', false),
-            (string) $service->getTranslation('seo_title', 'ar', false),
-            (string) $service->getTranslation('seo_title', 'en', false),
-            (string) $service->getTranslation('seo_description', 'ar', false),
-            (string) $service->getTranslation('seo_description', 'en', false),
-            $service->sort_order,
-            $service->is_published ? 1 : 0,
-        ];
+        return $this->rowExporter->serviceCells($service);
     }
 
     /** @return list<mixed> */
     private function projectCells(Project $project): array
     {
-        return [
-            $project->slug,
-            $project->category !== null ? $project->category->slug : '',
-            $project->service !== null ? $project->service->slug : '',
-            (string) $project->getTranslation('title', 'ar', false),
-            (string) $project->getTranslation('title', 'en', false),
-            (string) $project->getTranslation('summary', 'ar', false),
-            (string) $project->getTranslation('summary', 'en', false),
-            (string) $project->getTranslation('challenge', 'ar', false),
-            (string) $project->getTranslation('challenge', 'en', false),
-            (string) $project->getTranslation('solution', 'ar', false),
-            (string) $project->getTranslation('solution', 'en', false),
-            (string) $project->getTranslation('location', 'ar', false),
-            (string) $project->getTranslation('location', 'en', false),
-            $project->completed_year ?? '',
-            (string) $project->getTranslation('seo_title', 'ar', false),
-            (string) $project->getTranslation('seo_title', 'en', false),
-            (string) $project->getTranslation('seo_description', 'ar', false),
-            (string) $project->getTranslation('seo_description', 'en', false),
-            $project->is_sample ? 1 : 0,
-            $project->is_featured ? 1 : 0,
-            $project->sort_order,
-            $project->is_published ? 1 : 0,
-        ];
+        return $this->rowExporter->projectCells($project);
     }
 
     /** @return list<mixed> */
     private function projectCategoryCells(ProjectCategory $category): array
     {
-        return [
-            $category->slug,
-            (string) $category->getTranslation('name', 'ar', false),
-            (string) $category->getTranslation('name', 'en', false),
-            $category->sort_order,
-            $category->is_active ? 1 : 0,
-        ];
+        return $this->rowExporter->projectCategoryCells($category);
     }
 
     /** @return list<mixed> */
     private function pageCells(Page $page): array
     {
-        return [
-            $page->slug,
-            (string) $page->getTranslation('title', 'ar', false),
-            (string) $page->getTranslation('title', 'en', false),
-            (string) $page->getTranslation('seo_title', 'ar', false),
-            (string) $page->getTranslation('seo_title', 'en', false),
-            (string) $page->getTranslation('seo_description', 'ar', false),
-            (string) $page->getTranslation('seo_description', 'en', false),
-            $page->is_published ? 1 : 0,
-        ];
+        return $this->rowExporter->pageCells($page);
     }
 
     /** @return list<mixed> */
     private function faqCells(Faq $faq): array
     {
-        return [
-            $faq->id,
-            $faq->service !== null ? $faq->service->slug : '',
-            (string) $faq->getTranslation('question', 'ar', false),
-            (string) $faq->getTranslation('question', 'en', false),
-            (string) $faq->getTranslation('answer', 'ar', false),
-            (string) $faq->getTranslation('answer', 'en', false),
-            $faq->sort_order,
-            $faq->is_published ? 1 : 0,
-        ];
+        return $this->rowExporter->faqCells($faq);
     }
 
     /** @return list<mixed> */
     private function testimonialCells(Testimonial $item): array
     {
-        return [
-            $item->id,
-            (string) $item->getTranslation('author_name', 'ar', false),
-            (string) $item->getTranslation('author_name', 'en', false),
-            (string) $item->getTranslation('author_role', 'ar', false),
-            (string) $item->getTranslation('author_role', 'en', false),
-            (string) $item->getTranslation('quote', 'ar', false),
-            (string) $item->getTranslation('quote', 'en', false),
-            $item->rating,
-            $item->is_featured ? 1 : 0,
-            $item->sort_order,
-            $item->is_published ? 1 : 0,
-        ];
+        return $this->rowExporter->testimonialCells($item);
     }
 
     /** @return list<mixed> */
     private function navigationItemCells(NavigationItem $item): array
     {
-        return [
-            $item->id,
-            $item->location,
-            (string) $item->getTranslation('label', 'ar', false),
-            (string) $item->getTranslation('label', 'en', false),
-            $item->url,
-            $item->open_in_new_tab ? 1 : 0,
-            $item->is_cta ? 1 : 0,
-            $item->sort_order,
-            $item->is_visible ? 1 : 0,
-        ];
+        return $this->rowExporter->navigationItemCells($item);
     }
 
     /**
@@ -950,13 +876,7 @@ final class SectionExcelService
      */
     private function exportServicesEntries(?array $selectedIds): array
     {
-        return Service::query()
-            ->when($selectedIds !== null, static fn ($q) => $q->whereIn('id', $selectedIds))
-            ->ordered()
-            ->get()
-            ->map(fn (Service $service): array => ['id' => $service->id, 'cells' => $this->serviceCells($service)])
-            ->values()
-            ->all();
+        return $this->rowExporter->exportServicesEntries($selectedIds);
     }
 
     /**
@@ -965,14 +885,7 @@ final class SectionExcelService
      */
     private function exportProjectsEntries(?array $selectedIds): array
     {
-        return Project::query()
-            ->when($selectedIds !== null, static fn ($q) => $q->whereIn('id', $selectedIds))
-            ->with(['category:id,slug', 'service:id,slug'])
-            ->ordered()
-            ->get()
-            ->map(fn (Project $project): array => ['id' => $project->id, 'cells' => $this->projectCells($project)])
-            ->values()
-            ->all();
+        return $this->rowExporter->exportProjectsEntries($selectedIds);
     }
 
     /**
@@ -981,13 +894,7 @@ final class SectionExcelService
      */
     private function exportProjectCategoriesEntries(?array $selectedIds): array
     {
-        return ProjectCategory::query()
-            ->when($selectedIds !== null, static fn ($q) => $q->whereIn('id', $selectedIds))
-            ->ordered()
-            ->get()
-            ->map(fn (ProjectCategory $category): array => ['id' => $category->id, 'cells' => $this->projectCategoryCells($category)])
-            ->values()
-            ->all();
+        return $this->rowExporter->exportProjectCategoriesEntries($selectedIds);
     }
 
     /**
@@ -996,13 +903,7 @@ final class SectionExcelService
      */
     private function exportPagesEntries(?array $selectedIds): array
     {
-        return Page::query()
-            ->when($selectedIds !== null, static fn ($q) => $q->whereIn('id', $selectedIds))
-            ->orderBy('id')
-            ->get()
-            ->map(fn (Page $page): array => ['id' => $page->id, 'cells' => $this->pageCells($page)])
-            ->values()
-            ->all();
+        return $this->rowExporter->exportPagesEntries($selectedIds);
     }
 
     /**
@@ -1011,14 +912,7 @@ final class SectionExcelService
      */
     private function exportFaqsEntries(?array $selectedIds): array
     {
-        return Faq::query()
-            ->when($selectedIds !== null, static fn ($q) => $q->whereIn('id', $selectedIds))
-            ->with('service:id,slug')
-            ->ordered()
-            ->get()
-            ->map(fn (Faq $faq): array => ['id' => $faq->id, 'cells' => $this->faqCells($faq)])
-            ->values()
-            ->all();
+        return $this->rowExporter->exportFaqsEntries($selectedIds);
     }
 
     /**
@@ -1027,13 +921,7 @@ final class SectionExcelService
      */
     private function exportTestimonialsEntries(?array $selectedIds): array
     {
-        return Testimonial::query()
-            ->when($selectedIds !== null, static fn ($q) => $q->whereIn('id', $selectedIds))
-            ->ordered()
-            ->get()
-            ->map(fn (Testimonial $item): array => ['id' => $item->id, 'cells' => $this->testimonialCells($item)])
-            ->values()
-            ->all();
+        return $this->rowExporter->exportTestimonialsEntries($selectedIds);
     }
 
     /**
@@ -1042,13 +930,7 @@ final class SectionExcelService
      */
     private function exportNavigationItemsEntries(?array $selectedIds): array
     {
-        return NavigationItem::query()
-            ->when($selectedIds !== null, static fn ($q) => $q->whereIn('id', $selectedIds))
-            ->ordered()
-            ->get()
-            ->map(fn (NavigationItem $item): array => ['id' => $item->id, 'cells' => $this->navigationItemCells($item)])
-            ->values()
-            ->all();
+        return $this->rowExporter->exportNavigationItemsEntries($selectedIds);
     }
 
     /**
@@ -1057,41 +939,7 @@ final class SectionExcelService
      */
     private function importServiceRow(array $row, int $rowNumber, array &$errors): string
     {
-        $slug = strtolower(trim((string) ($row[0] ?? '')));
-
-        if ($slug === '' || preg_match('/^[a-z0-9-]+$/', $slug) !== 1) {
-            $errors[] = "Row {$rowNumber}: Invalid or empty service slug.";
-
-            return 'skipped';
-        }
-
-        $service = Service::query()->where('slug', $slug)->first();
-        $isNew = $service === null;
-
-        if ($isNew && trim((string) ($row[1] ?? '')) === '') {
-            $errors[] = "Row {$rowNumber}: Missing Arabic title.";
-
-            return 'skipped';
-        }
-
-        $service ??= new Service(['slug' => $slug, 'icon' => 'build']);
-
-        $this->setBi($service, 'title', $row[1] ?? null, $row[2] ?? null);
-        $this->setBi($service, 'short_description', $row[3] ?? null, $row[4] ?? null);
-        $this->setBi($service, 'full_description', $row[5] ?? null, $row[6] ?? null);
-        $this->setBi($service, 'cta_label', $row[7] ?? null, $row[8] ?? null);
-        $this->setBi($service, 'seo_title', $row[9] ?? null, $row[10] ?? null);
-        $this->setBi($service, 'seo_description', $row[11] ?? null, $row[12] ?? null);
-
-        if (array_key_exists(13, $row)) {
-            $service->sort_order = $this->toInt($row[13], $service->sort_order ?? 0);
-        }
-        if (array_key_exists(14, $row)) {
-            $service->is_published = $this->toBool($row[14], $service->is_published ?? true);
-        }
-        $service->save();
-
-        return $isNew ? 'created' : 'updated';
+        return $this->rowImporter->importServiceRow($row, $rowNumber, $errors);
     }
 
     /**
@@ -1100,69 +948,7 @@ final class SectionExcelService
      */
     private function importProjectRow(array $row, int $rowNumber, array &$errors): string
     {
-        $slug = strtolower(trim((string) ($row[0] ?? '')));
-
-        if ($slug === '' || preg_match('/^[a-z0-9-]+$/', $slug) !== 1) {
-            $errors[] = "Row {$rowNumber}: Invalid or empty project slug.";
-
-            return 'skipped';
-        }
-
-        $project = Project::query()->where('slug', $slug)->first();
-        $isNew = $project === null;
-
-        if ($isNew && trim((string) ($row[3] ?? '')) === '') {
-            $errors[] = "Row {$rowNumber}: Missing Arabic project title.";
-
-            return 'skipped';
-        }
-
-        $project ??= new Project(['slug' => $slug]);
-
-        if (array_key_exists(1, $row)) {
-            $categorySlug = strtolower(trim((string) ($row[1] ?? '')));
-            $categoryId = $categorySlug !== '' ? ProjectCategory::query()->where('slug', $categorySlug)->value('id') : null;
-            if (is_int($categoryId)) {
-                $project->project_category_id = $categoryId;
-            }
-        }
-        if (array_key_exists(2, $row)) {
-            $serviceSlug = strtolower(trim((string) ($row[2] ?? '')));
-            $serviceId = $serviceSlug !== '' ? Service::query()->where('slug', $serviceSlug)->value('id') : null;
-            if (is_int($serviceId)) {
-                $project->service_id = $serviceId;
-            }
-        }
-
-        $this->setBi($project, 'title', $row[3] ?? null, $row[4] ?? null);
-        $this->setBi($project, 'summary', $row[5] ?? null, $row[6] ?? null);
-        $this->setBi($project, 'challenge', $row[7] ?? null, $row[8] ?? null);
-        $this->setBi($project, 'solution', $row[9] ?? null, $row[10] ?? null);
-        $this->setBi($project, 'location', $row[11] ?? null, $row[12] ?? null);
-        $this->setBi($project, 'seo_title', $row[14] ?? null, $row[15] ?? null);
-        $this->setBi($project, 'seo_description', $row[16] ?? null, $row[17] ?? null);
-
-        if (array_key_exists(13, $row)) {
-            $year = trim((string) ($row[13] ?? ''));
-            if ($year !== '' && is_numeric($year)) {
-                $project->completed_year = (int) $year;
-            }
-        }
-        if (array_key_exists(18, $row)) {
-            $project->is_sample = $this->toBool($row[18], $project->is_sample ?? false);
-        }
-        if (array_key_exists(19, $row)) {
-            $project->is_featured = $this->toBool($row[19], $project->is_featured ?? false);
-        }
-        if (array_key_exists(20, $row)) {
-            $project->sort_order = $this->toInt($row[20], $project->sort_order ?? 0);
-        }
-        if (array_key_exists(21, $row)) {
-            $project->is_published = $this->toBool($row[21], $project->is_published ?? true);
-        }
-        $project->save();
-
-        return $isNew ? 'created' : 'updated';
+        return $this->rowImporter->importProjectRow($row, $rowNumber, $errors);
     }
 
     /**
@@ -1171,40 +957,7 @@ final class SectionExcelService
      */
     private function importProjectCategoryRow(array $row, int $rowNumber, array &$errors): string
     {
-        $slug = strtolower(trim((string) ($row[0] ?? '')));
-        $nameAr = trim((string) ($row[1] ?? ''));
-
-        if ($slug === '') {
-            $slug = Str::slug(trim((string) ($row[2] ?? '')) ?: $nameAr) ?: 'cat-'.$rowNumber;
-        }
-
-        if (preg_match('/^[a-z0-9-]+$/', $slug) !== 1) {
-            $errors[] = "Row {$rowNumber}: Invalid slug '{$slug}'.";
-
-            return 'skipped';
-        }
-
-        $category = ProjectCategory::query()->where('slug', $slug)->first();
-        $isNew = $category === null;
-
-        if ($isNew && $nameAr === '') {
-            $errors[] = "Row {$rowNumber}: Missing Arabic category name.";
-
-            return 'skipped';
-        }
-
-        $category ??= new ProjectCategory(['slug' => $slug]);
-
-        $this->setBi($category, 'name', $row[1] ?? null, $row[2] ?? null);
-        if (array_key_exists(3, $row)) {
-            $category->sort_order = $this->toInt($row[3], $category->sort_order ?? 0);
-        }
-        if (array_key_exists(4, $row)) {
-            $category->is_active = $this->toBool($row[4], $category->is_active ?? true);
-        }
-        $category->save();
-
-        return $isNew ? 'created' : 'updated';
+        return $this->rowImporter->importProjectCategoryRow($row, $rowNumber, $errors);
     }
 
     /**
@@ -1213,33 +966,7 @@ final class SectionExcelService
      */
     private function importPageRow(array $row, int $rowNumber, array &$errors): string
     {
-        $slug = strtolower(trim((string) ($row[0] ?? '')));
-
-        if ($slug === '' || preg_match('/^[a-z0-9-]+$/', $slug) !== 1) {
-            $errors[] = "Row {$rowNumber}: Invalid or empty page slug.";
-
-            return 'skipped';
-        }
-
-        $page = Page::query()->where('slug', $slug)->first();
-
-        if ($page === null) {
-            $errors[] = "Row {$rowNumber}: Page '{$slug}' does not exist.";
-
-            return 'skipped';
-        }
-
-        $this->setBi($page, 'title', $row[1] ?? null, $row[2] ?? null);
-        $this->setBi($page, 'seo_title', $row[3] ?? null, $row[4] ?? null);
-        $this->setBi($page, 'seo_description', $row[5] ?? null, $row[6] ?? null);
-
-        if (array_key_exists(7, $row) && ! $page->is_homepage) {
-            $page->is_published = $this->toBool($row[7], $page->is_published);
-        }
-
-        $page->save();
-
-        return 'updated';
+        return $this->rowImporter->importPageRow($row, $rowNumber, $errors);
     }
 
     /**
@@ -1248,35 +975,7 @@ final class SectionExcelService
      */
     private function importFaqRow(array $row, int $rowNumber, array &$errors): string
     {
-        $idRaw = trim((string) ($row[0] ?? ''));
-        $faq = ($idRaw !== '' && is_numeric($idRaw)) ? Faq::query()->find((int) $idRaw) : null;
-        $isNew = $faq === null;
-
-        if ($isNew && (trim((string) ($row[2] ?? '')) === '' || trim((string) ($row[4] ?? '')) === '')) {
-            $errors[] = "Row {$rowNumber}: Missing Arabic question or answer.";
-
-            return 'skipped';
-        }
-
-        $faq ??= new Faq;
-
-        if (array_key_exists(1, $row)) {
-            $serviceSlug = strtolower(trim((string) ($row[1] ?? '')));
-            $serviceId = $serviceSlug !== '' ? Service::query()->where('slug', $serviceSlug)->value('id') : null;
-            $faq->service_id = is_int($serviceId) ? $serviceId : null;
-        }
-
-        $this->setBi($faq, 'question', $row[2] ?? null, $row[3] ?? null);
-        $this->setBi($faq, 'answer', $row[4] ?? null, $row[5] ?? null);
-        if (array_key_exists(6, $row)) {
-            $faq->sort_order = $this->toInt($row[6], $faq->sort_order ?? 0);
-        }
-        if (array_key_exists(7, $row)) {
-            $faq->is_published = $this->toBool($row[7], $faq->is_published ?? true);
-        }
-        $faq->save();
-
-        return $isNew ? 'created' : 'updated';
+        return $this->rowImporter->importFaqRow($row, $rowNumber, $errors);
     }
 
     /**
@@ -1285,38 +984,7 @@ final class SectionExcelService
      */
     private function importTestimonialRow(array $row, int $rowNumber, array &$errors): string
     {
-        $idRaw = trim((string) ($row[0] ?? ''));
-        $item = ($idRaw !== '' && is_numeric($idRaw)) ? Testimonial::query()->find((int) $idRaw) : null;
-        $isNew = $item === null;
-
-        if ($isNew && (trim((string) ($row[1] ?? '')) === '' || trim((string) ($row[5] ?? '')) === '')) {
-            $errors[] = "Row {$rowNumber}: Missing Arabic author name or quote.";
-
-            return 'skipped';
-        }
-
-        $item ??= new Testimonial;
-
-        $this->setBi($item, 'author_name', $row[1] ?? null, $row[2] ?? null);
-        $this->setBi($item, 'author_role', $row[3] ?? null, $row[4] ?? null);
-        $this->setBi($item, 'quote', $row[5] ?? null, $row[6] ?? null);
-
-        if (array_key_exists(7, $row)) {
-            $rating = $this->toInt($row[7], $item->rating ?? 5);
-            $item->rating = max(1, min(5, $rating));
-        }
-        if (array_key_exists(8, $row)) {
-            $item->is_featured = $this->toBool($row[8], $item->is_featured ?? false);
-        }
-        if (array_key_exists(9, $row)) {
-            $item->sort_order = $this->toInt($row[9], $item->sort_order ?? 0);
-        }
-        if (array_key_exists(10, $row)) {
-            $item->is_published = $this->toBool($row[10], $item->is_published ?? true);
-        }
-        $item->save();
-
-        return $isNew ? 'created' : 'updated';
+        return $this->rowImporter->importTestimonialRow($row, $rowNumber, $errors);
     }
 
     /**
@@ -1325,76 +993,7 @@ final class SectionExcelService
      */
     private function importNavigationItemRow(array $row, int $rowNumber, array &$errors): string
     {
-        $idRaw = trim((string) ($row[0] ?? ''));
-        $item = ($idRaw !== '' && is_numeric($idRaw)) ? NavigationItem::query()->find((int) $idRaw) : null;
-        $isNew = $item === null;
-
-        $locationRaw = array_key_exists(1, $row) ? strtolower(trim((string) ($row[1] ?? ''))) : null;
-        $url = array_key_exists(4, $row) ? trim((string) ($row[4] ?? '')) : null;
-
-        if ($locationRaw !== null && $locationRaw !== '') {
-            $location = NavigationLocation::tryFrom($locationRaw);
-            if ($location === null) {
-                $errors[] = "Row {$rowNumber}: Invalid navigation location '{$locationRaw}'.";
-
-                return 'skipped';
-            }
-        } elseif ($isNew) {
-            $errors[] = "Row {$rowNumber}: Missing navigation location.";
-
-            return 'skipped';
-        }
-
-        if ($url !== null && $url !== '' && ! $this->urlValidator->isSafeNavigationUrl($url)) {
-            $errors[] = "Row {$rowNumber}: Unsafe URL '{$url}'.";
-
-            return 'skipped';
-        }
-
-        if ($isNew && (trim((string) ($row[2] ?? '')) === '' || $url === null || $url === '')) {
-            $errors[] = "Row {$rowNumber}: Missing Arabic label or URL.";
-
-            return 'skipped';
-        }
-
-        $item ??= new NavigationItem;
-
-        if ($locationRaw !== null && $locationRaw !== '') {
-            $item->location = $locationRaw;
-        }
-        $this->setBi($item, 'label', $row[2] ?? null, $row[3] ?? null);
-        if ($url !== null && $url !== '') {
-            $item->url = $url;
-        }
-        if (array_key_exists(5, $row)) {
-            $item->open_in_new_tab = $this->toBool($row[5], $item->open_in_new_tab ?? false);
-        }
-        if (array_key_exists(6, $row)) {
-            $item->is_cta = $this->toBool($row[6], $item->is_cta ?? false);
-        }
-        if (array_key_exists(7, $row)) {
-            $item->sort_order = $this->toInt($row[7], $item->sort_order ?? 0);
-        }
-        if (array_key_exists(8, $row)) {
-            $item->is_visible = $this->toBool($row[8], $item->is_visible ?? true);
-        }
-        $item->save();
-
-        return $isNew ? 'created' : 'updated';
-    }
-
-    private function setBi(object $model, string $attribute, mixed $ar, mixed $en): void
-    {
-        $arVal = trim((string) ($ar ?? ''));
-        $enVal = trim((string) ($en ?? ''));
-
-        if ($arVal !== '' && method_exists($model, 'setTranslation')) {
-            $model->setTranslation($attribute, 'ar', $arVal);
-        }
-
-        if ($enVal !== '' && method_exists($model, 'setTranslation')) {
-            $model->setTranslation($attribute, 'en', $enVal);
-        }
+        return $this->rowImporter->importNavigationItemRow($row, $rowNumber, $errors);
     }
 
     /**
@@ -1402,30 +1001,6 @@ final class SectionExcelService
      */
     private function isEmptyRow(array $row): bool
     {
-        foreach ($row as $cell) {
-            if (trim((string) $cell) !== '') {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    private function toInt(mixed $value, int $default): int
-    {
-        $trimmed = trim((string) ($value ?? ''));
-
-        return ($trimmed !== '' && is_numeric($trimmed)) ? (int) $trimmed : $default;
-    }
-
-    private function toBool(mixed $value, bool $default): bool
-    {
-        $trimmed = strtolower(trim((string) ($value ?? '')));
-
-        if ($trimmed === '') {
-            return $default;
-        }
-
-        return in_array($trimmed, ['1', 'true', 'yes', 'نعم'], true);
+        return $this->rowImporter->isEmptyRow($row);
     }
 }

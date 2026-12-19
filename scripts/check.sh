@@ -9,6 +9,7 @@ START_STEP=1
 END_STEP=7
 RESUME=0
 FORCE_FULL=0
+FIX_STYLE=0
 MARK_PASSED=0
 CURRENT_STEP=0
 SMART_MODE=0
@@ -21,10 +22,12 @@ Usage: ./scripts/check.sh [OPTIONS]
 
 Runs the local 7-step quality gate.
 When a full check passed within the last 24 hours, Smart Incremental Mode runs
-automatically and only checks files added or modified since that passed baseline.
+automatically and runs full Larastan + full Pest whenever application/runtime
+files change (no silent Pest skips when app/ changes).
 
 Options:
   --full          Force a full 7-step check across the entire repository
+  --fix           Run Laravel Pint without --test to format PHP files before checks
   --resume        Resume from the last failed step
   --from=N        Start from step N (1-7) and continue through step 7
   --only=N        Run only step N (1-7)
@@ -33,7 +36,7 @@ Options:
 
 Steps:
   1  Forbidden files check (.github/workflows, tracked .env)
-  2  Laravel Pint style check
+  2  Laravel Pint style check (--test)
   3  Larastan static analysis (level 6)
   4  Pest unit & feature tests
   5  Frontend asset build (Vite + Tailwind)
@@ -64,6 +67,10 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --full)
       FORCE_FULL=1
+      shift
+      ;;
+    --fix)
+      FIX_STYLE=1
       shift
       ;;
     --mark-passed)
@@ -150,9 +157,10 @@ fi
 
 CHANGED_FILES=()
 CHANGED_PHP=()
-CHANGED_PHPSTAN=()
 CHANGED_PEST_TESTS=()
 CHANGED_E2E=()
+NEEDS_FULL_PHPSTAN=0
+NEEDS_FULL_PEST=0
 NEEDS_VITE=0
 NEEDS_PLAYWRIGHT_ALL=0
 NEEDS_COMPOSER_AUDIT=0
@@ -161,37 +169,46 @@ NEEDS_NPM_AUDIT=0
 if [[ "$SMART_MODE" -eq 1 ]]; then
   mapfile -t raw_changed < <(
     {
-      git diff --name-only --diff-filter=ACMR "$LAST_PASSED_SHA" HEAD 2>/dev/null || true
-      git diff --name-only --diff-filter=ACMR HEAD 2>/dev/null || true
+      git diff --name-only --diff-filter=ACMRD "$LAST_PASSED_SHA" HEAD 2>/dev/null || true
+      git diff --name-only --diff-filter=ACMRD HEAD 2>/dev/null || true
       git ls-files --others --exclude-standard 2>/dev/null || true
     } | awk 'NF' | sort -u
   )
 
   for f in "${raw_changed[@]}"; do
-    [[ -f "$f" ]] || continue
     CHANGED_FILES+=("$f")
 
+    if [[ -f "$f" ]]; then
+      case "$f" in
+        *.php)
+          CHANGED_PHP+=("$f")
+          ;;
+      esac
+
+      case "$f" in
+        tests/Unit/*Test.php|tests/Feature/*Test.php)
+          CHANGED_PEST_TESTS+=("$f")
+          ;;
+      esac
+
+      case "$f" in
+        tests/e2e/*.spec.ts|tests/e2e/*.spec.js)
+          CHANGED_E2E+=("$f")
+          ;;
+      esac
+    elif [[ "$f" == tests/Unit/*.php || "$f" == tests/Feature/*.php ]]; then
+      NEEDS_FULL_PEST=1
+    fi
+
     case "$f" in
-      *.php)
-        CHANGED_PHP+=("$f")
+      app/*.php|config/*.php|database/*.php|routes/*.php|composer.json|composer.lock|phpstan.neon)
+        NEEDS_FULL_PHPSTAN=1
         ;;
     esac
 
     case "$f" in
-      app/*.php|config/*.php|database/*.php|routes/*.php)
-        CHANGED_PHPSTAN+=("$f")
-        ;;
-    esac
-
-    case "$f" in
-      tests/Unit/*Test.php|tests/Feature/*Test.php)
-        CHANGED_PEST_TESTS+=("$f")
-        ;;
-    esac
-
-    case "$f" in
-      tests/e2e/*.spec.ts|tests/e2e/*.spec.js)
-        CHANGED_E2E+=("$f")
+      app/*.php|config/*.php|database/*.php|routes/*.php|lang/*.php|resources/views/*|composer.json|composer.lock|phpunit.xml)
+        NEEDS_FULL_PEST=1
         ;;
     esac
 
@@ -202,7 +219,7 @@ if [[ "$SMART_MODE" -eq 1 ]]; then
     esac
 
     case "$f" in
-      resources/views/*|resources/css/*|resources/js/*|routes/*|playwright.config.*)
+      resources/views/*|resources/css/*|resources/js/*|routes/*|lang/*|playwright.config.*)
         NEEDS_PLAYWRIGHT_ALL=1
         ;;
     esac
@@ -263,43 +280,57 @@ fi
 
 if should_run 2; then
   CURRENT_STEP=2
+  PINT_FLAG="--test"
+  PINT_LABEL="Checking PHP style with Laravel Pint (--test)"
+  if [[ "$FIX_STYLE" -eq 1 ]]; then
+    PINT_FLAG=""
+    PINT_LABEL="Formatting PHP with Laravel Pint (--fix)"
+  fi
+
   if [[ "$SMART_MODE" -eq 1 ]]; then
     if [[ "${#CHANGED_PHP[@]}" -gt 0 ]]; then
-      echo "[2/7] Auto-formatting PHP with Laravel Pint (${#CHANGED_PHP[@]} changed PHP file(s))..."
-      docker compose exec -T app ./vendor/bin/pint "${CHANGED_PHP[@]}"
+      echo "[2/7] $PINT_LABEL (${#CHANGED_PHP[@]} changed PHP file(s))..."
+      if [[ -n "$PINT_FLAG" ]]; then
+        docker compose exec -T app ./vendor/bin/pint --test "${CHANGED_PHP[@]}"
+      else
+        docker compose exec -T app ./vendor/bin/pint "${CHANGED_PHP[@]}"
+      fi
     else
       echo "[2/7] Skipping Laravel Pint (no PHP files changed)."
     fi
   else
-    echo "[2/7] Auto-formatting PHP with Laravel Pint..."
-    docker compose exec -T app ./vendor/bin/pint
+    echo "[2/7] $PINT_LABEL..."
+    if [[ -n "$PINT_FLAG" ]]; then
+      docker compose exec -T app ./vendor/bin/pint --test
+    else
+      docker compose exec -T app ./vendor/bin/pint
+    fi
   fi
 fi
 
 if should_run 3; then
   CURRENT_STEP=3
-  if [[ "$SMART_MODE" -eq 1 ]]; then
-    if [[ "${#CHANGED_PHPSTAN[@]}" -gt 0 ]]; then
-      echo "[3/7] Running Larastan static analysis (${#CHANGED_PHPSTAN[@]} changed file(s))..."
-      docker compose exec -T app ./vendor/bin/phpstan analyse --memory-limit=512M "${CHANGED_PHPSTAN[@]}"
-    else
-      echo "[3/7] Skipping Larastan (no app/config/database/routes PHP files changed)."
-    fi
+  if [[ "$SMART_MODE" -eq 1 && "$NEEDS_FULL_PHPSTAN" -eq 0 ]]; then
+    echo "[3/7] Skipping Larastan (no app/config/database/routes/composer/phpstan files changed)."
   else
-    echo "[3/7] Running Larastan static analysis (level 6)..."
-    docker compose exec -T app ./vendor/bin/phpstan analyse --memory-limit=512M
+    echo "[3/7] Running full Larastan static analysis (level 6)..."
+    docker compose exec -T app ./vendor/bin/phpstan analyse --memory-limit=1G
   fi
 fi
 
 if should_run 4; then
   CURRENT_STEP=4
   if [[ "$SMART_MODE" -eq 1 ]]; then
-    if [[ "${#CHANGED_PEST_TESTS[@]}" -gt 0 ]]; then
+    if [[ "$NEEDS_FULL_PEST" -eq 1 ]]; then
+      echo "[4/7] Running full Pest suite (application/config/database/routes/views/lang/composer changed)..."
+      docker compose exec -T app php artisan optimize:clear
+      docker compose exec -T app php -d memory_limit=512M -d max_execution_time=0 ./vendor/bin/pest
+    elif [[ "${#CHANGED_PEST_TESTS[@]}" -gt 0 ]]; then
       echo "[4/7] Running Pest tests (${#CHANGED_PEST_TESTS[@]} changed test file(s))..."
       docker compose exec -T app php artisan optimize:clear
       docker compose exec -T app php -d memory_limit=512M -d max_execution_time=0 ./vendor/bin/pest "${CHANGED_PEST_TESTS[@]}"
     else
-      echo "[4/7] Skipping Pest (no test files changed; use --only=4 or --full for the full suite)."
+      echo "[4/7] Skipping Pest (no application, config, view, lang, composer, or test files changed)."
     fi
   else
     echo "[4/7] Running Pest unit & feature tests..."
@@ -311,9 +342,10 @@ fi
 if should_run 5; then
   CURRENT_STEP=5
   if [[ "$SMART_MODE" -eq 1 && "$NEEDS_VITE" -eq 0 ]]; then
-    echo "[5/7] Skipping Vite build (no frontend assets changed)."
+    echo "[5/7] Skipping JS check & Vite build (no frontend assets changed)."
   else
-    echo "[5/7] Building frontend assets (Vite + Tailwind)..."
+    echo "[5/7] Checking JS syntax & building frontend assets (Vite + Tailwind)..."
+    npm run lint:js
     npm run build
   fi
 fi

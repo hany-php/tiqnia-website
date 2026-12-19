@@ -6,7 +6,6 @@ namespace App\Models;
 
 use App\Enums\OrderStatus;
 use App\Mail\CustomerPasswordResetMail;
-use App\Services\MailConfigManager;
 use Illuminate\Auth\Passwords\CanResetPassword as CanResetPasswordTrait;
 use Illuminate\Contracts\Auth\CanResetPassword;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -136,8 +135,6 @@ class Customer extends Authenticatable implements CanResetPassword
             'token' => $token,
             'email' => $this->email,
         ]);
-
-        app(MailConfigManager::class)->apply();
 
         Mail::to($this->email)->send(new CustomerPasswordResetMail($this, $resetUrl, $locale));
     }

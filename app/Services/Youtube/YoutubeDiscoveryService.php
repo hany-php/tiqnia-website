@@ -10,7 +10,9 @@ use App\Models\YoutubeDiscoveredVideo;
 use App\Models\YoutubeVideo;
 use App\Services\Youtube\Data\YoutubeVideoData;
 use App\Settings\VideoSettings;
+use App\Support\SafeLogContext;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Throwable;
 
@@ -115,8 +117,13 @@ final class YoutubeDiscoveryService
                     $knownDiscoveryIds[$dto->videoId] = true;
                     $newFound++;
                 }
-            } catch (Throwable $exception) {
+            } catch (YoutubeApiException $exception) {
                 $errors[] = $channel->localizedTitle(app()->getLocale()).': '.$exception->getMessage();
+            } catch (Throwable $exception) {
+                Log::warning('YouTube channel auto-discovery failed.', SafeLogContext::exception($exception, [
+                    'channel_id' => $channel->id,
+                ]));
+                $errors[] = $channel->localizedTitle(app()->getLocale()).': '.__('ui.youtube_error_network');
             }
         }
 

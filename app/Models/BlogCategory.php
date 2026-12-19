@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use App\Services\SiteShellData;
+use App\Models\Concerns\FlushesContentCache;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -23,6 +23,7 @@ use Spatie\Translatable\HasTranslations;
 ])]
 class BlogCategory extends Model
 {
+    use FlushesContentCache;
     use HasTranslations;
 
     /** @var list<string> */
@@ -32,17 +33,6 @@ class BlogCategory extends Model
         'seo_title',
         'seo_description',
     ];
-
-    protected static function booted(): void
-    {
-        static::saved(static function (): void {
-            SiteShellData::flushCache();
-        });
-
-        static::deleted(static function (): void {
-            SiteShellData::flushCache();
-        });
-    }
 
     /**
      * @return array<string, string>

@@ -8,12 +8,12 @@
 
 | Layer | Tool | Location | Purpose |
 |---|---|---|---|
-| Code Style | Laravel Pint `1.32.3` | `./vendor/bin/pint --test` | Enforce consistent PSR-12 / Laravel PHP formatting |
-| Static Analysis | Larastan `3.15.0` (level 6+) | `./vendor/bin/phpstan analyse` | Catch type mismatches, unsafe calls, missing properties |
-| Unit Tests | Pest `5.3.7` | `tests/Unit/` | Pure logic: `ThemeCssGenerator` sanitization, `MapUrlSanitizer`, `JsonLdBuilder`, DTOs |
+| Code Style | Laravel Pint `1.33.0` | `./vendor/bin/pint --test` | Enforce consistent PSR-12 / Laravel PHP formatting |
+| Static Analysis | Larastan `3.16.0` (level 6+) | `./vendor/bin/phpstan analyse` | Catch type mismatches, unsafe calls, missing properties |
+| Unit Tests | Pest `5.4.0` | `tests/Unit/` | Pure logic: `ThemeCssGenerator` sanitization, `MapUrlSanitizer`, `JsonLdBuilder`, `ArchitectureTest`, DTOs |
 | Feature & Auth Tests | Pest + `pest-plugin-laravel` + `pest-plugin-livewire` | `tests/Feature/` | HTTP routes, 301 redirects, Filament resources, Policies (Access Matrix), Inquiry DB + Mail fake, Honeypot & rate limits |
-| E2E & Visual RTL/LTR | Playwright `1.65.1` | `tests/e2e/` | Real browser flows: mobile menu, language switch, portfolio filter, contact form submission, zero horizontal overflow |
-| Accessibility | `@axe-core/playwright` `4.14.0` | `tests/e2e/a11y.spec.ts` | Automated WCAG 2.1 AA scan (`0` critical/serious violations) |
+| E2E & Visual RTL/LTR | Playwright `1.66.0` | `tests/e2e/smoke.spec.ts` | Real browser flows: mobile menu, language switch, portfolio filter, contact form submission, zero horizontal overflow |
+| Accessibility | `@axe-core/playwright` `4.14.1` | `tests/e2e/smoke.spec.ts` | Automated WCAG 2.1 AA scan (`0` critical/serious violations) |
 | Performance & SEO | Lighthouse CLI (local against Docker) | [`scripts/lighthouse.sh`](../scripts/lighthouse.sh) | Verify Core Web Vitals, page weight `< 1 MB`, Performance `>= 90`, A11y `>= 95`, Best Practices `>= 90`, SEO `>= 95` (`100` target) across core, Store (`/shop`), and Videos (`/videos`) |
 | Dependency Security | `composer audit` & `npm audit` | `./scripts/check.sh` | Flag known CVEs before merge/deploy |
 
@@ -40,7 +40,8 @@ docker compose exec app ./vendor/bin/phpstan analyse
 docker compose exec app ./vendor/bin/pest
 docker compose exec app composer audit
 
-# Build frontend assets & audit npm
+# Build frontend assets, verify JS syntax & audit npm
+npm run lint:js
 npm run build
 npm audit --audit-level=high
 
@@ -92,15 +93,17 @@ Every public route test asserts:
 
 ---
 
-## 7. Local Quality Gate Pipeline Order (`./scripts/check.sh`)
+## 7. Local Quality Gate Pipeline Order (`./scripts/check.sh` / `.\scripts\check.ps1`)
+
+> **Check-Only Gate Integrity:** Step 2 always runs `./vendor/bin/pint --test` (non-mutating; auto-formatting requires explicit `--fix` / `-Fix` before re-running). In Smart Incremental Mode, modifying or deleting files under `app/`, `config/`, `database/`, `routes/`, `lang/`, `resources/views/`, or `composer.*` triggers full `Larastan` and the full `Pest` suite — changing application PHP never skips tests.
 
 1. Verify `.github/workflows/` does not exist and no `.env` is staged.
 2. `docker compose exec -T app ./vendor/bin/pint --test`
-3. `docker compose exec -T app ./vendor/bin/phpstan analyse`
+3. `docker compose exec -T app ./vendor/bin/phpstan analyse --memory-limit=1G`
 4. `docker compose exec -T app ./vendor/bin/pest`
-5. `npm run build`
+5. `npm run lint:js` + `npm run build`
 6. `npx playwright test` (against `docker compose` local stack)
-7. `docker compose exec -T app composer audit`
+7. `docker compose exec -T app composer audit` + `npm audit --audit-level=high`
 
 ## 8. Flaky Test Policy
 - Zero blind `waitForTimeout()` calls in Playwright; always wait on locators or HTTP responses.

@@ -1713,6 +1713,8 @@ return [
     'admin_reports_preset_custom' => 'Custom Range',
     'admin_reports_date_from' => 'From Date',
     'admin_reports_date_to' => 'To Date',
+    'admin_reports_max_range_hint' => 'Custom ranges are capped at 3 years (1,096 days) to keep reports fast and bounded.',
+    'admin_reports_range_capped_notice' => 'Custom range was capped to the latest 1,096 days (3 years).',
     'admin_reports_export_xlsx' => 'Export Excel (.xlsx)',
     'admin_reports_export_csv' => 'Export CSV',
     'admin_reports_tab_sales' => 'Sales, Orders & Inventory',

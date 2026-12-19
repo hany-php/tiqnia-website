@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use App\Services\MaterialSymbolCatalog;
-use App\Services\SiteShellData;
+use App\Models\Concerns\FlushesContentCache;
+use App\Support\MaterialSymbolRegistry;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -37,6 +37,7 @@ use Spatie\Translatable\HasTranslations;
 ])]
 class Project extends Model implements HasMedia
 {
+    use FlushesContentCache;
     use HasTranslations;
     use InteractsWithMedia;
 
@@ -51,17 +52,6 @@ class Project extends Model implements HasMedia
         'seo_title',
         'seo_description',
     ];
-
-    protected static function booted(): void
-    {
-        static::saved(static function (): void {
-            SiteShellData::flushCache();
-        });
-
-        static::deleted(static function (): void {
-            SiteShellData::flushCache();
-        });
-    }
 
     /**
      * @return array<string, string>
@@ -202,17 +192,17 @@ class Project extends Model implements HasMedia
 
     public function resolvedIcon(): string
     {
-        $manual = MaterialSymbolCatalog::sanitize($this->placeholder_icon);
+        $manual = MaterialSymbolRegistry::sanitize($this->placeholder_icon);
         if ($manual !== null) {
             return $manual;
         }
 
-        $categoryManual = MaterialSymbolCatalog::sanitize($this->category?->placeholder_icon);
+        $categoryManual = MaterialSymbolRegistry::sanitize($this->category?->placeholder_icon);
         if ($categoryManual !== null) {
             return $categoryManual;
         }
 
-        $serviceIcon = MaterialSymbolCatalog::sanitize($this->service?->icon);
+        $serviceIcon = MaterialSymbolRegistry::sanitize($this->service?->icon);
         if ($serviceIcon !== null) {
             return $serviceIcon;
         }

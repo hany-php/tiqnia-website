@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Models\BlogPost;
+use App\Models\Product;
+use App\Observers\BlogPostObserver;
+use App\Observers\ProductObserver;
 use App\Services\MailConfigManager;
-use App\Services\SiteShellData;
+use App\Support\ContentCacheRegistry;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -32,12 +36,15 @@ class AppServiceProvider extends ServiceProvider
             $this->app->make(MailConfigManager::class)->apply();
         });
 
+        BlogPost::observe(BlogPostObserver::class);
+        Product::observe(ProductObserver::class);
+
         Media::saved(static function (): void {
-            SiteShellData::flushCache();
+            ContentCacheRegistry::flushAll();
         });
 
         Media::deleted(static function (): void {
-            SiteShellData::flushCache();
+            ContentCacheRegistry::flushAll();
         });
 
         RateLimiter::for('inquiries', static function (Request $request): Limit {

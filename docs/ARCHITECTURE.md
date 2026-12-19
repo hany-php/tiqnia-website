@@ -38,25 +38,29 @@ app/
 │   ├── Controllers/       # Public page, service, portfolio, inquiry, sitemap, redirect controllers
 │   ├── Middleware/        # LocaleDirection, SecurityHeaders, ForceHttpsIfProxied
 │   └── Requests/          # StoreInquiryRequest (strict validation)
-├── Mail/                  # InquiryNotificationMail, InquiryAutoReplyMail
-├── Models/                # Page, Service, Project, ProjectCategory, Testimonial, Faq, NavigationItem, Inquiry, User
+├── Mail/                  # InquiryNotificationMail, InquiryAutoReplyMail, OrderNotificationMail, BackInStockMail
+├── Models/                # Page, Service, Project, Product, Order, Coupon, BlogPost, Youtube*, User, Customer
+│   └── Concerns/          # FlushesContentCache trait (delegating to Support\ContentCacheRegistry)
+├── Observers/             # BlogPostObserver, ProductObserver
 ├── Policies/              # Default-deny policies for every Filament resource
 ├── Providers/             # AppServiceProvider, Filament/AdminPanelProvider
-├── Services/              # ThemeCssGenerator, InquirySubmissionService, SeoMetaBuilder, JsonLdBuilder, MapUrlSanitizer
-└── Settings/              # Spatie Settings classes (GeneralSettings, ThemeSettings, NotificationSettings)
+├── Services/              # Business logic, ProductPresenter, PageViewDataResolver, PageBlocks/*
+├── Settings/              # Spatie Settings classes (GeneralSettings, ThemeSettings, NotificationSettings, StoreSettings, etc.)
+└── Support/               # Money, TiqniaConfig, ContentCacheRegistry, MaterialSymbolRegistry, SafeLogContext, SpreadsheetFileReader
 resources/
 ├── views/
 │   ├── layouts/           # app.blade.php (RTL/LTR dynamic shell, nav, footer, mobile bar, WhatsApp FAB)
-│   ├── components/        # Reusable UI primitives (button, badge, card, breadcrumb, media-image)
+│   ├── components/        # Reusable UI primitives (button, badge, card, breadcrumb, media-image, cart-stepper)
 │   ├── blocks/            # 16 Blade partials matching Filament/Blocks 1-to-1
 │   └── pages/             # services/, portfolio/, contact, privacy, errors/404
 ```
 
-**Strict Dependency Rules:**
-- **Controllers** validate HTTP input (`FormRequest`), delegate to **Services**, and pass plain data/DTOs/models to Blade views.
-- **Services** hold business rules (CSS token generation, inquiry persistence + resilient mail dispatch, map embed URL allowlisting, JSON-LD construction). Services never depend on Blade or HTTP request objects directly.
+**Strict Dependency Rules (Enforced by `tests/Unit/ArchitectureTest.php`):**
+- **Controllers** validate HTTP input (`FormRequest`), extract scalar parameters, delegate to **Services**, and pass plain data/DTOs/models to Blade views.
+- **Services** hold business rules (CSS token generation, inquiry persistence + resilient mail dispatch, map embed URL allowlisting, SQL catalog filtering, JSON-LD construction). Services NEVER import `App\Http\Controllers\*` or `Illuminate\Http\Request`.
+- **Models** declare `$translatable` fields, relations, and media conversions, using `Support` utilities and `Observers` for domain hooks — Models NEVER import `App\Services\*`.
 - **Blade Views** never query Eloquent models or call `env()`.
-- **Models** declare `$translatable` fields and media conversions; authorization lives exclusively in `app/Policies/`.
+- Authorization lives exclusively in `app/Policies/`.
 
 ---
 

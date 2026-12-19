@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Product;
 use App\Services\JsonLdBuilder;
+use App\Services\ProductPresenter;
 use App\Services\SeoMetaBuilder;
 use App\Services\SiteShellData;
 use App\Services\WhatsAppLinkBuilder;
@@ -26,13 +27,15 @@ final class WishlistController extends Controller
         WhatsAppLinkBuilder $whatsapp,
         StoreSettings $storeSettings,
         WishlistService $wishlistService,
+        ProductPresenter $productPresenter,
     ): View {
         $locale = $this->resolveLocale();
         $shell = $siteShellData->build($locale, $request->getPathInfo());
         $origin = $seoMetaBuilder->resolveOrigin();
 
         $items = $wishlistService->products()->map(
-            static fn (Product $product): array => $product->publicDto(
+            static fn (Product $product): array => $productPresenter->publicDto(
+                $product,
                 $locale,
                 $storeSettings->low_stock_threshold,
                 $storeSettings->enable_whatsapp_inquiry

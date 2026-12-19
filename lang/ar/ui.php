@@ -1713,6 +1713,8 @@ return [
     'admin_reports_preset_custom' => 'فترة مخصصة',
     'admin_reports_date_from' => 'من تاريخ',
     'admin_reports_date_to' => 'إلى تاريخ',
+    'admin_reports_max_range_hint' => 'الحد الأقصى للنطاق المخصص 3 سنوات (1096 يوماً) لضمان سرعة التقارير.',
+    'admin_reports_range_capped_notice' => 'تم تقييد الفترة المخصصة إلى آخر 1096 يوماً (3 سنوات) كحد أقصى.',
     'admin_reports_export_xlsx' => 'تصدير Excel (.xlsx)',
     'admin_reports_export_csv' => 'تصدير CSV',
     'admin_reports_tab_sales' => 'المبيعات والطلبات والمخزون',

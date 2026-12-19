@@ -19,7 +19,9 @@ use App\Models\User;
 use App\Services\OrderPlacementService;
 use App\Services\Reports\BusinessReportsService;
 use App\Services\Reports\ReportsExcelExporter;
+use App\Support\SpreadsheetFileReader;
 use Database\Seeders\DatabaseSeeder;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
@@ -425,4 +427,68 @@ it('prunes detailed analytics after 12 months and aggregate traffic/events after
         ->and(AnalyticsDailyTraffic::query()->whereDate('date', $oldAgeDate)->exists())->toBeFalse()
         ->and(AnalyticsDailyEvent::query()->count())->toBe(2)
         ->and(AnalyticsDailyEvent::query()->whereDate('date', $oldAgeDate)->exists())->toBeFalse();
+});
+
+it('streams CSV report exports directly without Spreadsheet DOM overhead and enforces SpreadsheetFileReader row limits', function (): void {
+    $this->seed(DatabaseSeeder::class);
+
+    $category = ProductCategory::query()->create([
+        'slug' => 'csv-cat-'.uniqid(),
+        'name' => ['ar' => 'قسم', 'en' => 'Category'],
+        'is_active' => true,
+    ]);
+    $product = Product::query()->create([
+        'product_category_id' => $category->id,
+        'slug' => 'csv-prod-'.uniqid(),
+        'name' => ['ar' => '=SUM(1,1) منتج', 'en' => 'Formula Product'],
+        'sale_price' => 30000,
+        'cost_price' => 15000,
+        'stock_quantity' => 4,
+        'is_published' => true,
+    ]);
+
+    Order::query()->create([
+        'reference' => 'TQ-CSV1',
+        'customer_name' => 'عميل تجربة',
+        'customer_phone' => '01000009999',
+        'fulfilment' => FulfilmentMethod::Pickup,
+        'status' => OrderStatus::Delivered,
+        'subtotal' => 30000,
+        'total' => 30000,
+        'locale' => 'ar',
+    ])->items()->create([
+        'product_id' => $product->id,
+        'product_name' => '=SUM(1,1) منتج',
+        'product_slug' => $product->slug,
+        'quantity' => 1,
+        'unit_price' => 30000,
+        'unit_cost_snapshot' => 15000,
+        'line_total' => 30000,
+    ]);
+
+    $exporter = app(ReportsExcelExporter::class);
+
+    $nonFinancialStream = $exporter->exportCsv('30d', null, null, false, 'ar');
+    ob_start();
+    $nonFinancialStream->sendContent();
+    $csvContent = (string) ob_get_clean();
+
+    expect($csvContent)->toStartWith("\xEF\xBB\xBF")
+        ->not->toContain('150')
+        ->toContain("'=SUM(1,1) منتج");
+
+    // Verify SpreadsheetFileReader row cap rejects > MAX_ROWS cleanly.
+    $tmpCsv = tempnam(sys_get_temp_dir(), 'tiqnia_max_rows_');
+    expect($tmpCsv)->not->toBeFalse();
+
+    try {
+        $lines = "col\n".str_repeat("val\n", SpreadsheetFileReader::MAX_ROWS + 2);
+        file_put_contents((string) $tmpCsv, $lines);
+        $uploaded = new UploadedFile((string) $tmpCsv, 'too-many-rows.csv', 'text/csv', null, true);
+
+        expect(fn (): array => SpreadsheetFileReader::readAllRows($uploaded))
+            ->toThrow(InvalidArgumentException::class);
+    } finally {
+        @unlink((string) $tmpCsv);
+    }
 });

@@ -4,10 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use App\Services\BackInStockAlertService;
-use App\Services\ProductPlaceholderResolver;
-use App\Services\SiteShellData;
-use App\Services\StoreCatalogFilterService;
+use App\Models\Concerns\FlushesContentCache;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -18,15 +15,14 @@ use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\Translatable\HasTranslations;
-use Throwable;
 
 // Target path in repo: app/Models/Product.php
 // Pattern copied from App\Models\Service (media conversions, coverUrl,
-// publicUrl, scopes, booted cache flush).
+// publicUrl, scopes, FlushesContentCache trait).
 //
 // SECURITY: cost_price is admin-only. It is deliberately absent from
-// publicDto(). Never add it to a public DTO, Blade view, sitemap entry,
-// or JSON-LD block. A Pest test asserts it never appears in public HTML.
+// ProductPresenter::publicDto(). Never add it to a public DTO, Blade view,
+// sitemap entry, or JSON-LD block. A Pest test asserts it never appears in public HTML.
 
 #[Fillable([
     'product_category_id',
@@ -49,6 +45,7 @@ use Throwable;
 ])]
 class Product extends Model implements HasMedia
 {
+    use FlushesContentCache;
     use HasTranslations;
     use InteractsWithMedia;
 
@@ -67,27 +64,6 @@ class Product extends Model implements HasMedia
                 $trimmed = trim($product->barcode);
                 $product->barcode = $trimmed !== '' ? $trimmed : null;
             }
-        });
-
-        static::saved(static function (): void {
-            SiteShellData::flushCache();
-        });
-
-        static::updated(static function (self $product): void {
-            $wasOutOfStock = $product->wasChanged('stock_quantity')
-                && (int) $product->getOriginal('stock_quantity') <= 0;
-
-            if ($wasOutOfStock && $product->is_published && $product->stock_quantity > 0) {
-                try {
-                    app(BackInStockAlertService::class)->notifyProductRestocked($product);
-                } catch (Throwable) {
-                    // Never allow stock-alert mail dispatch issues to fail a product or stock update.
-                }
-            }
-        });
-
-        static::deleted(static function (): void {
-            SiteShellData::flushCache();
         });
     }
 
@@ -281,62 +257,6 @@ class Product extends Model implements HasMedia
         return [
             'url' => null,
             'isCategoryFallback' => false,
-        ];
-    }
-
-    /**
-     * The ONLY product data a public controller may pass to a view.
-     * cost_price is intentionally absent.
-     *
-     * @return array{
-     *     id: int,
-     *     slug: string,
-     *     sku: ?string,
-     *     name: string,
-     *     description: string,
-     *     salePrice: int,
-     *     hasPrice: bool,
-     *     formattedSalePrice: string,
-     *     stockQuantity: int,
-     *     inStock: bool,
-     *     lowStock: bool,
-     *     isFeatured: bool,
-     *     cover: ?string,
-     *     coverIsCategoryFallback: bool,
-     *     url: string,
-     *     categorySlug: string,
-     *     categoryName: string,
-     *     brand: ?array{slug: string, badge: string, label: string},
-     *     placeholder: array{archetype: string, icon: string, tone: string},
-     *     whatsappUrl: string
-     * }
-     */
-    public function publicDto(string $locale, int $lowStockThreshold, string $whatsappUrl, string $coverConversion = 'card'): array
-    {
-        $sku = $this->barcode !== null && trim($this->barcode) !== '' ? trim($this->barcode) : null;
-        $resolvedCover = $this->resolvedCover($coverConversion);
-
-        return [
-            'id' => $this->id,
-            'slug' => $this->slug,
-            'sku' => $sku,
-            'name' => (string) $this->getTranslation('name', $locale, true),
-            'description' => (string) $this->getTranslation('description', $locale, true),
-            'salePrice' => $this->sale_price,
-            'hasPrice' => $this->sale_price > 0,
-            'formattedSalePrice' => $this->formattedSalePrice($locale),
-            'stockQuantity' => $this->stock_quantity,
-            'inStock' => ! $this->isOutOfStock(),
-            'lowStock' => $this->isLowStock($lowStockThreshold),
-            'isFeatured' => (bool) $this->is_featured,
-            'cover' => $resolvedCover['url'],
-            'coverIsCategoryFallback' => $resolvedCover['isCategoryFallback'],
-            'url' => $this->publicUrl($locale),
-            'categorySlug' => (string) ($this->category->slug ?? ''),
-            'categoryName' => (string) $this->category?->getTranslation('name', $locale, true),
-            'brand' => app(StoreCatalogFilterService::class)->detectBrandForProduct($this, $locale),
-            'placeholder' => app(ProductPlaceholderResolver::class)->forProduct($this),
-            'whatsappUrl' => $whatsappUrl,
         ];
     }
 }

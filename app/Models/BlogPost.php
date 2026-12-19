@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use App\Services\Blog\BlogHtmlSanitizer;
-use App\Services\SiteShellData;
+use App\Models\Concerns\FlushesContentCache;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -42,6 +41,7 @@ use Spatie\Translatable\HasTranslations;
 ])]
 class BlogPost extends Model implements HasMedia
 {
+    use FlushesContentCache;
     use HasTranslations;
     use InteractsWithMedia;
 
@@ -53,37 +53,6 @@ class BlogPost extends Model implements HasMedia
         'seo_title',
         'seo_description',
     ];
-
-    protected static function booted(): void
-    {
-        static::saving(static function (self $post): void {
-            $sanitizer = app(BlogHtmlSanitizer::class);
-            $rawBodies = $post->getTranslations('body');
-            $longestBody = '';
-
-            foreach ($rawBodies as $locale => $html) {
-                $clean = $sanitizer->sanitize(is_string($html) ? $html : '');
-                $post->setTranslation('body', $locale, $clean);
-                if (mb_strlen($clean) > mb_strlen($longestBody)) {
-                    $longestBody = $clean;
-                }
-            }
-
-            $post->reading_time_minutes = $sanitizer->estimateReadingTime($longestBody);
-
-            if ($post->is_published && $post->published_at === null) {
-                $post->published_at = now();
-            }
-        });
-
-        static::saved(static function (): void {
-            SiteShellData::flushCache();
-        });
-
-        static::deleted(static function (): void {
-            SiteShellData::flushCache();
-        });
-    }
 
     /**
      * @return array<string, string>

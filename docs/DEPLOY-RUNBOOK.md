@@ -20,7 +20,7 @@ Operational instructions for deploying and updating **Tiqnia** safely on the sha
    sudo mkdir -p /opt/tiqnia/{app,data/database,data/storage/app/public,data/logs,backups}
    ```
 2. Add a **read-only SSH Deploy Key** on the VPS (`ssh-keygen -t ed25519 -f ~/.ssh/tiqnia_deploy_key`) and register its `.pub` key in GitHub (`hany-php/tiqnia-website` -> Settings -> Deploy keys -> Allow write access **unchecked**).
-3. Clone into `/opt/tiqnia/app` and copy `.env.example` to `/opt/tiqnia/.env` (`chmod 600`), filling real production credentials.
+3. Clone into `/opt/tiqnia/app` and copy `.env.example` to `/opt/tiqnia/.env` (`chmod 600`), filling real production credentials. Verify `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://tiqniacom.com`, and `SESSION_SECURE_COOKIE=true` (auto-defaults to `true` in production/HTTPS via `config/session.php`; `http_only=true`, `same_site=lax`).
 
 ---
 

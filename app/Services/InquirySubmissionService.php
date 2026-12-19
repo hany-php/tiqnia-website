@@ -10,6 +10,7 @@ use App\Mail\InquiryNotificationMail;
 use App\Models\Inquiry;
 use App\Models\Service;
 use App\Settings\NotificationSettings;
+use App\Support\SafeLogContext;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
@@ -79,11 +80,11 @@ final class InquirySubmissionService
                 'email_sent_at' => now(),
             ])->save();
         } catch (Throwable $exception) {
-            // Keep the lead persisted in SQLite and avoid leaking PII in application logs.
-            Log::warning('Failed to dispatch inquiry notification email.', [
-                'inquiry_id' => $inquiry->id,
-                'exception' => $exception->getMessage(),
-            ]);
+            // Keep the lead persisted in SQLite and avoid leaking PII or SMTP details in logs.
+            Log::warning(
+                'Failed to dispatch inquiry notification email.',
+                SafeLogContext::exception($exception, ['inquiry_id' => $inquiry->id]),
+            );
         }
     }
 
@@ -97,10 +98,10 @@ final class InquirySubmissionService
             Mail::to(trim($inquiry->email))
                 ->send(new InquiryAutoReplyMail($inquiry, $this->notificationSettings));
         } catch (Throwable $exception) {
-            Log::warning('Failed to dispatch inquiry auto-reply email.', [
-                'inquiry_id' => $inquiry->id,
-                'exception' => $exception->getMessage(),
-            ]);
+            Log::warning(
+                'Failed to dispatch inquiry auto-reply email.',
+                SafeLogContext::exception($exception, ['inquiry_id' => $inquiry->id]),
+            );
         }
     }
 }

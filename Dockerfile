@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM dunglas/frankenphp:1.14.1-php8.6-alpine AS base
+FROM dunglas/frankenphp:1.14.2-php8.6-alpine AS base
 
 RUN apk add --no-cache \
     bash \

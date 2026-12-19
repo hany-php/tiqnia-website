@@ -50,6 +50,7 @@ Per owner requirement, **all project source code, configuration, database, uploa
 | `APP_KEY` | Laravel encryption key | Generate once (`php artisan key:generate`) and keep safe in `/opt/tiqnia/.env` |
 | `APP_ENV` / `APP_DEBUG` | Environment & debug flag | `production` / `false` |
 | `APP_URL` | Canonical public base URL | `https://tiqniacom.com` |
+| `SESSION_SECURE_COOKIE` | Secure session cookie flag | Defaults automatically to `true` when `APP_ENV=production` or `APP_URL` starts with `https://` (`config/session.php`). Set `SESSION_SECURE_COOKIE=true` explicitly in `/opt/tiqnia/.env` if desired; never set `false` in production. |
 | `APP_TIMEZONE` | Business timezone | `Africa/Cairo` |
 | `DB_DATABASE` | SQLite path inside container | `/data/database/database.sqlite` |
 | `MAIL_HOST` / `MAIL_PORT` / `MAIL_USERNAME` / `MAIL_PASSWORD` / `MAIL_FROM_ADDRESS` | Production SMTP credentials | Set real SMTP creds in `/opt/tiqnia/.env` (never Git) |

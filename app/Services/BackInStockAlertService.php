@@ -8,6 +8,7 @@ use App\Mail\BackInStockMail;
 use App\Models\Product;
 use App\Models\StockAlert;
 use App\Settings\NotificationSettings;
+use App\Support\SafeLogContext;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -90,10 +91,10 @@ final class BackInStockAlertService
         try {
             $this->mailConfigManager->apply($this->notificationSettings);
         } catch (Throwable $exception) {
-            Log::warning('Failed to apply mail configuration for stock alerts.', [
-                'product_id' => $product->id,
-                'exception' => $exception->getMessage(),
-            ]);
+            Log::warning(
+                'Failed to apply mail configuration for stock alerts.',
+                SafeLogContext::exception($exception, ['product_id' => $product->id]),
+            );
 
             return 0;
         }
@@ -117,11 +118,13 @@ final class BackInStockAlertService
                 $alert->forceFill(['notified_at' => now()])->save();
                 $sent++;
             } catch (Throwable $exception) {
-                Log::warning('Failed to send back-in-stock alert email.', [
-                    'stock_alert_id' => $alert->id,
-                    'product_id' => $product->id,
-                    'exception' => $exception->getMessage(),
-                ]);
+                Log::warning(
+                    'Failed to send back-in-stock alert email.',
+                    SafeLogContext::exception($exception, [
+                        'stock_alert_id' => $alert->id,
+                        'product_id' => $product->id,
+                    ]),
+                );
             }
         }
 

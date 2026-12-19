@@ -10,7 +10,6 @@ use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
-use PhpOffice\PhpSpreadsheet\Writer\Csv as CsvWriter;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx as XlsxWriter;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -32,7 +31,12 @@ final class ReportsExcelExporter
         $fileName = 'tiqnia-report-'.$report['period']['from_date'].'-to-'.$report['period']['to_date'].'.xlsx';
 
         return response()->streamDownload(static function () use ($spreadsheet): void {
-            (new XlsxWriter($spreadsheet))->save('php://output');
+            try {
+                (new XlsxWriter($spreadsheet))->save('php://output');
+            } finally {
+                $spreadsheet->disconnectWorksheets();
+                unset($spreadsheet);
+            }
         }, $fileName, [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         ]);
@@ -46,24 +50,25 @@ final class ReportsExcelExporter
         string $locale = 'ar',
     ): StreamedResponse {
         $report = $this->reportsService->build($preset, $customFrom, $customTo, $includeFinancial, $locale);
-        $spreadsheet = new Spreadsheet;
-        $sheet = $spreadsheet->getActiveSheet();
-        $sheet->setTitle('Tiqnia Report');
-
         $rows = $this->buildFlatCsvRows($report, $locale);
-        foreach ($rows as $rowIndex => $row) {
-            $sanitized = array_map(fn (mixed $cell): mixed => $this->sanitizeCell($cell), $row);
-            $sheet->fromArray([$sanitized], null, 'A'.($rowIndex + 1), true);
-        }
-
+        $sanitizedRows = array_map(
+            fn (array $row): array => array_map(fn (mixed $cell): string => (string) $this->sanitizeCell($cell), $row),
+            $rows,
+        );
         $fileName = 'tiqnia-report-'.$report['period']['from_date'].'-to-'.$report['period']['to_date'].'.csv';
 
-        return response()->streamDownload(static function () use ($spreadsheet): void {
-            $writer = new CsvWriter($spreadsheet);
-            $writer->setUseBOM(true);
-            $writer->setDelimiter(',');
-            $writer->setEnclosure('"');
-            $writer->save('php://output');
+        return response()->streamDownload(static function () use ($sanitizedRows): void {
+            $handle = fopen('php://output', 'wb');
+            if ($handle === false) {
+                return;
+            }
+
+            // Write UTF-8 BOM for clean Arabic Excel opening without allocating a Spreadsheet DOM.
+            fwrite($handle, "\xEF\xBB\xBF");
+            foreach ($sanitizedRows as $row) {
+                fputcsv($handle, $row, ',', '"', '');
+            }
+            fclose($handle);
         }, $fileName, [
             'Content-Type' => 'text/csv; charset=UTF-8',
         ]);

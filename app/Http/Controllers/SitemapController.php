@@ -15,6 +15,7 @@ use App\Models\YoutubeVideo;
 use App\Services\SeoMetaBuilder;
 use App\Settings\BlogSettings;
 use App\Settings\VideoSettings;
+use App\Support\ContentCacheRegistry;
 use DateTimeInterface;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -25,13 +26,12 @@ use Spatie\Sitemap\Tags\Url;
 
 final class SitemapController extends Controller
 {
-    public const CACHE_VERSION_KEY = 'tiqnia.sitemap.version';
+    public const CACHE_VERSION_KEY = ContentCacheRegistry::SITEMAP_VERSION_KEY;
 
     public function __invoke(Request $request, SeoMetaBuilder $seoMetaBuilder): Response
     {
         $origin = $seoMetaBuilder->resolveOrigin();
-        $rawVersion = Cache::get(self::CACHE_VERSION_KEY, 1);
-        $version = is_scalar($rawVersion) ? (string) $rawVersion : '1';
+        $version = ContentCacheRegistry::sitemapVersion();
         $cacheKey = 'tiqnia.sitemap.xml.'.$version.'.'.md5($origin);
 
         /** @var string $xml */

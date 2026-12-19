@@ -1,5 +1,6 @@
 param(
     [switch]$Full,
+    [switch]$Fix,
     [switch]$Resume,
     [ValidateRange(0, 7)][int]$From = 0,
     [ValidateRange(0, 7)][int]$Only = 0,
@@ -18,10 +19,12 @@ Usage: .\scripts\check.ps1 [OPTIONS]
 
 Runs the local 7-step quality gate.
 When a full check passed within the last 24 hours, Smart Incremental Mode runs
-automatically and only checks files added or modified since that passed baseline.
+automatically and runs full Larastan + full Pest whenever application/runtime
+files change (no silent Pest skips when app/ changes).
 
 Options:
   -Full         Force a full 7-step check across the entire repository
+  -Fix          Run Laravel Pint without --test to format PHP files before failing checks
   -Resume       Resume from the last failed step
   -From <1-7>   Start from step N and continue through step 7
   -Only <1-7>   Run only step N
@@ -30,7 +33,7 @@ Options:
 
 Steps:
   1  Forbidden files check (.github/workflows, tracked .env)
-  2  Laravel Pint style check
+  2  Laravel Pint style check (--test)
   3  Larastan static analysis (level 6)
   4  Pest unit & feature tests
   5  Frontend asset build (Vite + Tailwind)
@@ -112,10 +115,12 @@ if (-not $Full -and (Test-Path $passedStateFile)) {
 }
 
 $changedFiles = @()
+$existingChangedFiles = @()
 $changedPhp = @()
-$changedPhpstan = @()
 $changedPestTests = @()
 $changedE2e = @()
+$needsFullPhpstan = $false
+$needsFullPest = $false
 $needsVite = $false
 $needsPlaywrightAll = $false
 $needsComposerAudit = $false
@@ -123,20 +128,33 @@ $needsNpmAudit = $false
 
 if ($smartMode) {
     $raw = @()
-    $raw += Invoke-GitLines @('diff', '--name-only', '--diff-filter=ACMR', $lastPassedSha, 'HEAD')
-    $raw += Invoke-GitLines @('diff', '--name-only', '--diff-filter=ACMR', 'HEAD')
+    $raw += Invoke-GitLines @('diff', '--name-only', '--diff-filter=ACMRD', $lastPassedSha, 'HEAD')
+    $raw += Invoke-GitLines @('diff', '--name-only', '--diff-filter=ACMRD', 'HEAD')
     $raw += Invoke-GitLines @('ls-files', '--others', '--exclude-standard')
 
-    $changedFiles = $raw | Where-Object { $_ -and (Test-Path $_) } | Sort-Object -Unique
+    $changedFiles = $raw | Where-Object { $_ } | Sort-Object -Unique
+    $existingChangedFiles = $changedFiles | Where-Object { Test-Path $_ }
+
+    foreach ($f in $existingChangedFiles) {
+        $norm = $f -replace '\\', '/'
+        if ($norm -like '*.php') { $changedPhp += $norm }
+        if ($norm -match '^tests/(Unit|Feature)/.*Test\.php$') { $changedPestTests += $norm }
+        if ($norm -match '^tests/e2e/.*\.spec\.(ts|js)$') { $changedE2e += $norm }
+    }
 
     foreach ($f in $changedFiles) {
         $norm = $f -replace '\\', '/'
-        if ($norm -like '*.php') { $changedPhp += $norm }
-        if ($norm -match '^(app|config|database|routes)/.*\.php$') { $changedPhpstan += $norm }
-        if ($norm -match '^tests/(Unit|Feature)/.*Test\.php$') { $changedPestTests += $norm }
-        if ($norm -match '^tests/e2e/.*\.spec\.(ts|js)$') { $changedE2e += $norm }
+        if ($norm -match '^(app|config|database|routes)/.*\.php$' -or $norm -match '^(composer\.(json|lock)|phpstan\.neon)$') {
+            $needsFullPhpstan = $true
+        }
+        if ($norm -match '^(app|config|database|routes|lang)/.*\.php$' -or $norm -match '^(resources/views/|composer\.(json|lock)$|phpunit\.xml$)') {
+            $needsFullPest = $true
+        }
+        if (-not (Test-Path $f) -and $norm -match '^tests/(Unit|Feature)/.*\.php$') {
+            $needsFullPest = $true
+        }
         if ($norm -match '^(resources/|package\.json$|package-lock\.json$|vite\.config\.|tailwind\.config\.|postcss\.config\.)') { $needsVite = $true }
-        if ($norm -match '^(resources/(views|css|js)/|routes/|playwright\.config\.)') { $needsPlaywrightAll = $true }
+        if ($norm -match '^(resources/(views|css|js)/|routes/|lang/|playwright\.config\.)') { $needsPlaywrightAll = $true }
         if ($norm -match '^composer\.(json|lock)$') { $needsComposerAudit = $true }
         if ($norm -match '^package(-lock)?\.json$') { $needsNpmAudit = $true }
     }
@@ -160,8 +178,8 @@ function Test-NativeDocker {
 
 $needsDocker = (
     ((Should-RunStep 2) -and (-not $smartMode -or $changedPhp.Count -gt 0)) -or
-    ((Should-RunStep 3) -and (-not $smartMode -or $changedPhpstan.Count -gt 0)) -or
-    ((Should-RunStep 4) -and (-not $smartMode -or $changedPestTests.Count -gt 0)) -or
+    ((Should-RunStep 3) -and (-not $smartMode -or $needsFullPhpstan)) -or
+    ((Should-RunStep 4) -and (-not $smartMode -or $needsFullPest -or $changedPestTests.Count -gt 0)) -or
     ((Should-RunStep 6) -and (-not $smartMode -or $needsPlaywrightAll -or $changedE2e.Count -gt 0)) -or
     ((Should-RunStep 7) -and (-not $smartMode -or $needsComposerAudit))
 )
@@ -229,43 +247,44 @@ try {
 
     if (Should-RunStep 2) {
         $currentStep = 2
+        $pintArgs = if ($Fix) { @('exec', '-T', 'app', './vendor/bin/pint') } else { @('exec', '-T', 'app', './vendor/bin/pint', '--test') }
+        $pintActionLabel = if ($Fix) { 'Formatting PHP with Laravel Pint (-Fix)' } else { 'Checking PHP style with Laravel Pint (--test)' }
         if ($smartMode) {
             if ($changedPhp.Count -gt 0) {
-                Write-Host "[2/7] Auto-formatting PHP with Laravel Pint ($($changedPhp.Count) changed PHP file(s))..." -ForegroundColor Cyan
-                Invoke-DockerCompose (@('exec', '-T', 'app', './vendor/bin/pint') + $changedPhp)
+                Write-Host "[2/7] $pintActionLabel ($($changedPhp.Count) changed PHP file(s))..." -ForegroundColor Cyan
+                Invoke-DockerCompose ($pintArgs + $changedPhp)
             } else {
                 Write-Host "[2/7] Skipping Laravel Pint (no PHP files changed)." -ForegroundColor DarkGray
             }
         } else {
-            Write-Host "[2/7] Auto-formatting PHP with Laravel Pint..." -ForegroundColor Cyan
-            Invoke-DockerCompose @('exec', '-T', 'app', './vendor/bin/pint')
+            Write-Host "[2/7] $pintActionLabel..." -ForegroundColor Cyan
+            Invoke-DockerCompose $pintArgs
         }
     }
 
     if (Should-RunStep 3) {
         $currentStep = 3
-        if ($smartMode) {
-            if ($changedPhpstan.Count -gt 0) {
-                Write-Host "[3/7] Running Larastan static analysis ($($changedPhpstan.Count) changed file(s))..." -ForegroundColor Cyan
-                Invoke-DockerCompose (@('exec', '-T', 'app', './vendor/bin/phpstan', 'analyse', '--memory-limit=512M') + $changedPhpstan)
-            } else {
-                Write-Host "[3/7] Skipping Larastan (no app/config/database/routes PHP files changed)." -ForegroundColor DarkGray
-            }
+        if ($smartMode -and -not $needsFullPhpstan) {
+            Write-Host "[3/7] Skipping Larastan (no app/config/database/routes/composer/phpstan files changed)." -ForegroundColor DarkGray
         } else {
-            Write-Host "[3/7] Running Larastan static analysis (level 6)..." -ForegroundColor Cyan
-            Invoke-DockerCompose @('exec', '-T', 'app', './vendor/bin/phpstan', 'analyse', '--memory-limit=512M')
+            Write-Host "[3/7] Running full Larastan static analysis (level 6)..." -ForegroundColor Cyan
+            Invoke-DockerCompose @('exec', '-T', 'app', './vendor/bin/phpstan', 'analyse', '--memory-limit=1G')
         }
     }
 
     if (Should-RunStep 4) {
         $currentStep = 4
         if ($smartMode) {
-            if ($changedPestTests.Count -gt 0) {
+            if ($needsFullPest) {
+                Write-Host "[4/7] Running full Pest suite (application/config/database/routes/views/lang/composer changed)..." -ForegroundColor Cyan
+                Invoke-DockerCompose @('exec', '-T', 'app', 'php', 'artisan', 'optimize:clear')
+                Invoke-DockerCompose @('exec', '-T', 'app', 'php', '-d', 'memory_limit=512M', '-d', 'max_execution_time=0', './vendor/bin/pest')
+            } elseif ($changedPestTests.Count -gt 0) {
                 Write-Host "[4/7] Running Pest tests ($($changedPestTests.Count) changed test file(s))..." -ForegroundColor Cyan
                 Invoke-DockerCompose @('exec', '-T', 'app', 'php', 'artisan', 'optimize:clear')
                 Invoke-DockerCompose (@('exec', '-T', 'app', 'php', '-d', 'memory_limit=512M', '-d', 'max_execution_time=0', './vendor/bin/pest') + $changedPestTests)
             } else {
-                Write-Host "[4/7] Skipping Pest (no test files changed; use -Only 4 or -Full for the full suite)." -ForegroundColor DarkGray
+                Write-Host "[4/7] Skipping Pest (no application, config, view, lang, composer, or test files changed)." -ForegroundColor DarkGray
             }
         } else {
             Write-Host "[4/7] Running Pest unit & feature tests..." -ForegroundColor Cyan
@@ -277,9 +296,11 @@ try {
     if (Should-RunStep 5) {
         $currentStep = 5
         if ($smartMode -and -not $needsVite) {
-            Write-Host "[5/7] Skipping Vite build (no frontend assets changed)." -ForegroundColor DarkGray
+            Write-Host "[5/7] Skipping JS check & Vite build (no frontend assets changed)." -ForegroundColor DarkGray
         } else {
-            Write-Host "[5/7] Building frontend assets (Vite + Tailwind)..." -ForegroundColor Cyan
+            Write-Host "[5/7] Checking JS syntax & building frontend assets (Vite + Tailwind)..." -ForegroundColor Cyan
+            npm run lint:js
+            if ($LASTEXITCODE -ne 0) { throw "JS syntax check (npm run lint:js) failed." }
             npm run build
             if ($LASTEXITCODE -ne 0) { throw "Vite build failed." }
         }

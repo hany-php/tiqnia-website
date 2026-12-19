@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use App\Services\SiteShellData;
+use App\Models\Concerns\FlushesContentCache;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -38,6 +38,7 @@ use Spatie\Translatable\HasTranslations;
 ])]
 class YoutubeChannel extends Model implements HasMedia
 {
+    use FlushesContentCache;
     use HasTranslations;
     use InteractsWithMedia;
 
@@ -56,14 +57,6 @@ class YoutubeChannel extends Model implements HasMedia
             $channel->videos()->with('media')->each(static function (YoutubeVideo $video): void {
                 $video->delete();
             });
-        });
-
-        static::saved(static function (): void {
-            SiteShellData::flushCache();
-        });
-
-        static::deleted(static function (): void {
-            SiteShellData::flushCache();
         });
     }
 

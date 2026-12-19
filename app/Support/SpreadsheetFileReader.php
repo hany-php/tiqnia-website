@@ -14,10 +14,15 @@ use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx as XlsxWriter;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use ZipArchive;
 
 final class SpreadsheetFileReader
 {
     public const MAX_BYTES = 5 * 1024 * 1024;
+
+    public const MAX_UNCOMPRESSED_BYTES = 25 * 1024 * 1024;
+
+    public const MAX_ROWS = 10000;
 
     /**
      * @var list<string>
@@ -56,16 +61,28 @@ final class SpreadsheetFileReader
             return self::readCsvRows($path);
         }
 
+        self::assertXlsxSafeArchiveSize($path);
+
         $reader = new XlsxReader;
         $reader->setReadDataOnly(true);
 
         $spreadsheet = $reader->load($path);
-        $sheet = $spreadsheet->getActiveSheet();
 
-        /** @var list<array<int, mixed>> $rows */
-        $rows = array_values($sheet->toArray(null, true, true, false));
+        try {
+            $sheet = $spreadsheet->getActiveSheet();
 
-        return $rows;
+            if ($sheet->getHighestDataRow() > self::MAX_ROWS) {
+                throw new InvalidArgumentException('Spreadsheet exceeds the maximum supported limit of '.self::MAX_ROWS.' rows.');
+            }
+
+            /** @var list<array<int, mixed>> $rows */
+            $rows = array_values($sheet->toArray(null, true, true, false));
+
+            return $rows;
+        } finally {
+            $spreadsheet->disconnectWorksheets();
+            unset($spreadsheet);
+        }
     }
 
     public static function normalizeHeader(mixed $value): string
@@ -101,7 +118,12 @@ final class SpreadsheetFileReader
         }
 
         return response()->streamDownload(static function () use ($spreadsheet): void {
-            (new XlsxWriter($spreadsheet))->save('php://output');
+            try {
+                (new XlsxWriter($spreadsheet))->save('php://output');
+            } finally {
+                $spreadsheet->disconnectWorksheets();
+                unset($spreadsheet);
+            }
         }, $fileName, [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         ]);
@@ -146,14 +168,48 @@ final class SpreadsheetFileReader
             $reader->setEnclosure('"');
 
             $spreadsheet = $reader->load($tmpPath);
-            $sheet = $spreadsheet->getActiveSheet();
 
-            /** @var list<array<int, mixed>> $rows */
-            $rows = array_values($sheet->toArray(null, true, true, false));
+            try {
+                $sheet = $spreadsheet->getActiveSheet();
 
-            return $rows;
+                if ($sheet->getHighestDataRow() > self::MAX_ROWS) {
+                    throw new InvalidArgumentException('CSV file exceeds the maximum supported limit of '.self::MAX_ROWS.' rows.');
+                }
+
+                /** @var list<array<int, mixed>> $rows */
+                $rows = array_values($sheet->toArray(null, true, true, false));
+
+                return $rows;
+            } finally {
+                $spreadsheet->disconnectWorksheets();
+                unset($spreadsheet);
+            }
         } finally {
             @unlink($tmpPath);
+        }
+    }
+
+    private static function assertXlsxSafeArchiveSize(string $path): void
+    {
+        $zip = new ZipArchive;
+        if ($zip->open($path) !== true) {
+            throw new InvalidArgumentException('Unable to inspect uploaded .xlsx archive.');
+        }
+
+        try {
+            $totalUncompressed = 0;
+            for ($index = 0; $index < $zip->numFiles; $index++) {
+                $stat = $zip->statIndex($index);
+                if (is_array($stat)) {
+                    $totalUncompressed += max(0, (int) $stat['size']);
+                }
+
+                if ($totalUncompressed > self::MAX_UNCOMPRESSED_BYTES) {
+                    throw new InvalidArgumentException('Uploaded .xlsx file expands beyond safe size limits.');
+                }
+            }
+        } finally {
+            $zip->close();
         }
     }
 
