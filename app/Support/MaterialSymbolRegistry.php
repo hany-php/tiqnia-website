@@ -95,6 +95,9 @@ final class MaterialSymbolRegistry
         'build' => true,
         'shopping_bag' => true,
         'zoom_in' => true,
+        'article' => true,
+        'calendar_today' => true,
+        'laptop_windows' => true,
     ];
 
     /** @var list<string>|null */

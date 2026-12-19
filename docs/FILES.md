@@ -739,3 +739,4 @@ All 10 previously recorded gaps have been resolved:
 - **Storefront & Customer Domain Services:** `app/Services/StorefrontPageBuilder.php`, `app/Services/CustomerAccount/{CustomerAddressService,CustomerOrderService,CustomerPrivacyService}.php`.
 - **Import/Export & Studio Collaborators:** `app/Services/StoreImport/{InventoryCategoryMatcher,ZipMediaExtractor}.php`, `app/Services/SectionExcel/{SectionRowExporter,SectionRowImporter}.php`, `app/Filament/Resources/PageResource/Pages/Concerns/HandlesStudioMedia.php`.
 - **Database Performance Indexes:** `database/migrations/2026_12_19_000001_add_audit_performance_indexes.php` (`orders_created_at_status_index`, `products_published_sort_id_index`).
+- **Pagination Localization:** `lang/ar/pagination.php`, `lang/en/pagination.php` (eliminating raw `pagination.previous` / `pagination.next` keys site-wide).

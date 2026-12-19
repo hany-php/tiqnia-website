@@ -275,3 +275,54 @@ it('enforces default-deny blog permissions and renders Filament blog pages with 
     Livewire::test(CreateBlogPost::class)->assertOk()->assertDontSee('ui.admin_');
     Livewire::test(ManageBlogSettings::class)->assertOk()->assertDontSee('ui.admin_');
 });
+
+it('renders localized pagination labels and inline SVG icons on /blog without raw translation or icon keys', function (): void {
+    $this->seed(DatabaseSeeder::class);
+
+    $category = BlogCategory::query()->firstOrCreate(
+        ['slug' => 'laptops-guides'],
+        [
+            'name' => ['ar' => 'كمبيوتر ولابتوب', 'en' => 'Computers & Laptops'],
+            'icon' => 'laptop_windows',
+            'is_active' => true,
+            'sort_order' => 1,
+        ],
+    );
+
+    for ($i = 1; $i <= 14; $i++) {
+        BlogPost::query()->create([
+            'blog_category_id' => $category->id,
+            'slug' => 'pagination-check-post-'.$i,
+            'title' => ['ar' => 'مقال تجريبي '.$i, 'en' => 'Sample Post '.$i],
+            'excerpt' => ['ar' => 'ملخص المقال '.$i, 'en' => 'Post excerpt '.$i],
+            'body' => ['ar' => '<p>محتوى المقال</p>', 'en' => '<p>Post body</p>'],
+            'is_published' => true,
+            'published_at' => now()->subDays($i),
+            'sort_order' => $i,
+        ]);
+    }
+
+    $response = $this->get('/blog')
+        ->assertOk()
+        ->assertDontSee('pagination.previous')
+        ->assertDontSee('pagination.next')
+        ->assertDontSee('>article<', false)
+        ->assertDontSee('>laptop_windows<', false)
+        ->assertDontSee('>calendar_today<', false)
+        ->assertSee('السابق')
+        ->assertSee('التالي');
+
+    expect(__('pagination.previous', locale: 'ar'))->toContain('السابق')
+        ->and(__('pagination.next', locale: 'ar'))->toContain('التالي')
+        ->and(__('pagination.previous', locale: 'en'))->toContain('Previous')
+        ->and(__('pagination.next', locale: 'en'))->toContain('Next');
+
+    $this->get('/en/blog')
+        ->assertOk()
+        ->assertDontSee('pagination.previous')
+        ->assertDontSee('pagination.next')
+        ->assertSee('Previous')
+        ->assertSee('Next');
+
+    expect($response->getStatusCode())->toBe(200);
+});

@@ -1,5 +1,6 @@
 @extends('layouts.app', [
     'seo' => $seo ?? null,
+    'loadMaterialSymbolsFont' => $loadMaterialSymbolsFont ?? false,
 ])
 
 @section('content')

@@ -14,6 +14,7 @@ use App\Models\YoutubePlaylist;
 use App\Models\YoutubeVideo;
 use App\Services\Blog\BlogPublicCatalog;
 use App\Services\JsonLdBuilder;
+use App\Services\MaterialSymbolCatalog;
 use App\Services\ProductPresenter;
 use App\Services\SeoMetaBuilder;
 use App\Services\SiteShellData;
@@ -126,6 +127,11 @@ final class BlogController extends Controller
             ],
         );
 
+        $usedIcons = array_merge(
+            ['article', 'calendar_today', 'schedule', 'search', 'arrow_forward'],
+            array_map(static fn (array $category): string => $category['icon'], $categories),
+        );
+
         return view('blog.index', [
             'shell' => $shell,
             'seo' => $seo,
@@ -137,6 +143,7 @@ final class BlogController extends Controller
             'activeCategorySlug' => $activeCategorySlug,
             'search' => $search,
             'showReadingTime' => $blogSettings->show_reading_time,
+            'loadMaterialSymbolsFont' => MaterialSymbolCatalog::needsFontForIcons($usedIcons),
         ]);
     }
 
@@ -292,6 +299,11 @@ final class BlogController extends Controller
             ],
         );
 
+        $usedIcons = array_merge(
+            ['article', 'person', 'calendar_today', 'schedule', 'arrow_forward', 'chat'],
+            array_map(static fn (array $service): string => $service['icon'], $relatedServices),
+        );
+
         return view('blog.show', [
             'shell' => $shell,
             'seo' => $seo,
@@ -306,6 +318,7 @@ final class BlogController extends Controller
             'featuredPlaylist' => $featuredPlaylist,
             'relatedPosts' => $relatedPosts,
             'isPreview' => $canPreview && (! $post->is_published || ($post->published_at !== null && $post->published_at->isFuture())),
+            'loadMaterialSymbolsFont' => MaterialSymbolCatalog::needsFontForIcons($usedIcons),
         ]);
     }
 }

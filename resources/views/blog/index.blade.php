@@ -1,5 +1,6 @@
 @extends('layouts.app', [
     'seo' => $seo ?? null,
+    'loadMaterialSymbolsFont' => $loadMaterialSymbolsFont ?? false,
 ])
 
 @section('content')
@@ -103,7 +104,7 @@
 
                 @if ($paginator->hasPages())
                     <div class="mt-10">
-                        {{ $paginator->links() }}
+                        {{ $paginator->links('components.ui.pagination') }}
                     </div>
                 @endif
             @endif

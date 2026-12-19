@@ -127,7 +127,7 @@
                             @endforeach
                         </div>
 
-                        <div>{{ $orders->links() }}</div>
+                        <div>{{ $orders->links('components.ui.pagination') }}</div>
                     @endif
                 </div>
             </div>
