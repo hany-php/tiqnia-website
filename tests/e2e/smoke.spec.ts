@@ -498,6 +498,19 @@ test.describe('Phase 7a Store Catalogue, Cart, Checkout & A11y', () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
       await assertAxeClean(page);
 
+      // Verify coupon form (when enabled) stays strictly inside its summary card container (no flex overflow).
+      const couponForm = page.locator('form[action$="/cart/coupon"]').first();
+      if ((await couponForm.count()) > 0 && (await couponForm.isVisible())) {
+        const couponCheck = await couponForm.evaluate((form) => {
+          const btn = form.querySelector('button[type="submit"]');
+          if (!btn) return true;
+          const formRect = form.getBoundingClientRect();
+          const btnRect = btn.getBoundingClientRect();
+          return btnRect.left >= formRect.left - 2 && btnRect.right <= formRect.right + 2;
+        });
+        expect(couponCheck).toBe(true);
+      }
+
       // Navigate to /checkout and verify honeypot field + validation + a11y
       await page.locator('a[href$="/checkout"]').click();
       await expect(page).toHaveURL(/\/checkout$/);
@@ -606,6 +619,8 @@ test.describe('Phase 8 YouTube Video Library (/videos & /en/videos)', () => {
       ['/en/videos/playlists', 'en', 'ltr'],
       ['/blog', 'ar', 'rtl'],
       ['/en/blog', 'en', 'ltr'],
+      ['/return-policy', 'ar', 'rtl'],
+      ['/en/return-policy', 'en', 'ltr'],
       ['/wishlist', 'ar', 'rtl'],
       ['/en/wishlist', 'en', 'ltr'],
       ['/account/login', 'ar', 'rtl'],
@@ -617,6 +632,37 @@ test.describe('Phase 8 YouTube Video Library (/videos & /en/videos)', () => {
       expect(res?.status()).toBe(200);
       await expect(page.locator('html')).toHaveAttribute('lang', expectedLang);
       await expect(page.locator('html')).toHaveAttribute('dir', expectedDir);
+      await expect(page.locator('h1')).toBeVisible();
+      const bodyText = await page.locator('body').innerText();
+      expect(bodyText).not.toMatch(/pagination\.(previous|next)/);
+      expect(bodyText).not.toMatch(/\b(article|laptop_windows|calendar_today|assignment_return|build_circle)\b/);
+      // WCAG 2.5.3 Label in Name: language switcher accessible name includes visible text.
+      const langSwitch = page.locator('[data-testid="lang-switch"]');
+      if ((await langSwitch.count()) > 0 && (await langSwitch.isVisible())) {
+        const visibleText = (await langSwitch.innerText()).trim();
+        const ariaLabel = (await langSwitch.getAttribute('aria-label')) ?? '';
+        expect(ariaLabel).toContain(visibleText);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+      await assertAxeClean(page);
+    }
+
+    // If any published blog post or playlist exists, verify detail view too.
+    await page.goto('/blog');
+    const firstPostLink = page.locator('article h3 a[href^="/blog/"]').first();
+    if ((await firstPostLink.count()) > 0) {
+      await firstPostLink.click();
+      await expect(page).toHaveURL(/\/blog\/[a-z0-9-]+$/);
+      await expect(page.locator('h1')).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+      await assertAxeClean(page);
+    }
+
+    await page.goto('/videos/playlists');
+    const firstPlaylistLink = page.locator('article a[href^="/videos/playlists/"]').first();
+    if ((await firstPlaylistLink.count()) > 0) {
+      await firstPlaylistLink.click();
+      await expect(page).toHaveURL(/\/videos\/playlists\/[a-z0-9-]+$/);
       await expect(page.locator('h1')).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
       await assertAxeClean(page);

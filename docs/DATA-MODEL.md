@@ -416,3 +416,7 @@ Zero cookies, zero third-party scripts, and zero raw IP addresses or User-Agents
 - `coupon_product`: `id`, `coupon_id` (`FK -> coupons`, `cascadeOnDelete`), `product_id` (`FK -> products`, `cascadeOnDelete`), `UNIQUE(coupon_id, product_id)`. Restricts scoped coupons (`applies_to_all_products = false`) — both discount math and `min_order_subtotal` — strictly to matching cart items.
 - `customer_wishlists`: `id`, `customer_id` (`FK -> customers`, `cascadeOnDelete`), `product_id` (`FK -> products`, `cascadeOnDelete`), `created_at`, `UNIQUE(customer_id, product_id)`.
 - `stock_alerts`: `id`, `product_id` (`FK -> products`, `cascadeOnDelete`), `customer_id` (`nullable FK -> customers`, `nullOnDelete`), `email` (`150`), `locale` (`ar`|`en`), `unsubscribe_token` (`64 UNIQUE`), `consent_accepted_at` (`timestamp`), `notified_at` (`nullable timestamp`, indexed), `UNIQUE(product_id, email)`.
+
+## Performance Indexes (`2026_12_19_000001_add_audit_performance_indexes.php`)
+- `orders_created_at_status_index` on `orders(created_at, status)` — converts date-range sales/report aggregations and `order_items` joins from index/table scans into covering index `SEARCH`.
+- `products_published_sort_id_index` on `products(is_published, sort_order, id)` — eliminates `USE TEMP B-TREE FOR ORDER BY` on filtered `/shop` listings.

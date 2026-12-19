@@ -210,13 +210,13 @@ flowchart LR
 | 8.8 | الإغلاق | Playwright (عربي/إنجليزي · 375px/1440px) + بوابة الجودة + التوثيق |
 
 ### بوابة الاختبار (Test Gate)
-- [ ] تحليل كل أشكال روابط يوتيوب (فيديو وقناة) — اختبارات وحدة.
-- [ ] جلب القناة والفيديوهات باستخدام `Http::fake` (من غير اتصال حقيقي) + حالة نفاد الحصة + مفتاح غلط.
-- [ ] **منع التكرار:** في الإضافة، التعديل، الاستيراد الجماعي، ومستوى قاعدة البيانات — والرسالة فيها اسم القناة الصح.
-- [ ] الصلاحيات: مستخدم من غير صلاحية مايقدرش يشوف/يضيف/يحذف.
-- [ ] الصفحات العامة 200، المخفي 404، الـ JSON-LD صحيح، الفيديو في `sitemap.xml`.
-- [ ] الأوضاع الخمسة في منشئ الصفحات والويدجت المرنة.
-- [ ] `pint` + `phpstan` + `pest` + `npm run build` + `playwright` كلها ناجحة.
+- [x] تحليل كل أشكال روابط يوتيوب (فيديو وقناة) — اختبارات وحدة (`YoutubeUrlParserTest`).
+- [x] جلب القناة والفيديوهات باستخدام `Http::fake` (من غير اتصال حقيقي) + حالة نفاد الحصة + مفتاح غلط (`YoutubeApiClientTest`).
+- [x] **منع التكرار:** في الإضافة، التعديل، الاستيراد الجماعي، ومستوى قاعدة البيانات — والرسالة فيها اسم القناة الصح (`YoutubeVideosAndChannelsTest`).
+- [x] الصلاحيات: مستخدم من غير صلاحية مايقدرش يشوف/يضيف/يحذف (`UserPermissionsTest`).
+- [x] الصفحات العامة 200، المخفي 404، الـ JSON-LD صحيح، الفيديو في `sitemap.xml` (`PublicVideosAndSeoTest`).
+- [x] الأوضاع الخمسة في منشئ الصفحات والويدجت المرنة (`PublicVideosAndSeoTest` + `PageStudioParityTest`).
+- [x] `pint` + `phpstan` + `pest` + `npm run build` + `playwright` كلها ناجحة (`scripts/check.ps1 -Full`).
 
 ### ملفات التوثيق اللي اتحدّثت بالخطة (2 ديسمبر 2026)
 `docs/VIDEOS-PLAN.md` (الملف ده) · `docs/README.md` · `docs/ROADMAP.md` (المرحلة 8) · `docs/DATA-MODEL.md` · `docs/ARCHITECTURE.md` · `docs/FILES.md` · `docs/SEO.md` · `docs/SECURITY.md` · `docs/OPEN-QUESTIONS.md` · `docs/adr/0011-youtube-video-library.md` (جديد) · `docs/CHANGELOG.md` · `README.md` (عربي + إنجليزي).

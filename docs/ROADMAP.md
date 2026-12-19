@@ -21,6 +21,7 @@
 | **7ج** | **مزامنة كميات المخزون تلقائياً مع نظام المحل (`TechZone-POS`)** *(جانب الموقع مكتمل · [`EXPANSION-PLAN.md`](EXPANSION-PLAN.md))* | ✅ |
 | **11** | **مركز التقارير والإحصائيات التفصيلية داخل لوحة التحكم** (المبيعات، الأرباح، الزيارات، المحتوى، Excel) *(مكتملة · [`EXPANSION-PLAN.md`](EXPANSION-PLAN.md))* | ✅ |
 | **12** | **تحسينات المتجر واللوجستيات** (مناطق الشحن، كوبونات الخصم، الفاتورة القابلة للطباعة، المفضلة وتنبيهات التوفر) | ✅ |
+| **13** | **الإغلاق والجودة الشاملة** (رفع Mobile Lighthouse Accessibility إلى `100/100`، توسيع تغطية Playwright E2E، مزامنة الوثائق المتأخرة، وتوثيق النسخ الاحتياطي خارج السيرفر) | ✅ |
 
 دليل الرموز: `⬜` لم تبدأ · `🟡` قيد التنفيذ · `🧪` في مرحلة الاختبار · `✅` معتمدة من المالك
 
@@ -273,3 +274,30 @@
 - [x] `OrderInvoiceTest`: منع `IDOR` على فواتير الزوار والعملاء، صلاحية `orders.view` لفواتير الإدارة، وترويسة `noindex, nofollow`.
 - [x] `WishlistAndStockAlertsTest`: تبديل المفضلة عبر AJAX ودمجها عند الدخول، إرسال تنبيه عودة المخزون مرة واحدة عند التوريد أو إلغاء الطلب، وإلغاء الاشتراك بالتوكن.
 - [x] `UserPermissionsTest` (`115` صلاحية) + `TranslationIntegrityTest` + `Laravel Pint` + `Larastan` مستوى 6 + `Playwright/Axe` + بوابة الجودة الشاملة (`check.ps1`).
+
+---
+
+## المرحلة 13: الإغلاق والجودة الشاملة (`Quality, Accessibility & Documentation Closure`) — `✅` (`2026-12-19`)
+**الهدف:** إغلاق جميع فجوات الإتاحة والتوثيق واختبارات المتصفح المتبقية بعد المراحل `0–12` وتدقيق `2026-12-19` بدون أي حزم خارجية جديدة أو تعديلات على قاعدة البيانات.
+
+**المهام**
+- [x] **13.1 الإتاحة والأيقونات (`100/100` Mobile Lighthouse Accessibility):**
+  - إضافة متغير `--color-primary-text` (`#3d4199` في النهاري / `#a5b4fc` في الليلي) في `resources/css/app.css` وتطبيقه على `stats_band.blade.php` و`features_grid.blade.php` لرفع التباين في الوضع الداكن (من `2.05:1` / `1.72:1` إلى `> 8.3:1`).
+  - إصلاح `label-content-name-mismatch` (`WCAG 2.5.3`) في مبدّل اللغة (`navbar.blade.php`) ليضمّن النص المرئي في بداية `aria-label`.
+  - إضافة أيقونات SVG الرسمية من `fonts.gstatic.com` لـ `assignment_return` و`build_circle` وتحديث مسارَي `article` و`laptop_windows` في `material-icon.blade.php` و`MaterialSymbolRegistry.php` دون تحميل خط الـ 4MB.
+- [x] **13.2 توسيع اختبارات المتصفح (`tests/e2e/smoke.spec.ts`):**
+  - تغطية `/return-policy` و`/en/return-policy`، فحص خلو الصفحات من نصوص `pagination.*` وأسماء الأيقونات الخام، تحقق `WCAG 2.5.3` لمبدّل اللغة، التحقق من بقاء نموذج الكوبون داخل حدود بطاقة الملخص، وزيارة صفحات تفاصيل مقال المدونة وقائمة تشغيل الفيديو عند توفر محتوى منشور.
+- [x] **13.3 مزامنة الوثائق المتأخرة ومراجعة `scripts/backup.sh`:**
+  - تحديث مربعات الاختبار في `docs/STORE-PLAN.md` (§7) و`docs/VIDEOS-PLAN.md`، وتوثيق الفهارس الجديدة في `docs/DATA-MODEL.md`، وتحديث حالة `docs/PRD.md`، وتوضيح النسخ الاحتياطي خارج السيرفر (`Off-site Backup`) في `docs/DEPLOYMENT.md` بعد مراجعة سلامة `scripts/backup.sh`.
+
+**بوابة الاختبار (`Test Gate 13`)**
+- [x] Mobile Lighthouse Accessibility: `/` (**`100`** · `355 KB`) و`/return-policy` (**`100`** · `344 KB`).
+- [x] بوابة الجودة الكاملة (`scripts/check.ps1 -Full`) + الفحص الأمني الإلزامي (`SecurityAuditService::runScan(true, true)`).
+
+---
+
+## الخطط المستقبلية والمؤجلة بقرار المالك
+- **المرحلة `7ب` — بوابات الدفع الإلكتروني أونلاين** (بطاقات / محافظ) — مؤجلة لقرار لاحق.
+- **المرحلة `7ج` — ربط تطبيق سطح المكتب `TechZone-POS`** — مؤجل (جانب الموقع جاهز ومغلق بـ `Kill Switch`).
+- **شات بوت ذكي تفاعلي `A2UI`** ([`docs/FUTURE-A2UI-CHATBOT.md`](FUTURE-A2UI-CHATBOT.md)) — مؤجل كخطة مستقبلية.
+- **إشعارات الطلبات التلقائية عبر WhatsApp Business API** — مؤجلة كخطة مستقبلية.

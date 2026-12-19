@@ -98,6 +98,8 @@ final class MaterialSymbolRegistry
         'article' => true,
         'calendar_today' => true,
         'laptop_windows' => true,
+        'assignment_return' => true,
+        'build_circle' => true,
     ];
 
     /** @var list<string>|null */

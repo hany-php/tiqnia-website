@@ -173,7 +173,7 @@
                 data-testid="lang-switch"
                 hreflang="{{ $shell->isRtl ? 'en' : 'ar' }}"
                 lang="{{ $shell->isRtl ? 'en' : 'ar' }}"
-                aria-label="{{ __('ui.language_switcher_label') }}"
+                aria-label="{{ __('ui.switch_language') }} — {{ __('ui.language_switcher_label') }}"
                 class="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 rounded-lg border border-[var(--color-border)] text-sm font-medium text-[var(--color-text)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] transition-colors whitespace-nowrap"
             >
                 <x-ui.material-icon name="translate" class="w-4 h-4 shrink-0 text-[var(--color-secondary-dark)]" />

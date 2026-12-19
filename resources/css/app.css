@@ -25,6 +25,7 @@
   --color-border: #e2e8f0;
   --color-primary: #3d4199;
   --color-primary-hover: #333680;
+  --color-primary-text: #3d4199;
   --color-secondary: #1c84c3;
   --color-secondary-dark: #146699;
   --color-surface: #f8fafc;
@@ -52,6 +53,7 @@
 
 :root:has(> head > meta[name='color-scheme'][content='light']) {
   --color-border: #e2e8f0;
+  --color-primary-text: var(--color-primary);
   --color-surface: var(--color-surface-light);
   --color-surface-card: #fff;
   --color-text: var(--color-text-light);
@@ -64,6 +66,7 @@
   --color-accent-text: #fbcfe8;
   --color-accent-tint: #500724;
   --color-border: #1e293b;
+  --color-primary-text: #a5b4fc;
   --color-secondary-dark: #7dd3fc;
   --color-surface: #0b1120;
   --color-surface-card: #0f172a;
@@ -84,6 +87,7 @@
     --color-accent-text: #fbcfe8;
     --color-accent-tint: #500724;
     --color-border: #1e293b;
+    --color-primary-text: #a5b4fc;
     --color-secondary-dark: #7dd3fc;
     --color-surface: #0b1120;
     --color-surface-card: #0f172a;

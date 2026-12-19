@@ -42,7 +42,7 @@
             <div class="grid {{ $gridColsClass }} gap-6">
                 @foreach ($data['items'] as $item)
                     <div class="p-6 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] text-[var(--color-text)] shadow-xs">
-                        <div class="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-[var(--color-accent-tint)] text-[var(--color-primary)] mb-4">
+                        <div class="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-[var(--color-accent-tint)] text-[var(--color-primary-text)] mb-4">
                             <x-ui.material-icon :name="$item['icon']" class="w-6 h-6" />
                         </div>
 

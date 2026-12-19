@@ -4,6 +4,20 @@
 
 ---
 
+## [2026-12-19] — Phase 13: Quality, Accessibility (`100/100`), E2E Coverage & Documentation Closure
+
+### Fixed (Accessibility & Official Inline Material Symbols)
+- **Dark-Mode Primary Text Contrast (`WCAG AA/AAA`):** Added `--color-primary-text` (`#3d4199` in light mode, `#a5b4fc` in both `[content='dark']` and `@media (prefers-color-scheme: dark)` blocks) in [`resources/css/app.css`](../resources/css/app.css) and applied it to [`resources/views/blocks/stats_band.blade.php`](../resources/views/blocks/stats_band.blade.php) and [`resources/views/blocks/features_grid.blade.php`](../resources/views/blocks/features_grid.blade.php), resolving `2.05:1` / `1.72:1` dark-mode contrast failures without altering primary button backgrounds.
+- **Language Switcher Accessible Name (`WCAG 2.5.3`):** Updated [`resources/views/components/layout/navbar.blade.php`](../resources/views/components/layout/navbar.blade.php) `aria-label` to `{{ __('ui.switch_language') }} — {{ __('ui.language_switcher_label') }}` so the visible text appears inside the accessible name across Arabic and English.
+- **Official Return-Policy & Blog Inline SVG Paths:** Added official Google Material Symbols Outlined paths (`fonts.gstatic.com`) for `assignment_return` (`directional: true`) and `build_circle`, and updated `article` and `laptop_windows` to exact official paths in [`resources/views/components/ui/material-icon.blade.php`](../resources/views/components/ui/material-icon.blade.php) and [`app/Support/MaterialSymbolRegistry.php`](../app/Support/MaterialSymbolRegistry.php) (`0.0 KB` WOFF2 font download).
+- **Verified Mobile Lighthouse Accessibility (`2026-12-19`):** `/` (`97 → 100`, `355 KB`), `/return-policy` (`96 → 100`, `perf=99`, `344 KB`).
+
+### Added (E2E Coverage) & Docs Sync
+- Expanded [`tests/e2e/smoke.spec.ts`](../tests/e2e/smoke.spec.ts) to verify `/return-policy` & `/en/return-policy`, zero raw `pagination.*` or icon text across bilingual pages, `WCAG 2.5.3` language-switcher accessible name matching, coupon form container bounds (no overflow), and detail navigation for published blog posts and playlists.
+- Synchronized [`docs/ROADMAP.md`](ROADMAP.md) (Phase 13 + deferred plans), [`docs/STORE-PLAN.md`](STORE-PLAN.md) (§7), [`docs/VIDEOS-PLAN.md`](VIDEOS-PLAN.md), [`docs/DATA-MODEL.md`](DATA-MODEL.md) (2026-12-19 composite indexes), [`docs/PRD.md`](PRD.md), [`docs/DEPLOYMENT.md`](DEPLOYMENT.md) (off-site backup note after reviewing [`scripts/backup.sh`](../scripts/backup.sh)), [`README.md`](../README.md), and [`docs/FILES.md`](FILES.md).
+
+---
+
 ## [2026-12-19] — Full Audit Remediation Completion (`AI-AUDIT-REMEDIATION-BRIEF.md`)
 
 ### Fixed (Localized Pagination & Blog Inline SVG Icons)

@@ -39,7 +39,7 @@
                         <dd @class([
                             'text-3xl sm:text-4xl font-extrabold tracking-tight mb-1',
                             'text-white' => $inverted,
-                            'text-[var(--color-primary)]' => ! $inverted,
+                            'text-[var(--color-primary-text)]' => ! $inverted,
                         ]) @if (! $isWordSuffix) dir="ltr" @endif>
                             {{ $statValue }}@if ($isWordSuffix) {{ $statSuffix }}@else{{ $statSuffix }}@endif
                         </dd>

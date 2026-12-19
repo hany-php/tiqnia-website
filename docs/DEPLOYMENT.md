@@ -83,7 +83,7 @@ Per owner requirement, **all project source code, configuration, database, uploa
   1. Atomic WAL-safe `sqlite3 .backup` + `PRAGMA integrity_check` (`chmod 600`) saved under `backups/daily/db-YYYYMMDD-HHMMSS.sqlite`.
   2. `tar -czf` of `storage/app/public` (excluding `.env` secrets, verified with `tar -tzf`, `chmod 600`).
   3. Permissions enforced via `umask 077` and `chmod 700` on `backups/`, `backups/daily/`, `backups/weekly/`.
-- **Retention:** Automatic pruning keeps **14 daily** + **4 weekly** backups (Sunday / `--weekly` copy); copy weekly archive off-server if external storage is configured.
+- **Retention:** Automatic pruning keeps **14 daily** + **4 weekly** backups (Sunday / `--weekly` copy); copy weekly archive off-server (e.g., encrypted `rclone` / SFTP sync to secondary storage) for disaster recovery against full-VPS loss.
 - **Restore Drill:** Run `./scripts/backup.sh --restore-drill` (extracts latest snapshot & media into an isolated temp directory, checks `PRAGMA integrity_check` and core table row counts, cleans up without touching live data).
 
 ---
