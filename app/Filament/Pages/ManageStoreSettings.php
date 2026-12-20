@@ -14,6 +14,7 @@ use BackedEnum;
 use Closure;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -85,6 +86,32 @@ class ManageStoreSettings extends SettingsPage
                                             ->minValue(0)
                                             ->maxValue(100)
                                             ->required(),
+                                        TagsInput::make('shipping_carriers')
+                                            ->label(__('ui.admin_store_shipping_carriers'))
+                                            ->helperText(__('ui.admin_store_shipping_carriers_helper'))
+                                            ->splitKeys(['Enter', ','])
+                                            ->nestedRecursiveRules(['string', 'max:80'])
+                                            ->columnSpanFull(),
+                                        TextInput::make('return_window_days')
+                                            ->label(__('ui.admin_store_return_window_days'))
+                                            ->helperText(__('ui.admin_store_return_window_days_helper'))
+                                            ->numeric()
+                                            ->integer()
+                                            ->minValue(1)
+                                            ->maxValue(90)
+                                            ->required(),
+                                        TextInput::make('review_request_days')
+                                            ->label(__('ui.admin_store_review_request_days'))
+                                            ->helperText(__('ui.admin_store_review_request_days_helper'))
+                                            ->numeric()
+                                            ->integer()
+                                            ->minValue(1)
+                                            ->maxValue(60)
+                                            ->required(),
+                                        Toggle::make('status_emails_enabled')
+                                            ->label(__('ui.admin_store_status_emails_enabled')),
+                                        Toggle::make('review_request_enabled')
+                                            ->label(__('ui.admin_store_review_request_enabled')),
                                         TextInput::make('coupon_code_prefix')
                                             ->label(__('ui.admin_store_coupon_prefix'))
                                             ->helperText(__('ui.admin_store_coupon_prefix_helper'))

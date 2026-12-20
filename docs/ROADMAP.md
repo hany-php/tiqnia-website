@@ -312,6 +312,23 @@
 
 ---
 
+## المرحلة 15: التشغيل اللوجستي، المرتجعات، الرسائل التلقائية، وتدقيق الأمان والأداء (`Operations, Returns, Lifecycle Emails & Security Audit`) — `✅` (`2026-12-20`)
+**الهدف:** استكمال أدوات ما بعد البيع والتشغيل اليومي (تتبع الشحنات، بوليصة الشحن، المرتجعات وفق قانون حماية المستهلك المصري `14` يوماً، رسائل حالة الطلب وطلب التقييم، السلات المتروكة بموافقة صريحة، اختبار الضغط، تدقيق أمان المرحلة 14، وتجربة استرجاع النسخ الاحتياطي) بدون أي حزم خارجية جديدة.
+
+**المهام**
+- [x] **15.1 + 15.2 رسائل حالة الطلب وطلبات التقييم بعد التسليم:** `OrderStatusChangedMail` و`OrderObserver` لإرسال بريد تلقائي عند كل انتقال حالة (للعملاء ذوي البريد)، وأمر مجدول ساعياً `reviews:request` يرسل `OrderReviewRequestMail` مرة واحدة فقط بعد **`3` أيام** من التسليم (`store.review_request_days = 3`).
+- [x] **15.3 السلات المتروكة بموافقة صريحة (PDPL):** جدول `abandoned_carts` (معرّفات المنتجات/الباقات والكميات فقط دون أسعار)، نموذج اختياري مستقل في `/checkout` يتطلب موافقة صريحة (`consent`) وهاتف أو بريد (`POST /checkout/remind`)، حذف تلقائي عند إتمام الطلب، تقليم يومي `abandoned-carts:prune` بعد `30` يوماً، ورابط تذكير واتساب في `AbandonedCartResource`.
+- [x] **15.4 + 15.6 تتبع الشحنات وبوليصة الشحن القابلة للطباعة:** قائمة شركات شحن قابلة للتعديل من `StoreSettings` مع خيار «أخرى»، تسجيل رقم التتبع وختم `shipped_at` مرة واحدة عبر `ShipmentService`، عرض التتبع بصفحة الطلب، وبوليصة `/admin/orders/{order}/waybill` (`A6`/`A4` بصلاحية `orders.view`).
+- [x] **15.5 المرتجعات والاستبدال (`14` يوماً):** جدولا `order_returns` و`order_return_items`، طلب إرجاع من `/account/orders/{reference}/returns` خلال نافذة `14` يوماً من التسليم (`store.return_window_days = 14`)، إدارة الحالة من `OrderReturnResource`، وخصم صافي المرتجعات والتكلفة (`received`/`refunded`) تلقائياً من تقارير المبيعات والأرباح.
+- [x] **15.7 اختبار الضغط المحلي (`scripts/load-test.mjs`):** سكربت Node بدون تبعيات خارجية اختُبر محلياً على `160` طلباً متزامناً (`concurrency=8`، `0` أخطاء) مع رفض تلقائي لأي مضيف غير محلي ما لم يُمرر `--allow-remote=true`.
+- [x] **15.8 تدقيق أمان المرحلة 14 (`Phase14SecurityAuditTest`):** منع `IDOR` للفواتير والبوليصة، تقييد معدل التقييمات والاستعلام عن الضمان، تعقيم `XSS` في المواصفات والتقييمات، منع تسريب `cost_price`، والتأكد من خلو CSP العام من `'unsafe-eval'`.
+- [x] **15.9 تجربة النسخ الاحتياطي والاسترجاع (`backup.sh --restore-drill`):** اجتياز كامل محلياً (`Integrity: ok | 164 منتج | 24 استفسار | أرشيف وسائط سليم`) وتوثيق الخطوات في `docs/DEPLOY-RUNBOOK.md`.
+
+**بوابة الاختبار (`Test Gate 15`)**
+- [x] `ShipmentAndWaybillTest` + `OrderReturnsTest` + `OrderEmailsAndReviewsRequestTest` + `AbandonedCartsTest` + `Phase14SecurityAuditTest` + `UserPermissionsTest` (`130` صلاحية) + `Pint` + `Larastan` + `scripts/load-test.mjs` (`0` errors) + `backup.sh --restore-drill` (`PASSED`) + الفحص الأمني الإلزامي (`SecurityAuditService::runScan(true, true)`).
+
+---
+
 ## الخطط المستقبلية والمؤجلة بقرار المالك
 - **المرحلة `7ب` — بوابات الدفع الإلكتروني أونلاين** (بطاقات / محافظ) — مؤجلة لقرار لاحق.
 - **المرحلة `7ج` — ربط تطبيق سطح المكتب `TechZone-POS`** — مؤجل (جانب الموقع جاهز ومغلق بـ `Kill Switch`).

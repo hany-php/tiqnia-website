@@ -6,6 +6,7 @@ namespace App\Filament\Resources\OrderResource\Pages;
 
 use App\Enums\OrderStatus;
 use App\Filament\Resources\OrderResource;
+use App\Filament\Support\OrderShipmentActions;
 use App\Models\Order;
 use App\Services\OrderPlacementService;
 use Filament\Actions\Action;
@@ -87,6 +88,8 @@ class ViewOrder extends ViewRecord
                 ->color('gray')
                 ->visible(fn (): bool => $this->record instanceof Order && (auth()->user()?->can('view', $this->record) ?? false))
                 ->url(fn (): string => route('admin.orders.invoice', ['order' => $this->record]), true),
+            OrderShipmentActions::recordShipment(),
+            OrderShipmentActions::printWaybill(),
             EditAction::make(),
         ];
     }

@@ -11,6 +11,7 @@ use App\Filament\Resources\OrderResource\Pages\CreateOrder;
 use App\Filament\Resources\OrderResource\Pages\EditOrder;
 use App\Filament\Resources\OrderResource\Pages\ListOrders;
 use App\Filament\Resources\OrderResource\Pages\ViewOrder;
+use App\Filament\Support\OrderShipmentActions;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\OrderItemSerial;
@@ -103,6 +104,13 @@ class OrderResource extends Resource
                         TextEntry::make('shipping_zone_name')
                             ->label(__('ui.admin_shipping_zone_singular'))
                             ->placeholder('—'),
+                        TextEntry::make('carrier_name')
+                            ->label(__('ui.admin_shipment_carrier'))
+                            ->placeholder('—'),
+                        TextEntry::make('tracking_number')
+                            ->label(__('ui.admin_shipment_tracking_number'))
+                            ->placeholder('—')
+                            ->copyable(),
                         TextEntry::make('delivery_address')
                             ->label(__('ui.store_checkout_address'))
                             ->placeholder('—'),
@@ -308,6 +316,8 @@ class OrderResource extends Resource
                     ->color('gray')
                     ->visible(static fn (Order $record): bool => auth()->user()?->can('view', $record) ?? false)
                     ->url(static fn (Order $record): string => route('admin.orders.invoice', ['order' => $record]), true),
+                OrderShipmentActions::recordShipment(),
+                OrderShipmentActions::printWaybill(),
                 EditAction::make(),
                 Action::make('confirmOrder')
                     ->label(__('ui.admin_order_confirm'))

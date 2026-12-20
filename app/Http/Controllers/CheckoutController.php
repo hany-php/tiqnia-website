@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\FulfilmentMethod;
 use App\Http\Requests\StoreOrderRequest;
+use App\Models\AbandonedCart;
 use App\Models\Customer;
 use App\Models\ShippingZone;
 use App\Services\CartService;
@@ -219,11 +220,42 @@ final class CheckoutController extends Controller
         }
 
         $cart->clear();
+        $this->clearMatchingAbandonedCarts(
+            trim((string) $validated['phone']),
+            isset($validated['email']) && is_string($validated['email']) ? trim($validated['email']) : null,
+        );
 
         return redirect()
             ->route($locale === 'en' ? 'public.en.store.order.show' : 'public.store.order.show', [
                 'reference' => $order->reference,
             ])
             ->with('order_placed', $order->reference);
+    }
+
+    private function clearMatchingAbandonedCarts(string $phone, ?string $email): void
+    {
+        $normalizedEmail = $email !== null && $email !== '' ? mb_strtolower($email) : null;
+        $phoneDigits = preg_replace('/\D+/', '', $phone) ?? '';
+        $phoneVariants = array_values(array_filter(array_unique([
+            $phone,
+            $phoneDigits,
+            str_starts_with($phoneDigits, '20') && strlen($phoneDigits) === 12 ? '0'.substr($phoneDigits, 2) : null,
+            str_starts_with($phoneDigits, '0') && strlen($phoneDigits) === 11 ? '2'.$phoneDigits : null,
+        ]), static fn (?string $value): bool => $value !== null && $value !== ''));
+
+        if ($normalizedEmail === null && $phoneVariants === []) {
+            return;
+        }
+
+        AbandonedCart::query()
+            ->where(static function ($query) use ($normalizedEmail, $phoneVariants): void {
+                if ($normalizedEmail !== null) {
+                    $query->orWhere('contact_email', $normalizedEmail);
+                }
+                if ($phoneVariants !== []) {
+                    $query->orWhereIn('contact_phone', $phoneVariants);
+                }
+            })
+            ->delete();
     }
 }

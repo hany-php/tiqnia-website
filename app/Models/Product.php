@@ -307,8 +307,10 @@ class Product extends Model implements HasMedia
                 continue;
             }
 
-            $label = trim((string) ($row['label'] ?? ''));
-            $value = trim((string) ($row['value'] ?? ''));
+            $rawLabel = $row['label'] ?? '';
+            $rawValue = $row['value'] ?? '';
+            $label = is_scalar($rawLabel) ? trim((string) $rawLabel) : '';
+            $value = is_scalar($rawValue) ? trim((string) $rawValue) : '';
 
             if ($label === '' || $value === '') {
                 continue;

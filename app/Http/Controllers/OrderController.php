@@ -167,7 +167,7 @@ final class OrderController extends Controller
     }
 
     /**
-     * @return array{reference: string, status: string, statusLabel: string, fulfilmentLabel: string, shippingZoneName: ?string, couponCode: ?string, discountAmount: ?string, customerName: string, customerEmail: ?string, deliveryAddress: ?string, notes: ?string, subtotal: string, deliveryFee: string, total: string, whatsappUrl: ?string, items: list<array{name: string, quantity: int, unitPrice: string, lineTotal: string}>}
+     * @return array{reference: string, status: string, statusLabel: string, carrierName: ?string, trackingNumber: ?string, shippedAt: ?string, fulfilmentLabel: string, shippingZoneName: ?string, couponCode: ?string, discountAmount: ?string, customerName: string, customerEmail: ?string, deliveryAddress: ?string, notes: ?string, subtotal: string, deliveryFee: string, total: string, whatsappUrl: ?string, items: list<array{name: string, quantity: int, unitPrice: string, lineTotal: string}>}
      */
     private function orderDto(Order $order, string $locale, string $waNumber): array
     {
@@ -191,6 +191,9 @@ final class OrderController extends Controller
             'reference' => $order->reference,
             'status' => $order->status->value,
             'statusLabel' => $order->status->getLabel(),
+            'carrierName' => $order->carrier_name,
+            'trackingNumber' => $order->tracking_number,
+            'shippedAt' => $order->shipped_at?->timezone('Africa/Cairo')->format('Y-m-d'),
             'fulfilmentLabel' => $order->fulfilment->getLabel(),
             'shippingZoneName' => $order->shipping_zone_name,
             'couponCode' => $order->coupon_code,

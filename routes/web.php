@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\AbandonedCartController;
 use App\Http\Controllers\AdminOrderInvoiceController;
+use App\Http\Controllers\AdminOrderWaybillController;
 use App\Http\Controllers\AnalyticsEventController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\BundleController;
@@ -40,6 +42,9 @@ Route::get('/admin/pages/{page}/studio-preview', [PageStudioPreviewController::c
 Route::get('/admin/orders/{order}/invoice', AdminOrderInvoiceController::class)
     ->middleware(['web', 'auth'])
     ->name('admin.orders.invoice');
+Route::get('/admin/orders/{order}/waybill', AdminOrderWaybillController::class)
+    ->middleware(['web', 'auth'])
+    ->name('admin.orders.waybill');
 
 Route::get('/sitemap.xml', SitemapController::class)
     ->withoutMiddleware(['web'])
@@ -194,6 +199,9 @@ $registerPublicRoutes = static function (string $namePrefix): void {
     Route::post('/checkout', [CheckoutController::class, 'store'])
         ->middleware([ProtectAgainstSpam::class, 'throttle:store-checkout'])
         ->name($namePrefix.'store.checkout.store');
+    Route::post('/checkout/remind', [AbandonedCartController::class, 'store'])
+        ->middleware([ProtectAgainstSpam::class, 'throttle:stock-alerts'])
+        ->name($namePrefix.'store.checkout.remind');
 
     Route::get('/order/{reference}', [OrderController::class, 'show'])
         ->where('reference', '^TQ-[A-Z0-9]{6}$')
@@ -256,6 +264,9 @@ $registerPublicRoutes = static function (string $namePrefix): void {
                     Route::post('/orders/{reference}/cancel', [CustomerAccountController::class, 'cancelOrder'])
                         ->where('reference', '^TQ-[A-Z0-9]{6}$')
                         ->name($namePrefix.'account.orders.cancel');
+                    Route::post('/orders/{reference}/returns', [CustomerAccountController::class, 'requestReturn'])
+                        ->where('reference', '^TQ-[A-Z0-9]{6}$')
+                        ->name($namePrefix.'account.orders.returns.store');
                     Route::post('/orders/{reference}/archive', [CustomerAccountController::class, 'archiveOrder'])
                         ->where('reference', '^TQ-[A-Z0-9]{6}$')
                         ->name($namePrefix.'account.orders.archive');

@@ -140,6 +140,15 @@ cd /docker/tiqniacom/app
 ./scripts/backup.sh --restore-drill
 ```
 
+> **Verified local drill (`2026-12-20`):** `./scripts/backup.sh && ./scripts/backup.sh --restore-drill` passed cleanly with `Integrity: ok` (`users=1, pages=5, services=5, products=164, orders=1, inquiries=24`) and valid media archive extraction with zero impact on live data.
+
+### Local / Staging Load Check (`scripts/load-test.mjs`)
+Run against a **local or staging** instance only (never production — the script refuses non-local hosts unless `--allow-remote=true` is explicitly passed):
+
+```bash
+node scripts/load-test.mjs --base=http://127.0.0.1:8080 --requests=40 --concurrency=8
+```
+
 ---
 
 ## 7. Direct Host Recovery (If Docker Fails Completely)

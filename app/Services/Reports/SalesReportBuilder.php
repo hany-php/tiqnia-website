@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Reports;
 
 use App\Enums\FulfilmentMethod;
+use App\Enums\OrderReturnStatus;
 use App\Enums\OrderStatus;
 use App\Models\Order;
 use App\Models\Product;
@@ -158,14 +159,35 @@ final class SalesReportBuilder
             ')
             ->first();
 
-        $merchandiseRevenue = max(0, (int) ($financialRow->merchandise_revenue ?? 0) - $deliveredDiscounts);
-        $totalCogs = (int) ($financialRow->total_cogs ?? 0);
+        $returnedRow = DB::table('order_return_items')
+            ->join('order_returns', 'order_returns.id', '=', 'order_return_items.order_return_id')
+            ->join('orders', 'orders.id', '=', 'order_returns.order_id')
+            ->leftJoin('products', 'products.id', '=', 'order_return_items.product_id')
+            ->whereBetween('orders.created_at', [$from, $to])
+            ->where('orders.status', OrderStatus::Delivered->value)
+            ->whereIn('order_returns.status', [
+                OrderReturnStatus::Received->value,
+                OrderReturnStatus::Refunded->value,
+            ])
+            ->selectRaw('
+                COALESCE(SUM(order_return_items.line_refund), 0) as returned_revenue,
+                COALESCE(SUM(order_return_items.quantity * COALESCE(order_return_items.unit_cost_snapshot, products.cost_price, 0)), 0) as returned_cogs
+            ')
+            ->first();
+
+        $returnedRevenue = (int) ($returnedRow->returned_revenue ?? 0);
+        $returnedCogs = (int) ($returnedRow->returned_cogs ?? 0);
+
+        $merchandiseRevenue = max(0, (int) ($financialRow->merchandise_revenue ?? 0) - $deliveredDiscounts - $returnedRevenue);
+        $totalCogs = max(0, (int) ($financialRow->total_cogs ?? 0) - $returnedCogs);
         $grossProfit = $merchandiseRevenue - $totalCogs;
         $grossMarginPct = $merchandiseRevenue > 0 ? round(($grossProfit / $merchandiseRevenue) * 100, 1) : 0.0;
 
         return [
             'delivered_merchandise_piasters' => $merchandiseRevenue,
             'delivered_cogs_piasters' => $totalCogs,
+            'returned_revenue_piasters' => $returnedRevenue,
+            'returned_cogs_piasters' => $returnedCogs,
             'gross_profit_piasters' => $grossProfit,
             'gross_margin_pct' => $grossMarginPct,
             'missing_cost_units' => (int) ($financialRow->missing_cost_units ?? 0),

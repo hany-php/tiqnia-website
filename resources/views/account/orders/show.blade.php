@@ -81,6 +81,8 @@
 
                     <x-store.order-timeline :status="$order->status" />
 
+                    <x-store.shipment-info :carrier="$order->carrier_name" :tracking="$order->tracking_number" :shipped-at="$order->shipped_at?->timezone('Africa/Cairo')->format('Y-m-d')" />
+
                     <div class="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] p-6 space-y-2.5 text-sm">
                         <div class="flex flex-wrap justify-between gap-2">
                             <span class="text-[var(--color-text-muted)]">{{ __('ui.store_checkout_fulfilment') }}</span>
@@ -137,6 +139,91 @@
                             </div>
                         </div>
                     </div>
+
+                    @if ($order->relationLoaded('returns') && $order->returns->isNotEmpty())
+                        <div class="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] p-6 space-y-3">
+                            <h2 class="text-lg font-bold text-[var(--color-text)]">{{ __('ui.return_existing_heading') }}</h2>
+                            @foreach ($order->returns as $ret)
+                                <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 flex flex-wrap items-center justify-between gap-2 text-sm">
+                                    <div>
+                                        <p class="font-mono font-bold text-[var(--color-text)]" dir="ltr">{{ $ret->reference }}</p>
+                                        <p class="text-xs text-[var(--color-text-muted)]">{{ $ret->reason }}</p>
+                                    </div>
+                                    <div class="text-end">
+                                        <span class="font-bold text-[var(--color-primary-text)]">{{ $ret->status->getLabel() }}</span>
+                                        <p class="text-xs text-[var(--color-text-muted)]">{{ \App\Support\Money::format($ret->refund_amount, $locale) }}</p>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
+
+                    @if (! empty($canRequestReturn))
+                        <div class="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] p-6 space-y-4">
+                            <div>
+                                <h2 class="text-lg font-bold text-[var(--color-text)]">{{ __('ui.return_request_heading') }}</h2>
+                                <p class="text-xs text-[var(--color-text-muted)] mt-1">{{ __('ui.return_request_hint', ['days' => $returnWindowDays ?? 14]) }}</p>
+                            </div>
+                            @if ($errors->has('return'))
+                                <div role="alert" class="rounded-xl border border-[var(--color-error-border)] bg-[var(--color-error-bg)] px-4 py-3 text-sm font-semibold text-[var(--color-error)]">
+                                    {{ $errors->first('return') }}
+                                </div>
+                            @endif
+                            <form
+                                method="POST"
+                                action="{{ route($locale === 'en' ? 'public.en.account.orders.returns.store' : 'public.account.orders.returns.store', ['reference' => $order->reference]) }}"
+                                class="space-y-3"
+                            >
+                                @csrf
+                                <div class="space-y-2">
+                                    @foreach ($order->items as $item)
+                                        @php $maxRet = (int) ($returnableQuantities[$item->id] ?? 0); @endphp
+                                        @if ($maxRet > 0)
+                                            <div class="flex items-center justify-between gap-3 text-sm">
+                                                <label for="ret-item-{{ $item->id }}" class="font-medium text-[var(--color-text)]">{{ $item->product_name }} ({{ $maxRet }})</label>
+                                                <input
+                                                    type="number"
+                                                    id="ret-item-{{ $item->id }}"
+                                                    name="items[{{ $item->id }}]"
+                                                    value="0"
+                                                    min="0"
+                                                    max="{{ $maxRet }}"
+                                                    class="w-20 min-h-[40px] rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-2 text-center font-bold text-[var(--color-text)]"
+                                                >
+                                            </div>
+                                        @endif
+                                    @endforeach
+                                </div>
+                                <div>
+                                    <label for="ret-reason" class="block text-sm font-semibold text-[var(--color-text)] mb-1">{{ __('ui.return_field_reason') }}</label>
+                                    <input
+                                        type="text"
+                                        id="ret-reason"
+                                        name="reason"
+                                        required
+                                        maxlength="120"
+                                        class="w-full min-h-[42px] rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm text-[var(--color-text)]"
+                                    >
+                                </div>
+                                <div>
+                                    <label for="ret-notes" class="block text-sm font-semibold text-[var(--color-text)] mb-1">{{ __('ui.return_field_notes') }}</label>
+                                    <textarea
+                                        id="ret-notes"
+                                        name="notes"
+                                        rows="2"
+                                        maxlength="1000"
+                                        class="w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text)]"
+                                    ></textarea>
+                                </div>
+                                <button
+                                    type="submit"
+                                    class="inline-flex min-h-[44px] items-center justify-center rounded-[var(--radius-card)] bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] px-5 py-2 text-sm font-bold text-white cursor-pointer"
+                                >
+                                    {{ __('ui.return_request_submit') }}
+                                </button>
+                            </form>
+                        </div>
+                    @endif
                 </div>
             </div>
         </div>

@@ -16,6 +16,7 @@ use App\Services\CustomerAccount\CustomerOrderService;
 use App\Services\CustomerAccount\CustomerPrivacyService;
 use App\Services\JsonLdBuilder;
 use App\Services\OrderPlacementService;
+use App\Services\OrderReturnService;
 use App\Services\ProductPresenter;
 use App\Services\SeoMetaBuilder;
 use App\Services\SiteShellData;
@@ -154,11 +155,16 @@ final class CustomerAccountController extends Controller
         SiteShellData $siteShellData,
         SeoMetaBuilder $seoMetaBuilder,
         JsonLdBuilder $jsonLdBuilder,
+        OrderReturnService $returnService,
         string $reference,
     ): View {
         $locale = $this->resolveLocale();
         $customer = $this->currentCustomer();
         $order = $this->customerOrderOrFail($customer, $reference, true);
+        $order->load(['returns.items', 'items.serials']);
+        $returnableQuantities = $returnService->isWithinReturnWindow($order)
+            ? $returnService->returnableQuantities($order)
+            : [];
 
         return $this->renderAccountView(
             view: 'account.orders.show',
@@ -175,9 +181,55 @@ final class CustomerAccountController extends Controller
                 'formattedSubtotal' => Money::format($order->subtotal, $locale),
                 'formattedDeliveryFee' => Money::format($order->delivery_fee, $locale),
                 'formattedTotal' => Money::format($order->total, $locale),
+                'returnableQuantities' => $returnableQuantities,
+                'returnWindowDays' => $returnService->windowDays(),
+                'canRequestReturn' => $returnableQuantities !== [] && array_sum($returnableQuantities) > 0,
                 'activeTab' => 'orders',
             ],
         );
+    }
+
+    public function requestReturn(
+        Request $request,
+        OrderReturnService $returnService,
+        string $reference,
+    ): RedirectResponse {
+        $locale = $this->resolveLocale();
+        $customer = $this->currentCustomer();
+        $order = $this->customerOrderOrFail($customer, $reference, true);
+
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'min:3', 'max:120'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+            'items' => ['required', 'array'],
+            'items.*' => ['nullable', 'integer', 'min:0'],
+        ]);
+
+        $quantities = [];
+        foreach ($validated['items'] as $orderItemId => $qty) {
+            if ((int) $qty > 0) {
+                $quantities[(int) $orderItemId] = (int) $qty;
+            }
+        }
+
+        try {
+            $return = $returnService->createReturn(
+                order: $order,
+                quantitiesByOrderItemId: $quantities,
+                reason: (string) $validated['reason'],
+                notes: isset($validated['notes']) ? (string) $validated['notes'] : null,
+                customerId: $customer->id,
+                enforceWindow: true,
+            );
+        } catch (\LogicException $e) {
+            return redirect()
+                ->back()
+                ->withErrors(['return' => $e->getMessage()]);
+        }
+
+        return redirect()
+            ->route($this->routeName($locale, 'account.orders.show'), ['reference' => $order->reference])
+            ->with('account_success', __('ui.return_request_submitted', ['reference' => $return->reference]));
     }
 
     public function invoice(Request $request, SiteShellData $siteShellData, string $reference): Response

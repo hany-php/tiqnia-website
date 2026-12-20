@@ -46,14 +46,24 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'stock_restored_at',
     'pos_deducted_at',
     'customer_archived_at',
+    'carrier_name',
+    'tracking_number',
+    'shipped_at',
+    'delivered_at',
+    'review_requested_at',
 ])]
 class Order extends Model
 {
     protected static function booted(): void
     {
         static::saving(static function (self $order): void {
-            if ($order->status === OrderStatus::Delivered && $order->pos_deducted_at === null) {
-                $order->forceFill(['pos_deducted_at' => now()]);
+            if ($order->status === OrderStatus::Delivered) {
+                if ($order->pos_deducted_at === null) {
+                    $order->forceFill(['pos_deducted_at' => now()]);
+                }
+                if ($order->delivered_at === null) {
+                    $order->forceFill(['delivered_at' => now()]);
+                }
             }
         });
     }
@@ -73,6 +83,9 @@ class Order extends Model
         'stock_restored_at' => 'datetime',
         'pos_deducted_at' => 'datetime',
         'customer_archived_at' => 'datetime',
+        'shipped_at' => 'datetime',
+        'delivered_at' => 'datetime',
+        'review_requested_at' => 'datetime',
     ];
 
     /**
@@ -105,6 +118,14 @@ class Order extends Model
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    /**
+     * @return HasMany<OrderReturn, $this>
+     */
+    public function returns(): HasMany
+    {
+        return $this->hasMany(OrderReturn::class)->latest('id');
     }
 
     public function isConfirmed(): bool

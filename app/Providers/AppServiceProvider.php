@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Models\BlogPost;
+use App\Models\Order;
 use App\Models\Product;
 use App\Observers\BlogPostObserver;
+use App\Observers\OrderObserver;
 use App\Observers\ProductObserver;
 use App\Services\MailConfigManager;
 use App\Support\ContentCacheRegistry;
@@ -38,6 +40,7 @@ class AppServiceProvider extends ServiceProvider
 
         BlogPost::observe(BlogPostObserver::class);
         Product::observe(ProductObserver::class);
+        Order::observe(OrderObserver::class);
 
         Media::saved(static function (): void {
             ContentCacheRegistry::flushAll();

@@ -17,6 +17,21 @@ class StoreSettings extends Settings
     /** Default uppercase prefix prepended to auto-generated promo coupon codes. */
     public string $coupon_code_prefix = 'TQ-';
 
+    /** Editable shipping carrier names offered in the "Record shipment" admin action. */
+    /** @var list<string> */
+    public array $shipping_carriers = ['Bosta', 'Aramex', 'Egypt Post', 'Tiqnia Courier'];
+
+    /** Phase 15: Returns window (Egypt Consumer Protection Law default: 14 days). */
+    public int $return_window_days = 14;
+
+    /** Phase 15: Customer email notifications on order status changes. */
+    public bool $status_emails_enabled = true;
+
+    /** Phase 15: Automated post-delivery review request emails. */
+    public bool $review_request_enabled = true;
+
+    public int $review_request_days = 3;
+
     /** Master toggles for storefront purchasing & inquiry modes. */
     public bool $enable_cart = true;
 

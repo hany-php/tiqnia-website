@@ -511,10 +511,11 @@ test.describe('Phase 7a Store Catalogue, Cart, Checkout & A11y', () => {
         expect(couponCheck).toBe(true);
       }
 
-      // Navigate to /checkout and verify honeypot field + validation + a11y
+      // Navigate to /checkout and verify honeypot fields (checkout + opt-in cart reminder) + a11y
       await page.locator('a[href$="/checkout"]').click();
       await expect(page).toHaveURL(/\/checkout$/);
-      await expect(page.locator('input[name="valid_from"]')).toHaveCount(1);
+      await expect(page.locator('form[data-tiqnia-contact-form] input[name="valid_from"]')).toHaveCount(1);
+      await expect(page.locator('form[data-testid="abandoned-cart-optin-form"] input[name="valid_from"]')).toHaveCount(1);
       expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
       await assertAxeClean(page);
 

@@ -73,6 +73,8 @@
                     <x-store.order-timeline :status="$order['status']" />
                 </div>
 
+                <x-store.shipment-info class="mb-6" :carrier="$order['carrierName']" :tracking="$order['trackingNumber']" :shipped-at="$order['shippedAt']" />
+
                 <div class="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] p-6 space-y-3">
                     <p class="flex justify-between gap-2"><span class="text-[var(--color-text-muted)]">{{ __('ui.store_checkout_name') }}</span><span class="font-bold text-[var(--color-text)]">{{ $order['customerName'] }}</span></p>
                     <p class="flex justify-between gap-2"><span class="text-[var(--color-text-muted)]">{{ __('ui.admin_order_status') }}</span><span class="font-bold text-[var(--color-text)]">{{ $order['statusLabel'] }}</span></p>

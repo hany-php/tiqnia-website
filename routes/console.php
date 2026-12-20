@@ -57,3 +57,13 @@ Schedule::command('analytics:prune')
 Schedule::command('stock-alerts:dispatch')
     ->hourly()
     ->withoutOverlapping();
+
+// Hourly sweep for post-delivery review request emails (sent once per delivered order).
+Schedule::command('reviews:request')
+    ->hourly()
+    ->withoutOverlapping();
+
+// Daily cleanup of expired opt-in abandoned cart reminders (30-day PDPL retention).
+Schedule::command('abandoned-carts:prune')
+    ->dailyAt('04:50')
+    ->withoutOverlapping();

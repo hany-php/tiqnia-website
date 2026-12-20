@@ -132,6 +132,17 @@ enum AdminPermission: string
     case ProductBundlesDelete = 'product_bundles.delete';
     case ProductBundlesReorder = 'product_bundles.reorder';
 
+    // Store — Order Returns
+    case OrderReturnsView = 'order_returns.view';
+    case OrderReturnsCreate = 'order_returns.create';
+    case OrderReturnsUpdate = 'order_returns.update';
+    case OrderReturnsDelete = 'order_returns.delete';
+
+    // Store — Abandoned Carts
+    case AbandonedCartsView = 'abandoned_carts.view';
+    case AbandonedCartsUpdate = 'abandoned_carts.update';
+    case AbandonedCartsDelete = 'abandoned_carts.delete';
+
     // Store — Customers
     case CustomersView = 'customers.view';
     case CustomersUpdate = 'customers.update';
@@ -405,6 +416,23 @@ enum AdminPermission: string
                     self::ProductBundlesReorder,
                 ],
             ],
+            'order_returns' => [
+                'labelKey' => 'ui.admin_returns_label',
+                'permissions' => [
+                    self::OrderReturnsView,
+                    self::OrderReturnsCreate,
+                    self::OrderReturnsUpdate,
+                    self::OrderReturnsDelete,
+                ],
+            ],
+            'abandoned_carts' => [
+                'labelKey' => 'ui.admin_abandoned_carts_label',
+                'permissions' => [
+                    self::AbandonedCartsView,
+                    self::AbandonedCartsUpdate,
+                    self::AbandonedCartsDelete,
+                ],
+            ],
             'customers' => [
                 'labelKey' => 'ui.admin_customers_label',
                 'permissions' => [
@@ -595,6 +623,13 @@ enum AdminPermission: string
                 self::ProductBundlesUpdate->value,
                 self::ProductBundlesDelete->value,
                 self::ProductBundlesReorder->value,
+                self::OrderReturnsView->value,
+                self::OrderReturnsCreate->value,
+                self::OrderReturnsUpdate->value,
+                self::OrderReturnsDelete->value,
+                self::AbandonedCartsView->value,
+                self::AbandonedCartsUpdate->value,
+                self::AbandonedCartsDelete->value,
                 self::CustomersView->value,
                 self::CustomersUpdate->value,
                 self::PosSyncView->value,
@@ -615,6 +650,9 @@ enum AdminPermission: string
                 self::CustomersView->value,
                 self::ProductReviewsView->value,
                 self::ProductBundlesView->value,
+                self::OrderReturnsView->value,
+                self::AbandonedCartsView->value,
+                self::AbandonedCartsUpdate->value,
                 self::InquiriesView->value,
                 self::InquiriesUpdate->value,
             ],
@@ -634,6 +672,8 @@ enum AdminPermission: string
                 self::InquiriesView->value,
                 self::ProductReviewsView->value,
                 self::ProductBundlesView->value,
+                self::OrderReturnsView->value,
+                self::AbandonedCartsView->value,
                 self::TestimonialsView->value,
                 self::FaqsView->value,
                 self::VideosView->value,

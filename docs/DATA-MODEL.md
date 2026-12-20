@@ -383,7 +383,7 @@ Source: [`docs/VIDEOS-PLAN.md`](VIDEOS-PLAN.md) · [`ADR-0011`](adr/0011-youtube
 ### `youtube_discovered_videos` (Phase 8b — implemented `2026-12-14`)
 - `id`, `channel_id` (`FK -> youtube_channels`, `cascadeOnDelete`), `youtube_video_id` (`string(11) UNIQUE`), `title`, `description` (nullable), `thumbnail_url` (nullable), `published_at` (nullable), `duration_seconds` (nullable), `is_short` (bool), `status` (`YoutubeDiscoveryStatus`: `pending` | `imported` | `dismissed`, indexed), `discovered_at` (timestamp).
 
-### Video Library, Blog, POS Sync, Reports & Security Center access-matrix rows (`123` total `AdminPermission` cases)
+### Video Library, Blog, POS Sync, Reports & Security Center access-matrix rows (`130` total `AdminPermission` cases)
 | Resource / Page | Public Visitor | Active Admin (Required `AdminPermission` Keys) |
 |---|---|---|
 | `YoutubeChannel` | **Read only** where `is_published = true` | `videos.view`, `videos.create`, `videos.update`, `videos.delete`, `videos.reorder` |
@@ -405,6 +405,8 @@ Source: [`docs/VIDEOS-PLAN.md`](VIDEOS-PLAN.md) · [`ADR-0011`](adr/0011-youtube
 | `ProductReview` (`product_reviews`) | **Create pending** (`POST /shop/{slug}/reviews`, honeypot + `throttle:product-reviews`); **Read approved only** | `product_reviews.view`, `product_reviews.update` (approve/reject/reply), `product_reviews.delete` |
 | `ProductBundle` (`product_bundles`, `product_bundle_items`) | **Read published only** (`/bundles`, `/bundles/{slug}`, session cart) | `product_bundles.view`, `product_bundles.create`, `product_bundles.update`, `product_bundles.delete`, `product_bundles.reorder` |
 | `OrderItemSerial` (`order_item_serials`) | **Privacy-safe lookup only** (`POST /warranty` masked ref / phone verified, zero PII) | Managed inline via `OrderResource` (`orders.update`) |
+| `OrderReturn` (`order_returns`, `order_return_items`) | **Customer self-only** request within `14` days of delivery (`POST /account/orders/{reference}/returns`) | `order_returns.view`, `order_returns.create`, `order_returns.update`, `order_returns.delete` |
+| `AbandonedCart` (`abandoned_carts`) | **Explicit opt-in create only** (`POST /checkout/remind`, honeypot + `throttle:stock-alerts`, auto-deleted on checkout / 30 days) | `abandoned_carts.view`, `abandoned_carts.update`, `abandoned_carts.delete` |
 
 ### Privacy-First Daily Analytics Tables (Phase 11 — implemented `2026-12-15`)
 Zero cookies, zero third-party scripts, and zero raw IP addresses or User-Agents stored in SQLite (24-hour salted SHA-256 uniqueness fingerprint exists ephemerally in Cache only):
@@ -429,3 +431,9 @@ Zero cookies, zero third-party scripts, and zero raw IP addresses or User-Agents
 - **`product_reviews` (`2026_12_20_000002`):** `id`, `product_id` (`FK -> products`, `cascadeOnDelete`), `customer_id` (`nullable FK -> customers`, `nullOnDelete`), `author_name` (`100`), `rating` (`1..5`), `title` (`nullable 120`), `body` (`text`), `is_verified_buyer` (`bool`, server-computed from `OrderStatus::Delivered`), `is_approved` (`bool`, default `false`), `admin_reply` (`nullable text`), `replied_at` (`nullable timestamp`), `ip_hash` (`nullable 64` HMAC-SHA256 — zero raw IP/email/phone); index `('product_id', 'is_approved', 'created_at')`.
 - **`product_bundles` & `product_bundle_items` (`2026_12_20_000003`):** `product_bundles` (`id`, `slug UNIQUE`, translatable `name`/`description`, `bundle_price` piasters, `is_featured`, `is_published`, `sort_order`, Spatie Media `cover`); `product_bundle_items` (`product_bundle_id`, `product_id`, `quantity`, `UNIQUE(product_bundle_id, product_id)`); `order_items` adds nullable `product_bundle_id` (`nullOnDelete`) and `bundle_name` (`200`).
 - **`order_item_serials` (`2026_12_20_000004`):** `id`, `order_item_id` (`FK -> order_items`, `cascadeOnDelete`), `product_id` (`nullable FK -> products`, `nullOnDelete`), `serial_number` (`100 UNIQUE`, normalized uppercase), `warranty_months` (unsigned smallint default `12`), `warranty_starts_at` (`date`), `warranty_ends_at` (`date`, indexed), `notes` (`nullable 500`).
+
+### Shipping Tracking, Returns & Opt-in Abandoned Carts Tables (Phase 15 — implemented `2026-12-20`)
+- **`orders` tracking & lifecycle columns (`2026_12_20_100001`, `100003`):** `carrier_name` (`nullable 100`), `tracking_number` (`nullable 100`), `shipped_at` (`nullable timestamp`), `delivered_at` (`nullable timestamp`, auto-stamped on `OrderStatus::Delivered`), `review_requested_at` (`nullable timestamp`).
+- **`order_returns` & `order_return_items` (`2026_12_20_100003`):** `order_returns` (`id`, `order_id` `FK -> orders`, `customer_id` nullable `FK -> customers`, `reference` `UNIQUE`, `type`, `status` [`OrderReturnStatus`], `reason`, `admin_notes`, `refund_amount_piasters`, `requested_at`, `resolved_at`); `order_return_items` (`order_return_id`, `order_item_id`, `quantity`, `restock` bool, `refund_unit_piasters`).
+- **`abandoned_carts` (`2026_12_20_100005`):** `id`, `customer_name` (`nullable 100`), `contact_phone` (`nullable 30`, indexed), `contact_email` (`nullable 150`, indexed), `cart_items` (JSON ID → qty, zero prices), `bundle_items` (nullable JSON ID → qty), `locale` (`ar`|`en`), `consent_accepted_at` (`timestamp`), `contacted_at` (`nullable timestamp`), `recovered_at` (`nullable timestamp`), `expires_at` (`timestamp`, indexed, 30-day auto-prune).
+- **`StoreSettings` Phase 15 fields (`100002`, `100004`):** `shipping_carriers` (`string[]`), `return_window_days` (`14`), `status_emails_enabled` (`true`), `review_request_enabled` (`true`), `review_request_days` (`3`).

@@ -71,4 +71,12 @@ class OrderItem extends Model
     {
         return $this->hasMany(OrderItemSerial::class)->orderBy('id');
     }
+
+    /**
+     * @return HasMany<OrderReturnItem, $this>
+     */
+    public function returnItems(): HasMany
+    {
+        return $this->hasMany(OrderReturnItem::class, 'order_item_id');
+    }
 }

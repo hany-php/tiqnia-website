@@ -393,6 +393,89 @@
                             @endif
                         </div>
                     </div>
+
+                    <div class="mt-5 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] p-5">
+                        <h2 class="text-sm font-bold text-[var(--color-text)]">{{ __('ui.abandoned_cart_optin_heading') }}</h2>
+                        <p class="mt-1 text-xs leading-relaxed text-[var(--color-text-muted)]">{{ __('ui.abandoned_cart_optin_hint') }}</p>
+
+                        @if (session('abandoned_cart_saved'))
+                            <p role="status" class="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
+                                {{ session('abandoned_cart_saved') }}
+                            </p>
+                        @endif
+
+                        @if ($errors->has('abandoned_cart'))
+                            <p role="alert" class="mt-3 rounded-lg border border-[var(--color-error-border)] bg-[var(--color-error-bg)] px-3 py-2 text-xs font-semibold text-[var(--color-error)]">
+                                {{ $errors->first('abandoned_cart') }}
+                            </p>
+                        @endif
+
+                        <form
+                            method="POST"
+                            action="{{ url($locale === 'en' ? '/en/checkout/remind' : '/checkout/remind') }}"
+                            class="mt-3 space-y-3"
+                            data-testid="abandoned-cart-optin-form"
+                        >
+                            @csrf
+                            <x-honeypot />
+                            <div>
+                                <label for="remind-name" class="sr-only">{{ __('ui.store_checkout_name') }}</label>
+                                <input
+                                    type="text"
+                                    id="remind-name"
+                                    name="customer_name"
+                                    value="{{ old('customer_name', $customer->name ?? '') }}"
+                                    maxlength="100"
+                                    placeholder="{{ __('ui.store_checkout_name') }}"
+                                    class="min-h-[40px] w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-sm text-[var(--color-text)] focus-visible:border-[var(--color-primary)]"
+                                >
+                            </div>
+                            <div>
+                                <label for="remind-phone" class="sr-only">{{ __('ui.store_checkout_phone') }}</label>
+                                <input
+                                    type="tel"
+                                    id="remind-phone"
+                                    name="contact_phone"
+                                    value="{{ old('contact_phone', $customer->phone ?? '') }}"
+                                    maxlength="30"
+                                    dir="ltr"
+                                    inputmode="tel"
+                                    placeholder="{{ __('ui.store_checkout_phone') }}"
+                                    class="min-h-[40px] w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-sm text-[var(--color-text)] focus-visible:border-[var(--color-primary)]"
+                                >
+                            </div>
+                            <div>
+                                <label for="remind-email" class="sr-only">{{ __('ui.store_checkout_email') }}</label>
+                                <input
+                                    type="email"
+                                    id="remind-email"
+                                    name="contact_email"
+                                    value="{{ old('contact_email', $customer->email ?? '') }}"
+                                    maxlength="150"
+                                    dir="ltr"
+                                    placeholder="{{ __('ui.store_checkout_email') }}"
+                                    class="min-h-[40px] w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-sm text-[var(--color-text)] focus-visible:border-[var(--color-primary)]"
+                                >
+                            </div>
+                            <label for="remind-consent" class="flex items-start gap-2.5 text-xs leading-relaxed text-[var(--color-text-muted)] cursor-pointer">
+                                <input
+                                    type="checkbox"
+                                    id="remind-consent"
+                                    name="consent"
+                                    value="1"
+                                    required
+                                    class="mt-0.5 h-4 w-4 shrink-0 rounded border-[var(--color-border)] accent-[var(--color-primary)]"
+                                >
+                                <span>{{ __('ui.abandoned_cart_optin_consent') }}</span>
+                            </label>
+                            <button
+                                type="submit"
+                                class="min-h-[40px] w-full rounded-xl border border-[var(--color-primary)] px-4 py-2 text-xs font-bold text-[var(--color-primary)] transition-colors hover:bg-[var(--color-primary)] hover:text-white cursor-pointer"
+                            >
+                                {{ __('ui.abandoned_cart_optin_submit') }}
+                            </button>
+                        </form>
+                    </div>
                 </aside>
             </div>
         </div>
