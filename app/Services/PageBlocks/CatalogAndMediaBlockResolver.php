@@ -545,14 +545,15 @@ final class CatalogAndMediaBlockResolver
             if ($displayMode === 'selected_bundles') {
                 $selectedIds = $this->sanitizer->extractIntIds($data['bundle_ids'] ?? []);
                 if ($selectedIds !== []) {
-                    $bundles = ProductBundle::query()
+                    $models = ProductBundle::query()
                         ->published()
                         ->with(['media', 'items.product.media'])
                         ->whereIn('id', $selectedIds)
                         ->get()
                         ->sortBy(static fn (ProductBundle $b): int => (int) array_search($b->id, $selectedIds, true))
-                        ->values()
-                        ->all();
+                        ->values();
+                } else {
+                    $models = collect();
                 }
             } else {
                 $query = ProductBundle::query()
@@ -563,14 +564,28 @@ final class CatalogAndMediaBlockResolver
                     $query->where('is_featured', true);
                 }
 
-                $bundles = $query
+                $models = $query
                     ->orderByDesc('is_featured')
                     ->ordered()
                     ->limit($limit)
                     ->get()
-                    ->values()
-                    ->all();
+                    ->values();
             }
+
+            $bundles = $models
+                ->map(static fn (ProductBundle $bundle): array => [
+                    'id' => $bundle->id,
+                    'name' => (string) $bundle->getTranslation('name', $locale, true),
+                    'url' => $bundle->publicUrl($locale),
+                    'cardImages' => $bundle->cardImages($locale, 4),
+                    'itemsCount' => $bundle->items->count(),
+                    'effectiveStock' => $bundle->effectiveStock(),
+                    'savingsAmount' => $bundle->savingsAmount(),
+                    'savingsPercent' => $bundle->savingsPercent(),
+                    'formattedBundlePrice' => $bundle->formattedBundlePrice($locale),
+                    'formattedComponentsTotal' => $bundle->formattedComponentsTotal($locale),
+                ])
+                ->all();
         }
 
         return [

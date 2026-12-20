@@ -43,14 +43,13 @@
             <div class="grid {{ $gridClass }} gap-6">
                 @foreach ($bundles as $bundle)
                     @php
-                        $bundleTitle = (string) $bundle->getTranslation('name', $locale, true);
-                        $bundleCover = $bundle->coverUrl('card');
-                        $effectiveStock = $bundle->effectiveStock();
-                        $savingsPercent = $bundle->savingsPercent();
+                        $bundleTitle = (string) ($bundle['name'] ?? '');
+                        $effectiveStock = (int) ($bundle['effectiveStock'] ?? 0);
+                        $savingsPercent = (int) ($bundle['savingsPercent'] ?? 0);
                     @endphp
                     <article class="flex flex-col overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] text-[var(--color-text)] shadow-xs transition-all hover:border-[var(--color-primary)] hover:shadow-md">
                         <div class="relative aspect-[16/10] overflow-hidden border-b border-[var(--color-border)] bg-[var(--color-surface)]">
-                            <x-bundles.cover-collage :bundle="$bundle" :locale="$locale" :title="$bundleTitle" />
+                            <x-bundles.cover-collage :card-data="$bundle['cardImages'] ?? []" :locale="$locale" :title="$bundleTitle" />
 
                             @if ($savingsPercent > 0)
                                 <span class="absolute top-3 start-3 inline-flex items-center gap-1 rounded-full border border-[var(--color-error-border)] bg-[var(--color-error-bg)] px-2.5 py-1 text-xs font-extrabold text-[var(--color-error)]" dir="ltr">
@@ -63,19 +62,19 @@
                         <div class="flex flex-1 flex-col justify-between p-5 gap-4">
                             <div class="space-y-2">
                                 <h3 class="text-lg font-extrabold text-[var(--color-text)] leading-snug">
-                                    <a href="{{ $bundle->publicUrl($locale) }}" class="hover:text-[var(--color-primary-text)]">{{ $bundleTitle }}</a>
+                                    <a href="{{ $bundle['url'] ?? '#' }}" class="hover:text-[var(--color-primary-text)]">{{ $bundleTitle }}</a>
                                 </h3>
                                 <p class="text-xs font-medium text-[var(--color-text-muted)]">
-                                    {{ __('ui.bundle_includes_count', ['count' => $bundle->items->count()]) }}
+                                    {{ __('ui.bundle_includes_count', ['count' => (int) ($bundle['itemsCount'] ?? 0)]) }}
                                 </p>
                             </div>
 
                             <div class="space-y-3 border-t border-[var(--color-border)] pt-4">
                                 <div class="flex flex-wrap items-baseline justify-between gap-2">
                                     <div class="flex flex-wrap items-baseline gap-2">
-                                        <span class="tiqnia-price-text text-xl font-extrabold">{{ $bundle->formattedBundlePrice($locale) }}</span>
-                                        @if ($bundle->savingsAmount() > 0)
-                                            <span class="text-xs text-[var(--color-text-muted)] line-through">{{ $bundle->formattedComponentsTotal($locale) }}</span>
+                                        <span class="tiqnia-price-text text-xl font-extrabold">{{ $bundle['formattedBundlePrice'] ?? '' }}</span>
+                                        @if (((int) ($bundle['savingsAmount'] ?? 0)) > 0)
+                                            <span class="text-xs text-[var(--color-text-muted)] line-through">{{ $bundle['formattedComponentsTotal'] ?? '' }}</span>
                                         @endif
                                     </div>
                                     @if ($effectiveStock > 0)
@@ -86,7 +85,7 @@
                                 </div>
 
                                 <a
-                                    href="{{ $bundle->publicUrl($locale) }}"
+                                    href="{{ $bundle['url'] ?? '#' }}"
                                     class="inline-flex w-full min-h-[44px] items-center justify-center gap-2 rounded-[var(--radius-card)] bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] px-4 py-2 text-sm font-bold text-white transition-colors"
                                 >
                                     <span>{{ __('ui.bundle_view_details') }}</span>

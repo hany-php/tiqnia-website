@@ -1,10 +1,12 @@
-@props(['bundle', 'locale' => 'ar', 'title' => ''])
+@props(['bundle' => null, 'cardData' => null, 'locale' => 'ar', 'title' => ''])
 
 @php
-    $cardData = $bundle->cardImages($locale, 4);
-    $images = $cardData['images'];
+    $resolvedCardData = is_array($cardData)
+        ? $cardData
+        : ($bundle !== null ? $bundle->cardImages($locale, 4) : ['isCustomCover' => false, 'images' => [], 'extraCount' => 0]);
+    $images = is_array($resolvedCardData['images'] ?? null) ? $resolvedCardData['images'] : [];
     $count = count($images);
-    $extra = $cardData['extraCount'];
+    $extra = (int) ($resolvedCardData['extraCount'] ?? 0);
 @endphp
 
 @if ($count === 0)

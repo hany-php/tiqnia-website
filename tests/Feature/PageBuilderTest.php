@@ -342,6 +342,8 @@ it('renders all 12 page builder blocks in Arabic and English and degrades safely
     ]);
 
     $arResponse = $this->get('/'.$page->slug)->assertOk();
+    // Second request verifies cached page view-model deserializes plain DTOs safely (no incomplete Eloquent objects).
+    $this->get('/'.$page->slug)->assertOk()->assertSee('data-block-type="product_bundles"', false);
 
     foreach (PageBlockType::cases() as $blockType) {
         $arResponse->assertSee('data-block-type="'.$blockType->value.'"', false);

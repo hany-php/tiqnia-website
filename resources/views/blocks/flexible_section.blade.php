@@ -505,13 +505,12 @@
                                     <div class="grid {{ $bundleCols }} gap-6">
                                         @foreach ($wBundles as $bundle)
                                             @php
-                                                $bundleTitle = (string) $bundle->getTranslation('name', $wLocale, true);
-                                                $bundleCover = $bundle->coverUrl('card');
-                                                $savingsPercent = $bundle->savingsPercent();
+                                                $bundleTitle = (string) ($bundle['name'] ?? '');
+                                                $savingsPercent = (int) ($bundle['savingsPercent'] ?? 0);
                                             @endphp
                                             <article class="flex flex-col overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] text-[var(--color-text)] shadow-xs">
                                                 <div class="relative aspect-[16/10] overflow-hidden border-b border-[var(--color-border)] bg-[var(--color-surface)]">
-                                                    <x-bundles.cover-collage :bundle="$bundle" :locale="$wLocale" :title="$bundleTitle" />
+                                                    <x-bundles.cover-collage :card-data="$bundle['cardImages'] ?? []" :locale="$wLocale" :title="$bundleTitle" />
                                                     @if ($savingsPercent > 0)
                                                         <span class="absolute top-3 start-3 inline-flex items-center gap-1 rounded-full border border-[var(--color-error-border)] bg-[var(--color-error-bg)] px-2.5 py-1 text-xs font-extrabold text-[var(--color-error)]" dir="ltr">
                                                             -{{ $savingsPercent }}%
@@ -521,13 +520,13 @@
                                                 <div class="p-5 space-y-3 flex-1 flex flex-col justify-between">
                                                     <div>
                                                         <h3 class="text-base font-extrabold text-[var(--color-text)]">
-                                                            <a href="{{ $bundle->publicUrl($wLocale) }}" class="hover:text-[var(--color-primary-text)]">{{ $bundleTitle }}</a>
+                                                            <a href="{{ $bundle['url'] ?? '#' }}" class="hover:text-[var(--color-primary-text)]">{{ $bundleTitle }}</a>
                                                         </h3>
-                                                        <p class="mt-1 text-xs text-[var(--color-text-muted)]">{{ __('ui.bundle_includes_count', ['count' => $bundle->items->count()]) }}</p>
+                                                        <p class="mt-1 text-xs text-[var(--color-text-muted)]">{{ __('ui.bundle_includes_count', ['count' => (int) ($bundle['itemsCount'] ?? 0)]) }}</p>
                                                     </div>
                                                     <div class="flex items-center justify-between gap-2 border-t border-[var(--color-border)] pt-3">
-                                                        <span class="tiqnia-price-text text-lg font-extrabold">{{ $bundle->formattedBundlePrice($wLocale) }}</span>
-                                                        <a href="{{ $bundle->publicUrl($wLocale) }}" class="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] px-3.5 py-1.5 text-xs font-bold text-white">
+                                                        <span class="tiqnia-price-text text-lg font-extrabold">{{ $bundle['formattedBundlePrice'] ?? '' }}</span>
+                                                        <a href="{{ $bundle['url'] ?? '#' }}" class="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] px-3.5 py-1.5 text-xs font-bold text-white">
                                                             <span>{{ __('ui.bundle_view_details') }}</span>
                                                         </a>
                                                     </div>
