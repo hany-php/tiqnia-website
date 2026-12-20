@@ -7,7 +7,7 @@
 @section('content')
     @php
         $bundlesUrl = url($locale === 'en' ? '/en/bundles' : '/bundles');
-        $cover = $bundle->coverUrl('hero');
+        $galleryImages = $bundle->galleryImages($locale);
         $savingsAmount = $bundle->savingsAmount();
         $savingsPercent = $bundle->savingsPercent();
     @endphp
@@ -29,19 +29,71 @@
             @endif
 
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
-                <div class="overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] aspect-[4/3]">
-                    @if ($cover !== null)
-                        <img
-                            src="{{ $cover }}"
-                            alt="{{ $title }}"
-                            width="1280"
-                            height="720"
-                            fetchpriority="high"
-                            class="h-full w-full object-contain"
-                        >
-                    @else
-                        <div class="flex h-full w-full items-center justify-center text-[var(--color-primary-text)]">
-                            <x-ui.material-icon name="inventory" class="w-20 h-20 opacity-60" />
+                <div class="space-y-3" data-product-gallery>
+                    <div class="relative overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border)] bg-white dark:bg-[var(--color-surface)] aspect-[4/3]">
+                        @if (count($galleryImages) > 0)
+                            <img
+                                src="{{ $galleryImages[0]['url'] }}"
+                                alt="{{ $galleryImages[0]['alt'] }}"
+                                width="1280"
+                                height="720"
+                                fetchpriority="high"
+                                data-gallery-main-img
+                                class="h-full w-full object-contain p-2"
+                            >
+                            @if (count($galleryImages) > 1)
+                                <span
+                                    data-gallery-counter
+                                    dir="ltr"
+                                    class="absolute bottom-3 end-3 rounded-full bg-slate-900/75 px-3 py-1 text-xs font-bold text-white"
+                                >
+                                    1 / {{ count($galleryImages) }}
+                                </span>
+                                <button
+                                    type="button"
+                                    data-gallery-prev
+                                    aria-label="{{ __('ui.store_gallery_prev') }}"
+                                    class="absolute top-1/2 start-3 -translate-y-1/2 inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--color-border)] bg-white/90 text-[var(--color-text)] shadow-sm hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] cursor-pointer"
+                                >
+                                    <x-ui.material-icon name="chevron_left" class="w-5 h-5" />
+                                </button>
+                                <button
+                                    type="button"
+                                    data-gallery-next
+                                    aria-label="{{ __('ui.store_gallery_next') }}"
+                                    class="absolute top-1/2 end-3 -translate-y-1/2 inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--color-border)] bg-white/90 text-[var(--color-text)] shadow-sm hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] cursor-pointer"
+                                >
+                                    <x-ui.material-icon name="chevron_right" class="w-5 h-5" />
+                                </button>
+                            @endif
+                        @else
+                            <div class="flex h-full w-full items-center justify-center text-[var(--color-primary-text)]">
+                                <x-ui.material-icon name="inventory" class="w-20 h-20 opacity-60" />
+                            </div>
+                        @endif
+                    </div>
+
+                    @if (count($galleryImages) > 1)
+                        <div class="grid grid-cols-4 sm:grid-cols-5 gap-2.5">
+                            @foreach ($galleryImages as $idx => $slide)
+                                <button
+                                    type="button"
+                                    data-gallery-thumb="{{ $idx }}"
+                                    data-gallery-full="{{ $slide['url'] }}"
+                                    data-gallery-alt="{{ $slide['alt'] }}"
+                                    aria-pressed="{{ $idx === 0 ? 'true' : 'false' }}"
+                                    class="aspect-square overflow-hidden rounded-xl border-2 border-[var(--color-border)] bg-white dark:bg-[var(--color-surface)] p-1 transition-colors aria-pressed:border-[var(--color-primary)] hover:border-[var(--color-primary)]/70 cursor-pointer"
+                                >
+                                    <img
+                                        src="{{ $slide['thumb'] }}"
+                                        alt="{{ $slide['alt'] }}"
+                                        width="160"
+                                        height="160"
+                                        loading="lazy"
+                                        class="h-full w-full object-contain"
+                                    >
+                                </button>
+                            @endforeach
                         </div>
                     @endif
                 </div>
@@ -114,16 +166,44 @@
                         </form>
                     @endif
 
-                    <div class="border-t border-[var(--color-border)] pt-5">
-                        <h2 class="text-base font-bold text-[var(--color-text)] mb-3">{{ __('ui.bundle_components_heading') }}</h2>
+                    <div class="border-t border-[var(--color-border)] pt-5 space-y-3">
+                        <div>
+                            <h2 class="text-base font-bold text-[var(--color-text)]">{{ __('ui.bundle_components_heading') }}</h2>
+                            <p class="mt-0.5 text-xs text-[var(--color-text-muted)]">{{ __('ui.bundle_effective_stock_hint') }}</p>
+                        </div>
                         <ul class="divide-y divide-[var(--color-border)] rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]/50">
                             @foreach ($bundle->items as $item)
                                 @if ($item->product !== null)
+                                    @php
+                                        $itemThumb = $item->product->coverUrl('thumb');
+                                        $itemSets = intdiv(max(0, (int) $item->product->stock_quantity), max(1, (int) $item->quantity));
+                                    @endphp
                                     <li class="flex flex-wrap items-center justify-between gap-3 p-3.5 text-sm">
-                                        <a href="{{ $item->product->publicUrl($locale) }}" class="font-semibold text-[var(--color-text)] hover:text-[var(--color-primary-text)]">
-                                            {{ $item->product->getTranslation('name', $locale, true) }}
-                                        </a>
-                                        <span class="font-mono text-xs font-bold text-[var(--color-text-muted)]" dir="ltr">
+                                        <div class="flex items-center gap-3 min-w-0">
+                                            @if ($itemThumb !== null)
+                                                <img
+                                                    src="{{ $itemThumb }}"
+                                                    alt="{{ $item->product->getTranslation('name', $locale, true) }}"
+                                                    width="48"
+                                                    height="48"
+                                                    loading="lazy"
+                                                    class="h-12 w-12 shrink-0 rounded-lg border border-[var(--color-border)] bg-white object-contain p-0.5"
+                                                >
+                                            @else
+                                                <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-card)] text-[var(--color-primary-text)]">
+                                                    <x-ui.material-icon name="inventory" class="w-5 h-5 opacity-60" />
+                                                </span>
+                                            @endif
+                                            <div class="min-w-0">
+                                                <a href="{{ $item->product->publicUrl($locale) }}" class="block font-semibold text-[var(--color-text)] hover:text-[var(--color-primary-text)] truncate">
+                                                    {{ $item->product->getTranslation('name', $locale, true) }}
+                                                </a>
+                                                <span class="text-xs text-[var(--color-text-muted)]">
+                                                    {{ __('ui.bundle_component_stock', ['stock' => $item->product->stock_quantity, 'sets' => $itemSets]) }}
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <span class="font-mono text-xs font-bold text-[var(--color-text-muted)] shrink-0" dir="ltr">
                                             × {{ $item->quantity }} · {{ \App\Support\Money::format($item->product->sale_price * $item->quantity, $locale) }}
                                         </span>
                                     </li>

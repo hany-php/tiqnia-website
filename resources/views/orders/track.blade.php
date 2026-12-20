@@ -56,27 +56,27 @@
 
                                     <x-store.order-timeline :status="$entry['status']" />
 
-                                    <dl class="grid grid-cols-2 sm:grid-cols-3 gap-3 border-t border-[var(--color-border)] pt-3 text-xs sm:text-sm">
-                                        <div>
-                                            <dt class="text-[var(--color-text-muted)]">{{ __('ui.track_order_date') }}</dt>
-                                            <dd class="mt-0.5 font-bold text-[var(--color-text)]" dir="ltr">{{ $entry['createdAt'] }}</dd>
+                                    <dl class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 border-t border-[var(--color-border)] pt-4 text-sm">
+                                        <div class="flex items-baseline gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-2.5">
+                                            <dt class="text-[var(--color-text-muted)] shrink-0">{{ __('ui.track_order_date') }}:</dt>
+                                            <dd class="font-bold text-[var(--color-text)]"><span dir="ltr" class="inline-block">{{ $entry['createdAt'] }}</span></dd>
                                         </div>
                                         @if (! empty($entry['carrierName']))
-                                            <div>
-                                                <dt class="text-[var(--color-text-muted)]">{{ __('ui.shipment_carrier_label') }}</dt>
-                                                <dd class="mt-0.5 font-bold text-[var(--color-text)]">{{ $entry['carrierName'] }}</dd>
+                                            <div class="flex items-baseline gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-2.5">
+                                                <dt class="text-[var(--color-text-muted)] shrink-0">{{ __('ui.admin_shipment_carrier') }}:</dt>
+                                                <dd class="font-bold text-[var(--color-text)]">{{ $entry['carrierName'] }}</dd>
                                             </div>
                                         @endif
                                         @if (! empty($entry['trackingNumber']))
-                                            <div>
-                                                <dt class="text-[var(--color-text-muted)]">{{ __('ui.shipment_tracking_label') }}</dt>
-                                                <dd class="mt-0.5 font-mono font-bold text-[var(--color-text)]" dir="ltr">{{ $entry['trackingNumber'] }}</dd>
+                                            <div class="flex items-baseline gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-2.5">
+                                                <dt class="text-[var(--color-text-muted)] shrink-0">{{ __('ui.admin_shipment_tracking_number') }}:</dt>
+                                                <dd class="font-mono font-bold text-[var(--color-text)]"><span dir="ltr" class="inline-block">{{ $entry['trackingNumber'] }}</span></dd>
                                             </div>
                                         @endif
                                         @if (! empty($entry['shippedAt']))
-                                            <div>
-                                                <dt class="text-[var(--color-text-muted)]">{{ __('ui.shipment_shipped_at_label') }}</dt>
-                                                <dd class="mt-0.5 font-bold text-[var(--color-text)]" dir="ltr">{{ $entry['shippedAt'] }}</dd>
+                                            <div class="flex items-baseline gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-2.5">
+                                                <dt class="text-[var(--color-text-muted)] shrink-0">{{ __('ui.shipment_shipped_on') }}:</dt>
+                                                <dd class="font-bold text-[var(--color-text)]"><span dir="ltr" class="inline-block">{{ $entry['shippedAt'] }}</span></dd>
                                             </div>
                                         @endif
                                     </dl>

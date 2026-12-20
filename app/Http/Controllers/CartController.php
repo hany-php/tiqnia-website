@@ -72,27 +72,56 @@ final class CartController extends Controller
         }, $pricedLines);
 
         $subtotal = $cart->subtotal();
-        $bundleLines = array_map(static function (array $bLine) use ($locale): array {
+        $totalBundleSavings = 0;
+        $bundleLines = array_map(static function (array $bLine) use ($locale, &$totalBundleSavings): array {
             $bundle = $bLine['bundle'];
+            $qty = $bLine['quantity'];
+            $originalTotalLine = $bundle->componentsTotal() * $qty;
+            $savingsLine = $bundle->savingsAmount() * $qty;
+            $totalBundleSavings += $savingsLine;
+
+            $components = [];
+            foreach ($bundle->items as $item) {
+                if ($item->product === null) {
+                    continue;
+                }
+                $componentQty = max(1, (int) $item->quantity) * $qty;
+                $components[] = [
+                    'name' => (string) $item->product->getTranslation('name', $locale, true),
+                    'url' => $item->product->publicUrl($locale),
+                    'thumb' => $item->product->coverUrl('thumb'),
+                    'quantity' => $componentQty,
+                    'formattedLineTotal' => Money::format($item->product->sale_price * $componentQty, $locale),
+                ];
+            }
 
             return [
                 'bundle' => $bundle,
                 'name' => (string) $bundle->getTranslation('name', $locale, true),
                 'url' => $bundle->publicUrl($locale),
                 'cover' => $bundle->coverUrl('thumb'),
-                'quantity' => $bLine['quantity'],
+                'quantity' => $qty,
                 'maxQuantity' => min(20, max(1, $bLine['effectiveStock'])),
                 'unitPrice' => $bLine['unitPrice'],
                 'formattedUnitPrice' => Money::format($bLine['unitPrice'], $locale),
                 'lineTotal' => $bLine['lineTotal'],
                 'formattedLineTotal' => Money::format($bLine['lineTotal'], $locale),
-                'inStock' => $bLine['effectiveStock'] >= $bLine['quantity'],
+                'originalLineTotal' => $originalTotalLine,
+                'formattedOriginalLineTotal' => Money::format($originalTotalLine, $locale),
+                'savingsLine' => $savingsLine,
+                'formattedSavingsLine' => Money::format($savingsLine, $locale),
+                'savingsPercent' => $bundle->savingsPercent(),
+                'inStock' => $bLine['effectiveStock'] >= $qty,
                 'componentsCount' => $bundle->items->count(),
+                'components' => $components,
             ];
         }, $cart->pricedBundleLines());
 
         $itemCount = array_sum(array_map(static fn (array $l): int => $l['quantity'], $lines))
-            + array_sum(array_map(static fn (array $b): int => $b['quantity'], $bundleLines));
+            + array_sum(array_map(
+                static fn (array $b): int => array_sum(array_map(static fn (array $c): int => $c['quantity'], $b['components'])),
+                $bundleLines,
+            ));
         $deliveryFee = max(0, $storeSettings->tahta_delivery_fee);
         $formattedDeliveryFee = $deliveryFee === 0
             ? (string) __('ui.store_delivery_free', locale: $locale)
@@ -151,6 +180,8 @@ final class CartController extends Controller
             'locale' => $locale,
             'lines' => $lines,
             'bundleLines' => $bundleLines,
+            'totalBundleSavings' => $totalBundleSavings,
+            'formattedTotalBundleSavings' => Money::format($totalBundleSavings, $locale),
             'itemCount' => $itemCount,
             'subtotal' => $subtotal,
             'formattedSubtotal' => Money::format($subtotal, $locale),

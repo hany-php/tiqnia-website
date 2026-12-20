@@ -547,7 +547,7 @@ final class CatalogAndMediaBlockResolver
                 if ($selectedIds !== []) {
                     $bundles = ProductBundle::query()
                         ->published()
-                        ->with(['media', 'items.product'])
+                        ->with(['media', 'items.product.media'])
                         ->whereIn('id', $selectedIds)
                         ->get()
                         ->sortBy(static fn (ProductBundle $b): int => (int) array_search($b->id, $selectedIds, true))
@@ -557,7 +557,7 @@ final class CatalogAndMediaBlockResolver
             } else {
                 $query = ProductBundle::query()
                     ->published()
-                    ->with(['media', 'items.product']);
+                    ->with(['media', 'items.product.media']);
 
                 if ($displayMode === 'featured') {
                     $query->where('is_featured', true);

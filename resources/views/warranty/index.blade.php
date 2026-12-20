@@ -164,22 +164,22 @@
                                         @endif
                                     </div>
 
-                                    <dl class="grid grid-cols-2 sm:grid-cols-4 gap-3 border-t border-[var(--color-border)] pt-3 text-xs sm:text-sm">
-                                        <div>
-                                            <dt class="text-[var(--color-text-muted)]">{{ __('ui.warranty_field_serial') }}</dt>
-                                            <dd class="mt-0.5 font-mono font-bold text-[var(--color-text)]" dir="ltr">{{ $entry['serialNumber'] }}</dd>
+                                    <dl class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 border-t border-[var(--color-border)] pt-3 text-sm">
+                                        <div class="flex items-baseline gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-2">
+                                            <dt class="text-[var(--color-text-muted)] shrink-0">{{ __('ui.warranty_field_serial') }}:</dt>
+                                            <dd class="font-mono font-bold text-[var(--color-text)]"><span dir="ltr" class="inline-block">{{ $entry['serialNumber'] }}</span></dd>
                                         </div>
-                                        <div>
-                                            <dt class="text-[var(--color-text-muted)]">{{ __('ui.warranty_result_start') }}</dt>
-                                            <dd class="mt-0.5 font-bold text-[var(--color-text)]" dir="ltr">{{ $entry['startsAt'] }}</dd>
+                                        <div class="flex items-baseline gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-2">
+                                            <dt class="text-[var(--color-text-muted)] shrink-0">{{ __('ui.warranty_result_start') }}:</dt>
+                                            <dd class="font-bold text-[var(--color-text)]"><span dir="ltr" class="inline-block">{{ $entry['startsAt'] }}</span></dd>
                                         </div>
-                                        <div>
-                                            <dt class="text-[var(--color-text-muted)]">{{ __('ui.warranty_result_end') }}</dt>
-                                            <dd class="mt-0.5 font-bold text-[var(--color-text)]" dir="ltr">{{ $entry['endsAt'] }}</dd>
+                                        <div class="flex items-baseline gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-2">
+                                            <dt class="text-[var(--color-text-muted)] shrink-0">{{ __('ui.warranty_result_end') }}:</dt>
+                                            <dd class="font-bold text-[var(--color-text)]"><span dir="ltr" class="inline-block">{{ $entry['endsAt'] }}</span></dd>
                                         </div>
-                                        <div>
-                                            <dt class="text-[var(--color-text-muted)]">{{ __('ui.warranty_result_remaining') }}</dt>
-                                            <dd class="mt-0.5 font-bold text-[var(--color-text)]">
+                                        <div class="flex items-baseline gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-2">
+                                            <dt class="text-[var(--color-text-muted)] shrink-0">{{ __('ui.warranty_result_remaining') }}:</dt>
+                                            <dd class="font-bold text-[var(--color-text)]">
                                                 {{ $entry['isActive'] ? __('ui.warranty_days_left', ['days' => $entry['daysRemaining']]) : __('ui.warranty_status_expired') }}
                                             </dd>
                                         </div>

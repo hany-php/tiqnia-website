@@ -2147,4 +2147,7 @@ return [
     'admin_bundles_block_select' => 'اختر الباقات',
     'admin_bundles_block_show_view_all' => 'إظهار زر «عرض كل الباقات»',
     'bundles_view_all_btn' => 'عرض كل الباقات والعروض',
+    'bundle_effective_stock_hint' => 'عدد الباقات الكاملة المتاحة يُحسب تلقائياً حسب أقل مخزون بين منتجات الباقة.',
+    'bundle_component_stock' => 'المتوفر بالمخزن: :stock قطعة (يكفي :sets باقة)',
+    'bundle_cart_total_savings' => 'إجمالي توفير الباقات',
 ];

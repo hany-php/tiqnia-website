@@ -2147,4 +2147,7 @@ return [
     'admin_bundles_block_select' => 'Select bundles',
     'admin_bundles_block_show_view_all' => 'Show "View all bundles" button',
     'bundles_view_all_btn' => 'View All Bundles & Offers',
+    'bundle_effective_stock_hint' => 'Available complete bundles are calculated automatically from the lowest component stock.',
+    'bundle_component_stock' => 'In stock: :stock pcs (enough for :sets bundles)',
+    'bundle_cart_total_savings' => 'Bundle savings',
 ];

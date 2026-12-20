@@ -170,7 +170,26 @@ final class CartService
 
     public function count(): int
     {
-        return array_sum($this->lines()) + array_sum($this->bundleLines());
+        $total = array_sum($this->lines());
+
+        $bundleLines = $this->bundleLines();
+        if ($bundleLines === []) {
+            return $total;
+        }
+
+        $bundles = ProductBundle::query()
+            ->published()
+            ->with('items')
+            ->whereIn('id', array_keys($bundleLines))
+            ->get();
+
+        foreach ($bundles as $bundle) {
+            $qty = $bundleLines[$bundle->id] ?? 0;
+            $piecesPerBundle = (int) $bundle->items->sum(static fn ($item): int => max(1, (int) $item->quantity));
+            $total += $qty * $piecesPerBundle;
+        }
+
+        return $total;
     }
 
     public function isEmpty(): bool

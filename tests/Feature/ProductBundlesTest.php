@@ -63,7 +63,8 @@ it('computes effective bundle stock, allocates exact piasters across components,
         ->assertRedirect('/cart');
 
     $cart = app(CartService::class);
-    expect($cart->count())->toBe(1)
+    // 1 bundle contains 2 cameras + 1 DVR = 3 real pieces.
+    expect($cart->count())->toBe(3)
         ->and($cart->subtotal())->toBe(99999);
 
     $service = app(OrderPlacementService::class);
@@ -122,4 +123,87 @@ it('enforces default-deny policy on ProductBundle', function (): void {
         ->and($editor->can('viewAny', ProductBundle::class))->toBeTrue()
         ->and($editor->can('create', ProductBundle::class))->toBeTrue()
         ->and($editor->can('delete', $bundle))->toBeFalse();
+});
+
+it('shows all component product images in bundle gallery and card collage and renders per-component stock hints', function (): void {
+    $category = ProductCategory::query()->create([
+        'slug' => 'gallery-bundle-cat',
+        'name' => ['ar' => 'إكسسوارات', 'en' => 'Accessories'],
+        'is_active' => true,
+    ]);
+
+    $p1 = Product::query()->create([
+        'product_category_id' => $category->id,
+        'slug' => 'gallery-charger',
+        'name' => ['ar' => 'شاحن سريع', 'en' => 'Fast Charger'],
+        'sale_price' => 19000,
+        'stock_quantity' => 5,
+        'is_published' => true,
+    ]);
+    $p2 = Product::query()->create([
+        'product_category_id' => $category->id,
+        'slug' => 'gallery-cable',
+        'name' => ['ar' => 'كابل أصلي', 'en' => 'Original Cable'],
+        'sale_price' => 9000,
+        'stock_quantity' => 10,
+        'is_published' => true,
+    ]);
+
+    $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', true);
+    $p1->addMediaFromString((string) $png)->usingFileName('charger-one.png')->toMediaCollection('cover');
+    $p2->addMediaFromString((string) $png)->usingFileName('cable-two.png')->toMediaCollection('cover');
+
+    $bundle = ProductBundle::query()->create([
+        'slug' => 'duo-power-kit',
+        'name' => ['ar' => 'باقة الشحن الكاملة', 'en' => 'Duo Power Kit'],
+        'bundle_price' => 25000,
+        'is_published' => true,
+    ]);
+    $bundle->items()->create(['product_id' => $p1->id, 'quantity' => 1]);
+    $bundle->items()->create(['product_id' => $p2->id, 'quantity' => 1]);
+
+    $loaded = $bundle->fresh('items.product.media');
+    expect($loaded->galleryImages('ar'))->toHaveCount(2)
+        ->and($loaded->cardImages('ar')['images'])->toHaveCount(2)
+        ->and($loaded->cardImages('ar')['isCustomCover'])->toBeFalse()
+        ->and($loaded->effectiveStock())->toBe(5);
+
+    $this->get('/bundles/duo-power-kit')
+        ->assertOk()
+        ->assertSee('data-product-gallery', false)
+        ->assertSee('charger-one')
+        ->assertSee('cable-two')
+        ->assertSee('data-gallery-thumb="0"', false)
+        ->assertSee('data-gallery-thumb="1"', false)
+        ->assertSee(__('ui.bundle_component_stock', ['stock' => 5, 'sets' => 5]))
+        ->assertSee(__('ui.bundle_component_stock', ['stock' => 10, 'sets' => 10]));
+
+    $this->get('/bundles')
+        ->assertOk()
+        ->assertSee('charger-one')
+        ->assertSee('cable-two');
+
+    // Cart and Checkout show included components, original price, discounted bundle price, real piece count, and savings.
+    $this->post('/bundles/duo-power-kit/add-to-cart', ['quantity' => 1])
+        ->assertRedirect('/cart');
+
+    expect(app(CartService::class)->count())->toBe(2);
+
+    $this->get('/cart')
+        ->assertOk()
+        ->assertSee('شاحن سريع')
+        ->assertSee('كابل أصلي')
+        ->assertSee('280.00')
+        ->assertSee('250.00')
+        ->assertSee('30.00')
+        ->assertSee(__('ui.store_cart_items_badge', ['count' => 2]))
+        ->assertSee(__('ui.bundle_cart_total_savings'));
+
+    $this->get('/checkout')
+        ->assertOk()
+        ->assertSee('شاحن سريع')
+        ->assertSee('كابل أصلي')
+        ->assertSee('280.00')
+        ->assertSee('250.00')
+        ->assertSee('30.00');
 });

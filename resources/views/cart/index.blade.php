@@ -102,16 +102,17 @@
                     <div class="space-y-4">
                         @foreach (($bundleLines ?? []) as $bundleLine)
                             <article class="flex flex-col sm:flex-row gap-4 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] p-4 sm:p-5 shadow-xs">
-                                <a href="{{ $bundleLine['url'] }}" aria-label="{{ $bundleLine['name'] }}" class="flex h-24 w-full sm:w-32 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]">
-                                    @if (! empty($bundleLine['cover']))
-                                        <img src="{{ $bundleLine['cover'] }}" alt="{{ $bundleLine['name'] }}" class="h-full w-full object-contain">
-                                    @else
-                                        <x-ui.material-icon name="inventory" class="w-10 h-10 text-[var(--color-primary-text)] opacity-70" />
+                                <a href="{{ $bundleLine['url'] }}" aria-label="{{ $bundleLine['name'] }}" class="relative h-28 w-full sm:w-36 shrink-0 overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]">
+                                    <x-bundles.cover-collage :bundle="$bundleLine['bundle']" :locale="$locale" :title="$bundleLine['name']" />
+                                    @if (($bundleLine['savingsPercent'] ?? 0) > 0)
+                                        <span class="absolute top-1.5 start-1.5 rounded-full border border-[var(--color-error-border)] bg-[var(--color-error-bg)] px-2 py-0.5 text-[11px] font-extrabold text-[var(--color-error)]" dir="ltr">
+                                            -{{ $bundleLine['savingsPercent'] }}%
+                                        </span>
                                     @endif
                                 </a>
 
                                 <div class="flex flex-1 flex-col justify-between gap-3 min-w-0">
-                                    <div class="flex flex-wrap items-start justify-between gap-2">
+                                    <div class="flex flex-wrap items-start justify-between gap-3">
                                         <div class="min-w-0">
                                             <span class="mb-1 inline-flex items-center gap-1 rounded-full bg-[var(--color-surface)] border border-[var(--color-border)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--color-primary-text)]">
                                                 <x-ui.material-icon name="inventory" class="w-3.5 h-3.5" />
@@ -132,10 +133,41 @@
                                             @endif
                                         </div>
 
-                                        <p class="tiqnia-price-text text-lg sm:text-xl font-extrabold whitespace-nowrap">
-                                            {{ $bundleLine['formattedLineTotal'] }}
-                                        </p>
+                                        <div class="text-end shrink-0">
+                                            <p class="tiqnia-price-text text-lg sm:text-xl font-extrabold whitespace-nowrap">
+                                                {{ $bundleLine['formattedLineTotal'] }}
+                                            </p>
+                                            @if (($bundleLine['savingsLine'] ?? 0) > 0)
+                                                <p class="text-xs text-[var(--color-text-muted)] line-through whitespace-nowrap">
+                                                    {{ $bundleLine['formattedOriginalLineTotal'] }}
+                                                </p>
+                                                <p class="mt-0.5 inline-flex items-center gap-1 rounded-full border border-[var(--color-success-border)] bg-[var(--color-success-bg)] px-2 py-0.5 text-[11px] font-bold text-[var(--color-success)] whitespace-nowrap">
+                                                    <x-ui.material-icon name="local_offer" class="w-3 h-3" />
+                                                    <span>{{ __('ui.bundle_you_save', ['amount' => $bundleLine['formattedSavingsLine']]) }}</span>
+                                                </p>
+                                            @endif
+                                        </div>
                                     </div>
+
+                                    @if (! empty($bundleLine['components']))
+                                        <ul class="divide-y divide-[var(--color-border)] rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]/60">
+                                            @foreach ($bundleLine['components'] as $component)
+                                                <li class="flex items-center justify-between gap-2.5 px-3 py-2 text-xs">
+                                                    <div class="flex items-center gap-2 min-w-0">
+                                                        @if (! empty($component['thumb']))
+                                                            <img src="{{ $component['thumb'] }}" alt="{{ $component['name'] }}" width="32" height="32" loading="lazy" class="h-8 w-8 shrink-0 rounded-md border border-[var(--color-border)] bg-white object-contain p-0.5">
+                                                        @endif
+                                                        <a href="{{ $component['url'] }}" class="font-semibold text-[var(--color-text)] hover:text-[var(--color-primary-text)] truncate">
+                                                            {{ $component['name'] }}
+                                                        </a>
+                                                    </div>
+                                                    <span class="text-[11px] font-bold text-[var(--color-text-muted)] shrink-0 whitespace-nowrap">
+                                                        <span dir="ltr">× {{ $component['quantity'] }}</span> · {{ $component['formattedLineTotal'] }}
+                                                    </span>
+                                                </li>
+                                            @endforeach
+                                        </ul>
+                                    @endif
 
                                     <div class="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-border)] pt-3">
                                         <form method="POST" action="{{ url($locale === 'en' ? '/en/cart/bundle/update' : '/cart/bundle/update') }}" class="flex items-center gap-2">
@@ -298,6 +330,15 @@
                                 <dt>{{ __('ui.store_subtotal') }}</dt>
                                 <dd class="font-semibold text-[var(--color-text)]">{{ $formattedSubtotal }}</dd>
                             </div>
+                            @if (($totalBundleSavings ?? 0) > 0)
+                                <div class="flex items-center justify-between gap-2 text-[var(--color-success)]">
+                                    <dt class="inline-flex items-center gap-1 font-semibold">
+                                        <x-ui.material-icon name="local_offer" class="w-4 h-4" />
+                                        <span>{{ __('ui.bundle_cart_total_savings') }}</span>
+                                    </dt>
+                                    <dd class="font-extrabold whitespace-nowrap"><span dir="ltr">-{{ number_format($totalBundleSavings / 100, 2) }}</span> {{ $locale === 'en' ? 'EGP' : 'ج.م' }}</dd>
+                                </div>
+                            @endif
                             @if (! empty($appliedCouponCode) && ($discountAmount ?? 0) > 0)
                                 <div class="flex items-center justify-between gap-2 text-emerald-700 dark:text-emerald-400">
                                     <dt>{{ __('ui.store_coupon_discount') }} (<span dir="ltr" class="font-mono font-bold">{{ $appliedCouponCode }}</span>)</dt>

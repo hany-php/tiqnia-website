@@ -209,6 +209,7 @@ class ProductBundleResource extends Resource
                     ->badge(),
                 TextColumn::make('effective_stock')
                     ->label(__('ui.admin_bundle_effective_stock'))
+                    ->tooltip(__('ui.bundle_effective_stock_hint'))
                     ->getStateUsing(static fn (ProductBundle $record): int => $record->effectiveStock())
                     ->badge()
                     ->color(static fn (int $state): string => $state > 0 ? 'success' : 'danger'),

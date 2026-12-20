@@ -50,13 +50,7 @@
                     @endphp
                     <article class="flex flex-col overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] text-[var(--color-text)] shadow-xs transition-all hover:border-[var(--color-primary)] hover:shadow-md">
                         <div class="relative aspect-[16/10] overflow-hidden border-b border-[var(--color-border)] bg-[var(--color-surface)]">
-                            @if ($bundleCover !== null)
-                                <img src="{{ $bundleCover }}" alt="{{ $bundleTitle }}" width="720" height="480" loading="lazy" class="h-full w-full object-contain">
-                            @else
-                                <div class="flex h-full w-full items-center justify-center text-[var(--color-primary-text)]">
-                                    <x-ui.material-icon name="inventory" class="w-16 h-16 opacity-60" />
-                                </div>
-                            @endif
+                            <x-bundles.cover-collage :bundle="$bundle" :locale="$locale" :title="$bundleTitle" />
 
                             @if ($savingsPercent > 0)
                                 <span class="absolute top-3 start-3 inline-flex items-center gap-1 rounded-full border border-[var(--color-error-border)] bg-[var(--color-error-bg)] px-2.5 py-1 text-xs font-extrabold text-[var(--color-error)]" dir="ltr">

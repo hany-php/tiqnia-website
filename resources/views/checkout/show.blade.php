@@ -328,13 +328,37 @@
                             </p>
                         @endforeach
                         @foreach (($bundleLines ?? []) as $bundleLine)
-                            <p class="flex justify-between gap-2 text-sm text-[var(--color-text)] py-1.5">
-                                <span>
-                                    <span class="me-1 inline-flex items-center rounded bg-[var(--color-surface)] border border-[var(--color-border)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--color-primary-text)]">{{ __('ui.bundle_badge') }}</span>
-                                    {{ $bundleLine['bundle']->getTranslation('name', $locale, true) }} × {{ $bundleLine['quantity'] }}
-                                </span>
-                                <span class="whitespace-nowrap">{{ \App\Support\Money::format($bundleLine['lineTotal'], $locale) }}</span>
-                            </p>
+                            @php
+                                $bModel = $bundleLine['bundle'];
+                                $bQty = (int) $bundleLine['quantity'];
+                                $bOriginal = $bModel->componentsTotal() * $bQty;
+                                $bSavings = $bModel->savingsAmount() * $bQty;
+                            @endphp
+                            <div class="py-2 border-b border-[var(--color-border)]/60 last:border-b-0 space-y-1">
+                                <p class="flex justify-between gap-2 text-sm text-[var(--color-text)]">
+                                    <span>
+                                        <span class="me-1 inline-flex items-center rounded bg-[var(--color-surface)] border border-[var(--color-border)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--color-primary-text)]">{{ __('ui.bundle_badge') }}</span>
+                                        {{ $bModel->getTranslation('name', $locale, true) }} × {{ $bQty }}
+                                    </span>
+                                    <span class="whitespace-nowrap font-bold">{{ \App\Support\Money::format($bundleLine['lineTotal'], $locale) }}</span>
+                                </p>
+                                @if ($bSavings > 0)
+                                    <p class="flex items-center justify-between gap-2 text-[11px]">
+                                        <span class="font-bold text-[var(--color-success)]">{{ __('ui.bundle_you_save', ['amount' => \App\Support\Money::format($bSavings, $locale)]) }}</span>
+                                        <span class="text-[var(--color-text-muted)] line-through">{{ \App\Support\Money::format($bOriginal, $locale) }}</span>
+                                    </p>
+                                @endif
+                                <ul class="ps-3 space-y-0.5 text-[11px] text-[var(--color-text-muted)]">
+                                    @foreach ($bModel->items as $bItem)
+                                        @if ($bItem->product !== null)
+                                            <li class="flex justify-between gap-2">
+                                                <span class="truncate">{{ $bItem->product->getTranslation('name', $locale, true) }} × {{ max(1, (int) $bItem->quantity) * $bQty }}</span>
+                                                <span class="whitespace-nowrap">{{ \App\Support\Money::format($bItem->product->sale_price * max(1, (int) $bItem->quantity) * $bQty, $locale) }}</span>
+                                            </li>
+                                        @endif
+                                    @endforeach
+                                </ul>
+                            </div>
                         @endforeach
                         <div class="border-t border-[var(--color-border)] pt-3 mt-3 space-y-2 text-sm">
                             <p class="flex justify-between text-[var(--color-text-muted)]">

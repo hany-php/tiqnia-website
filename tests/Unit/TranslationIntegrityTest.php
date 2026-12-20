@@ -2,82 +2,64 @@
 
 declare(strict_types=1);
 
-it('defines every referenced ui.* translation key in both Arabic and English with complete key parity', function (): void {
-    $root = dirname(__DIR__, 2);
+it('keeps Arabic and English ui and pagination translation files in full key parity with no empty values', function (): void {
+    $base = dirname(__DIR__, 2);
 
-    /** @var array<string, mixed> $ar */
-    $ar = require $root.'/lang/ar/ui.php';
-    /** @var array<string, mixed> $en */
-    $en = require $root.'/lang/en/ui.php';
+    foreach (['ui.php', 'pagination.php'] as $file) {
+        /** @var array<string, mixed> $ar */
+        $ar = require $base.'/lang/ar/'.$file;
+        /** @var array<string, mixed> $en */
+        $en = require $base.'/lang/en/'.$file;
 
-    // 1. Complete key parity between lang/ar/ui.php and lang/en/ui.php
-    $missingInEn = array_values(array_diff(array_keys($ar), array_keys($en)));
-    $missingInAr = array_values(array_diff(array_keys($en), array_keys($ar)));
+        $missingInEn = array_values(array_diff(array_keys($ar), array_keys($en)));
+        $missingInAr = array_values(array_diff(array_keys($en), array_keys($ar)));
 
-    expect($missingInEn)->toBe([], 'Keys present in lang/ar/ui.php but missing in lang/en/ui.php: '.implode(', ', $missingInEn))
-        ->and($missingInAr)->toBe([], 'Keys present in lang/en/ui.php but missing in lang/ar/ui.php: '.implode(', ', $missingInAr));
+        expect($missingInEn)->toBe([], "Keys in lang/ar/{$file} missing from lang/en/{$file}: ".implode(', ', $missingInEn))
+            ->and($missingInAr)->toBe([], "Keys in lang/en/{$file} missing from lang/ar/{$file}: ".implode(', ', $missingInAr));
 
-    // 2. Every key must have a non-empty string value in both locales
-    $emptyAr = [];
-    $emptyEn = [];
-    foreach ($ar as $key => $val) {
-        if (! is_string($val) || trim($val) === '') {
-            $emptyAr[] = $key;
+        foreach ($ar as $key => $val) {
+            expect(is_string($val) && trim($val) !== '')->toBeTrue("Empty Arabic translation for {$file}:{$key}");
+        }
+        foreach ($en as $key => $val) {
+            expect(is_string($val) && trim($val) !== '')->toBeTrue("Empty English translation for {$file}:{$key}");
         }
     }
-    foreach ($en as $key => $val) {
-        if (! is_string($val) || trim($val) === '') {
-            $emptyEn[] = $key;
-        }
-    }
-    expect($emptyAr)->toBe([], 'Empty Arabic translation keys: '.implode(', ', $emptyAr))
-        ->and($emptyEn)->toBe([], 'Empty English translation keys: '.implode(', ', $emptyEn));
+});
 
-    // 3. Scan every PHP & Blade file in app/ and resources/views/ for static ui.* references
-    $scanDirs = [
-        $root.'/app',
-        $root.'/resources/views',
-    ];
+it('ensures every static ui.* translation key referenced in app, views, and routes exists in both ar and en', function (): void {
+    $base = dirname(__DIR__, 2);
+    /** @var array<string, string> $ar */
+    $ar = require $base.'/lang/ar/ui.php';
+    /** @var array<string, string> $en */
+    $en = require $base.'/lang/en/ui.php';
 
-    $missingRefsAr = [];
-    $missingRefsEn = [];
+    $missing = [];
+    $dirs = [$base.'/app', $base.'/resources/views', $base.'/routes'];
 
-    foreach ($scanDirs as $dir) {
-        if (! is_dir($dir)) {
-            continue;
-        }
-
-        $iterator = new RecursiveIteratorIterator(
-            new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS),
-        );
-
+    foreach ($dirs as $dir) {
+        $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir));
         /** @var SplFileInfo $file */
         foreach ($iterator as $file) {
             if (! $file->isFile() || $file->getExtension() !== 'php') {
                 continue;
             }
 
-            $contents = file_get_contents($file->getPathname());
-            if (! is_string($contents)) {
-                continue;
-            }
-
-            if (preg_match_all("/['\"]ui\\.([a-zA-Z0-9_]+)['\"]/", $contents, $matches) === 0) {
-                continue;
-            }
-
-            $relPath = ltrim(str_replace([$root, '\\'], ['', '/'], $file->getPathname()), '/');
-            foreach (array_unique($matches[1]) as $key) {
-                if (! array_key_exists($key, $ar)) {
-                    $missingRefsAr[] = "ui.{$key} ({$relPath})";
-                }
-                if (! array_key_exists($key, $en)) {
-                    $missingRefsEn[] = "ui.{$key} ({$relPath})";
+            $content = file_get_contents($file->getPathname()) ?: '';
+            if (preg_match_all("/(?:__|trans|@lang)\(\s*['\"]ui\.([a-zA-Z0-9_]+)['\"]/", $content, $matches)) {
+                $relPath = ltrim(str_replace($base, '', $file->getPathname()), '/\\');
+                foreach ($matches[1] as $key) {
+                    if (! array_key_exists($key, $ar) || ! array_key_exists($key, $en)) {
+                        $missing[$key][] = $relPath;
+                    }
                 }
             }
         }
     }
 
-    expect($missingRefsAr)->toBe([], "Missing Arabic translation keys:\n- ".implode("\n- ", $missingRefsAr))
-        ->and($missingRefsEn)->toBe([], "Missing English translation keys:\n- ".implode("\n- ", $missingRefsEn));
+    $summary = [];
+    foreach ($missing as $key => $files) {
+        $summary[] = "ui.{$key} (in ".implode(', ', array_values(array_unique($files))).')';
+    }
+
+    expect($summary)->toBe([], 'Missing translation keys found: '.implode('; ', $summary));
 });

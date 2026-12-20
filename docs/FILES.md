@@ -759,3 +759,4 @@ All 10 previously recorded gaps have been resolved:
 ## Added Post-Phase 15 Discoverability & Parity (`2026-12-20`)
 - **Public Order Tracking:** `app/Services/OrderTrackingService.php`, `app/Http/Controllers/OrderTrackingController.php`, `resources/views/orders/track.blade.php`, `resources/views/components/orders/track-widget.blade.php`, `tests/Feature/OrderTrackingTest.php`.
 - **Reusable Warranty Widget & Page Builder / Studio Blocks:** `resources/views/components/warranty/lookup-widget.blade.php`, `resources/views/blocks/{product_bundles,warranty_lookup,order_tracking}.blade.php`.
+- **Bundle Visual Collage & Translation Audit Guard:** `resources/views/components/bundles/cover-collage.blade.php`, `tests/Unit/TranslationIntegrityTest.php`.

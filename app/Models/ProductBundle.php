@@ -126,6 +126,108 @@ class ProductBundle extends Model implements HasMedia
         return is_string($path) && $path !== '' ? $path : $url;
     }
 
+    /**
+     * Returns all images representing this bundle (custom cover first if uploaded,
+     * followed by each component product's cover image, deduplicated by URL).
+     *
+     * @return list<array{url: string, thumb: string, alt: string}>
+     */
+    public function galleryImages(string $locale = 'ar'): array
+    {
+        $slides = [];
+        $seen = [];
+        $bundleTitle = (string) $this->getTranslation('name', $locale, true);
+
+        $customMedia = $this->getFirstMedia('cover');
+        if ($customMedia !== null) {
+            $heroRaw = $customMedia->hasGeneratedConversion('hero') ? $customMedia->getUrl('hero') : $customMedia->getUrl();
+            $thumbRaw = $customMedia->hasGeneratedConversion('thumb') ? $customMedia->getUrl('thumb') : $heroRaw;
+            $heroPath = parse_url($heroRaw, PHP_URL_PATH);
+            $thumbPath = parse_url($thumbRaw, PHP_URL_PATH);
+            $url = is_string($heroPath) && $heroPath !== '' ? $heroPath : $heroRaw;
+            $thumb = is_string($thumbPath) && $thumbPath !== '' ? $thumbPath : $thumbRaw;
+            $slides[] = ['url' => $url, 'thumb' => $thumb, 'alt' => $bundleTitle];
+            $seen[$url] = true;
+        }
+
+        $items = $this->relationLoaded('items') ? $this->items : $this->items()->with('product.media')->get();
+        foreach ($items as $item) {
+            $product = $item->product;
+            if ($product === null) {
+                continue;
+            }
+
+            $heroUrl = $product->coverUrl('hero');
+            if ($heroUrl === null || isset($seen[$heroUrl])) {
+                continue;
+            }
+
+            $thumbUrl = $product->coverUrl('thumb') ?? $heroUrl;
+            $slides[] = [
+                'url' => $heroUrl,
+                'thumb' => $thumbUrl,
+                'alt' => (string) $product->getTranslation('name', $locale, true),
+            ];
+            $seen[$heroUrl] = true;
+        }
+
+        return $slides;
+    }
+
+    /**
+     * Returns images for compact bundle cards: single custom cover when uploaded,
+     * otherwise up to $limit distinct component product images for a collage grid.
+     *
+     * @return array{isCustomCover: bool, images: list<array{url: string, alt: string}>, extraCount: int}
+     */
+    public function cardImages(string $locale = 'ar', int $limit = 4): array
+    {
+        $bundleTitle = (string) $this->getTranslation('name', $locale, true);
+        $customMedia = $this->getFirstMedia('cover');
+
+        if ($customMedia !== null) {
+            $raw = $customMedia->hasGeneratedConversion('card') ? $customMedia->getUrl('card') : $customMedia->getUrl();
+            $path = parse_url($raw, PHP_URL_PATH);
+
+            return [
+                'isCustomCover' => true,
+                'images' => [['url' => is_string($path) && $path !== '' ? $path : $raw, 'alt' => $bundleTitle]],
+                'extraCount' => 0,
+            ];
+        }
+
+        $all = [];
+        $seen = [];
+        $items = $this->relationLoaded('items') ? $this->items : $this->items()->with('product.media')->get();
+
+        foreach ($items as $item) {
+            $product = $item->product;
+            if ($product === null) {
+                continue;
+            }
+
+            $url = $product->coverUrl('card');
+            if ($url === null || isset($seen[$url])) {
+                continue;
+            }
+
+            $all[] = [
+                'url' => $url,
+                'alt' => (string) $product->getTranslation('name', $locale, true),
+            ];
+            $seen[$url] = true;
+        }
+
+        $safeLimit = max(1, $limit);
+        $total = count($all);
+
+        return [
+            'isCustomCover' => false,
+            'images' => array_slice($all, 0, $safeLimit),
+            'extraCount' => max(0, $total - $safeLimit),
+        ];
+    }
+
     public function publicUrl(string $locale = 'ar'): string
     {
         return ($locale === 'ar' ? '' : '/'.$locale).'/bundles/'.$this->slug;

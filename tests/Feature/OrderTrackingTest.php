@@ -42,6 +42,7 @@ it('tracks orders safely by reference, phone, or tracking number without leaking
         ->assertSee('Bosta')
         ->assertSee('BST-998877')
         ->assertSee('/order/TQ-TRK789')
+        ->assertDontSee('ui.')
         ->assertDontSee('Secret Customer Name')
         ->assertDontSee('secret-track@example.com')
         ->assertDontSee('Secret Street Address 42');
