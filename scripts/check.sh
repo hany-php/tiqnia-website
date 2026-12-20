@@ -324,18 +324,18 @@ if should_run 4; then
     if [[ "$NEEDS_FULL_PEST" -eq 1 ]]; then
       echo "[4/7] Running full Pest suite (application/config/database/routes/views/lang/composer changed)..."
       docker compose exec -T app php artisan optimize:clear
-      docker compose exec -T app php -d memory_limit=512M -d max_execution_time=0 ./vendor/bin/pest
+      docker compose exec -T app php -d memory_limit=1G -d max_execution_time=0 ./vendor/bin/pest
     elif [[ "${#CHANGED_PEST_TESTS[@]}" -gt 0 ]]; then
       echo "[4/7] Running Pest tests (${#CHANGED_PEST_TESTS[@]} changed test file(s))..."
       docker compose exec -T app php artisan optimize:clear
-      docker compose exec -T app php -d memory_limit=512M -d max_execution_time=0 ./vendor/bin/pest "${CHANGED_PEST_TESTS[@]}"
+      docker compose exec -T app php -d memory_limit=1G -d max_execution_time=0 ./vendor/bin/pest "${CHANGED_PEST_TESTS[@]}"
     else
       echo "[4/7] Skipping Pest (no application, config, view, lang, composer, or test files changed)."
     fi
   else
     echo "[4/7] Running Pest unit & feature tests..."
     docker compose exec -T app php artisan optimize:clear
-    docker compose exec -T app php -d memory_limit=512M -d max_execution_time=0 ./vendor/bin/pest
+    docker compose exec -T app php -d memory_limit=1G -d max_execution_time=0 ./vendor/bin/pest
   fi
 fi
 

@@ -27,14 +27,14 @@
                     <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[var(--color-text)]">
                         {{ __('ui.store_cart_title') }}
                     </h1>
-                    @if ($lines !== [])
+                    @if ($lines !== [] || ($bundleLines ?? []) !== [])
                         <span class="inline-flex items-center rounded-full bg-[var(--color-primary)]/10 border border-[var(--color-primary)]/25 px-3 py-1 text-xs sm:text-sm font-bold text-[var(--color-text)]">
                             {{ __('ui.store_cart_items_badge', ['count' => $itemCount]) }}
                         </span>
                     @endif
                 </div>
 
-                @if ($lines !== [])
+                @if ($lines !== [] || ($bundleLines ?? []) !== [])
                     <div class="flex flex-wrap items-center gap-2.5">
                         <a
                             href="{{ $shopUrl }}"
@@ -77,7 +77,7 @@
                 </div>
             @endif
 
-            @if ($lines === [])
+            @if ($lines === [] && ($bundleLines ?? []) === [])
                 <div class="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] px-6 py-16 text-center shadow-xs">
                     <div class="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-primary)]">
                         <x-ui.material-icon name="shopping_cart" class="w-10 h-10" />
@@ -100,6 +100,75 @@
                 <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-8 items-start">
                     {{-- Cart Items List --}}
                     <div class="space-y-4">
+                        @foreach (($bundleLines ?? []) as $bundleLine)
+                            <article class="flex flex-col sm:flex-row gap-4 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] p-4 sm:p-5 shadow-xs">
+                                <a href="{{ $bundleLine['url'] }}" aria-label="{{ $bundleLine['name'] }}" class="flex h-24 w-full sm:w-32 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]">
+                                    @if (! empty($bundleLine['cover']))
+                                        <img src="{{ $bundleLine['cover'] }}" alt="{{ $bundleLine['name'] }}" class="h-full w-full object-contain">
+                                    @else
+                                        <x-ui.material-icon name="inventory" class="w-10 h-10 text-[var(--color-primary-text)] opacity-70" />
+                                    @endif
+                                </a>
+
+                                <div class="flex flex-1 flex-col justify-between gap-3 min-w-0">
+                                    <div class="flex flex-wrap items-start justify-between gap-2">
+                                        <div class="min-w-0">
+                                            <span class="mb-1 inline-flex items-center gap-1 rounded-full bg-[var(--color-surface)] border border-[var(--color-border)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--color-primary-text)]">
+                                                <x-ui.material-icon name="inventory" class="w-3.5 h-3.5" />
+                                                <span>{{ __('ui.bundle_badge') }}</span>
+                                            </span>
+                                            <h2 class="text-base sm:text-lg font-bold text-[var(--color-text)] leading-snug">
+                                                <a href="{{ $bundleLine['url'] }}" class="hover:text-[var(--color-primary-text)] transition-colors">
+                                                    {{ $bundleLine['name'] }}
+                                                </a>
+                                            </h2>
+                                            <p class="mt-1 text-xs text-[var(--color-text-muted)]">
+                                                {{ __('ui.bundle_includes_count', ['count' => $bundleLine['componentsCount']]) }}
+                                            </p>
+                                            @if (! $bundleLine['inStock'])
+                                                <p class="mt-1 inline-flex items-center gap-1 rounded-full border border-[var(--color-error-border)] bg-[var(--color-error-bg)] px-2.5 py-0.5 text-xs font-semibold text-[var(--color-error)]">
+                                                    {{ __('ui.store_cart_out_of_stock') }}
+                                                </p>
+                                            @endif
+                                        </div>
+
+                                        <p class="tiqnia-price-text text-lg sm:text-xl font-extrabold whitespace-nowrap">
+                                            {{ $bundleLine['formattedLineTotal'] }}
+                                        </p>
+                                    </div>
+
+                                    <div class="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-border)] pt-3">
+                                        <form method="POST" action="{{ url($locale === 'en' ? '/en/cart/bundle/update' : '/cart/bundle/update') }}" class="flex items-center gap-2">
+                                            @csrf
+                                            <input type="hidden" name="bundle_id" value="{{ $bundleLine['bundle']->id }}">
+                                            <label class="sr-only" for="bundle-qty-{{ $bundleLine['bundle']->id }}">{{ __('ui.store_quantity') }}</label>
+                                            <input
+                                                type="number"
+                                                id="bundle-qty-{{ $bundleLine['bundle']->id }}"
+                                                name="quantity"
+                                                value="{{ $bundleLine['quantity'] }}"
+                                                min="0"
+                                                max="{{ $bundleLine['maxQuantity'] }}"
+                                                class="h-10 w-16 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-center text-sm font-bold text-[var(--color-text)]"
+                                            >
+                                            <button type="submit" class="min-h-[40px] rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] hover:border-[var(--color-primary)] px-3 py-1.5 text-xs sm:text-sm font-semibold text-[var(--color-text)] cursor-pointer">
+                                                {{ __('ui.store_update') }}
+                                            </button>
+                                        </form>
+
+                                        <form method="POST" action="{{ url($locale === 'en' ? '/en/cart/bundle/remove' : '/cart/bundle/remove') }}">
+                                            @csrf
+                                            <input type="hidden" name="bundle_id" value="{{ $bundleLine['bundle']->id }}">
+                                            <button type="submit" class="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs sm:text-sm font-semibold text-[var(--color-error)] hover:bg-[var(--color-error-bg)] cursor-pointer">
+                                                <x-ui.material-icon name="delete" class="w-4 h-4" />
+                                                <span>{{ __('ui.store_remove') }}</span>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </article>
+                        @endforeach
+
                         @foreach ($lines as $line)
                             <article class="flex flex-col sm:flex-row gap-4 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] p-4 sm:p-5 shadow-xs transition-colors hover:border-[var(--color-secondary)]">
                                 <a href="{{ $line['url'] }}" aria-label="{{ $line['name'] }}" class="block w-full sm:w-32 shrink-0 overflow-hidden rounded-xl">

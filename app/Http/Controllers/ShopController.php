@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Models\Customer;
 use App\Models\Product;
+use App\Models\ProductReview;
 use App\Services\JsonLdBuilder;
 use App\Services\MaterialSymbolCatalog;
 use App\Services\ProductPlaceholderResolver;
@@ -17,6 +19,7 @@ use App\Services\WhatsAppLinkBuilder;
 use App\Settings\StoreSettings;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 
 // Only published products are ever listed or shown; anything else is 404.
@@ -182,7 +185,7 @@ final class ShopController extends Controller
 
         $product = Product::query()
             ->published()
-            ->with('media', 'category.media')
+            ->with(['media', 'category.media', 'approvedReviews' => static fn ($query) => $query->limit(20)])
             ->where('slug', $slug)
             ->firstOrFail();
 
@@ -237,6 +240,21 @@ final class ShopController extends Controller
             array_map(static fn (array $p): string => $p['placeholder']['icon'], $relatedProducts),
         );
 
+        $authCustomer = Auth::guard('customer')->user();
+        $prefillReviewAuthor = $authCustomer instanceof Customer ? $authCustomer->name : '';
+
+        $reviews = $product->approvedReviews->map(static fn (ProductReview $review): array => [
+            'id' => $review->id,
+            'authorName' => $review->author_name,
+            'rating' => $review->rating,
+            'title' => $review->title,
+            'body' => $review->body,
+            'isVerifiedBuyer' => (bool) $review->is_verified_buyer,
+            'adminReply' => $review->admin_reply,
+            'repliedAt' => $review->replied_at?->toDateString(),
+            'createdAt' => $review->created_at?->toDateString(),
+        ])->values()->all();
+
         return view('shop.show', [
             'shell' => $shell,
             'locale' => $locale,
@@ -244,6 +262,8 @@ final class ShopController extends Controller
             'gallery' => $gallery,
             'mediaSlides' => $mediaSlides,
             'relatedProducts' => $relatedProducts,
+            'reviews' => $reviews,
+            'prefillReviewAuthor' => $prefillReviewAuthor,
             'storefront' => $pageBuilder->storefrontConfig(),
             'loadMaterialSymbolsFont' => MaterialSymbolCatalog::needsFontForIcons($usedIcons),
             'shopBaseUrl' => url($shopBasePath),

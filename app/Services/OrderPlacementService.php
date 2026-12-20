@@ -10,6 +10,7 @@ use App\Mail\OrderNotificationMail;
 use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\ProductBundle;
 use App\Models\ShippingZone;
 use App\Settings\NotificationSettings;
 use App\Settings\StoreSettings;
@@ -54,33 +55,86 @@ final class OrderPlacementService
     /**
      * @param  array{name: string, phone: string, email?: ?string, customer_id?: ?int, fulfilment: FulfilmentMethod, shipping_zone_id?: ?int, coupon_code?: ?string, delivery_address?: ?string, notes?: ?string, locale: string}  $payload
      * @param  array<int, int>  $cartLines  product_id => quantity
+     * @param  array<int, int>  $bundleLines  bundle_id => quantity
      */
-    public function place(array $payload, array $cartLines): Order
+    public function place(array $payload, array $cartLines, array $bundleLines = []): Order
     {
-        return DB::transaction(function () use ($payload, $cartLines): Order {
+        return DB::transaction(function () use ($payload, $cartLines, $bundleLines): Order {
+            $bundleIds = array_values(array_filter(
+                array_map('intval', array_keys($bundleLines)),
+                static fn (int $id): bool => $id > 0,
+            ));
+
+            $bundles = $bundleIds === []
+                ? collect()
+                : ProductBundle::query()
+                    ->published()
+                    ->with('items')
+                    ->whereIn('id', $bundleIds)
+                    ->get()
+                    ->keyBy('id');
+
+            // Compute combined component quantities across single items AND bundles
+            // so all involved product rows are locked once in deterministic ID order.
+            $requiredByProduct = [];
+
+            foreach ($cartLines as $productId => $quantity) {
+                $pid = (int) $productId;
+                $qty = (int) $quantity;
+                if ($pid > 0 && $qty > 0) {
+                    $requiredByProduct[$pid] = ($requiredByProduct[$pid] ?? 0) + $qty;
+                }
+            }
+
+            foreach ($bundleLines as $bundleId => $bundleQty) {
+                $bundle = $bundles->get((int) $bundleId);
+                $qty = (int) $bundleQty;
+
+                if ($bundle === null || $qty <= 0 || $bundle->items->isEmpty()) {
+                    throw new StoreOutOfStockException('bundle-'.$bundleId, max(1, $qty), 0);
+                }
+
+                foreach ($bundle->items as $bundleItem) {
+                    $pid = (int) $bundleItem->product_id;
+                    $componentNeed = max(1, (int) $bundleItem->quantity) * $qty;
+                    $requiredByProduct[$pid] = ($requiredByProduct[$pid] ?? 0) + $componentNeed;
+                }
+            }
+
+            $allProductIds = array_keys($requiredByProduct);
+            sort($allProductIds);
+
             $products = Product::query()
                 ->published()
-                ->whereIn('id', array_keys($cartLines))
+                ->whereIn('id', $allProductIds)
+                ->orderBy('id')
                 ->lockForUpdate()
                 ->get()
                 ->keyBy('id');
+
+            foreach ($requiredByProduct as $productId => $neededQty) {
+                $product = $products->get($productId);
+
+                if ($product === null) {
+                    throw new StoreOutOfStockException((string) $productId, $neededQty, 0);
+                }
+
+                if ($product->stock_quantity < $neededQty) {
+                    throw new StoreOutOfStockException(
+                        $product->slug,
+                        $neededQty,
+                        max(0, $product->stock_quantity),
+                    );
+                }
+            }
 
             $subtotal = 0;
             $items = [];
 
             foreach ($cartLines as $productId => $quantity) {
-                $product = $products->get($productId);
-
-                if ($product === null) {
-                    throw new StoreOutOfStockException((string) $productId, $quantity, 0);
-                }
-
-                if ($product->stock_quantity < $quantity) {
-                    throw new StoreOutOfStockException(
-                        $product->slug,
-                        $quantity,
-                        max(0, $product->stock_quantity),
-                    );
+                $product = $products->get((int) $productId);
+                if ($product === null || $quantity <= 0) {
+                    continue;
                 }
 
                 $lineTotal = $product->sale_price * $quantity;
@@ -88,13 +142,49 @@ final class OrderPlacementService
 
                 $items[] = [
                     'product_id' => $product->id,
+                    'product_bundle_id' => null,
+                    'bundle_name' => null,
                     'product_name' => (string) $product->getTranslation('name', 'ar', true),
                     'product_slug' => $product->slug,
-                    'quantity' => $quantity,
+                    'quantity' => (int) $quantity,
                     'unit_price' => $product->sale_price,
                     'unit_cost_snapshot' => $product->cost_price,
                     'line_total' => $lineTotal,
                 ];
+            }
+
+            foreach ($bundleLines as $bundleId => $bundleQty) {
+                /** @var ProductBundle $bundle */
+                $bundle = $bundles->get((int) $bundleId);
+                $bundleTargetTotal = $bundle->bundle_price * (int) $bundleQty;
+                $bundleNameAr = (string) $bundle->getTranslation('name', 'ar', true);
+                $subtotal += $bundleTargetTotal;
+
+                // Ensure relations point at the locked product instances before allocation.
+                foreach ($bundle->items as $bundleItem) {
+                    $bundleItem->setRelation('product', $products->get((int) $bundleItem->product_id));
+                }
+
+                $allocated = CartService::allocateBundleTotal($bundle, (int) $bundleQty, $bundleTargetTotal);
+
+                foreach ($allocated as $row) {
+                    $product = $products->get($row['product_id']);
+                    if ($product === null) {
+                        continue;
+                    }
+
+                    $items[] = [
+                        'product_id' => $product->id,
+                        'product_bundle_id' => $bundle->id,
+                        'bundle_name' => $bundleNameAr,
+                        'product_name' => (string) $product->getTranslation('name', 'ar', true),
+                        'product_slug' => $product->slug,
+                        'quantity' => $row['quantity'],
+                        'unit_price' => (int) intdiv($row['line_total'], max(1, $row['quantity'])),
+                        'unit_cost_snapshot' => $product->cost_price,
+                        'line_total' => $row['line_total'],
+                    ];
+                }
             }
 
             [$shippingZoneId, $shippingZoneName, $deliveryFee] = $this->resolveShipping(
@@ -141,12 +231,12 @@ final class OrderPlacementService
                 $discountAmount = $evaluation['discount'];
             }
 
-            // Decrement stock now, inside the same transaction, while the
-            // rows are still locked. A later failure rolls everything back.
-            foreach ($items as $item) {
+            // Decrement stock once per distinct product ID, inside the same transaction,
+            // while the rows are still locked. A later failure rolls everything back.
+            foreach ($requiredByProduct as $productId => $neededQty) {
                 Product::query()
-                    ->whereKey($item['product_id'])
-                    ->decrement('stock_quantity', $item['quantity']);
+                    ->whereKey($productId)
+                    ->decrement('stock_quantity', $neededQty);
             }
 
             $order = Order::query()->create([

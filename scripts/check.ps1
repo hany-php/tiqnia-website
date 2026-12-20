@@ -278,18 +278,18 @@ try {
             if ($needsFullPest) {
                 Write-Host "[4/7] Running full Pest suite (application/config/database/routes/views/lang/composer changed)..." -ForegroundColor Cyan
                 Invoke-DockerCompose @('exec', '-T', 'app', 'php', 'artisan', 'optimize:clear')
-                Invoke-DockerCompose @('exec', '-T', 'app', 'php', '-d', 'memory_limit=512M', '-d', 'max_execution_time=0', './vendor/bin/pest')
+                Invoke-DockerCompose @('exec', '-T', 'app', 'php', '-d', 'memory_limit=1G', '-d', 'max_execution_time=0', './vendor/bin/pest')
             } elseif ($changedPestTests.Count -gt 0) {
                 Write-Host "[4/7] Running Pest tests ($($changedPestTests.Count) changed test file(s))..." -ForegroundColor Cyan
                 Invoke-DockerCompose @('exec', '-T', 'app', 'php', 'artisan', 'optimize:clear')
-                Invoke-DockerCompose (@('exec', '-T', 'app', 'php', '-d', 'memory_limit=512M', '-d', 'max_execution_time=0', './vendor/bin/pest') + $changedPestTests)
+                Invoke-DockerCompose (@('exec', '-T', 'app', 'php', '-d', 'memory_limit=1G', '-d', 'max_execution_time=0', './vendor/bin/pest') + $changedPestTests)
             } else {
                 Write-Host "[4/7] Skipping Pest (no application, config, view, lang, composer, or test files changed)." -ForegroundColor DarkGray
             }
         } else {
             Write-Host "[4/7] Running Pest unit & feature tests..." -ForegroundColor Cyan
             Invoke-DockerCompose @('exec', '-T', 'app', 'php', 'artisan', 'optimize:clear')
-            Invoke-DockerCompose @('exec', '-T', 'app', 'php', '-d', 'memory_limit=512M', '-d', 'max_execution_time=0', './vendor/bin/pest')
+            Invoke-DockerCompose @('exec', '-T', 'app', 'php', '-d', 'memory_limit=1G', '-d', 'max_execution_time=0', './vendor/bin/pest')
         }
     }
 

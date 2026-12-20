@@ -327,6 +327,15 @@
                                 <span class="whitespace-nowrap">{{ \App\Support\Money::format($line['lineTotal'], $locale) }}</span>
                             </p>
                         @endforeach
+                        @foreach (($bundleLines ?? []) as $bundleLine)
+                            <p class="flex justify-between gap-2 text-sm text-[var(--color-text)] py-1.5">
+                                <span>
+                                    <span class="me-1 inline-flex items-center rounded bg-[var(--color-surface)] border border-[var(--color-border)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--color-primary-text)]">{{ __('ui.bundle_badge') }}</span>
+                                    {{ $bundleLine['bundle']->getTranslation('name', $locale, true) }} × {{ $bundleLine['quantity'] }}
+                                </span>
+                                <span class="whitespace-nowrap">{{ \App\Support\Money::format($bundleLine['lineTotal'], $locale) }}</span>
+                            </p>
+                        @endforeach
                         <div class="border-t border-[var(--color-border)] pt-3 mt-3 space-y-2 text-sm">
                             <p class="flex justify-between text-[var(--color-text-muted)]">
                                 <span>{{ __('ui.store_subtotal') }}</span>

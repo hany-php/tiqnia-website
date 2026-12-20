@@ -623,6 +623,12 @@ test.describe('Phase 8 YouTube Video Library (/videos & /en/videos)', () => {
       ['/en/return-policy', 'en', 'ltr'],
       ['/wishlist', 'ar', 'rtl'],
       ['/en/wishlist', 'en', 'ltr'],
+      ['/bundles', 'ar', 'rtl'],
+      ['/en/bundles', 'en', 'ltr'],
+      ['/compare', 'ar', 'rtl'],
+      ['/en/compare', 'en', 'ltr'],
+      ['/warranty', 'ar', 'rtl'],
+      ['/en/warranty', 'en', 'ltr'],
       ['/account/login', 'ar', 'rtl'],
       ['/en/account/login', 'en', 'ltr'],
       ['/account/register', 'ar', 'rtl'],
@@ -635,7 +641,7 @@ test.describe('Phase 8 YouTube Video Library (/videos & /en/videos)', () => {
       await expect(page.locator('h1')).toBeVisible();
       const bodyText = await page.locator('body').innerText();
       expect(bodyText).not.toMatch(/pagination\.(previous|next)/);
-      expect(bodyText).not.toMatch(/\b(article|laptop_windows|calendar_today|assignment_return|build_circle)\b/);
+      expect(bodyText).not.toMatch(/\b(article|laptop_windows|calendar_today|assignment_return|build_circle|compare_arrows|verified_user|rate_review|local_offer)\b/);
       // WCAG 2.5.3 Label in Name: language switcher accessible name includes visible text.
       const langSwitch = page.locator('[data-testid="lang-switch"]');
       if ((await langSwitch.count()) > 0 && (await langSwitch.isVisible())) {

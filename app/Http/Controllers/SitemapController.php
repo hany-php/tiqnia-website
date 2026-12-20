@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Models\BlogPost;
 use App\Models\Page;
 use App\Models\Product;
+use App\Models\ProductBundle;
 use App\Models\Project;
 use App\Models\Service;
 use App\Models\YoutubeChannel;
@@ -156,6 +157,23 @@ final class SitemapController extends Controller
                     Url::CHANGE_FREQUENCY_WEEKLY,
                     $product->updated_at,
                 );
+            }
+        }
+
+        if (Schema::hasTable('product_bundles')) {
+            $bundles = ProductBundle::query()->published()->ordered()->get();
+            if ($bundles->isNotEmpty()) {
+                $addBilingual('/bundles', '/en/bundles', 0.8, Url::CHANGE_FREQUENCY_WEEKLY);
+
+                foreach ($bundles as $bundle) {
+                    $addBilingual(
+                        $bundle->publicUrl('ar'),
+                        $bundle->publicUrl('en'),
+                        0.8,
+                        Url::CHANGE_FREQUENCY_WEEKLY,
+                        $bundle->updated_at,
+                    );
+                }
             }
         }
 

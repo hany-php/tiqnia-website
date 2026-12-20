@@ -16,7 +16,7 @@ final class AdminOrderInvoiceController extends Controller
     {
         abort_unless($request->user()?->can('view', $order) ?? false, 403);
 
-        $order->load('items');
+        $order->load('items.serials');
         $locale = app()->getLocale() === 'en' ? 'en' : 'ar';
         $shell = $siteShellData->build($locale, $request->getPathInfo());
 

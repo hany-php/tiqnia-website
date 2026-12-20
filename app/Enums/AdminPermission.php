@@ -120,6 +120,18 @@ enum AdminPermission: string
     case StockAlertsView = 'stock_alerts.view';
     case StockAlertsDelete = 'stock_alerts.delete';
 
+    // Store — Product Reviews
+    case ProductReviewsView = 'product_reviews.view';
+    case ProductReviewsUpdate = 'product_reviews.update';
+    case ProductReviewsDelete = 'product_reviews.delete';
+
+    // Store — Product Bundles
+    case ProductBundlesView = 'product_bundles.view';
+    case ProductBundlesCreate = 'product_bundles.create';
+    case ProductBundlesUpdate = 'product_bundles.update';
+    case ProductBundlesDelete = 'product_bundles.delete';
+    case ProductBundlesReorder = 'product_bundles.reorder';
+
     // Store — Customers
     case CustomersView = 'customers.view';
     case CustomersUpdate = 'customers.update';
@@ -375,6 +387,24 @@ enum AdminPermission: string
                     self::StockAlertsDelete,
                 ],
             ],
+            'product_reviews' => [
+                'labelKey' => 'ui.admin_reviews_label',
+                'permissions' => [
+                    self::ProductReviewsView,
+                    self::ProductReviewsUpdate,
+                    self::ProductReviewsDelete,
+                ],
+            ],
+            'product_bundles' => [
+                'labelKey' => 'ui.admin_bundles_label',
+                'permissions' => [
+                    self::ProductBundlesView,
+                    self::ProductBundlesCreate,
+                    self::ProductBundlesUpdate,
+                    self::ProductBundlesDelete,
+                    self::ProductBundlesReorder,
+                ],
+            ],
             'customers' => [
                 'labelKey' => 'ui.admin_customers_label',
                 'permissions' => [
@@ -557,6 +587,14 @@ enum AdminPermission: string
                 self::CouponsDelete->value,
                 self::StockAlertsView->value,
                 self::StockAlertsDelete->value,
+                self::ProductReviewsView->value,
+                self::ProductReviewsUpdate->value,
+                self::ProductReviewsDelete->value,
+                self::ProductBundlesView->value,
+                self::ProductBundlesCreate->value,
+                self::ProductBundlesUpdate->value,
+                self::ProductBundlesDelete->value,
+                self::ProductBundlesReorder->value,
                 self::CustomersView->value,
                 self::CustomersUpdate->value,
                 self::PosSyncView->value,
@@ -575,6 +613,8 @@ enum AdminPermission: string
                 self::CouponsView->value,
                 self::StockAlertsView->value,
                 self::CustomersView->value,
+                self::ProductReviewsView->value,
+                self::ProductBundlesView->value,
                 self::InquiriesView->value,
                 self::InquiriesUpdate->value,
             ],
@@ -592,6 +632,8 @@ enum AdminPermission: string
                 self::CouponsView->value,
                 self::StockAlertsView->value,
                 self::InquiriesView->value,
+                self::ProductReviewsView->value,
+                self::ProductBundlesView->value,
                 self::TestimonialsView->value,
                 self::FaqsView->value,
                 self::VideosView->value,

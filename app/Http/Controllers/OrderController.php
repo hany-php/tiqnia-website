@@ -38,7 +38,7 @@ final class OrderController extends Controller
         $locale = $this->resolveLocale();
 
         $order = Order::query()
-            ->with('items')
+            ->with('items.serials')
             ->where('reference', $reference)
             ->first();
 
@@ -125,7 +125,7 @@ final class OrderController extends Controller
         $locale = $this->resolveLocale();
 
         $order = Order::query()
-            ->with('items')
+            ->with('items.serials')
             ->where('reference', $reference)
             ->first();
 

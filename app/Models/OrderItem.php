@@ -7,6 +7,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 // Target path in repo: app/Models/OrderItem.php
 // A snapshot row: product_name / product_slug / unit_price are frozen at
@@ -15,6 +16,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable([
     'order_id',
     'product_id',
+    'product_bundle_id',
+    'bundle_name',
     'product_name',
     'product_slug',
     'quantity',
@@ -51,5 +54,21 @@ class OrderItem extends Model
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
+    }
+
+    /**
+     * @return BelongsTo<ProductBundle, $this>
+     */
+    public function bundle(): BelongsTo
+    {
+        return $this->belongsTo(ProductBundle::class, 'product_bundle_id');
+    }
+
+    /**
+     * @return HasMany<OrderItemSerial, $this>
+     */
+    public function serials(): HasMany
+    {
+        return $this->hasMany(OrderItemSerial::class)->orderBy('id');
     }
 }

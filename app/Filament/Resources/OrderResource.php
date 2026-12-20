@@ -12,6 +12,8 @@ use App\Filament\Resources\OrderResource\Pages\EditOrder;
 use App\Filament\Resources\OrderResource\Pages\ListOrders;
 use App\Filament\Resources\OrderResource\Pages\ViewOrder;
 use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\OrderItemSerial;
 use App\Services\OrderPlacementService;
 use App\Support\Money;
 use BackedEnum;
@@ -21,6 +23,7 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -37,6 +40,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 use LogicException;
 use UnitEnum;
 
@@ -131,6 +135,9 @@ class OrderResource extends Resource
                             ->schema([
                                 TextEntry::make('product_name')
                                     ->label(__('ui.admin_order_item_product')),
+                                TextEntry::make('bundle_name')
+                                    ->label(__('ui.bundle_badge'))
+                                    ->placeholder('—'),
                                 TextEntry::make('quantity')
                                     ->label(__('ui.admin_order_item_quantity')),
                                 TextEntry::make('unit_price')
@@ -350,6 +357,142 @@ class OrderResource extends Resource
                         Notification::make()
                             ->title(__('ui.admin_order_cancelled'))
                             ->body(__('ui.admin_order_stock_restored'))
+                            ->success()
+                            ->send();
+                    }),
+                Action::make('manageSerials')
+                    ->label(__('ui.admin_order_manage_serials'))
+                    ->icon(Heroicon::OutlinedShieldCheck)
+                    ->color('primary')
+                    ->visible(static fn (Order $record): bool => auth()->user()?->can('update', $record) ?? false)
+                    ->fillForm(static function (Order $record): array {
+                        $itemIds = $record->items()->pluck('id')->all();
+                        $serials = OrderItemSerial::query()
+                            ->whereIn('order_item_id', $itemIds)
+                            ->orderBy('id')
+                            ->get()
+                            ->map(static fn (OrderItemSerial $s): array => [
+                                'order_item_id' => $s->order_item_id,
+                                'serial_number' => $s->serial_number,
+                                'warranty_months' => $s->warranty_months,
+                                'warranty_starts_at' => $s->warranty_starts_at?->toDateString() ?? now()->toDateString(),
+                                'notes' => $s->notes,
+                            ])
+                            ->values()
+                            ->all();
+
+                        return ['serials' => $serials];
+                    })
+                    ->form(static fn (Order $record): array => [
+                        Repeater::make('serials')
+                            ->label(__('ui.admin_order_serials_label'))
+                            ->schema([
+                                Select::make('order_item_id')
+                                    ->label(__('ui.admin_order_item_product'))
+                                    ->options(static fn (): array => $record->items()
+                                        ->get()
+                                        ->mapWithKeys(static fn (OrderItem $item): array => [
+                                            $item->id => $item->product_name.' (×'.$item->quantity.')',
+                                        ])
+                                        ->all())
+                                    ->required(),
+                                TextInput::make('serial_number')
+                                    ->label(__('ui.warranty_field_serial'))
+                                    ->required()
+                                    ->maxLength(100),
+                                TextInput::make('warranty_months')
+                                    ->label(__('ui.admin_product_warranty_months'))
+                                    ->numeric()
+                                    ->integer()
+                                    ->minValue(0)
+                                    ->maxValue(120)
+                                    ->default(12)
+                                    ->required(),
+                                DatePicker::make('warranty_starts_at')
+                                    ->label(__('ui.warranty_result_start'))
+                                    ->default($record->created_at?->toDateString() ?? now()->toDateString())
+                                    ->required(),
+                                TextInput::make('notes')
+                                    ->label(__('ui.admin_order_notes'))
+                                    ->maxLength(500)
+                                    ->columnSpanFull(),
+                            ])
+                            ->columns(2)
+                            ->defaultItems(0)
+                            ->addActionLabel(__('ui.admin_order_add_serial')),
+                    ])
+                    ->action(static function (Order $record, array $data): void {
+                        abort_unless(auth()->user()?->can('update', $record) ?? false, 403);
+
+                        $items = $record->items()->with('product')->get()->keyBy('id');
+                        $itemIds = $items->keys()->map(static fn ($id): int => (int) $id)->all();
+                        $rows = is_array($data['serials'] ?? null) ? $data['serials'] : [];
+
+                        $seenSerials = [];
+                        $cleanRows = [];
+                        foreach ($rows as $row) {
+                            if (! is_array($row)) {
+                                continue;
+                            }
+                            $orderItemId = (int) ($row['order_item_id'] ?? 0);
+                            $serialNumber = strtoupper(trim((string) ($row['serial_number'] ?? '')));
+
+                            if (! in_array($orderItemId, $itemIds, true) || $serialNumber === '') {
+                                continue;
+                            }
+
+                            if (isset($seenSerials[$serialNumber])) {
+                                Notification::make()
+                                    ->title(__('ui.admin_order_serial_duplicate'))
+                                    ->danger()
+                                    ->send();
+
+                                return;
+                            }
+                            $seenSerials[$serialNumber] = true;
+
+                            $item = $items->get($orderItemId);
+                            $defaultMonths = (int) ($item?->product->warranty_months ?? 12);
+                            $warrantyMonths = isset($row['warranty_months']) && is_numeric($row['warranty_months'])
+                                ? max(0, min(120, (int) $row['warranty_months']))
+                                : $defaultMonths;
+
+                            $cleanRows[] = [
+                                'order_item_id' => $orderItemId,
+                                'product_id' => $item?->product_id,
+                                'serial_number' => $serialNumber,
+                                'warranty_months' => $warrantyMonths,
+                                'warranty_starts_at' => (string) ($row['warranty_starts_at'] ?? ($record->created_at?->toDateString() ?? now()->toDateString())),
+                                'notes' => isset($row['notes']) && trim((string) $row['notes']) !== '' ? trim((string) $row['notes']) : null,
+                            ];
+                        }
+
+                        if ($seenSerials !== []) {
+                            $conflict = OrderItemSerial::query()
+                                ->whereIn('serial_number', array_keys($seenSerials))
+                                ->whereNotIn('order_item_id', $itemIds)
+                                ->exists();
+
+                            if ($conflict) {
+                                Notification::make()
+                                    ->title(__('ui.admin_order_serial_duplicate'))
+                                    ->danger()
+                                    ->send();
+
+                                return;
+                            }
+                        }
+
+                        DB::transaction(static function () use ($itemIds, $cleanRows): void {
+                            OrderItemSerial::query()->whereIn('order_item_id', $itemIds)->delete();
+
+                            foreach ($cleanRows as $cleanRow) {
+                                OrderItemSerial::query()->create($cleanRow);
+                            }
+                        });
+
+                        Notification::make()
+                            ->title(__('ui.admin_order_serials_saved'))
                             ->success()
                             ->send();
                     }),

@@ -5,8 +5,10 @@ declare(strict_types=1);
 use App\Http\Controllers\AdminOrderInvoiceController;
 use App\Http\Controllers\AnalyticsEventController;
 use App\Http\Controllers\BlogController;
+use App\Http\Controllers\BundleController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\CompareController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\CustomerAccountController;
 use App\Http\Controllers\CustomerAuthController;
@@ -16,6 +18,7 @@ use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\PageStudioPreviewController;
 use App\Http\Controllers\PortfolioController;
+use App\Http\Controllers\ProductReviewController;
 use App\Http\Controllers\PwaManifestController;
 use App\Http\Controllers\RobotsController;
 use App\Http\Controllers\ServiceController;
@@ -23,6 +26,7 @@ use App\Http\Controllers\ShopController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\StockAlertController;
 use App\Http\Controllers\VideoController;
+use App\Http\Controllers\WarrantyController;
 use App\Http\Controllers\WishlistController;
 use App\Http\Middleware\EnsureCustomerAccountsEnabled;
 use App\Http\Middleware\EnsureCustomerAuthenticated;
@@ -126,11 +130,41 @@ $registerPublicRoutes = static function (string $namePrefix): void {
     Route::get('/shop/{slug}', [ShopController::class, 'show'])
         ->where('slug', '^[a-z0-9-]+$')
         ->name($namePrefix.'store.show');
+    Route::post('/shop/{slug}/reviews', [ProductReviewController::class, 'store'])
+        ->where('slug', '^[a-z0-9-]+$')
+        ->middleware([ProtectAgainstSpam::class, 'throttle:product-reviews'])
+        ->name($namePrefix.'store.reviews.store');
+
+    Route::get('/bundles', [BundleController::class, 'index'])
+        ->name($namePrefix.'store.bundles.index');
+    Route::get('/bundles/{slug}', [BundleController::class, 'show'])
+        ->where('slug', '^[a-z0-9-]+$')
+        ->name($namePrefix.'store.bundles.show');
+    Route::post('/bundles/{slug}/add-to-cart', [BundleController::class, 'addToCart'])
+        ->where('slug', '^[a-z0-9-]+$')
+        ->name($namePrefix.'store.bundles.add_to_cart');
+    Route::post('/cart/bundle/update', [BundleController::class, 'updateCart'])
+        ->name($namePrefix.'store.cart.bundle.update');
+    Route::post('/cart/bundle/remove', [BundleController::class, 'removeFromCart'])
+        ->name($namePrefix.'store.cart.bundle.remove');
 
     Route::get('/wishlist', [WishlistController::class, 'index'])
         ->name($namePrefix.'store.wishlist');
     Route::post('/wishlist/toggle', [WishlistController::class, 'toggle'])
         ->name($namePrefix.'store.wishlist.toggle');
+
+    Route::get('/compare', [CompareController::class, 'index'])
+        ->name($namePrefix.'store.compare');
+    Route::post('/compare/toggle', [CompareController::class, 'toggle'])
+        ->name($namePrefix.'store.compare.toggle');
+    Route::post('/compare/clear', [CompareController::class, 'clear'])
+        ->name($namePrefix.'store.compare.clear');
+
+    Route::get('/warranty', [WarrantyController::class, 'index'])
+        ->name($namePrefix.'store.warranty');
+    Route::post('/warranty', [WarrantyController::class, 'lookup'])
+        ->middleware([ProtectAgainstSpam::class, 'throttle:warranty-lookup'])
+        ->name($namePrefix.'store.warranty.lookup');
 
     Route::post('/stock-alerts', [StockAlertController::class, 'store'])
         ->middleware([ProtectAgainstSpam::class, 'throttle:stock-alerts'])
@@ -257,7 +291,7 @@ $registerPublicRoutes = static function (string $namePrefix): void {
         ->name($namePrefix.'offline');
 
     Route::get('/{slug}', [PageController::class, 'show'])
-        ->where('slug', '^(?!admin$|up$|livewire$|storage$|en$|ar$|shop$|cart$|checkout$|order$|wishlist$|stock-alerts$|offline$|videos$|blog$|account$|analytics$)[a-z0-9-]+$')
+        ->where('slug', '^(?!admin$|up$|livewire$|storage$|en$|ar$|shop$|cart$|checkout$|order$|wishlist$|compare$|bundles$|warranty$|stock-alerts$|offline$|videos$|blog$|account$|analytics$)[a-z0-9-]+$')
         ->name($namePrefix.'page');
 };
 

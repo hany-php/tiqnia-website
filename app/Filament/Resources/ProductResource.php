@@ -29,6 +29,8 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Filament\Forms\Components\Textarea;
@@ -237,6 +239,28 @@ class ProductResource extends Resource
                                             ->minValue(0)
                                             ->formatStateUsing(static fn ($state): ?float => $state === null ? null : ((int) $state) / 100)
                                             ->dehydrateStateUsing(static fn ($state): int => (int) round(((float) $state) * 100)),
+                                        TextInput::make('compare_at_price')
+                                            ->label(__('ui.admin_product_compare_at_price'))
+                                            ->helperText(__('ui.admin_product_compare_at_price_helper'))
+                                            ->prefix(__('ui.admin_currency_egp'))
+                                            ->numeric()
+                                            ->minValue(0)
+                                            ->nullable()
+                                            ->formatStateUsing(static fn ($state): ?float => $state === null ? null : ((int) $state) / 100)
+                                            ->dehydrateStateUsing(static fn ($state): ?int => $state === null || $state === '' ? null : (int) round(((float) $state) * 100)),
+                                        DateTimePicker::make('sale_ends_at')
+                                            ->label(__('ui.admin_product_sale_ends_at'))
+                                            ->helperText(__('ui.admin_product_sale_ends_at_helper'))
+                                            ->seconds(false)
+                                            ->nullable(),
+                                        TextInput::make('warranty_months')
+                                            ->label(__('ui.admin_product_warranty_months'))
+                                            ->helperText(__('ui.admin_product_warranty_months_helper'))
+                                            ->numeric()
+                                            ->integer()
+                                            ->minValue(0)
+                                            ->maxValue(120)
+                                            ->nullable(),
                                         TextInput::make('cost_price')
                                             ->label(__('ui.admin_product_cost_price'))
                                             ->helperText(__('ui.admin_product_cost_price_helper'))
@@ -267,6 +291,28 @@ class ProductResource extends Resource
                                             ->rows(2)
                                             ->maxLength(500)
                                             ->columnSpanFull(),
+                                    ]),
+                                Section::make(__('ui.admin_product_specs_section'))
+                                    ->description(__('ui.admin_product_specs_helper'))
+                                    ->collapsed()
+                                    ->schema([
+                                        Repeater::make('specs')
+                                            ->label(__('ui.admin_product_specs_label'))
+                                            ->schema([
+                                                TextInput::make('label')
+                                                    ->label(__('ui.admin_product_spec_name'))
+                                                    ->required()
+                                                    ->maxLength(120),
+                                                TextInput::make('value')
+                                                    ->label(__('ui.admin_product_spec_value'))
+                                                    ->required()
+                                                    ->maxLength(300),
+                                            ])
+                                            ->columns(2)
+                                            ->maxItems(40)
+                                            ->defaultItems(0)
+                                            ->reorderable()
+                                            ->addActionLabel(__('ui.admin_product_spec_add')),
                                     ]),
                                 Section::make(__('ui.admin_seo_section'))
                                     ->columns(1)
@@ -505,6 +551,22 @@ class ProductResource extends Resource
                         ->all()),
                 TernaryFilter::make('is_published')
                     ->label(__('ui.admin_is_published')),
+                TernaryFilter::make('on_sale')
+                    ->label(__('ui.admin_filter_on_sale'))
+                    ->queries(
+                        true: static fn (Builder $query): Builder => $query
+                            ->whereNotNull('compare_at_price')
+                            ->whereColumn('compare_at_price', '>', 'sale_price')
+                            ->where('sale_price', '>', 0)
+                            ->where(static fn (Builder $sub): Builder => $sub
+                                ->whereNull('sale_ends_at')
+                                ->orWhere('sale_ends_at', '>', now())),
+                        false: static fn (Builder $query): Builder => $query
+                            ->where(static fn (Builder $sub): Builder => $sub
+                                ->whereNull('compare_at_price')
+                                ->orWhereColumn('compare_at_price', '<=', 'sale_price')
+                                ->orWhere('sale_ends_at', '<=', now())),
+                    ),
                 TernaryFilter::make('has_image')
                     ->label(__('ui.admin_filter_has_image'))
                     ->trueLabel(__('ui.admin_filter_with_image'))

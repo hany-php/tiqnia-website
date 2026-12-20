@@ -72,7 +72,27 @@ final class CartController extends Controller
         }, $pricedLines);
 
         $subtotal = $cart->subtotal();
-        $itemCount = array_sum(array_map(static fn (array $l): int => $l['quantity'], $lines));
+        $bundleLines = array_map(static function (array $bLine) use ($locale): array {
+            $bundle = $bLine['bundle'];
+
+            return [
+                'bundle' => $bundle,
+                'name' => (string) $bundle->getTranslation('name', $locale, true),
+                'url' => $bundle->publicUrl($locale),
+                'cover' => $bundle->coverUrl('thumb'),
+                'quantity' => $bLine['quantity'],
+                'maxQuantity' => min(20, max(1, $bLine['effectiveStock'])),
+                'unitPrice' => $bLine['unitPrice'],
+                'formattedUnitPrice' => Money::format($bLine['unitPrice'], $locale),
+                'lineTotal' => $bLine['lineTotal'],
+                'formattedLineTotal' => Money::format($bLine['lineTotal'], $locale),
+                'inStock' => $bLine['effectiveStock'] >= $bLine['quantity'],
+                'componentsCount' => $bundle->items->count(),
+            ];
+        }, $cart->pricedBundleLines());
+
+        $itemCount = array_sum(array_map(static fn (array $l): int => $l['quantity'], $lines))
+            + array_sum(array_map(static fn (array $b): int => $b['quantity'], $bundleLines));
         $deliveryFee = max(0, $storeSettings->tahta_delivery_fee);
         $formattedDeliveryFee = $deliveryFee === 0
             ? (string) __('ui.store_delivery_free', locale: $locale)
@@ -130,6 +150,7 @@ final class CartController extends Controller
             'shell' => $shell,
             'locale' => $locale,
             'lines' => $lines,
+            'bundleLines' => $bundleLines,
             'itemCount' => $itemCount,
             'subtotal' => $subtotal,
             'formattedSubtotal' => Money::format($subtotal, $locale),
@@ -174,7 +195,7 @@ final class CartController extends Controller
 
         $cart->add($productId, $quantity);
         $lines = $cart->lines();
-        $itemCount = array_sum($lines);
+        $itemCount = $cart->count();
         $productQuantity = (int) ($lines[$productId] ?? $quantity);
 
         if ($request->expectsJson()) {
@@ -223,7 +244,7 @@ final class CartController extends Controller
 
         $cart->update($productId, $quantity);
         $lines = $cart->lines();
-        $itemCount = array_sum($lines);
+        $itemCount = $cart->count();
         $productQuantity = (int) ($lines[$productId] ?? 0);
 
         if ($request->expectsJson()) {

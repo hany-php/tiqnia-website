@@ -23,6 +23,16 @@ final class ProductPresenter
      *     name: string,
      *     description: string,
      *     salePrice: int,
+     *     compareAtPrice: ?int,
+     *     hasActiveDiscount: bool,
+     *     discountPercent: int,
+     *     formattedCompareAtPrice: ?string,
+     *     hasFlashCountdown: bool,
+     *     saleEndsAtIso: ?string,
+     *     warrantyMonths: ?int,
+     *     reviewsCount: int,
+     *     reviewsAvg: float,
+     *     specs: list<array{label: string, value: string}>,
      *     hasPrice: bool,
      *     formattedSalePrice: string,
      *     stockQuantity: int,
@@ -48,6 +58,8 @@ final class ProductPresenter
     ): array {
         $sku = $product->barcode !== null && trim($product->barcode) !== '' ? trim($product->barcode) : null;
         $resolvedCover = $product->resolvedCover($coverConversion);
+        $hasActiveDiscount = $product->hasActiveDiscount();
+        $hasFlashCountdown = $product->hasFlashCountdown();
 
         return [
             'id' => $product->id,
@@ -56,6 +68,16 @@ final class ProductPresenter
             'name' => (string) $product->getTranslation('name', $locale, true),
             'description' => (string) $product->getTranslation('description', $locale, true),
             'salePrice' => $product->sale_price,
+            'compareAtPrice' => $hasActiveDiscount ? $product->compare_at_price : null,
+            'hasActiveDiscount' => $hasActiveDiscount,
+            'discountPercent' => $product->discountPercent(),
+            'formattedCompareAtPrice' => $product->formattedCompareAtPrice($locale),
+            'hasFlashCountdown' => $hasFlashCountdown,
+            'saleEndsAtIso' => $hasFlashCountdown ? $product->sale_ends_at?->toIso8601String() : null,
+            'warrantyMonths' => $product->warranty_months !== null && $product->warranty_months > 0 ? $product->warranty_months : null,
+            'reviewsCount' => max(0, (int) $product->approved_reviews_count),
+            'reviewsAvg' => round(max(0.0, min(5.0, (float) $product->approved_reviews_avg)), 2),
+            'specs' => $product->localizedSpecs($locale),
             'hasPrice' => $product->sale_price > 0,
             'formattedSalePrice' => $product->formattedSalePrice($locale),
             'stockQuantity' => $product->stock_quantity,

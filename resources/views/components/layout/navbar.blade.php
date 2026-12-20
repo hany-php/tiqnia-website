@@ -108,8 +108,7 @@
                     @endif
                 </a>
                 @php
-                    $rawCart = session('store.cart', []);
-                    $cartCount = is_array($rawCart) ? array_sum(array_map('intval', $rawCart)) : 0;
+                    $cartCount = app(\App\Services\CartService::class)->count();
                 @endphp
                 <a
                     href="{{ $shell->isRtl ? '/cart' : '/en/cart' }}"

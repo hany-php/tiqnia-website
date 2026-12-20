@@ -54,8 +54,8 @@ it('sanitizes arbitrary permissions against the closed AdminPermission catalog',
         }
     }
 
-    expect(count(AdminPermission::cases()))->toBe(115)
-        ->and(count($allModulePermissions))->toBe(115)
+    expect(count(AdminPermission::cases()))->toBe(123)
+        ->and(count($allModulePermissions))->toBe(123)
         ->and(AdminPermission::sanitize([
             AdminPermission::ProductsView->value,
             'products.view',

@@ -19,6 +19,7 @@
     $placeholderStyle = (string) ($storefront['placeholderStyle'] ?? 'illustrated');
     $canAddToCart = $enableCart && $product['inStock'] && $hasPrice;
     $isWishlisted = app(\App\Services\WishlistService::class)->contains((int) $product['id']);
+    $isCompared = app(\App\Services\CompareService::class)->contains((int) $product['id']);
 
     $cardChrome = match ($cardStyle) {
         'bordered' => 'border-2 border-[var(--color-border)] bg-[var(--color-surface-card)] hover:border-[var(--color-primary)]',
@@ -37,6 +38,12 @@
                 @if ($showBrandBadge && $brandBadge !== null)
                     <span class="inline-flex items-center rounded-full bg-[var(--color-primary)] px-2.5 py-1 text-[11px] font-bold tracking-wide text-white shadow-xs">
                         {{ $brandBadge }}
+                    </span>
+                @endif
+                @if (! empty($product['hasActiveDiscount']) && (int) ($product['discountPercent'] ?? 0) > 0)
+                    <span class="inline-flex items-center gap-1 rounded-full border border-[var(--color-error-border)] bg-[var(--color-error-bg)] px-2.5 py-1 text-[11px] font-extrabold text-[var(--color-error)] shadow-xs" dir="ltr">
+                        <x-ui.material-icon name="local_offer" class="w-3.5 h-3.5" />
+                        <span>-{{ $product['discountPercent'] }}%</span>
                     </span>
                 @endif
                 @if (! empty($product['isFeatured']))
@@ -79,21 +86,62 @@
                 </a>
             </{{ $headingTag }}>
 
-            <div class="flex items-baseline justify-between gap-2">
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
                 @if ($hasPrice)
-                    <p class="tiqnia-price-text text-xl font-extrabold tracking-tight">
-                        {{ $product['formattedSalePrice'] }}
-                    </p>
+                    <div class="flex flex-wrap items-baseline gap-2">
+                        <p class="tiqnia-price-text text-xl font-extrabold tracking-tight">
+                            {{ $product['formattedSalePrice'] }}
+                        </p>
+                        @if (! empty($product['hasActiveDiscount']) && ! empty($product['formattedCompareAtPrice']))
+                            <p class="text-xs sm:text-sm font-medium text-[var(--color-text-muted)] line-through">
+                                <span class="sr-only">{{ __('ui.store_was_price') }} </span>{{ $product['formattedCompareAtPrice'] }}
+                            </p>
+                        @endif
+                    </div>
                 @else
                     <p class="text-sm font-bold text-[var(--color-secondary-dark)]">
                         {{ __('ui.store_price_on_request') }}
                     </p>
                 @endif
+
+                @if ((int) ($product['reviewsCount'] ?? 0) > 0)
+                    <span class="inline-flex items-center gap-1 text-xs font-bold text-[var(--color-text-muted)]" dir="ltr">
+                        <x-ui.material-icon name="star_filled" class="w-3.5 h-3.5 text-amber-500" />
+                        <span>{{ number_format((float) $product['reviewsAvg'], 1) }}</span>
+                        <span>({{ $product['reviewsCount'] }})</span>
+                    </span>
+                @endif
             </div>
         </div>
 
         @if ($canAddToCart || ($enableWhatsapp && $product['whatsappUrl'] !== '') || $enableCart)
-            <footer class="mt-4 flex items-center gap-2 border-t border-[var(--color-border)] pt-4">
+            <div class="mt-3 flex items-center justify-between gap-2">
+                <form
+                    method="POST"
+                    action="{{ url($locale === 'en' ? '/en/compare/toggle' : '/compare/toggle') }}"
+                    data-compare-form="true"
+                >
+                    @csrf
+                    <input type="hidden" name="product_id" value="{{ $product['id'] }}">
+                    <button
+                        type="submit"
+                        data-compare-button
+                        data-comparing="{{ $isCompared ? 'true' : 'false' }}"
+                        aria-pressed="{{ $isCompared ? 'true' : 'false' }}"
+                        class="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer {{ $isCompared ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/10 text-[var(--color-primary-text)]' : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary-text)]' }}"
+                    >
+                        <x-ui.material-icon name="compare_arrows" class="w-4 h-4 shrink-0" />
+                        <span>{{ $isCompared ? __('ui.compare_remove_short') : __('ui.compare_add_short') }}</span>
+                    </button>
+                </form>
+                <a
+                    href="{{ url($locale === 'en' ? '/en/compare' : '/compare') }}"
+                    class="text-xs font-semibold text-[var(--color-text-muted)] hover:text-[var(--color-primary-text)] underline-offset-2 hover:underline"
+                >
+                    {{ __('ui.compare_link_short') }}
+                </a>
+            </div>
+            <footer class="mt-3 flex items-center gap-2 border-t border-[var(--color-border)] pt-3.5">
                 @if ($enableCart)
                     <form
                         method="POST"

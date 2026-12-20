@@ -165,6 +165,52 @@ final class JsonLdBuilder
             $schema['image'] = $origin.'/'.ltrim($coverPath, '/');
         }
 
+        $reviewsCount = max(0, (int) $product->approved_reviews_count);
+        $reviewsAvg = round((float) $product->approved_reviews_avg, 2);
+
+        if ($reviewsCount > 0 && $reviewsAvg > 0) {
+            $schema['aggregateRating'] = [
+                '@type' => 'AggregateRating',
+                'ratingValue' => number_format($reviewsAvg, 2, '.', ''),
+                'reviewCount' => $reviewsCount,
+                'bestRating' => 5,
+                'worstRating' => 1,
+            ];
+
+            $latestApproved = $product->relationLoaded('approvedReviews')
+                ? $product->approvedReviews->take(5)
+                : $product->approvedReviews()->limit(5)->get();
+
+            $reviewNodes = [];
+            foreach ($latestApproved as $review) {
+                $node = [
+                    '@type' => 'Review',
+                    'author' => [
+                        '@type' => 'Person',
+                        'name' => $review->author_name,
+                    ],
+                    'datePublished' => ($review->created_at ?? now())->toDateString(),
+                    'reviewBody' => $review->body,
+                    'reviewRating' => [
+                        '@type' => 'Rating',
+                        'ratingValue' => $review->rating,
+                        'bestRating' => 5,
+                        'worstRating' => 1,
+                    ],
+                ];
+
+                if ($review->title !== null && $review->title !== '') {
+                    $node['name'] = $review->title;
+                }
+
+                $reviewNodes[] = $node;
+            }
+
+            if ($reviewNodes !== []) {
+                $schema['review'] = $reviewNodes;
+            }
+        }
+
         return $schema;
     }
 

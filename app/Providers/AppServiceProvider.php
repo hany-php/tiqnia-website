@@ -125,5 +125,39 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('stock-alerts', static function (Request $request): Limit {
             return Limit::perMinute(10)->by((string) $request->ip());
         });
+        RateLimiter::for('product-reviews', static function (Request $request): Limit {
+            return Limit::perMinutes(10, 5)
+                ->by((string) $request->ip())
+                ->response(static function (Request $request) {
+                    if ($request->expectsJson()) {
+                        return response()->json([
+                            'message' => __('ui.review_rate_limited'),
+                        ], 429);
+                    }
+
+                    return redirect()
+                        ->back()
+                        ->withErrors(['review' => __('ui.review_rate_limited')])
+                        ->withInput()
+                        ->setStatusCode(429);
+                });
+        });
+        RateLimiter::for('warranty-lookup', static function (Request $request): Limit {
+            return Limit::perMinutes(10, 10)
+                ->by((string) $request->ip())
+                ->response(static function (Request $request) {
+                    if ($request->expectsJson()) {
+                        return response()->json([
+                            'message' => __('ui.warranty_rate_limited'),
+                        ], 429);
+                    }
+
+                    return redirect()
+                        ->back()
+                        ->withErrors(['warranty' => __('ui.warranty_rate_limited')])
+                        ->withInput()
+                        ->setStatusCode(429);
+                });
+        });
     }
 }

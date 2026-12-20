@@ -135,6 +135,7 @@ final class CheckoutController extends Controller
             'shell' => $shell,
             'locale' => $locale,
             'lines' => $cart->pricedLines(),
+            'bundleLines' => $cart->pricedBundleLines(),
             'subtotal' => $subtotal,
             'formattedSubtotal' => Money::format($subtotal, $locale),
             'appliedCouponCode' => $activeCouponCode,
@@ -203,7 +204,7 @@ final class CheckoutController extends Controller
                     ? trim($validated['notes'])
                     : null,
                 'locale' => $locale,
-            ], $cart->lines());
+            ], $cart->lines(), $cart->bundleLines());
         } catch (StoreOutOfStockException) {
             return redirect()
                 ->route($locale === 'en' ? 'public.en.store.cart' : 'public.store.cart')

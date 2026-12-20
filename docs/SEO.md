@@ -36,8 +36,11 @@ Default locale `ar` has no URL prefix (`hideDefaultLocaleInURL = true`); English
 | Videos Index | `/videos` | `/en/videos` |
 | Single Video | `/videos/{slug}` | `/en/videos/{slug}` |
 | YouTube Channel | `/videos/channels/{slug}` | `/en/videos/channels/{slug}` |
+| Product Bundles | `/bundles`, `/bundles/{slug}` | `/en/bundles`, `/en/bundles/{slug}` |
+| Product Compare (`noindex`) | `/compare` | `/en/compare` |
+| Warranty Lookup (`noindex`) | `/warranty` | `/en/warranty` |
 
-> `videos` is reserved in the catch-all `PageController` route regex so editor pages cannot shadow the video library.
+> `videos`, `bundles`, `compare`, and `warranty` are reserved in the catch-all `PageController` route regex so editor pages cannot shadow system modules.
 
 ---
 
@@ -76,6 +79,8 @@ Generated cleanly by `JsonLdBuilder` and rendered as valid `<script type="applic
 - **All pages (Organization / LocalBusiness):** `@type: LocalBusiness` (and `ProfessionalService`), `name` ("تقنية - Tiqnia"), `telephone` (`+201055465603`), `url` (`https://tiqniacom.com`), `address` (Tahta, Sohag, EG), `openingHoursSpecification` (Sat–Thu `10:00–22:00`), `areaServed` (`Tahta`, `Sohag`, `Egypt`), and active `sameAs` social URLs.
 - **Service detail pages (`/services/{slug}`):** `Service` schema + `BreadcrumbList`.
 - **Pages with FAQ block / Contact page:** `FAQPage` schema generated dynamically from published `Faq` records.
+- **Product pages (`/shop/{slug}` — Phase 14):** `Product` schema includes `offers` and, when approved reviews exist, `aggregateRating` (`AggregateRating`) and up to 5 latest approved `review` (`Review`) entries.
+- **Sitemaps (`/sitemap.xml`):** Includes `/bundles` and published `/bundles/{slug}` when at least one published bundle exists; `/compare` and `/warranty` emit `X-Robots-Tag: noindex, nofollow` and are excluded from `sitemap.xml` and `public/sw.js`.
 - **Video pages (Phase 8 — ADR-0011):** `VideoObject` (`name`, `description`, `thumbnailUrl` from the local WebP thumbnail, `uploadDate`, ISO 8601 `duration`, `embedUrl` on `youtube-nocookie.com`) + `BreadcrumbList`; channel pages and `/videos` emit `CollectionPage` + `ItemList`. Video pages also emit `og:type=video.other` and `og:video` tags. Per-record `seo_title` / `seo_description` fall back to the title and the first 160 characters of the description.
 
 ---

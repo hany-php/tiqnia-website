@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 use Spatie\Image\Enums\Fit;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
@@ -24,21 +26,30 @@ use Spatie\Translatable\HasTranslations;
 // ProductPresenter::publicDto(). Never add it to a public DTO, Blade view,
 // sitemap entry, or JSON-LD block. A Pest test asserts it never appears in public HTML.
 
+/**
+ * @property Carbon|null $sale_ends_at
+ */
 #[Fillable([
     'product_category_id',
     'slug',
     'barcode',
     'name',
     'description',
+    'specs',
     'seo_title',
     'seo_description',
     'sale_price',
+    'compare_at_price',
+    'sale_ends_at',
     'cost_price',
     'stock_quantity',
     'min_stock',
     'track_serial',
+    'warranty_months',
     'internal_note',
     'is_featured',
+    'approved_reviews_count',
+    'approved_reviews_avg',
     'placeholder_icon',
     'is_published',
     'sort_order',
@@ -53,6 +64,7 @@ class Product extends Model implements HasMedia
     public array $translatable = [
         'name',
         'description',
+        'specs',
         'seo_title',
         'seo_description',
     ];
@@ -74,11 +86,16 @@ class Product extends Model implements HasMedia
     {
         return [
             'sale_price' => 'integer', // Piasters.
+            'compare_at_price' => 'integer', // Piasters. Optional strikethrough price.
+            'sale_ends_at' => 'datetime',
             'cost_price' => 'integer', // Piasters. Admin-only.
             'stock_quantity' => 'integer',
             'min_stock' => 'integer', // Admin-only POS threshold.
             'track_serial' => 'boolean', // Admin-only POS serial tracking flag.
+            'warranty_months' => 'integer',
             'is_featured' => 'boolean',
+            'approved_reviews_count' => 'integer',
+            'approved_reviews_avg' => 'float',
             'is_published' => 'boolean',
             'sort_order' => 'integer',
         ];
@@ -90,6 +107,24 @@ class Product extends Model implements HasMedia
     public function category(): BelongsTo
     {
         return $this->belongsTo(ProductCategory::class, 'product_category_id');
+    }
+
+    /**
+     * @return HasMany<ProductReview, $this>
+     */
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(ProductReview::class);
+    }
+
+    /**
+     * @return HasMany<ProductReview, $this>
+     */
+    public function approvedReviews(): HasMany
+    {
+        return $this->hasMany(ProductReview::class)
+            ->where('is_approved', true)
+            ->latest('id');
     }
 
     /**
@@ -207,6 +242,89 @@ class Product extends Model implements HasMedia
     public function formattedSalePrice(string $locale = 'ar'): string
     {
         return Money::format($this->sale_price, $locale);
+    }
+
+    public function hasActiveDiscount(): bool
+    {
+        if ($this->compare_at_price === null || $this->sale_price <= 0) {
+            return false;
+        }
+
+        if ($this->compare_at_price <= $this->sale_price) {
+            return false;
+        }
+
+        if ($this->sale_ends_at !== null && $this->sale_ends_at->isPast()) {
+            return false;
+        }
+
+        return true;
+    }
+
+    public function hasFlashCountdown(): bool
+    {
+        return $this->hasActiveDiscount()
+            && $this->sale_ends_at !== null
+            && $this->sale_ends_at->isFuture();
+    }
+
+    public function discountPercent(): int
+    {
+        if (! $this->hasActiveDiscount() || $this->compare_at_price === null || $this->compare_at_price <= 0) {
+            return 0;
+        }
+
+        $percent = (int) round((($this->compare_at_price - $this->sale_price) / $this->compare_at_price) * 100);
+
+        return max(1, min(99, $percent));
+    }
+
+    public function formattedCompareAtPrice(string $locale = 'ar'): ?string
+    {
+        if (! $this->hasActiveDiscount() || $this->compare_at_price === null) {
+            return null;
+        }
+
+        return Money::format($this->compare_at_price, $locale);
+    }
+
+    /**
+     * Returns cleaned structured product specifications for the requested locale.
+     *
+     * @return list<array{label: string, value: string}>
+     */
+    public function localizedSpecs(string $locale = 'ar'): array
+    {
+        $raw = $this->getTranslation('specs', $locale, true);
+
+        if (! is_array($raw)) {
+            return [];
+        }
+
+        $specs = [];
+        foreach ($raw as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+
+            $label = trim((string) ($row['label'] ?? ''));
+            $value = trim((string) ($row['value'] ?? ''));
+
+            if ($label === '' || $value === '') {
+                continue;
+            }
+
+            $specs[] = [
+                'label' => mb_substr($label, 0, 120),
+                'value' => mb_substr($value, 0, 300),
+            ];
+
+            if (count($specs) >= 40) {
+                break;
+            }
+        }
+
+        return $specs;
     }
 
     public function isOutOfStock(): bool

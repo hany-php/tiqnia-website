@@ -1786,6 +1786,98 @@ function initWishlistToggles() {
   });
 }
 
+function initCompareToggles() {
+  if (!document.body || document.body.dataset.compareBound === 'true') {
+    return;
+  }
+  document.body.dataset.compareBound = 'true';
+
+  document.body.addEventListener('submit', async (event) => {
+    const form = event.target instanceof HTMLFormElement ? event.target : null;
+    if (!form || form.dataset.compareForm !== 'true') {
+      return;
+    }
+
+    event.preventDefault();
+    const button = form.querySelector('[data-compare-button]');
+    if (button) {
+      button.disabled = true;
+    }
+
+    try {
+      const res = await fetch(form.action, {
+        method: 'POST',
+        headers: {
+          Accept: 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
+        },
+        body: new FormData(form),
+        credentials: 'same-origin',
+      });
+
+      const payload = await res.json().catch(() => null);
+      if (!payload) {
+        form.submit();
+        return;
+      }
+
+      if (res.ok && payload.ok && button) {
+        const active = Boolean(payload.comparing);
+        button.dataset.comparing = active ? 'true' : 'false';
+        button.setAttribute('aria-pressed', active ? 'true' : 'false');
+        button.classList.toggle('border-[var(--color-primary)]', active);
+        button.classList.toggle('bg-[var(--color-primary)]/10', active);
+        button.classList.toggle('text-[var(--color-primary-text)]', active);
+        button.classList.toggle('border-[var(--color-border)]', !active);
+        button.classList.toggle('bg-[var(--color-surface)]', !active);
+        button.classList.toggle('text-[var(--color-text-muted)]', !active);
+        const span = button.querySelector('span');
+        if (span && payload.label) {
+          span.textContent = payload.label;
+        }
+      }
+
+      if (payload.message) {
+        let toast = document.getElementById('tiqnia-compare-toast');
+        if (!toast) {
+          toast = document.createElement('div');
+          toast.id = 'tiqnia-compare-toast';
+          toast.setAttribute('role', 'status');
+          toast.setAttribute('aria-live', 'polite');
+          toast.className = 'fixed bottom-4 inset-x-4 sm:inset-x-auto sm:start-6 sm:max-w-sm z-50 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-card)] px-4 py-3 text-sm shadow-xl';
+          document.body.appendChild(toast);
+        }
+
+        const msgSpan = document.createElement('span');
+        msgSpan.className = payload.ok ? 'font-semibold text-[var(--color-text)]' : 'font-semibold text-[var(--color-error)]';
+        msgSpan.textContent = String(payload.message);
+
+        toast.replaceChildren(msgSpan);
+        if (payload.compareUrl && Number(payload.count || 0) > 0) {
+          const link = document.createElement('a');
+          link.href = String(payload.compareUrl);
+          link.className = 'shrink-0 rounded-lg bg-[var(--color-primary)] px-3 py-1.5 text-xs font-bold text-white hover:bg-[var(--color-primary-hover)]';
+          link.textContent = String(payload.openLabel || 'Compare');
+          toast.appendChild(link);
+        }
+
+        toast.hidden = false;
+        window.clearTimeout(Number(toast.dataset.hideTimer || '0'));
+        const hideTimer = window.setTimeout(() => {
+          toast.hidden = true;
+        }, 4500);
+        toast.dataset.hideTimer = String(hideTimer);
+      }
+    } catch (_err) {
+      form.submit();
+    } finally {
+      if (button) {
+        button.disabled = false;
+      }
+    }
+  });
+}
+
 function bootTiqniaUi() {
   handleLegacyServiceHashes();
   initNoopLinks();
@@ -1800,6 +1892,7 @@ function bootTiqniaUi() {
   initCartInteractions();
   initAjaxAddToCart();
   initWishlistToggles();
+  initCompareToggles();
   initCheckoutFulfilment();
   initVideoFacades();
   initPreviewCloseButtons();

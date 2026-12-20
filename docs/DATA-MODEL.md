@@ -383,7 +383,7 @@ Source: [`docs/VIDEOS-PLAN.md`](VIDEOS-PLAN.md) · [`ADR-0011`](adr/0011-youtube
 ### `youtube_discovered_videos` (Phase 8b — implemented `2026-12-14`)
 - `id`, `channel_id` (`FK -> youtube_channels`, `cascadeOnDelete`), `youtube_video_id` (`string(11) UNIQUE`), `title`, `description` (nullable), `thumbnail_url` (nullable), `published_at` (nullable), `duration_seconds` (nullable), `is_short` (bool), `status` (`YoutubeDiscoveryStatus`: `pending` | `imported` | `dismissed`, indexed), `discovered_at` (timestamp).
 
-### Video Library, Blog, POS Sync, Reports & Security Center access-matrix rows (`115` total `AdminPermission` cases)
+### Video Library, Blog, POS Sync, Reports & Security Center access-matrix rows (`123` total `AdminPermission` cases)
 | Resource / Page | Public Visitor | Active Admin (Required `AdminPermission` Keys) |
 |---|---|---|
 | `YoutubeChannel` | **Read only** where `is_published = true` | `videos.view`, `videos.create`, `videos.update`, `videos.delete`, `videos.reorder` |
@@ -402,6 +402,9 @@ Source: [`docs/VIDEOS-PLAN.md`](VIDEOS-PLAN.md) · [`ADR-0011`](adr/0011-youtube
 | `StockAlert` (`stock_alerts`) | **Create own** via rate-limited `POST /stock-alerts` & one-click token unsubscribe | `stock_alerts.view`, `stock_alerts.delete` |
 | `CustomerWishlist` (`customer_wishlists`) | **Self-only** via `customer` guard (`/account/wishlist`) or guest session (`/wishlist`, `noindex`) | Managed strictly by owning customer |
 | `ManageSecurityCenter` (page) | **No access** | `security.audit.manage` (view/scan); applying package updates requires active `is_super_admin = true` |
+| `ProductReview` (`product_reviews`) | **Create pending** (`POST /shop/{slug}/reviews`, honeypot + `throttle:product-reviews`); **Read approved only** | `product_reviews.view`, `product_reviews.update` (approve/reject/reply), `product_reviews.delete` |
+| `ProductBundle` (`product_bundles`, `product_bundle_items`) | **Read published only** (`/bundles`, `/bundles/{slug}`, session cart) | `product_bundles.view`, `product_bundles.create`, `product_bundles.update`, `product_bundles.delete`, `product_bundles.reorder` |
+| `OrderItemSerial` (`order_item_serials`) | **Privacy-safe lookup only** (`POST /warranty` masked ref / phone verified, zero PII) | Managed inline via `OrderResource` (`orders.update`) |
 
 ### Privacy-First Daily Analytics Tables (Phase 11 — implemented `2026-12-15`)
 Zero cookies, zero third-party scripts, and zero raw IP addresses or User-Agents stored in SQLite (24-hour salted SHA-256 uniqueness fingerprint exists ephemerally in Cache only):
@@ -420,3 +423,9 @@ Zero cookies, zero third-party scripts, and zero raw IP addresses or User-Agents
 ## Performance Indexes (`2026_12_19_000001_add_audit_performance_indexes.php`)
 - `orders_created_at_status_index` on `orders(created_at, status)` — converts date-range sales/report aggregations and `order_items` joins from index/table scans into covering index `SEARCH`.
 - `products_published_sort_id_index` on `products(is_published, sort_order, id)` — eliminates `USE TEMP B-TREE FOR ORDER BY` on filtered `/shop` listings.
+
+### Store Growth & After-Sales Trust Tables (Phase 14 — implemented `2026-12-20`)
+- **`products` growth columns (`2026_12_20_000001`):** `compare_at_price` (nullable unsigned int piasters), `sale_ends_at` (nullable timestamp), `specs` (nullable translatable JSON `[{label, value}]`), `warranty_months` (nullable unsigned smallint), `approved_reviews_count` (unsigned int default `0`), `approved_reviews_avg` (decimal `3,2` default `0`).
+- **`product_reviews` (`2026_12_20_000002`):** `id`, `product_id` (`FK -> products`, `cascadeOnDelete`), `customer_id` (`nullable FK -> customers`, `nullOnDelete`), `author_name` (`100`), `rating` (`1..5`), `title` (`nullable 120`), `body` (`text`), `is_verified_buyer` (`bool`, server-computed from `OrderStatus::Delivered`), `is_approved` (`bool`, default `false`), `admin_reply` (`nullable text`), `replied_at` (`nullable timestamp`), `ip_hash` (`nullable 64` HMAC-SHA256 — zero raw IP/email/phone); index `('product_id', 'is_approved', 'created_at')`.
+- **`product_bundles` & `product_bundle_items` (`2026_12_20_000003`):** `product_bundles` (`id`, `slug UNIQUE`, translatable `name`/`description`, `bundle_price` piasters, `is_featured`, `is_published`, `sort_order`, Spatie Media `cover`); `product_bundle_items` (`product_bundle_id`, `product_id`, `quantity`, `UNIQUE(product_bundle_id, product_id)`); `order_items` adds nullable `product_bundle_id` (`nullOnDelete`) and `bundle_name` (`200`).
+- **`order_item_serials` (`2026_12_20_000004`):** `id`, `order_item_id` (`FK -> order_items`, `cascadeOnDelete`), `product_id` (`nullable FK -> products`, `nullOnDelete`), `serial_number` (`100 UNIQUE`, normalized uppercase), `warranty_months` (unsigned smallint default `12`), `warranty_starts_at` (`date`), `warranty_ends_at` (`date`, indexed), `notes` (`nullable 500`).

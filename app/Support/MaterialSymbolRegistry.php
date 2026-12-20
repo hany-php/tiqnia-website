@@ -100,6 +100,15 @@ final class MaterialSymbolRegistry
         'laptop_windows' => true,
         'assignment_return' => true,
         'build_circle' => true,
+        'star' => true,
+        'star_filled' => true,
+        'star_half' => true,
+        'compare_arrows' => true,
+        'inventory' => true,
+        'verified_user' => true,
+        'rate_review' => true,
+        'local_offer' => true,
+        'timer' => true,
     ];
 
     /** @var list<string>|null */

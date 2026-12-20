@@ -114,7 +114,19 @@
                         @foreach ($order->items as $index => $item)
                             <tr>
                                 <td class="py-3 px-3 text-slate-500">{{ $index + 1 }}</td>
-                                <td class="py-3 px-3 font-semibold text-slate-900">{{ $item->product_name }}</td>
+                                <td class="py-3 px-3 font-semibold text-slate-900">
+                                    {{ $item->product_name }}
+                                    @if ($item->bundle_name)
+                                        <span class="ms-1 inline-flex items-center rounded bg-slate-100 border border-slate-200 px-1.5 py-0.5 text-[10px] font-bold text-slate-600">
+                                            {{ __('ui.bundle_badge', [], $locale) }}: {{ $item->bundle_name }}
+                                        </span>
+                                    @endif
+                                    @if ($item->relationLoaded('serials') && $item->serials->isNotEmpty())
+                                        <p class="mt-0.5 text-[11px] font-mono font-normal text-slate-500" dir="ltr">
+                                            SN: {{ $item->serials->pluck('serial_number')->implode(', ') }}
+                                        </p>
+                                    @endif
+                                </td>
                                 <td class="py-3 px-3 text-center font-semibold">{{ $item->quantity }}</td>
                                 <td class="py-3 px-3 text-end whitespace-nowrap">{{ Money::format($item->unit_price, $locale) }}</td>
                                 <td class="py-3 px-3 text-end font-bold whitespace-nowrap">{{ Money::format($item->line_total, $locale) }}</td>

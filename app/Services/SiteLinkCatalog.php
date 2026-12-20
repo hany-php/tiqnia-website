@@ -8,6 +8,7 @@ use App\Models\BlogCategory;
 use App\Models\BlogPost;
 use App\Models\Page;
 use App\Models\Product;
+use App\Models\ProductBundle;
 use App\Models\ProductCategory;
 use App\Models\Project;
 use App\Models\ProjectCategory;
@@ -29,6 +30,7 @@ final class SiteLinkCatalog
             'page' => __('ui.link_type_page'),
             'product_category' => __('ui.link_type_product_category'),
             'product' => __('ui.link_type_product'),
+            'product_bundle' => __('ui.link_type_product_bundle'),
             'service' => __('ui.link_type_service'),
             'project_category' => __('ui.link_type_project_category'),
             'project' => __('ui.link_type_project'),
@@ -59,7 +61,7 @@ final class SiteLinkCatalog
             return 'external';
         }
 
-        if (in_array($trimmed, ['/', '/shop', '/cart', '/checkout', '/services', '/portfolio', '/videos', '/blog', '/contact'], true)) {
+        if (in_array($trimmed, ['/', '/shop', '/bundles', '/compare', '/warranty', '/cart', '/checkout', '/services', '/portfolio', '/videos', '/blog', '/contact'], true)) {
             return 'core';
         }
 
@@ -69,6 +71,10 @@ final class SiteLinkCatalog
 
         if (str_starts_with($trimmed, '/shop/')) {
             return 'product';
+        }
+
+        if (str_starts_with($trimmed, '/bundles/')) {
+            return 'product_bundle';
         }
 
         if (str_starts_with($trimmed, '/services/')) {
@@ -119,6 +125,9 @@ final class SiteLinkCatalog
             'core' => [
                 '/' => __('ui.nav_home', locale: $loc),
                 '/shop' => __('ui.nav_shop', locale: $loc),
+                '/bundles' => __('ui.bundles_page_title', locale: $loc),
+                '/compare' => __('ui.compare_title', locale: $loc),
+                '/warranty' => __('ui.warranty_page_title', locale: $loc),
                 '/cart' => __('ui.store_cart_nav_label', locale: $loc),
                 '/checkout' => __('ui.store_checkout_title', locale: $loc),
                 '/services' => __('ui.nav_services', locale: $loc),
@@ -157,6 +166,16 @@ final class SiteLinkCatalog
 
                         return ['/shop/'.$product->slug => $barcode !== '' ? $name.' ('.$barcode.')' : $name];
                     })
+                    ->all()
+                : [],
+            'product_bundle' => Schema::hasTable('product_bundles')
+                ? ProductBundle::query()
+                    ->published()
+                    ->ordered()
+                    ->get()
+                    ->mapWithKeys(static fn (ProductBundle $bundle): array => [
+                        '/bundles/'.$bundle->slug => (string) $bundle->getTranslation('name', $loc, true),
+                    ])
                     ->all()
                 : [],
             'service' => Schema::hasTable('services')
@@ -263,6 +282,7 @@ final class SiteLinkCatalog
             __('ui.link_type_service', locale: $loc) => self::optionsForType('service', $loc),
             __('ui.link_type_project_category', locale: $loc) => self::optionsForType('project_category', $loc),
             __('ui.link_type_product', locale: $loc) => self::optionsForType('product', $loc),
+            __('ui.link_type_product_bundle', locale: $loc) => self::optionsForType('product_bundle', $loc),
             __('ui.link_type_project', locale: $loc) => self::optionsForType('project', $loc),
             __('ui.link_type_youtube_channel', locale: $loc) => self::optionsForType('youtube_channel', $loc),
             __('ui.link_type_youtube_playlist', locale: $loc) => self::optionsForType('youtube_playlist', $loc),
