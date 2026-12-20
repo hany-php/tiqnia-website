@@ -88,6 +88,20 @@
 
             @if ($shell->storeCartEnabled)
                 @php
+                    $trackOrderHref = $shell->isRtl ? '/track-order' : '/en/track-order';
+                    $warrantyHref = $shell->isRtl ? '/warranty' : '/en/warranty';
+                    $bundlesHref = $shell->isRtl ? '/bundles' : '/en/bundles';
+                @endphp
+                <a
+                    href="{{ $trackOrderHref }}"
+                    data-testid="navbar-track-order-link"
+                    title="{{ __('ui.track_order_nav_label') }}"
+                    aria-label="{{ __('ui.track_order_nav_label') }}"
+                    class="hidden sm:inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg border border-[var(--color-border)] text-[var(--color-text)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] transition-colors"
+                >
+                    <x-ui.material-icon name="local_shipping" class="w-5 h-5 shrink-0" />
+                </a>
+                @php
                     $wishlistCount = app(\App\Services\WishlistService::class)->count();
                     $wishlistHref = $shell->isRtl ? '/wishlist' : '/en/wishlist';
                 @endphp
@@ -235,6 +249,44 @@
                         </li>
                     @endforeach
                 </ul>
+
+                @if ($shell->storeCartEnabled)
+                    <div class="mt-3 pt-3 border-t border-[var(--color-border)] flex flex-col gap-1.5">
+                        <a
+                            href="{{ $trackOrderHref }}"
+                            data-testid="mobile-track-order-link"
+                            class="flex items-center justify-between gap-2 min-h-[44px] px-3.5 rounded-lg text-sm font-medium text-[var(--color-text)] hover:bg-[var(--color-surface)]"
+                        >
+                            <span class="inline-flex items-center gap-2">
+                                <x-ui.material-icon name="local_shipping" class="w-4 h-4 shrink-0 text-[var(--color-primary)]" />
+                                <span>{{ __('ui.track_order_page_title') }}</span>
+                            </span>
+                            <x-ui.material-icon name="arrow_forward" class="w-4 h-4 shrink-0 opacity-70" />
+                        </a>
+                        <a
+                            href="{{ $warrantyHref }}"
+                            data-testid="mobile-warranty-link"
+                            class="flex items-center justify-between gap-2 min-h-[44px] px-3.5 rounded-lg text-sm font-medium text-[var(--color-text)] hover:bg-[var(--color-surface)]"
+                        >
+                            <span class="inline-flex items-center gap-2">
+                                <x-ui.material-icon name="verified_user" class="w-4 h-4 shrink-0 text-[var(--color-primary)]" />
+                                <span>{{ __('ui.warranty_page_title') }}</span>
+                            </span>
+                            <x-ui.material-icon name="arrow_forward" class="w-4 h-4 shrink-0 opacity-70" />
+                        </a>
+                        <a
+                            href="{{ $bundlesHref }}"
+                            data-testid="mobile-bundles-link"
+                            class="flex items-center justify-between gap-2 min-h-[44px] px-3.5 rounded-lg text-sm font-medium text-[var(--color-text)] hover:bg-[var(--color-surface)]"
+                        >
+                            <span class="inline-flex items-center gap-2">
+                                <x-ui.material-icon name="inventory" class="w-4 h-4 shrink-0 text-[var(--color-primary)]" />
+                                <span>{{ __('ui.bundles_page_title') }}</span>
+                            </span>
+                            <x-ui.material-icon name="arrow_forward" class="w-4 h-4 shrink-0 opacity-70" />
+                        </a>
+                    </div>
+                @endif
 
                 @if ($shell->customerAccountsEnabled)
                     <div class="mt-3 pt-3 border-t border-[var(--color-border)]">

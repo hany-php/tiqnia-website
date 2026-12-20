@@ -102,6 +102,9 @@ final class FlexibleSectionBlockResolver
                 'size' => $this->sanitizer->allowlistedOption($data['size'] ?? null, ['sm', 'md', 'lg'], 'md'),
             ],
             'store_widget' => $this->catalogAndMediaResolver->resolveStoreProductsBlock($data + ['show_categories_bar' => false], $locale),
+            'product_bundles' => $this->catalogAndMediaResolver->resolveProductBundlesBlock($data, $locale),
+            'warranty_lookup' => $this->catalogAndMediaResolver->resolveWarrantyLookupBlock($data, $locale),
+            'order_tracking' => $this->catalogAndMediaResolver->resolveOrderTrackingBlock($data, $locale),
             'video_library' => $this->catalogAndMediaResolver->resolveYoutubeVideosBlock($data, $locale),
             'blog_posts' => $this->catalogAndMediaResolver->resolveBlogPostsBlock($data, $locale),
             'services_widget' => [

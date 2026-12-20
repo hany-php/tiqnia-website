@@ -17,6 +17,7 @@ use App\Http\Controllers\CustomerAuthController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\OfflineController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\OrderTrackingController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\PageStudioPreviewController;
 use App\Http\Controllers\PortfolioController;
@@ -171,6 +172,12 @@ $registerPublicRoutes = static function (string $namePrefix): void {
         ->middleware([ProtectAgainstSpam::class, 'throttle:warranty-lookup'])
         ->name($namePrefix.'store.warranty.lookup');
 
+    Route::get('/track-order', [OrderTrackingController::class, 'index'])
+        ->name($namePrefix.'store.track_order');
+    Route::post('/track-order', [OrderTrackingController::class, 'lookup'])
+        ->middleware([ProtectAgainstSpam::class, 'throttle:track-order'])
+        ->name($namePrefix.'store.track_order.lookup');
+
     Route::post('/stock-alerts', [StockAlertController::class, 'store'])
         ->middleware([ProtectAgainstSpam::class, 'throttle:stock-alerts'])
         ->name($namePrefix.'store.stock_alerts.store');
@@ -302,7 +309,7 @@ $registerPublicRoutes = static function (string $namePrefix): void {
         ->name($namePrefix.'offline');
 
     Route::get('/{slug}', [PageController::class, 'show'])
-        ->where('slug', '^(?!admin$|up$|livewire$|storage$|en$|ar$|shop$|cart$|checkout$|order$|wishlist$|compare$|bundles$|warranty$|stock-alerts$|offline$|videos$|blog$|account$|analytics$)[a-z0-9-]+$')
+        ->where('slug', '^(?!admin$|up$|livewire$|storage$|en$|ar$|shop$|cart$|checkout$|order$|track-order$|wishlist$|compare$|bundles$|warranty$|stock-alerts$|offline$|videos$|blog$|account$|analytics$)[a-z0-9-]+$')
         ->name($namePrefix.'page');
 };
 

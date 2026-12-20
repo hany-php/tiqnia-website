@@ -51,6 +51,9 @@ final class FlexibleSectionWidgets
             self::quickBuyProductWidget(),
             self::spacerWidget(),
             self::storeWidget(),
+            self::productBundlesWidget(),
+            self::warrantyLookupWidget(),
+            self::orderTrackingWidget(),
             self::videoLibraryWidget(),
             self::blogPostsWidget(),
             self::servicesWidget(),
@@ -442,6 +445,39 @@ final class FlexibleSectionWidgets
             ->schema([
                 ...self::widgetControls('12'),
                 ...PageBuilderBlocks::blogPostsFields(),
+            ]);
+    }
+
+    private static function productBundlesWidget(): Block
+    {
+        return Block::make('product_bundles')
+            ->label(static fn (?array $state): string => self::formatLabel(__('ui.widget_product_bundles'), $state, 'heading'))
+            ->icon(Heroicon::OutlinedGift)
+            ->schema([
+                ...self::widgetControls('12'),
+                ...PageBuilderBlocks::productBundlesFields(),
+            ]);
+    }
+
+    private static function warrantyLookupWidget(): Block
+    {
+        return Block::make('warranty_lookup')
+            ->label(static fn (?array $state): string => self::formatLabel(__('ui.widget_warranty_lookup'), $state, 'heading'))
+            ->icon(Heroicon::OutlinedShieldCheck)
+            ->schema([
+                ...self::widgetControls('12'),
+                ...PageBuilderBlocks::simpleHeadingFields(),
+            ]);
+    }
+
+    private static function orderTrackingWidget(): Block
+    {
+        return Block::make('order_tracking')
+            ->label(static fn (?array $state): string => self::formatLabel(__('ui.widget_order_tracking'), $state, 'heading'))
+            ->icon(Heroicon::OutlinedTruck)
+            ->schema([
+                ...self::widgetControls('12'),
+                ...PageBuilderBlocks::simpleHeadingFields(),
             ]);
     }
 

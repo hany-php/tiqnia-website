@@ -16,6 +16,7 @@ use App\Models\BlogPost;
 use App\Models\ContentBlock;
 use App\Models\Page;
 use App\Models\Product;
+use App\Models\ProductBundle;
 use App\Models\ProductCategory;
 use App\Models\User;
 use App\Services\SiteLinkCatalog;
@@ -487,6 +488,24 @@ class PageStudio extends FilamentResourcePage
     /**
      * @return array<int, string>
      */
+    /**
+     * @return array<int, string>
+     */
+    public function publishedProductBundleOptions(): array
+    {
+        return ProductBundle::query()
+            ->published()
+            ->ordered()
+            ->get()
+            ->mapWithKeys(fn (ProductBundle $b): array => [
+                $b->id => (string) $b->getTranslation('name', $this->activeLocale, true),
+            ])
+            ->all();
+    }
+
+    /**
+     * @return array<int, string>
+     */
     public function publishedBlogPostOptions(): array
     {
         return BlogPost::query()
@@ -544,6 +563,9 @@ class PageStudio extends FilamentResourcePage
             ['type' => 'quick_buy_product', 'label' => __('ui.widget_quick_buy')],
             ['type' => 'spacer', 'label' => __('ui.widget_spacer')],
             ['type' => 'store_widget', 'label' => __('ui.widget_store')],
+            ['type' => 'product_bundles', 'label' => __('ui.widget_product_bundles')],
+            ['type' => 'warranty_lookup', 'label' => __('ui.widget_warranty_lookup')],
+            ['type' => 'order_tracking', 'label' => __('ui.widget_order_tracking')],
             ['type' => 'video_library', 'label' => __('ui.widget_video_library')],
             ['type' => 'blog_posts', 'label' => __('ui.widget_blog_posts')],
             ['type' => 'services_widget', 'label' => __('ui.widget_services')],
@@ -583,6 +605,9 @@ class PageStudio extends FilamentResourcePage
             'quick_buy_product' => ['is_visible' => true, 'span' => '4', 'product_id' => $firstProductId],
             'spacer' => ['is_visible' => true, 'span' => '12', 'kind' => 'divider', 'size' => 'md'],
             'store_widget' => ['is_visible' => true, 'span' => '12', 'heading' => __('ui.widget_store'), 'display_mode' => 'all', 'category_id' => null, 'columns' => 3, 'limit' => 3, 'only_in_stock' => false, 'show_view_all' => true],
+            'product_bundles' => ['is_visible' => true, 'span' => '12', 'heading' => __('ui.widget_product_bundles'), 'subheading' => '', 'display_mode' => 'all', 'columns' => '3', 'limit' => 3, 'show_view_all' => true],
+            'warranty_lookup' => ['is_visible' => true, 'span' => '12', 'heading' => __('ui.warranty_page_title'), 'subheading' => __('ui.warranty_page_subtitle')],
+            'order_tracking' => ['is_visible' => true, 'span' => '12', 'heading' => __('ui.track_order_page_title'), 'subheading' => __('ui.track_order_page_subtitle')],
             'video_library' => ['is_visible' => true, 'span' => '12', 'heading' => __('ui.widget_video_library'), 'display_mode' => 'latest_featured', 'layout_style' => 'grid', 'columns' => 3, 'limit' => 6, 'play_inline' => false, 'show_description' => true, 'show_date' => true, 'show_view_all' => true],
             'blog_posts' => ['is_visible' => true, 'span' => '12', 'heading' => __('ui.widget_blog_posts'), 'subheading' => '', 'display_mode' => 'latest', 'category_id' => null, 'columns' => '3', 'limit' => 3, 'show_view_all' => true],
             'services_widget' => ['is_visible' => true, 'span' => '12', 'heading' => __('ui.widget_services'), 'display_mode' => 'all', 'show_cta' => true],
@@ -757,6 +782,48 @@ class PageStudio extends FilamentResourcePage
         $this->syncDraftCache();
     }
 
+    public function toggleProductBundleId(int $bundleId): void
+    {
+        if ($this->selectedIndex === null || ! isset($this->sections[$this->selectedIndex])) {
+            return;
+        }
+
+        $ids = array_map('intval', is_array($this->sections[$this->selectedIndex]['data']['bundle_ids'] ?? null)
+            ? $this->sections[$this->selectedIndex]['data']['bundle_ids']
+            : []);
+
+        if (in_array($bundleId, $ids, true)) {
+            $ids = array_values(array_diff($ids, [$bundleId]));
+        } else {
+            $ids[] = $bundleId;
+        }
+
+        $this->sections[$this->selectedIndex]['data']['bundle_ids'] = $ids;
+        $this->pushHistory();
+        $this->syncDraftCache();
+    }
+
+    public function toggleFlexProductBundleId(int $widgetIndex, int $bundleId): void
+    {
+        if ($this->selectedIndex === null || ! isset($this->sections[$this->selectedIndex]['data']['widgets'][$widgetIndex])) {
+            return;
+        }
+
+        $ids = array_map('intval', is_array($this->sections[$this->selectedIndex]['data']['widgets'][$widgetIndex]['data']['bundle_ids'] ?? null)
+            ? $this->sections[$this->selectedIndex]['data']['widgets'][$widgetIndex]['data']['bundle_ids']
+            : []);
+
+        if (in_array($bundleId, $ids, true)) {
+            $ids = array_values(array_diff($ids, [$bundleId]));
+        } else {
+            $ids[] = $bundleId;
+        }
+
+        $this->sections[$this->selectedIndex]['data']['widgets'][$widgetIndex]['data']['bundle_ids'] = $ids;
+        $this->pushHistory();
+        $this->syncDraftCache();
+    }
+
     /**
      * @return list<array{type: string, label: string, category: string}>
      */
@@ -772,6 +839,9 @@ class PageStudio extends FilamentResourcePage
             ['type' => PageBlockType::CtaBanner->value, 'label' => PageBlockType::CtaBanner->label(), 'category' => 'layout'],
             ['type' => PageBlockType::MediaGallery->value, 'label' => PageBlockType::MediaGallery->label(), 'category' => 'layout'],
             ['type' => PageBlockType::StoreProducts->value, 'label' => PageBlockType::StoreProducts->label(), 'category' => 'modules'],
+            ['type' => PageBlockType::ProductBundles->value, 'label' => PageBlockType::ProductBundles->label(), 'category' => 'modules'],
+            ['type' => PageBlockType::WarrantyLookup->value, 'label' => PageBlockType::WarrantyLookup->label(), 'category' => 'modules'],
+            ['type' => PageBlockType::OrderTracking->value, 'label' => PageBlockType::OrderTracking->label(), 'category' => 'modules'],
             ['type' => PageBlockType::YoutubeVideos->value, 'label' => PageBlockType::YoutubeVideos->label(), 'category' => 'modules'],
             ['type' => PageBlockType::BlogPosts->value, 'label' => PageBlockType::BlogPosts->label(), 'category' => 'modules'],
             ['type' => PageBlockType::ServicesGrid->value, 'label' => PageBlockType::ServicesGrid->label(), 'category' => 'modules'],
@@ -972,6 +1042,9 @@ class PageStudio extends FilamentResourcePage
             PageBlockType::MediaGallery => $base + ['heading' => __('ui.block_media_gallery'), 'layout' => 'grid', 'images' => []],
             PageBlockType::MapContact => $base + ['heading' => __('ui.block_map_contact'), 'show_map' => true, 'show_hours' => true, 'show_contact_form' => false],
             PageBlockType::StoreProducts => $base + ['heading' => __('ui.block_store_products'), 'display_mode' => 'all', 'columns' => 3, 'limit' => 6, 'show_categories_bar' => true, 'show_view_all' => true],
+            PageBlockType::ProductBundles => $base + ['heading' => __('ui.block_product_bundles'), 'subheading' => '', 'display_mode' => 'all', 'columns' => 3, 'limit' => 3, 'show_view_all' => true],
+            PageBlockType::WarrantyLookup => $base + ['heading' => __('ui.warranty_page_title'), 'subheading' => __('ui.warranty_page_subtitle')],
+            PageBlockType::OrderTracking => $base + ['heading' => __('ui.track_order_page_title'), 'subheading' => __('ui.track_order_page_subtitle')],
             PageBlockType::YoutubeVideos => $base + ['heading' => __('ui.block_youtube_videos'), 'display_mode' => 'latest_featured', 'layout_style' => 'grid', 'columns' => 3, 'limit' => 6, 'play_inline' => false, 'show_description' => true, 'show_date' => true, 'show_view_all' => true],
             PageBlockType::BlogPosts => $base + ['heading' => __('ui.block_blog_posts'), 'display_mode' => 'latest', 'columns' => 3, 'limit' => 3, 'show_view_all' => true],
             PageBlockType::CustomBlock => $base + ['content_block_id' => null],

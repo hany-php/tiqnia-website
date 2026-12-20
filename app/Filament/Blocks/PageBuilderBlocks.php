@@ -11,6 +11,7 @@ use App\Models\BlogPost;
 use App\Models\ContentBlock;
 use App\Models\Faq;
 use App\Models\Product;
+use App\Models\ProductBundle;
 use App\Models\ProductCategory;
 use App\Models\Project;
 use App\Models\ProjectCategory;
@@ -54,6 +55,9 @@ final class PageBuilderBlocks
             self::mediaGalleryBlock(),
             self::mapContactBlock(),
             self::storeProductsBlock(),
+            self::productBundlesBlock(),
+            self::warrantyLookupBlock(),
+            self::orderTrackingBlock(),
             self::youtubeVideosBlock(),
             self::blogPostsBlock(),
             self::customBlockBlock(),
@@ -962,6 +966,119 @@ final class PageBuilderBlocks
                 ...self::commonControls('blog'),
                 ...self::blogPostsFields(),
             ]);
+    }
+
+    private static function productBundlesBlock(): Block
+    {
+        return Block::make(PageBlockType::ProductBundles->value)
+            ->label(__('ui.block_product_bundles'))
+            ->icon(Heroicon::OutlinedGift)
+            ->schema([
+                ...self::commonControls('bundles'),
+                ...self::productBundlesFields(),
+            ]);
+    }
+
+    /**
+     * @return list<Component>
+     */
+    public static function productBundlesFields(): array
+    {
+        return [
+            Grid::make(2)
+                ->schema([
+                    TextInput::make('heading')
+                        ->label(__('ui.admin_block_heading'))
+                        ->maxLength(180),
+                    Select::make('display_mode')
+                        ->label(__('ui.admin_display_mode'))
+                        ->options([
+                            'all' => __('ui.admin_bundles_block_mode_all'),
+                            'featured' => __('ui.admin_bundles_block_mode_featured'),
+                            'selected_bundles' => __('ui.admin_bundles_block_mode_selected'),
+                        ])
+                        ->default('all')
+                        ->live()
+                        ->required(),
+                    Textarea::make('subheading')
+                        ->label(__('ui.admin_block_subheading'))
+                        ->rows(2)
+                        ->maxLength(400)
+                        ->columnSpanFull(),
+                    Select::make('bundle_ids')
+                        ->label(__('ui.admin_bundles_block_select'))
+                        ->multiple()
+                        ->searchable()
+                        ->options(static fn (): array => ProductBundle::query()
+                            ->published()
+                            ->ordered()
+                            ->get()
+                            ->mapWithKeys(static fn (ProductBundle $bundle): array => [
+                                $bundle->id => (string) $bundle->getTranslation('name', app()->getLocale(), true),
+                            ])
+                            ->all())
+                        ->visible(static fn (Get $get): bool => $get('display_mode') === 'selected_bundles')
+                        ->required(static fn (Get $get): bool => $get('display_mode') === 'selected_bundles')
+                        ->columnSpanFull(),
+                    Select::make('columns')
+                        ->label(__('ui.admin_block_columns'))
+                        ->options([2 => '2', 3 => '3'])
+                        ->default(3)
+                        ->required(),
+                    TextInput::make('limit')
+                        ->label(__('ui.admin_block_limit'))
+                        ->numeric()
+                        ->minValue(1)
+                        ->maxValue(12)
+                        ->default(3)
+                        ->visible(static fn (Get $get): bool => $get('display_mode') !== 'selected_bundles')
+                        ->required(),
+                    Toggle::make('show_view_all')
+                        ->label(__('ui.admin_bundles_block_show_view_all'))
+                        ->default(true),
+                ]),
+        ];
+    }
+
+    private static function warrantyLookupBlock(): Block
+    {
+        return Block::make(PageBlockType::WarrantyLookup->value)
+            ->label(__('ui.block_warranty_lookup'))
+            ->icon(Heroicon::OutlinedShieldCheck)
+            ->schema([
+                ...self::commonControls('warranty'),
+                ...self::simpleHeadingFields(),
+            ]);
+    }
+
+    private static function orderTrackingBlock(): Block
+    {
+        return Block::make(PageBlockType::OrderTracking->value)
+            ->label(__('ui.block_order_tracking'))
+            ->icon(Heroicon::OutlinedTruck)
+            ->schema([
+                ...self::commonControls('track-order'),
+                ...self::simpleHeadingFields(),
+            ]);
+    }
+
+    /**
+     * @return list<Component>
+     */
+    public static function simpleHeadingFields(): array
+    {
+        return [
+            Grid::make(1)
+                ->schema([
+                    TextInput::make('heading')
+                        ->label(__('ui.admin_block_heading'))
+                        ->maxLength(180),
+                    Textarea::make('subheading')
+                        ->label(__('ui.admin_block_subheading'))
+                        ->rows(2)
+                        ->maxLength(400),
+                ]),
+        ];
     }
 
     /**

@@ -488,6 +488,91 @@
                                 @endif
                             </div>
 
+                        @elseif ($widgetType === 'product_bundles')
+                            @php
+                                $bundleCols = (int) $span <= 6 ? 'grid-cols-1 sm:grid-cols-2' : (((int) ($widgetData['columns'] ?? 3)) === 2 ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3');
+                                $wBundles = is_array($widgetData['bundles'] ?? null) ? $widgetData['bundles'] : [];
+                                $wLocale = (string) ($widgetData['locale'] ?? app()->getLocale());
+                            @endphp
+                            <div class="space-y-6">
+                                @if (($widgetData['heading'] ?? '') !== '')
+                                    <h2 @class(['text-2xl font-bold', 'text-white' => $inverted, 'text-[var(--color-text)]' => ! $inverted])>{{ $widgetData['heading'] }}</h2>
+                                @endif
+                                @if (($widgetData['subheading'] ?? '') !== '')
+                                    <p @class(['text-sm sm:text-base', 'text-slate-200' => $inverted, 'text-[var(--color-text-muted)]' => ! $inverted])>{{ $widgetData['subheading'] }}</p>
+                                @endif
+                                @if (count($wBundles) > 0)
+                                    <div class="grid {{ $bundleCols }} gap-6">
+                                        @foreach ($wBundles as $bundle)
+                                            @php
+                                                $bundleTitle = (string) $bundle->getTranslation('name', $wLocale, true);
+                                                $bundleCover = $bundle->coverUrl('card');
+                                                $savingsPercent = $bundle->savingsPercent();
+                                            @endphp
+                                            <article class="flex flex-col overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-card)] text-[var(--color-text)] shadow-xs">
+                                                <div class="relative aspect-[16/10] overflow-hidden border-b border-[var(--color-border)] bg-[var(--color-surface)]">
+                                                    @if ($bundleCover !== null)
+                                                        <img src="{{ $bundleCover }}" alt="{{ $bundleTitle }}" width="720" height="480" loading="lazy" class="h-full w-full object-contain">
+                                                    @else
+                                                        <div class="flex h-full w-full items-center justify-center text-[var(--color-primary-text)]">
+                                                            <x-ui.material-icon name="inventory" class="w-14 h-14 opacity-60" />
+                                                        </div>
+                                                    @endif
+                                                    @if ($savingsPercent > 0)
+                                                        <span class="absolute top-3 start-3 inline-flex items-center gap-1 rounded-full border border-[var(--color-error-border)] bg-[var(--color-error-bg)] px-2.5 py-1 text-xs font-extrabold text-[var(--color-error)]" dir="ltr">
+                                                            -{{ $savingsPercent }}%
+                                                        </span>
+                                                    @endif
+                                                </div>
+                                                <div class="p-5 space-y-3 flex-1 flex flex-col justify-between">
+                                                    <div>
+                                                        <h3 class="text-base font-extrabold text-[var(--color-text)]">
+                                                            <a href="{{ $bundle->publicUrl($wLocale) }}" class="hover:text-[var(--color-primary-text)]">{{ $bundleTitle }}</a>
+                                                        </h3>
+                                                        <p class="mt-1 text-xs text-[var(--color-text-muted)]">{{ __('ui.bundle_includes_count', ['count' => $bundle->items->count()]) }}</p>
+                                                    </div>
+                                                    <div class="flex items-center justify-between gap-2 border-t border-[var(--color-border)] pt-3">
+                                                        <span class="tiqnia-price-text text-lg font-extrabold">{{ $bundle->formattedBundlePrice($wLocale) }}</span>
+                                                        <a href="{{ $bundle->publicUrl($wLocale) }}" class="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] px-3.5 py-1.5 text-xs font-bold text-white">
+                                                            <span>{{ __('ui.bundle_view_details') }}</span>
+                                                        </a>
+                                                    </div>
+                                                </div>
+                                            </article>
+                                        @endforeach
+                                    </div>
+                                @else
+                                    <p class="text-sm text-[var(--color-text-muted)]">{{ __('ui.bundles_empty_state') }}</p>
+                                @endif
+                                @if (! empty($widgetData['show_view_all']) && ! empty($widgetData['bundles_url']))
+                                    <div class="pt-2">
+                                        <a href="{{ $widgetData['bundles_url'] }}" @class(['inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors', 'bg-white text-[var(--color-primary)] hover:bg-slate-100' => $inverted, 'border border-[var(--color-border)] bg-[var(--color-surface-card)] text-[var(--color-text)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]' => ! $inverted])>
+                                            <span>{{ __('ui.bundles_view_all_btn') }}</span>
+                                            <x-ui.material-icon name="arrow_forward" class="w-4 h-4 shrink-0" />
+                                        </a>
+                                    </div>
+                                @endif
+                            </div>
+
+                        @elseif ($widgetType === 'warranty_lookup')
+                            <x-warranty.lookup-widget
+                                :action="$widgetData['action'] ?? url('/warranty')"
+                                :heading="$widgetData['heading'] ?? __('ui.warranty_page_title')"
+                                :subheading="$widgetData['subheading'] ?? __('ui.warranty_page_subtitle')"
+                                :inverted="$inverted"
+                                :show-heading="true"
+                            />
+
+                        @elseif ($widgetType === 'order_tracking')
+                            <x-orders.track-widget
+                                :action="$widgetData['action'] ?? url('/track-order')"
+                                :shell="$shell"
+                                :heading="$widgetData['heading'] ?? __('ui.track_order_page_title')"
+                                :subheading="$widgetData['subheading'] ?? __('ui.track_order_page_subtitle')"
+                                :inverted="$inverted"
+                                :show-heading="true"
+                            />
+
                         @elseif ($widgetType === 'services_widget')
                             @php
                                 $srvCols = (int) $span <= 6 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3';

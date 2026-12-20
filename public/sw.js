@@ -33,6 +33,8 @@ const NEVER_CACHE_PREFIXES = [
   '/en/checkout',
   '/order/',
   '/en/order/',
+  '/track-order',
+  '/en/track-order',
   '/wishlist',
   '/en/wishlist',
   '/compare',

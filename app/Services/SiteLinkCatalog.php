@@ -61,7 +61,7 @@ final class SiteLinkCatalog
             return 'external';
         }
 
-        if (in_array($trimmed, ['/', '/shop', '/bundles', '/compare', '/warranty', '/cart', '/checkout', '/services', '/portfolio', '/videos', '/blog', '/contact'], true)) {
+        if (in_array($trimmed, ['/', '/shop', '/bundles', '/compare', '/warranty', '/track-order', '/cart', '/checkout', '/services', '/portfolio', '/videos', '/blog', '/contact'], true)) {
             return 'core';
         }
 
@@ -128,6 +128,7 @@ final class SiteLinkCatalog
                 '/bundles' => __('ui.bundles_page_title', locale: $loc),
                 '/compare' => __('ui.compare_title', locale: $loc),
                 '/warranty' => __('ui.warranty_page_title', locale: $loc),
+                '/track-order' => __('ui.track_order_page_title', locale: $loc),
                 '/cart' => __('ui.store_cart_nav_label', locale: $loc),
                 '/checkout' => __('ui.store_checkout_title', locale: $loc),
                 '/services' => __('ui.nav_services', locale: $loc),

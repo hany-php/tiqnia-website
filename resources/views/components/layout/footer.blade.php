@@ -143,6 +143,49 @@
             </div>
         </div>
 
+        @if ($shell->storeCartEnabled)
+            @php
+                $footerTrackUrl = $shell->isRtl ? '/track-order' : '/en/track-order';
+                $footerWarrantyUrl = $shell->isRtl ? '/warranty' : '/en/warranty';
+                $footerBundlesUrl = $shell->isRtl ? '/bundles' : '/en/bundles';
+                $footerCompareUrl = $shell->isRtl ? '/compare' : '/en/compare';
+            @endphp
+            <div class="py-5 border-b border-[var(--color-border)] flex flex-wrap items-center justify-center sm:justify-start gap-3">
+                <a
+                    href="{{ $footerTrackUrl }}"
+                    data-testid="footer-track-order-link"
+                    class="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-sm font-semibold text-[var(--color-text)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] transition-colors"
+                >
+                    <x-ui.material-icon name="local_shipping" class="w-4 h-4 shrink-0 text-[var(--color-primary)]" />
+                    <span>{{ __('ui.track_order_page_title') }}</span>
+                </a>
+                <a
+                    href="{{ $footerWarrantyUrl }}"
+                    data-testid="footer-warranty-link"
+                    class="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-sm font-semibold text-[var(--color-text)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] transition-colors"
+                >
+                    <x-ui.material-icon name="verified_user" class="w-4 h-4 shrink-0 text-[var(--color-primary)]" />
+                    <span>{{ __('ui.warranty_page_title') }}</span>
+                </a>
+                <a
+                    href="{{ $footerBundlesUrl }}"
+                    data-testid="footer-bundles-link"
+                    class="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-sm font-semibold text-[var(--color-text)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] transition-colors"
+                >
+                    <x-ui.material-icon name="inventory" class="w-4 h-4 shrink-0 text-[var(--color-primary)]" />
+                    <span>{{ __('ui.bundles_page_title') }}</span>
+                </a>
+                <a
+                    href="{{ $footerCompareUrl }}"
+                    data-testid="footer-compare-link"
+                    class="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-sm font-semibold text-[var(--color-text)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] transition-colors"
+                >
+                    <x-ui.material-icon name="compare_arrows" class="w-4 h-4 shrink-0 text-[var(--color-primary)]" />
+                    <span>{{ __('ui.compare_title') }}</span>
+                </a>
+            </div>
+        @endif
+
         <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-sm text-[var(--color-text-muted)]">
             <p>&copy; {{ date('Y') }} {{ $shell->companyName }} — {{ __('ui.rights') }}</p>
             <p dir="ltr">{{ $shell->domain }}</p>

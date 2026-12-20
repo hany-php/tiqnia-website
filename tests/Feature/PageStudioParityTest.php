@@ -79,5 +79,14 @@ it('renders blog_posts in Visual Page Studio and allows adding it as both a sect
         ->assertSet('sections.1.data.widgets.0.type', 'blog_posts')
         ->set('sections.1.data.widgets.0.data.display_mode', 'selected_posts')
         ->call('toggleFlexBlogPostId', 0, $post->id)
-        ->assertSet('sections.1.data.widgets.0.data.post_ids', [$post->id]);
+        ->assertSet('sections.1.data.widgets.0.data.post_ids', [$post->id])
+        ->assertSee(__('ui.block_product_bundles'))
+        ->assertSee(__('ui.block_warranty_lookup'))
+        ->assertSee(__('ui.block_order_tracking'))
+        ->call('addBlock', PageBlockType::ProductBundles->value)
+        ->assertSet('sections.2.type', PageBlockType::ProductBundles->value)
+        ->call('addBlock', PageBlockType::WarrantyLookup->value)
+        ->assertSet('sections.3.type', PageBlockType::WarrantyLookup->value)
+        ->call('addBlock', PageBlockType::OrderTracking->value)
+        ->assertSet('sections.4.type', PageBlockType::OrderTracking->value);
 });

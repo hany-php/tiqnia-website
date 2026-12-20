@@ -7,6 +7,7 @@ namespace App\Services\PageBlocks;
 use App\Models\BlogCategory;
 use App\Models\BlogPost;
 use App\Models\Product;
+use App\Models\ProductBundle;
 use App\Models\ProductCategory;
 use App\Models\YoutubeChannel;
 use App\Models\YoutubePlaylist;
@@ -520,6 +521,93 @@ final class CatalogAndMediaBlockResolver
             'show_reading_time' => $showReadingTime,
             'blog_url' => $activeCategoryUrl,
             'posts' => $posts,
+            'locale' => $locale,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public function resolveProductBundlesBlock(array $data, string $locale): array
+    {
+        $displayMode = $this->sanitizer->allowlistedOption(
+            $data['display_mode'] ?? null,
+            ['all', 'featured', 'selected_bundles'],
+            'all',
+        );
+        $columns = in_array((int) ($data['columns'] ?? 3), [2, 3], true) ? (int) ($data['columns'] ?? 3) : 3;
+        $limit = max(1, min(12, (int) ($data['limit'] ?? 3)));
+        $showViewAll = (bool) ($data['show_view_all'] ?? true);
+        $bundles = [];
+
+        if (Schema::hasTable('product_bundles')) {
+            if ($displayMode === 'selected_bundles') {
+                $selectedIds = $this->sanitizer->extractIntIds($data['bundle_ids'] ?? []);
+                if ($selectedIds !== []) {
+                    $bundles = ProductBundle::query()
+                        ->published()
+                        ->with(['media', 'items.product'])
+                        ->whereIn('id', $selectedIds)
+                        ->get()
+                        ->sortBy(static fn (ProductBundle $b): int => (int) array_search($b->id, $selectedIds, true))
+                        ->values()
+                        ->all();
+                }
+            } else {
+                $query = ProductBundle::query()
+                    ->published()
+                    ->with(['media', 'items.product']);
+
+                if ($displayMode === 'featured') {
+                    $query->where('is_featured', true);
+                }
+
+                $bundles = $query
+                    ->orderByDesc('is_featured')
+                    ->ordered()
+                    ->limit($limit)
+                    ->get()
+                    ->values()
+                    ->all();
+            }
+        }
+
+        return [
+            'heading' => $this->sanitizer->str($data['heading'] ?? null),
+            'subheading' => $this->sanitizer->str($data['subheading'] ?? null),
+            'columns' => $columns,
+            'show_view_all' => $showViewAll,
+            'bundles_url' => $locale === 'en' ? '/en/bundles' : '/bundles',
+            'bundles' => $bundles,
+            'locale' => $locale,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public function resolveWarrantyLookupBlock(array $data, string $locale): array
+    {
+        return [
+            'heading' => $this->sanitizer->str($data['heading'] ?? null) ?: __('ui.warranty_page_title', locale: $locale),
+            'subheading' => $this->sanitizer->str($data['subheading'] ?? null) ?: __('ui.warranty_page_subtitle', locale: $locale),
+            'action' => url($locale === 'en' ? '/en/warranty' : '/warranty'),
+            'locale' => $locale,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public function resolveOrderTrackingBlock(array $data, string $locale): array
+    {
+        return [
+            'heading' => $this->sanitizer->str($data['heading'] ?? null) ?: __('ui.track_order_page_title', locale: $locale),
+            'subheading' => $this->sanitizer->str($data['subheading'] ?? null) ?: __('ui.track_order_page_subtitle', locale: $locale),
+            'action' => url($locale === 'en' ? '/en/track-order' : '/track-order'),
             'locale' => $locale,
         ];
     }

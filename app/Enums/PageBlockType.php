@@ -19,6 +19,9 @@ enum PageBlockType: string
     case MediaGallery = 'media_gallery';
     case MapContact = 'map_contact';
     case StoreProducts = 'store_products';
+    case ProductBundles = 'product_bundles';
+    case WarrantyLookup = 'warranty_lookup';
+    case OrderTracking = 'order_tracking';
     case YoutubeVideos = 'youtube_videos';
     case BlogPosts = 'blog_posts';
     case CustomBlock = 'custom_block';
@@ -40,6 +43,9 @@ enum PageBlockType: string
             self::MediaGallery => __('ui.block_media_gallery'),
             self::MapContact => __('ui.block_map_contact'),
             self::StoreProducts => __('ui.block_store_products'),
+            self::ProductBundles => __('ui.block_product_bundles'),
+            self::WarrantyLookup => __('ui.block_warranty_lookup'),
+            self::OrderTracking => __('ui.block_order_tracking'),
             self::YoutubeVideos => __('ui.block_youtube_videos'),
             self::BlogPosts => __('ui.block_blog_posts'),
             self::CustomBlock => __('ui.block_custom_block'),

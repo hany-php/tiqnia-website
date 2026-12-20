@@ -176,6 +176,12 @@
                                         <svg viewBox="0 0 64 44" fill="none"><rect x="6" y="6" width="52" height="32" rx="4" fill="#2c4c56"/><circle cx="32" cy="22" r="9" fill="#22d3ee" opacity="0.9"/><path d="M29 17l8 5-8 5v-10z" fill="#0f172a"/></svg>
                                     @elseif ($item['type'] === 'blog_posts')
                                         <svg viewBox="0 0 64 44" fill="none"><rect x="6" y="6" width="52" height="32" rx="3" fill="#2c4c56"/><rect x="11" y="11" width="18" height="22" rx="2" fill="#22d3ee" opacity="0.75"/><rect x="33" y="12" width="20" height="4" rx="1.5" fill="#e2e8f0"/><rect x="33" y="20" width="16" height="3" rx="1.5" fill="#94a3b8"/><rect x="33" y="26" width="18" height="3" rx="1.5" fill="#94a3b8"/></svg>
+                                    @elseif ($item['type'] === 'product_bundles')
+                                        <svg viewBox="0 0 64 44" fill="none"><rect x="5" y="10" width="16" height="24" rx="3" fill="#2c4c56"/><rect x="24" y="6" width="16" height="32" rx="3" fill="#22d3ee" opacity="0.8"/><rect x="43" y="10" width="16" height="24" rx="3" fill="#2c4c56"/><rect x="8" y="14" width="10" height="4" rx="1" fill="#e2e8f0"/><rect x="27" y="11" width="10" height="4" rx="1" fill="#0f172a"/><rect x="46" y="14" width="10" height="4" rx="1" fill="#e2e8f0"/></svg>
+                                    @elseif ($item['type'] === 'warranty_lookup')
+                                        <svg viewBox="0 0 64 44" fill="none"><rect x="6" y="8" width="52" height="28" rx="4" fill="#2c4c56"/><path d="M32 13l9 4v6c0 5-4 8-9 10-5-2-9-5-9-10v-6l9-4z" fill="#22d3ee" opacity="0.9"/><path d="M28.5 23l2.5 2.5 5-5" stroke="#0f172a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                    @elseif ($item['type'] === 'order_tracking')
+                                        <svg viewBox="0 0 64 44" fill="none"><rect x="6" y="12" width="52" height="20" rx="4" fill="#2c4c56"/><rect x="11" y="18" width="30" height="8" rx="2" fill="#e2e8f0"/><rect x="44" y="18" width="9" height="8" rx="2" fill="#22d3ee"/></svg>
                                     @elseif ($item['type'] === 'about_split' || $item['type'] === 'flexible_section')
                                         <svg viewBox="0 0 64 44" fill="none"><rect x="4" y="8" width="26" height="28" rx="2" fill="#3a414d"/><rect x="34" y="10" width="24" height="4" rx="1.5" fill="#cbd5e1"/><rect x="34" y="18" width="20" height="3" rx="1.5" fill="#64748b"/><rect x="34" y="24" width="22" height="3" rx="1.5" fill="#64748b"/><rect x="8" y="13" width="18" height="18" rx="2" fill="#22d3ee" opacity="0.5"/></svg>
                                     @elseif ($item['type'] === 'media_gallery')
@@ -212,6 +218,12 @@
                                         <svg viewBox="0 0 64 44" fill="none"><rect x="12" y="14" width="40" height="16" rx="4" fill="#22d3ee" opacity="0.85"/><rect x="20" y="20" width="24" height="4" rx="2" fill="#0f172a"/></svg>
                                     @elseif ($fwItem['type'] === 'blog_posts')
                                         <svg viewBox="0 0 64 44" fill="none"><rect x="8" y="8" width="48" height="28" rx="3" fill="#2c4c56"/><rect x="13" y="13" width="15" height="18" rx="2" fill="#22d3ee" opacity="0.8"/><rect x="32" y="14" width="19" height="3.5" rx="1.5" fill="#e2e8f0"/><rect x="32" y="21" width="15" height="3" rx="1.5" fill="#94a3b8"/><rect x="32" y="27" width="17" height="3" rx="1.5" fill="#94a3b8"/></svg>
+                                    @elseif ($fwItem['type'] === 'product_bundles')
+                                        <svg viewBox="0 0 64 44" fill="none"><rect x="6" y="10" width="15" height="24" rx="3" fill="#2c4c56"/><rect x="24" y="6" width="16" height="32" rx="3" fill="#22d3ee" opacity="0.8"/><rect x="43" y="10" width="15" height="24" rx="3" fill="#2c4c56"/></svg>
+                                    @elseif ($fwItem['type'] === 'warranty_lookup')
+                                        <svg viewBox="0 0 64 44" fill="none"><rect x="6" y="8" width="52" height="28" rx="4" fill="#2c4c56"/><path d="M32 13l9 4v6c0 5-4 8-9 10-5-2-9-5-9-10v-6l9-4z" fill="#22d3ee" opacity="0.9"/></svg>
+                                    @elseif ($fwItem['type'] === 'order_tracking')
+                                        <svg viewBox="0 0 64 44" fill="none"><rect x="6" y="12" width="52" height="20" rx="4" fill="#2c4c56"/><rect x="11" y="18" width="30" height="8" rx="2" fill="#e2e8f0"/><rect x="44" y="18" width="9" height="8" rx="2" fill="#22d3ee"/></svg>
                                     @else
                                         <svg viewBox="0 0 64 44" fill="none"><rect x="10" y="12" width="44" height="20" rx="3" fill="#3a414d"/><rect x="16" y="18" width="32" height="4" rx="1.5" fill="#cbd5e1"/><rect x="16" y="25" width="20" height="3" rx="1.5" fill="#22d3ee"/></svg>
                                     @endif
@@ -322,6 +334,39 @@
                                             <label class="tiqnia-odoo-check-item">
                                                 <input type="checkbox" @checked(in_array((int) $pId, $selectedPIds, true)) wire:click="toggleStoreProductId({{ $pId }})">
                                                 <span>{{ $pLabel }}</span>
+                                            </label>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            @else
+                                <div class="tiqnia-odoo-row">
+                                    <label>{{ __('ui.admin_block_limit') }}</label>
+                                    <input type="number" min="1" max="12" wire:model="sections.{{ $selectedIndex }}.data.limit" wire:change="updateSelectedSection">
+                                </div>
+                            @endif
+                        @endif
+
+                        @if ($currentType === 'product_bundles')
+                            @php
+                                $bundleMode = (string) ($current['data']['display_mode'] ?? 'all');
+                                $selectedBundleIds = array_map('intval', is_array($current['data']['bundle_ids'] ?? null) ? $current['data']['bundle_ids'] : []);
+                            @endphp
+                            <div class="tiqnia-odoo-row">
+                                <label>{{ __('ui.admin_display_mode') }}</label>
+                                <select wire:model="sections.{{ $selectedIndex }}.data.display_mode" wire:change="updateSelectedSection">
+                                    <option value="all">{{ __('ui.admin_bundles_block_mode_all') }}</option>
+                                    <option value="featured">{{ __('ui.admin_bundles_block_mode_featured') }}</option>
+                                    <option value="selected_bundles">{{ __('ui.admin_bundles_block_mode_selected') }}</option>
+                                </select>
+                            </div>
+                            @if ($bundleMode === 'selected_bundles')
+                                <div class="tiqnia-odoo-row-col">
+                                    <label>{{ __('ui.admin_bundles_block_select') }}</label>
+                                    <div class="tiqnia-odoo-check-list">
+                                        @foreach ($this->publishedProductBundleOptions() as $pbId => $pbLabel)
+                                            <label class="tiqnia-odoo-check-item">
+                                                <input type="checkbox" @checked(in_array((int) $pbId, $selectedBundleIds, true)) wire:click="toggleProductBundleId({{ $pbId }})">
+                                                <span>{{ $pbLabel }}</span>
                                             </label>
                                         @endforeach
                                     </div>
@@ -616,6 +661,34 @@
                                         @else
                                             <input type="number" min="1" max="12" wire:model="sections.{{ $selectedIndex }}.data.widgets.{{ $wIdx }}.data.limit" wire:change="updateSelectedSection">
                                         @endif
+
+                                    @elseif ($wType === 'product_bundles')
+                                        @php
+                                            $wBundleMode = (string) ($wItem['data']['display_mode'] ?? 'all');
+                                            $wPbIds = array_map('intval', is_array($wItem['data']['bundle_ids'] ?? null) ? $wItem['data']['bundle_ids'] : []);
+                                        @endphp
+                                        <input type="text" wire:model.blur="sections.{{ $selectedIndex }}.data.widgets.{{ $wIdx }}.data.heading" wire:change="updateSelectedSection" placeholder="{{ __('ui.admin_block_heading') }}">
+                                        <select wire:model="sections.{{ $selectedIndex }}.data.widgets.{{ $wIdx }}.data.display_mode" wire:change="updateSelectedSection">
+                                            <option value="all">{{ __('ui.admin_bundles_block_mode_all') }}</option>
+                                            <option value="featured">{{ __('ui.admin_bundles_block_mode_featured') }}</option>
+                                            <option value="selected_bundles">{{ __('ui.admin_bundles_block_mode_selected') }}</option>
+                                        </select>
+                                        @if ($wBundleMode === 'selected_bundles')
+                                            <div class="tiqnia-odoo-check-list">
+                                                @foreach ($this->publishedProductBundleOptions() as $pbId => $pbLabel)
+                                                    <label class="tiqnia-odoo-check-item">
+                                                        <input type="checkbox" @checked(in_array((int) $pbId, $wPbIds, true)) wire:click="toggleFlexProductBundleId({{ $wIdx }}, {{ $pbId }})">
+                                                        <span>{{ $pbLabel }}</span>
+                                                    </label>
+                                                @endforeach
+                                            </div>
+                                        @else
+                                            <input type="number" min="1" max="12" wire:model="sections.{{ $selectedIndex }}.data.widgets.{{ $wIdx }}.data.limit" wire:change="updateSelectedSection">
+                                        @endif
+
+                                    @elseif ($wType === 'warranty_lookup' || $wType === 'order_tracking')
+                                        <input type="text" wire:model.blur="sections.{{ $selectedIndex }}.data.widgets.{{ $wIdx }}.data.heading" wire:change="updateSelectedSection" placeholder="{{ __('ui.admin_block_heading') }}">
+                                        <textarea rows="2" wire:model.blur="sections.{{ $selectedIndex }}.data.widgets.{{ $wIdx }}.data.subheading" wire:change="updateSelectedSection" placeholder="{{ __('ui.admin_block_subheading') }}"></textarea>
 
                                     @elseif ($wType === 'blog_posts')
                                         @php

@@ -162,5 +162,22 @@ class AppServiceProvider extends ServiceProvider
                         ->setStatusCode(429);
                 });
         });
+        RateLimiter::for('track-order', static function (Request $request): Limit {
+            return Limit::perMinutes(10, 10)
+                ->by((string) $request->ip())
+                ->response(static function (Request $request) {
+                    if ($request->expectsJson()) {
+                        return response()->json([
+                            'message' => __('ui.track_order_rate_limited'),
+                        ], 429);
+                    }
+
+                    return redirect()
+                        ->back()
+                        ->withErrors(['query' => __('ui.track_order_rate_limited')])
+                        ->withInput()
+                        ->setStatusCode(429);
+                });
+        });
     }
 }
