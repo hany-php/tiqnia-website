@@ -253,6 +253,29 @@ it('renders all 12 page builder blocks in Arabic and English and degrades safely
                     ],
                 ],
                 [
+                    'type' => PageBlockType::ProductBundles->value,
+                    'data' => [
+                        'is_visible' => true,
+                        'heading' => 'باقات وعروض المنتجات',
+                        'display_mode' => 'all',
+                        'limit' => 3,
+                    ],
+                ],
+                [
+                    'type' => PageBlockType::WarrantyLookup->value,
+                    'data' => [
+                        'is_visible' => true,
+                        'heading' => 'الاستعلام عن الضمان',
+                    ],
+                ],
+                [
+                    'type' => PageBlockType::OrderTracking->value,
+                    'data' => [
+                        'is_visible' => true,
+                        'heading' => 'تتبع طلبك',
+                    ],
+                ],
+                [
                     'type' => PageBlockType::YoutubeVideos->value,
                     'data' => [
                         'is_visible' => true,
