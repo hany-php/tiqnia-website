@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
 /**
@@ -219,7 +220,13 @@ final class SmartSlugGenerator
      */
     private static function slugExists(string $modelClass, string $column, string $slug, ?int $ignoreId): bool
     {
-        $query = $modelClass::query()->where($column, $slug);
+        $query = $modelClass::query();
+
+        if (in_array(SoftDeletes::class, class_uses_recursive($modelClass), true)) {
+            $query->withoutGlobalScopes();
+        }
+
+        $query->where($column, $slug);
 
         if ($ignoreId !== null) {
             $query->whereKeyNot($ignoreId);

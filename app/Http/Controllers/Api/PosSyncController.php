@@ -17,11 +17,12 @@ final class PosSyncController extends Controller
             'movements' => ['required', 'array', 'min:1', 'max:500'],
             'movements.*.movement_id' => ['required', 'string', 'max:100'],
             'movements.*.barcode' => ['required', 'string', 'max:100'],
+            'movements.*.sync_uuid' => ['nullable', 'uuid'],
             'movements.*.delta' => ['required', 'integer', 'between:-100000,100000'],
             'movements.*.occurred_at' => ['nullable', 'date'],
         ]);
 
-        /** @var list<array{movement_id: string, barcode: string, delta: int, occurred_at?: ?string}> $movements */
+        /** @var list<array{movement_id: string, barcode: string, sync_uuid?: ?string, delta: int, occurred_at?: ?string}> $movements */
         $movements = $validated['movements'];
         $ipHash = $this->resolveIpHash($request);
 
@@ -32,11 +33,12 @@ final class PosSyncController extends Controller
     {
         $validated = $request->validate([
             'items' => ['required', 'array', 'min:1', 'max:500'],
-            'items.*.barcode' => ['required', 'string', 'max:100'],
+            'items.*.barcode' => ['nullable', 'required_without:items.*.sync_uuid', 'string', 'max:100'],
+            'items.*.sync_uuid' => ['nullable', 'uuid'],
             'items.*.quantity' => ['required', 'integer', 'min:0', 'max:1000000'],
         ]);
 
-        /** @var list<array{barcode: string, quantity: int}> $items */
+        /** @var list<array{barcode?: ?string, sync_uuid?: ?string, quantity: int}> $items */
         $items = $validated['items'];
         $ipHash = $this->resolveIpHash($request);
 

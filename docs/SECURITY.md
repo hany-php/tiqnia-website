@@ -118,6 +118,30 @@ Set on all public and admin responses:
 4. **No public order list.** An order is shown only with its reference AND the matching customer phone (digits compared, session flag). A wrong phone returns 404 and reveals nothing.
 5. **Checkout anti-spam.** Same as `/contact`: Spatie honeypot + 3-second minimum fill time + `throttle:store-checkout` (5 attempts / 10 minutes by IP) + optional Turnstile.
 6. **Excel/CSV & Bulk ZIP media import is admin-only.** Supports `.xlsx` and `.csv` (max 5 MB, BOM/Windows-1256 safe) plus optional bulk product/category image `.zip` packages (max 50 MB, zip-slip / extension / MIME allowlist validated). Files are parsed and staged for visual review first without writing anything; only valid selected rows/images are applied inside a transaction. A row with an invalid price or bad data is reported and excluded.
+
+---
+
+## 10. TechZone-POS Unified Sync API (`/api/v1/pos/*` v1.1)
+
+1. **Zero-Trust Guard (`VerifyPosHmacSignature`):**
+   - Kill switch (`pos_sync_enabled = false`) and missing credentials return `503`.
+   - Optional IP/CIDR allowlist returns `403`.
+   - Bearer token is stored hashed (SHA-256) and compared with `hash_equals`; HMAC-SHA256 secret is stored via `Crypt::encryptString()`.
+   - Timestamp drift strictly enforced at `±300s`, nonces (`^[A-Za-z0-9_-]{1,64}$`) claimed atomically for 10 minutes **only after** HMAC verification to prevent unauthenticated nonce poisoning (`401`).
+   - Payload caps strictly enforced: `256 KB` for JSON payloads, `5 MB` for uploaded image files (`413`).
+   - Optional `X-Pos-Idempotency-Key` replays cached `2xx` responses for 24 hours per `(client_id, endpoint, idempotency_key)` to prevent duplicate writes on network retries.
+2. **Three Literal HMAC-SHA256 Canonical Forms (constant-time `hash_equals`):**
+   - JSON `POST`: `"{timestamp}.{nonce}.{raw_json_body}"`
+   - `GET` / `DELETE`: `"{timestamp}.{nonce}."`
+   - Multipart `POST /media/upload`: requires `X-Pos-Content-Sha256` matching actual file SHA-256, then signs `"{timestamp}.{nonce}.{X-Pos-Content-Sha256}.{entity_type}.{entity_sync_uuid}.{role}.{sort_order}"`
+3. **Media Hardening (`PosMediaSyncService`):**
+   - Verifies actual Magic Bytes + `finfo` + `getimagesize` (`image/jpeg`, `image/png`, `image/webp` only; rejects `SVG`/`HTML`/`GIF`/corrupt images with `422`).
+   - Re-encodes every accepted image to `WebP` via PHP GD, persisting both `source_sha256` and `stored_sha256` to match safely without infinite re-upload loops.
+4. **Confidentiality & Privacy:**
+   - `cost_price` (integer piasters) is admin/POS-sync only — strictly excluded from public storefront DTOs, HTML, search, and JSON-LD.
+   - `GET /api/v1/pos/pending-web-deductions` exposes zero customer PII (no name, phone, email, or delivery address).
+   - `products-upsert` never modifies `stock_quantity`; stock changes remain exclusively on `stock-deltas` / `stock-snapshot` / `pending-web-deductions`.
+   - Hard deletes (`forceDelete`) are blocked for any product or category referenced by historical `order_items`; soft-delete (`deleted_at`) preserves accounting/order integrity.
 7. **No payment data.** 7a is cash on delivery only. No card numbers, no gateway secrets, no payment fields exist anywhere in 7a.
 8. **Policies.** Default-deny policies (`AuthorizesAdminCrud`) exist for `Product`, `ProductCategory`, `Order`, `OrderItem`, each with tests. `Order::create` is allowed for panel admins only (manual phone / walk-in orders); `OrderItem::create/delete` are denied in the panel. The edit form's status dropdown excludes "cancelled" so stock restore can only happen through the Cancel action.
 9. **PII & Legal Policies.** Orders add customer name, phone, optional email, and delivery address to the PDPL scope (Law 151/2020), explicitly disclosed in `/privacy` (`/en/privacy`) alongside the bilingual Return, Exchange & Warranty Policy at `/return-policy` (`/en/return-policy`, linked from footer and `/checkout`). Same handling as inquiries: consent timestamp stored, zero PII in logs, admin-only access, and scheduled monthly `orders:anonymize-old` (default 36 months on closed `delivered`/`cancelled` orders) that redacts personal contact fields while preserving accounting totals.

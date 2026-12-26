@@ -56,7 +56,10 @@ final class ProductPresenter
         string $whatsappUrl,
         string $coverConversion = 'card',
     ): array {
-        $sku = $product->barcode !== null && trim($product->barcode) !== '' ? trim($product->barcode) : null;
+        $skuSource = $product->sku !== null && trim($product->sku) !== ''
+            ? $product->sku
+            : $product->barcode;
+        $sku = $skuSource !== null && trim($skuSource) !== '' ? trim($skuSource) : null;
         $resolvedCover = $product->resolvedCover($coverConversion);
         $hasActiveDiscount = $product->hasActiveDiscount();
         $hasFlashCountdown = $product->hasFlashCountdown();

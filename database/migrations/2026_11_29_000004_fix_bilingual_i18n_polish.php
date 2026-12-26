@@ -8,6 +8,7 @@ use App\Models\NavigationItem;
 use App\Models\Page;
 use App\Models\ProductCategory;
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -90,12 +91,18 @@ return new class extends Migration
             return;
         }
 
-        ProductCategory::query()
+        DB::table('product_categories')
+            ->select(['id', 'slug', 'name'])
             ->get()
-            ->each(static function (ProductCategory $category): void {
-                $rawEn = trim((string) $category->getTranslation('name', 'en', false));
+            ->each(static function (object $row): void {
+                $name = json_decode((string) $row->name, true);
+                if (! is_array($name)) {
+                    $name = [];
+                }
+                $rawEn = trim((string) ($name['en'] ?? ''));
+                $slug = (string) $row->slug;
                 $looksRawSlug = $rawEn === ''
-                    || strtolower($rawEn) === strtolower($category->slug)
+                    || strtolower($rawEn) === strtolower($slug)
                     || preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)+$/', $rawEn) === 1
                     || preg_match('/\p{Arabic}/u', $rawEn) === 1;
 
@@ -103,11 +110,13 @@ return new class extends Migration
                     return;
                 }
 
-                $resolved = ProductCategory::humanizeEnglishName($category->slug, $rawEn);
+                $resolved = ProductCategory::humanizeEnglishName($slug, $rawEn);
 
                 if ($resolved !== '' && $resolved !== $rawEn) {
-                    $category->setTranslation('name', 'en', $resolved);
-                    $category->save();
+                    $name['en'] = $resolved;
+                    DB::table('product_categories')
+                        ->where('id', $row->id)
+                        ->update(['name' => json_encode($name, JSON_UNESCAPED_UNICODE)]);
                 }
             });
     }

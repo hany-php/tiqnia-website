@@ -11,6 +11,7 @@ use App\Observers\BlogPostObserver;
 use App\Observers\OrderObserver;
 use App\Observers\ProductObserver;
 use App\Services\MailConfigManager;
+use App\Services\Pos\PosMediaSyncService;
 use App\Support\ContentCacheRegistry;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\JsonResponse;
@@ -42,12 +43,14 @@ class AppServiceProvider extends ServiceProvider
         Product::observe(ProductObserver::class);
         Order::observe(OrderObserver::class);
 
-        Media::saved(static function (): void {
+        Media::saved(static function (Media $media): void {
             ContentCacheRegistry::flushAll();
+            app(PosMediaSyncService::class)->handleSpatieMediaSaved($media);
         });
 
-        Media::deleted(static function (): void {
+        Media::deleted(static function (Media $media): void {
             ContentCacheRegistry::flushAll();
+            app(PosMediaSyncService::class)->handleSpatieMediaDeleted($media);
         });
 
         RateLimiter::for('inquiries', static function (Request $request): Limit {
@@ -109,7 +112,7 @@ class AppServiceProvider extends ServiceProvider
                 });
         });
         RateLimiter::for('pos-api', static function (Request $request): Limit {
-            return Limit::perMinute(30)
+            return Limit::perMinute(240)
                 ->by((string) $request->ip())
                 ->response(static function (): JsonResponse {
                     return response()->json([

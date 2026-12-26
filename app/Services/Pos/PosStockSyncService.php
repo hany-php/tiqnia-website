@@ -65,9 +65,9 @@ final class PosStockSyncService
     }
 
     /**
-     * Mode A: Idempotent delta movements (`[{movement_id, barcode, delta, occurred_at?}]`).
+     * Mode A: Idempotent delta movements (`[{movement_id, barcode, sync_uuid?, delta, occurred_at?}]`).
      *
-     * @param  list<array{movement_id: string, barcode: string, delta: int, occurred_at?: ?string}>  $movements
+     * @param  list<array{movement_id: string, barcode: string, sync_uuid?: ?string, delta: int, occurred_at?: ?string}>  $movements
      * @return array{
      *     ok: true,
      *     mode: 'deltas',
@@ -92,6 +92,7 @@ final class PosStockSyncService
             foreach ($movements as $item) {
                 $movementId = trim($item['movement_id']);
                 $barcode = trim($item['barcode']);
+                $syncUuid = isset($item['sync_uuid']) ? trim($item['sync_uuid']) : '';
                 $delta = $item['delta'];
                 $occurredAt = isset($item['occurred_at']) && trim($item['occurred_at']) !== ''
                     ? Carbon::parse($item['occurred_at'])
@@ -108,10 +109,16 @@ final class PosStockSyncService
                     continue;
                 }
 
-                $product = Product::query()
-                    ->where('barcode', $barcode)
-                    ->lockForUpdate()
-                    ->first();
+                $product = $syncUuid !== ''
+                    ? Product::withTrashed()->where('sync_uuid', $syncUuid)->lockForUpdate()->first()
+                    : null;
+
+                if (! $product instanceof Product && $barcode !== '') {
+                    $product = Product::withTrashed()
+                        ->where('barcode', $barcode)
+                        ->lockForUpdate()
+                        ->first();
+                }
 
                 if (! $product instanceof Product) {
                     $unmatchedBarcodes[] = $barcode;
@@ -128,7 +135,9 @@ final class PosStockSyncService
                 $after = max(0, $before + $delta);
 
                 if ($after !== $before) {
-                    $product->forceFill(['stock_quantity' => $after])->save();
+                    Product::withoutTimestamps(static function () use ($product, $after): void {
+                        $product->forceFill(['stock_quantity' => $after])->save();
+                    });
                     $cacheDirty = true;
                 }
 
@@ -184,10 +193,10 @@ final class PosStockSyncService
     }
 
     /**
-     * Mode B: Full stock snapshot (`[{barcode, quantity}]`) with Reserved Web Order protection.
+     * Mode B: Full stock snapshot (`[{barcode?, sync_uuid?, quantity}]`) with Reserved Web Order protection.
      * For every matched product, computes `effective_qty = max(0, shelf_qty - unacknowledged_web_reserved_qty)`.
      *
-     * @param  list<array{barcode: string, quantity: int}>  $items
+     * @param  list<array{barcode?: ?string, sync_uuid?: ?string, quantity: int}>  $items
      * @return array{
      *     ok: true,
      *     mode: 'snapshot',
@@ -210,16 +219,23 @@ final class PosStockSyncService
             $reservedByProduct = $this->reservedWebQuantitiesByProduct();
 
             foreach ($items as $item) {
-                $barcode = trim($item['barcode']);
+                $barcode = isset($item['barcode']) ? trim($item['barcode']) : '';
+                $syncUuid = isset($item['sync_uuid']) ? trim($item['sync_uuid']) : '';
                 $shelfQty = max(0, $item['quantity']);
 
-                $product = Product::query()
-                    ->where('barcode', $barcode)
-                    ->lockForUpdate()
-                    ->first();
+                $product = $syncUuid !== ''
+                    ? Product::withTrashed()->where('sync_uuid', $syncUuid)->lockForUpdate()->first()
+                    : null;
+
+                if (! $product instanceof Product && $barcode !== '') {
+                    $product = Product::withTrashed()
+                        ->where('barcode', $barcode)
+                        ->lockForUpdate()
+                        ->first();
+                }
 
                 if (! $product instanceof Product) {
-                    $unmatchedBarcodes[] = $barcode;
+                    $unmatchedBarcodes[] = $barcode !== '' ? $barcode : $syncUuid;
 
                     continue;
                 }
@@ -228,7 +244,9 @@ final class PosStockSyncService
                 $effectiveQty = max(0, $shelfQty - $reservedQty);
 
                 if ((int) $product->stock_quantity !== $effectiveQty) {
-                    $product->forceFill(['stock_quantity' => $effectiveQty])->save();
+                    Product::withoutTimestamps(static function () use ($product, $effectiveQty): void {
+                        $product->forceFill(['stock_quantity' => $effectiveQty])->save();
+                    });
                     $cacheDirty = true;
                     $updated++;
                 } else {

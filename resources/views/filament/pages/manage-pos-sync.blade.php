@@ -144,13 +144,25 @@
                     <div class="tiqnia-pos-endpoints">
                         <p class="tiqnia-pos-field-label" style="margin: 0;">{{ __('ui.admin_pos_sync_endpoints_heading') }}</p>
                         <ul class="tiqnia-pos-endpoints-list" dir="ltr">
-                            <li>POST {{ $baseUrl }}/api/v1/pos/stock-deltas</li>
-                            <li>POST {{ $baseUrl }}/api/v1/pos/stock-snapshot</li>
-                            <li>GET  {{ $baseUrl }}/api/v1/pos/pending-web-deductions</li>
-                            <li>POST {{ $baseUrl }}/api/v1/pos/ack-web-deductions</li>
+                            <li>GET    {{ $baseUrl }}/api/v1/pos/health</li>
+                            <li>POST   {{ $baseUrl }}/api/v1/pos/categories-upsert</li>
+                            <li>GET    {{ $baseUrl }}/api/v1/pos/categories-changes</li>
+                            <li>POST   {{ $baseUrl }}/api/v1/pos/products-upsert</li>
+                            <li>GET    {{ $baseUrl }}/api/v1/pos/products-changes</li>
+                            <li>POST   {{ $baseUrl }}/api/v1/pos/media/check</li>
+                            <li>POST   {{ $baseUrl }}/api/v1/pos/media/upload</li>
+                            <li>GET    {{ $baseUrl }}/api/v1/pos/media/{media_id}</li>
+                            <li>DELETE {{ $baseUrl }}/api/v1/pos/media/{media_id}</li>
+                            <li>POST   {{ $baseUrl }}/api/v1/pos/catalog-ack</li>
+                            <li>POST   {{ $baseUrl }}/api/v1/pos/stock-deltas</li>
+                            <li>POST   {{ $baseUrl }}/api/v1/pos/stock-snapshot</li>
+                            <li>GET    {{ $baseUrl }}/api/v1/pos/pending-web-deductions</li>
+                            <li>POST   {{ $baseUrl }}/api/v1/pos/ack-web-deductions</li>
                         </ul>
                         <p class="tiqnia-pos-muted" dir="ltr" style="font-family: ui-monospace, monospace; font-size: 0.72rem;">
-                            X-Pos-Signature = HMAC-SHA256(X-Pos-Timestamp + "." + X-Pos-Nonce + "." + rawBody, secret)
+                            JSON POST: HMAC-SHA256(timestamp + "." + nonce + "." + rawJsonBody, secret)<br>
+                            GET/DELETE: HMAC-SHA256(timestamp + "." + nonce + ".", secret)<br>
+                            Media Upload: HMAC-SHA256(timestamp + "." + nonce + "." + sha256 + "." + entity_type + "." + entity_sync_uuid + "." + role + "." + sort_order, secret)
                         </p>
                     </div>
                 </div>

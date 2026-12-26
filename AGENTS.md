@@ -27,12 +27,12 @@ Instructions for any AI coding agent and human developer working in this reposit
 If any doc and the code disagree, stop and resolve the mismatch before proceeding.
 
 ## 3. Stack (Pinned — Change Only via ADR)
-PHP `8.6.0` (`dunglas/frankenphp:1.14.2-php8.6-alpine`) · Laravel `13.48.0` · Filament `5.12.7` · Livewire `4.4.13` · SQLite (WAL mode) · Node `24.24.0` · Vite `8.4.4` · Tailwind CSS `4.3.5` · Alpine.js `3.17.6` · Pint `1.33.0` · Larastan `3.16.0` · Pest `5.4.0` · Playwright `1.66.1`.
+PHP `8.6.0` (`dunglas/frankenphp:1.14.3-php8.6-alpine`) · Laravel `13.49.0` · Filament `5.12.7` · Livewire `4.4.13` · SQLite (WAL mode) · Node `24.24.0` · Vite `8.4.6` · Tailwind CSS `4.3.5` · Alpine.js `3.17.6` · Pint `1.33.0` · Larastan `3.16.0` · Pest `5.5.0` · Playwright `1.66.1`.
 
 Exact pinned versions, compatibility constraints (note: `composer.json` allows `"php": "^8.5"` floor while Docker pins runtime PHP `8.6.0`), and verification dates: [`docs/STACK.md`](docs/STACK.md) and [`docs/adr/0007-php-runtime-security-upgrade-nov-2026.md`](docs/adr/0007-php-runtime-security-upgrade-nov-2026.md).
 
 ## 4. Repository Layout
-> **Current state:** Production Laravel `13.48.0` + Filament `5.12.7` application (Phases 0–12 complete). The original 5-page static HTML site is archived inside `legacy/` (read-only reference).
+> **Current state:** Production Laravel `13.49.0` + Filament `5.12.7` application (Phases 0–12 complete). The original 5-page static HTML site is archived inside `legacy/` (read-only reference).
 
 Actual layout:
 ```text

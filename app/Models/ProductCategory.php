@@ -5,31 +5,136 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Models\Concerns\FlushesContentCache;
+use App\Support\PosSyncContext;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 use Spatie\Image\Enums\Fit;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\Translatable\HasTranslations;
 
+/**
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property Carbon|null $deleted_at
+ */
 #[Fillable([
+    'sync_uuid',
     'slug',
     'name',
     'sort_order',
     'is_active',
     'placeholder_icon',
+    'version',
+    'last_origin',
+    'deleted_at',
 ])]
 class ProductCategory extends Model implements HasMedia
 {
     use FlushesContentCache;
     use HasTranslations;
     use InteractsWithMedia;
+    use SoftDeletes;
 
     /** @var list<string> */
     public array $translatable = ['name'];
+
+    protected static function booted(): void
+    {
+        static::creating(static function (self $category): void {
+            if (! is_string($category->sync_uuid) || trim($category->sync_uuid) === '') {
+                $category->sync_uuid = (string) Str::uuid();
+            }
+
+            if ((int) $category->version < 1) {
+                $category->version = 1;
+            }
+
+            if (PosSyncContext::isPosOrigin()) {
+                $category->last_origin = 'pos';
+            } elseif (trim((string) $category->last_origin) === '') {
+                $category->last_origin = 'website';
+            }
+        });
+
+        static::updating(static function (self $category): void {
+            if (PosSyncContext::isPosOrigin()) {
+                return;
+            }
+
+            $dirty = array_diff(array_keys($category->getDirty()), ['updated_at', 'last_origin', 'version']);
+            if ($dirty === []) {
+                return;
+            }
+
+            $category->last_origin = 'website';
+            $category->version = max(1, (int) $category->getOriginal('version', 1)) + 1;
+        });
+
+        static::forceDeleting(static function (self $category): bool {
+            $hasOrderedProducts = OrderItem::query()
+                ->whereHas('product', static function (Builder $query) use ($category): void {
+                    $query->withTrashed()->where('product_category_id', $category->id);
+                })
+                ->exists();
+
+            return ! $hasOrderedProducts;
+        });
+
+        static::deleted(static function (self $category): void {
+            if ($category->isForceDeleting() || PosSyncContext::isPosOrigin()) {
+                return;
+            }
+
+            $nextVersion = max(1, (int) $category->version) + 1;
+            $nowUtc = now('UTC');
+
+            $category->newQueryWithoutScopes()
+                ->whereKey($category->getKey())
+                ->update([
+                    'is_active' => false,
+                    'last_origin' => 'website',
+                    'version' => $nextVersion,
+                    'updated_at' => $nowUtc,
+                ]);
+
+            $category->forceFill([
+                'is_active' => false,
+                'last_origin' => 'website',
+                'version' => $nextVersion,
+                'updated_at' => $nowUtc,
+            ])->syncOriginalAttributes(['is_active', 'last_origin', 'version', 'updated_at']);
+        });
+
+        static::restored(static function (self $category): void {
+            if (PosSyncContext::isPosOrigin()) {
+                return;
+            }
+
+            $nextVersion = max(1, (int) $category->version) + 1;
+            $nowUtc = now('UTC');
+
+            $category->newQueryWithoutScopes()
+                ->whereKey($category->getKey())
+                ->update([
+                    'last_origin' => 'website',
+                    'version' => $nextVersion,
+                    'updated_at' => $nowUtc,
+                ]);
+
+            $category->forceFill([
+                'last_origin' => 'website',
+                'version' => $nextVersion,
+                'updated_at' => $nowUtc,
+            ])->syncOriginalAttributes(['last_origin', 'version', 'updated_at']);
+        });
+    }
 
     /**
      * @return array<string, string>
@@ -39,6 +144,8 @@ class ProductCategory extends Model implements HasMedia
         return [
             'sort_order' => 'integer',
             'is_active' => 'boolean',
+            'version' => 'integer',
+            'deleted_at' => 'datetime',
         ];
     }
 

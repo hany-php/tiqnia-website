@@ -195,6 +195,20 @@ class ProductResource extends Resource
                                             ->label(__('ui.admin_product_barcode'))
                                             ->maxLength(100)
                                             ->unique(ignoreRecord: true),
+                                        TextInput::make('sku')
+                                            ->label(__('ui.admin_product_sku'))
+                                            ->maxLength(100),
+                                        TextInput::make('brand')
+                                            ->label(__('ui.admin_product_brand'))
+                                            ->maxLength(120),
+                                        TextInput::make('model')
+                                            ->label(__('ui.admin_product_model'))
+                                            ->maxLength(160),
+                                        Textarea::make('short_description')
+                                            ->label(__('ui.admin_product_short_description'))
+                                            ->rows(2)
+                                            ->maxLength(500)
+                                            ->columnSpanFull(),
                                         Textarea::make('description')
                                             ->label(__('ui.admin_product_description'))
                                             ->rows(3)

@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Models\Product;
-use App\Models\ProductCategory;
 use App\Services\SiteShellData;
 use App\Services\StoreInventoryExcelService;
 use Illuminate\Database\Migrations\Migration;
@@ -14,11 +12,18 @@ return new class extends Migration
     public function up(): void
     {
         DB::transaction(static function (): void {
-            /** @var array<string, list<ProductCategory>> $groups */
+            /** @var array<string, list<array{id: int, products_count: int}>> $groups */
             $groups = [];
 
-            foreach (ProductCategory::query()->withCount('products')->orderBy('id')->get() as $category) {
-                $ar = trim((string) $category->getTranslation('name', 'ar', false));
+            $counts = DB::table('products')
+                ->selectRaw('product_category_id, COUNT(*) as cnt')
+                ->groupBy('product_category_id')
+                ->pluck('cnt', 'product_category_id')
+                ->all();
+
+            foreach (DB::table('product_categories')->select(['id', 'name'])->orderBy('id')->get() as $row) {
+                $name = json_decode((string) $row->name, true);
+                $ar = is_array($name) ? trim((string) ($name['ar'] ?? '')) : '';
                 if ($ar === '') {
                     continue;
                 }
@@ -28,7 +33,11 @@ return new class extends Migration
                     continue;
                 }
 
-                $groups[$key][] = $category;
+                $id = (int) $row->id;
+                $groups[$key][] = [
+                    'id' => $id,
+                    'products_count' => (int) ($counts[$id] ?? 0),
+                ];
             }
 
             $mergedAny = false;
@@ -39,20 +48,22 @@ return new class extends Migration
                 }
 
                 // Keep the category with the most products (tie-break: lowest id).
-                usort($categories, static function (ProductCategory $a, ProductCategory $b): int {
-                    $countCmp = ((int) $b->products_count) <=> ((int) $a->products_count);
+                usort($categories, static function (array $a, array $b): int {
+                    $countCmp = $b['products_count'] <=> $a['products_count'];
 
-                    return $countCmp !== 0 ? $countCmp : ($a->id <=> $b->id);
+                    return $countCmp !== 0 ? $countCmp : ($a['id'] <=> $b['id']);
                 });
 
                 $canonical = array_shift($categories);
 
                 foreach ($categories as $duplicate) {
-                    Product::query()
-                        ->where('product_category_id', $duplicate->id)
-                        ->update(['product_category_id' => $canonical->id]);
+                    DB::table('products')
+                        ->where('product_category_id', $duplicate['id'])
+                        ->update(['product_category_id' => $canonical['id']]);
 
-                    $duplicate->delete();
+                    DB::table('product_categories')
+                        ->where('id', $duplicate['id'])
+                        ->delete();
                     $mergedAny = true;
                 }
             }

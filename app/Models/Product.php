@@ -6,12 +6,15 @@ namespace App\Models;
 
 use App\Models\Concerns\FlushesContentCache;
 use App\Support\Money;
+use App\Support\PosSyncContext;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 use Spatie\Image\Enums\Fit;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
@@ -28,12 +31,20 @@ use Spatie\Translatable\HasTranslations;
 
 /**
  * @property Carbon|null $sale_ends_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property Carbon|null $deleted_at
  */
 #[Fillable([
+    'sync_uuid',
     'product_category_id',
     'slug',
     'barcode',
+    'sku',
+    'brand',
+    'model',
     'name',
+    'short_description',
     'description',
     'specs',
     'seo_title',
@@ -53,16 +64,21 @@ use Spatie\Translatable\HasTranslations;
     'placeholder_icon',
     'is_published',
     'sort_order',
+    'version',
+    'last_origin',
+    'deleted_at',
 ])]
 class Product extends Model implements HasMedia
 {
     use FlushesContentCache;
     use HasTranslations;
     use InteractsWithMedia;
+    use SoftDeletes;
 
     /** @var list<string> */
     public array $translatable = [
         'name',
+        'short_description',
         'description',
         'specs',
         'seo_title',
@@ -72,10 +88,103 @@ class Product extends Model implements HasMedia
     protected static function booted(): void
     {
         static::saving(static function (self $product): void {
-            if (is_string($product->barcode)) {
-                $trimmed = trim($product->barcode);
-                $product->barcode = $trimmed !== '' ? $trimmed : null;
+            foreach (['barcode', 'sku', 'brand', 'model'] as $field) {
+                $val = $product->getAttribute($field);
+                if (is_string($val)) {
+                    $trimmed = trim($val);
+                    $product->setAttribute($field, $trimmed !== '' ? $trimmed : null);
+                }
             }
+        });
+
+        static::creating(static function (self $product): void {
+            if (! is_string($product->sync_uuid) || trim($product->sync_uuid) === '') {
+                $product->sync_uuid = (string) Str::uuid();
+            }
+
+            if ((int) $product->version < 1) {
+                $product->version = 1;
+            }
+
+            if (PosSyncContext::isPosOrigin()) {
+                $product->last_origin = 'pos';
+            } elseif (trim((string) $product->last_origin) === '') {
+                $product->last_origin = 'website';
+            }
+        });
+
+        static::updating(static function (self $product): void {
+            if (PosSyncContext::isPosOrigin()) {
+                return;
+            }
+
+            $ignored = [
+                'stock_quantity',
+                'approved_reviews_count',
+                'approved_reviews_avg',
+                'updated_at',
+                'last_origin',
+                'version',
+            ];
+            $dirty = array_diff(array_keys($product->getDirty()), $ignored);
+            if ($dirty === []) {
+                return;
+            }
+
+            $product->last_origin = 'website';
+            $product->version = max(1, (int) $product->getOriginal('version', 1)) + 1;
+        });
+
+        static::forceDeleting(static function (self $product): bool {
+            return ! OrderItem::query()->where('product_id', $product->id)->exists();
+        });
+
+        static::deleted(static function (self $product): void {
+            if ($product->isForceDeleting() || PosSyncContext::isPosOrigin()) {
+                return;
+            }
+
+            $nextVersion = max(1, (int) $product->version) + 1;
+            $nowUtc = now('UTC');
+
+            $product->newQueryWithoutScopes()
+                ->whereKey($product->getKey())
+                ->update([
+                    'is_published' => false,
+                    'last_origin' => 'website',
+                    'version' => $nextVersion,
+                    'updated_at' => $nowUtc,
+                ]);
+
+            $product->forceFill([
+                'is_published' => false,
+                'last_origin' => 'website',
+                'version' => $nextVersion,
+                'updated_at' => $nowUtc,
+            ])->syncOriginalAttributes(['is_published', 'last_origin', 'version', 'updated_at']);
+        });
+
+        static::restored(static function (self $product): void {
+            if (PosSyncContext::isPosOrigin()) {
+                return;
+            }
+
+            $nextVersion = max(1, (int) $product->version) + 1;
+            $nowUtc = now('UTC');
+
+            $product->newQueryWithoutScopes()
+                ->whereKey($product->getKey())
+                ->update([
+                    'last_origin' => 'website',
+                    'version' => $nextVersion,
+                    'updated_at' => $nowUtc,
+                ]);
+
+            $product->forceFill([
+                'last_origin' => 'website',
+                'version' => $nextVersion,
+                'updated_at' => $nowUtc,
+            ])->syncOriginalAttributes(['last_origin', 'version', 'updated_at']);
         });
     }
 
@@ -98,6 +207,8 @@ class Product extends Model implements HasMedia
             'approved_reviews_avg' => 'float',
             'is_published' => 'boolean',
             'sort_order' => 'integer',
+            'version' => 'integer',
+            'deleted_at' => 'datetime',
         ];
     }
 
@@ -106,7 +217,7 @@ class Product extends Model implements HasMedia
      */
     public function category(): BelongsTo
     {
-        return $this->belongsTo(ProductCategory::class, 'product_category_id');
+        return $this->belongsTo(ProductCategory::class, 'product_category_id')->withTrashed();
     }
 
     /**
