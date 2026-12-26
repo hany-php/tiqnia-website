@@ -118,6 +118,78 @@
 
 ---
 
+### 5. دليل تشغيل وعمل المزامنة الشاملة ثنائية الاتجاه مع برنامج الكاشير (`TechZone-POS` v1.1)
+
+توفّر واجهة `/api/v1/pos/*` (الإصدار **`1.1`**) مزامنة شاملة ثنائية الاتجاه بين **الموقع** وتطبيق سطح المكتب **`TechZone-POS`** (التصنيفات، المنتجات، الأسعار، الصور بصيغة `WebP`، وحركات/لقطات المخزون)، مع طبقة أمان Zero-Trust كاملة.
+
+#### أ) خطوات التفعيل والتجهيز من لوحة التحكم (`/admin/manage-pos-sync`)
+1. سجّل الدخول إلى لوحة التحكم بحساب يمتلك صلاحية **`pos_sync.manage`** (أو `Super Admin`).
+2. افتح صفحة **مزامنة الكاشير (POS)** (`/admin/manage-pos-sync`).
+3. اضغط على **توليد مفاتيح الربط** (أو **تدوير المفاتيح**)؛ ستظهر لك القيمتان **مرة واحدة فقط**:
+   - **`Bearer API Token`** *(يُحفظ مُجزّأً بـ SHA-256 في قاعدة البيانات — لا يمكن استرجاعه لاحقاً)*
+   - **`HMAC-SHA256 Secret`** *(يُحفظ مشفّراً بـ `Crypt::encryptString`)*
+4. *(اختياري — موصى به في الإنتاج)* أدخل عنوان IP الثابت أو نطاق CIDR الخاص بجهاز الكاشير في حقل **عناوين IP المسموح بها** (اتركه فارغاً للسماح من أي IP مع بقاء توقيع HMAC إلزامياً).
+5. فعّل مفتاح **تفعيل استقبال مزامنة الكاشير (`Kill Switch`)** واضغط **حفظ الإعدادات**. عند تعطيل المفتاح، تُرفض جميع طلبات `/api/v1/pos/*` فوراً برمز `503`.
+
+#### ب) إعداد الربط داخل برنامج `TechZone-POS`
+- **الرابط الأساسي (`Base URL`):**
+  - الإنتاج: `https://tiqniacom.com`
+  - محلياً (Docker): `http://127.0.0.1:8080`
+- **بيانات المصادقة:** أدخل `Bearer API Token`، و`HMAC-SHA256 Secret`، ومعرّف الجهاز `X-Pos-Client-Id` (مثل `pos-main-01`).
+- **اختبار الاتصال الأولي:** أرسل `GET /api/v1/pos/health`؛ يجب أن يعود برمز `200` وقيم: `ok: true`, `sync_enabled: true`, `api_version: "1.1"` وحدود التشغيل (`256 KB` لـ JSON، `100` تصنيف/دفعة، `50` منتج/دفعة، `5 MB` للصورة، `8` صور للمعرض).
+
+#### ج) جدول نقاط النهاية (`14` نقطة)
+| المسار | الطريقة | الوظيفة |
+|---|---|---|
+| `/api/v1/pos/health` | `GET` | فحص الاتصال، حالة `Kill Switch`، وحدود الـ API |
+| `/api/v1/pos/categories-upsert` | `POST` | رفع/تحديث/أرشفة التصنيفات (حد `100`) |
+| `/api/v1/pos/categories-changes` | `GET` | سحب تغييرات التصنيفات بترقيم `cursor` وفلتر `include_pos_origin=0/1` |
+| `/api/v1/pos/products-upsert` | `POST` | رفع/تحديث/أرشفة المنتجات مع `fields_mask` (حد `50` — **لا يلمس `stock_quantity`**) |
+| `/api/v1/pos/products-changes` | `GET` | سحب تغييرات المنتجات بترقيم `cursor` وفلتر `include_pos_origin=0/1` |
+| `/api/v1/pos/catalog-ack` | `POST` | تأكيد استلام وتطبيق أحداث الكتالوج وحفظ آخر `cursor` لكل جهاز |
+| `/api/v1/pos/media/check` | `POST` | فحص قائمة بصمات `SHA-256` (حد `200`) ضد `source_sha256` و`stored_sha256` |
+| `/api/v1/pos/media/upload` | `POST` | رفع صورة (`multipart/form-data`, حد `5 MB`)، تحويل إلى `WebP` وحفظ البصمتين |
+| `/api/v1/pos/media/{media_id}` | `GET` | تحميل الصورة (`If-None-Match` يعيد `304 Not Modified`) |
+| `/api/v1/pos/media/{media_id}` | `DELETE` | حذف صورة من المنتج/التصنيف (`200` / `404`) |
+| `/api/v1/pos/stock-deltas` | `POST` | تطبيق حركات المخزون Idempotent بـ `movement_id` (حد `500`) |
+| `/api/v1/pos/stock-snapshot` | `POST` | إرسال لقطة رصيد الرف (يقبل `sync_uuid` اختيارياً) مع حماية طلبات الويب المحجوزة (حد `500`) |
+| `/api/v1/pos/pending-web-deductions` | `GET` | سحب طلبات الموقع غير المخصومة بعد في الكاشير (**صفر بيانات عملاء**) |
+| `/api/v1/pos/ack-web-deductions` | `POST` | تأكيد خصم طلبات الموقع داخل الكاشير (`TQ-XXXXXX`، حد `200`) |
+
+#### د) الترويسات الأمنية ومعادلات توقيع `HMAC-SHA256`
+يرسل الكاشير في كل طلب: `Authorization: Bearer <TOKEN>`، `X-Pos-Timestamp` (النافذة المسموحة `±300` ثانية)، `X-Pos-Nonce` (`^[A-Za-z0-9_-]{1,64}$` يمنع تكراره لمدة 10 دقائق)، `X-Pos-Signature`، `X-Pos-Client-Id`، واختيارياً `X-Pos-Idempotency-Key` لطلبات الكتابة `POST` (تُخزَّن الاستجابة لمدة 24 ساعة لمنع التكرار عند إعادة المحاولة):
+
+```text
+# 1) JSON POST (<= 256 KB)
+canonical = "{timestamp}.{nonce}.{raw_json_body}"
+
+# 2) GET / DELETE
+canonical = "{timestamp}.{nonce}."
+
+# 3) Multipart POST /api/v1/pos/media/upload (<= 5 MB + header X-Pos-Content-Sha256)
+canonical = "{timestamp}.{nonce}.{X-Pos-Content-Sha256}.{entity_type}.{entity_sync_uuid}.{role}.{sort_order}"
+
+signature = hmac_sha256_hex_lowercase(HMAC_SECRET, canonical)
+```
+
+أكواد الاستجابة الرئيسية: `503` (`Kill Switch` معطّل أو المفاتيح ناقصة) · `403` (IP غير مصرح) · `401` (توكن/توقيع خاطئ، وقت منتهٍ، أو Nonce مكرر) · `413` (JSON > `256 KB` أو صورة > `5 MB`) · `422` (خطأ تحقق أو نوع صورة غير مدعوم مثل `SVG`/`HTML`/`GIF`).
+
+#### هـ) كيف تعمل القواعد الذكية والخصوصية أثناء التشغيل اليومي
+- **الربط الدائم (`sync_uuid`):** تُطابق المنتجات والتصنيفات بـ `sync_uuid` أولاً (حتى عند تغيير `barcode` أو `sku` أو الاسم لا ينشأ منتج مكرر)، مع استخدام `barcode`/`slug` للربط الأولي فقط.
+- **منع الصدى (`Echo Suppression`):** التعديلات القادمة من الكاشير تُوسَم بـ `last_origin = 'pos'` ولا تعود في `*-changes?include_pos_origin=0`؛ بينما تُستخدم `include_pos_origin=1` في المزامنة الأولية (`Bootstrap`). أي تعديل من لوحة الموقع يرفع `version` ويُوسَم بـ `last_origin = 'website'`.
+- **فضّ التعارضات والحذف المنطقي:** إذا كان `base_version < server_version` وآخر تعديل من الموقع يعيد الخادم `status: "conflict"` مع `server_snapshot` الكامل ليحسمه الكاشير. أي حذف يتم كحذف منطقي (`deleted_at` + إيقاف النشر/التفعيل) ويُمنع الحذف النهائي (`forceDelete`) للسجلات المرتبطة بطلبات سابقة.
+- **حماية المخزون والأسعار والخصوصية:** جميع الأسعار بالقروش (`INTEGER`). `products-upsert` **لا يعدّل `stock_quantity` إطلاقاً**. سعر التكلفة `cost_price` محفوظ للإدارة والكاشير فقط ولا يظهر أبداً في صفحات الزوار أو `JSON-LD`، ونقطة `pending-web-deductions` تعيد فقط `order_reference` و`items: [{ barcode, quantity }]` بدون أي بيانات شخصية للعملاء.
+- **مزامنة الصور بدون حلقات رفع:** يُتحقق من نوع الملف عبر `Magic Bytes` (`JPEG`/`PNG`/`WebP` فقط) ويُعاد ترميزه إلى `WebP` مع تخزين البصمتين `source_sha256` و`stored_sha256` ومطابقتهما في `media/check` و`If-None-Match` (`304`).
+- **تنظيف السجلات الدوري:** يمكن تشغيل التنظيف يدوياً أو جدولته عبر:
+
+```bash
+docker compose exec app php artisan pos-sync:prune --days=90
+```
+
+*(يحذف سجلات `pos_sync_logs` وحركات `pos_stock_movements` الأقدم من `90` يوماً ومفاتيح `pos_idempotency_keys` المنتهية.)*
+
+---
+
 ## English Section — Tiqnia Website & CMS
 
 ### 1. Project Overview
@@ -200,6 +272,28 @@ docker compose down && docker compose up -d --build
 
 #### Production Deployment Overview
 [`compose.prod.yml`](compose.prod.yml) connects to the shared VPS reverse proxy network (`${DOCKER_PROXY_NETWORK:-proxy}`, Traefik/NPM) without binding host ports `80` or `443`, persists data under `${TIQNIA_DATA_DIR:-/opt/tiqnia/data}:/data`, and enforces a `512m` memory cap. Subsequent code updates on the VPS can be applied via [`scripts/update.sh`](scripts/update.sh) (pre-update SQLite/media backup, `previous_sha` capture, `git pull --ff-only`, container rebuild, `migrate --force`, cache refresh, `/up` & `/` verification, and automatic rollback to the previous commit + DB snapshot on failure). See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) and [`docs/DEPLOY-RUNBOOK.md`](docs/DEPLOY-RUNBOOK.md).
+
+### 4. TechZone-POS Two-Way Unified Sync Guide (`/api/v1/pos/*` v1.1)
+
+The website exposes a full two-way Zero-Trust sync API (**`v1.1`**, 14 endpoints) matching `TechZone-POS` for categories, products, dual-hash `WebP` media, and protected stock sync.
+
+1. **Provision & Enable in Admin (`/admin/manage-pos-sync`):**
+   - Sign in with `pos_sync.manage` permission, click **Generate / Rotate Keys**, and copy the one-time **`Bearer API Token`** (stored SHA-256 hashed) and **`HMAC-SHA256 Secret`** (stored encrypted).
+   - Optionally restrict source IPs/CIDRs under **Allowed IPs**, toggle **Enable TechZone-POS Sync (`Kill Switch`)**, and save. When disabled, every `/api/v1/pos/*` request returns `503`.
+2. **Configure `TechZone-POS`:**
+   - Set Base URL (`https://tiqniacom.com` or `http://127.0.0.1:8080` locally), Bearer Token, HMAC Secret, and `X-Pos-Client-Id` (e.g. `pos-main-01`).
+   - Verify connectivity with `GET /api/v1/pos/health` (`ok: true`, `api_version: "1.1"`, plus batch/payload limits).
+3. **Endpoints (`14` total):**
+   - **Health & Catalog:** `GET /health`, `POST /categories-upsert` (max 100), `GET /categories-changes`, `POST /products-upsert` (max 50, respects `fields_mask`, never modifies `stock_quantity`), `GET /products-changes`, `POST /catalog-ack`.
+   - **Dual-Hash Media (`WebP`):** `POST /media/check` (max 200 hashes), `POST /media/upload` (`multipart/form-data`, max `5 MB`, Magic Bytes check rejecting `SVG`/`HTML`/`GIF` with `422`, max 8 gallery images), `GET /media/{media_id}` (`If-None-Match` -> `304`), `DELETE /media/{media_id}`.
+   - **Stock Sync (Preserved):** `POST /stock-deltas` (idempotent by `movement_id`, max 500), `POST /stock-snapshot` (accepts optional `sync_uuid`, subtracts unacknowledged reserved web orders, max 500), `GET /pending-web-deductions` (zero customer PII), `POST /ack-web-deductions` (max 200).
+4. **Security Headers & HMAC-SHA256 Canonical Forms:**
+   - Send `Authorization: Bearer <TOKEN>`, `X-Pos-Timestamp` (`±300s`), `X-Pos-Nonce` (`^[A-Za-z0-9_-]{1,64}$`, 10-minute replay guard), `X-Pos-Signature`, `X-Pos-Client-Id`, and optional `X-Pos-Idempotency-Key` on `POST` (24-hour response replay).
+   - JSON `POST` (`<= 256 KB`): `"{timestamp}.{nonce}.{raw_json_body}"` · `GET`/`DELETE`: `"{timestamp}.{nonce}."` · `POST /media/upload`: `"{timestamp}.{nonce}.{X-Pos-Content-Sha256}.{entity_type}.{entity_sync_uuid}.{role}.{sort_order}"`.
+5. **Sync Guarantees, Privacy & Maintenance:**
+   - Matches entities permanently by **`sync_uuid`** (barcode/slug fallback only for initial linking); suppresses echo loops via `last_origin` (`include_pos_origin=0/1`); returns `status: "conflict"` with `server_snapshot` on stale `base_version`; enforces `SoftDeletes` (hard deletes blocked when order history exists).
+   - All prices are integer piasters; `cost_price` is strictly admin/POS-sync only (never leaked on public pages or JSON-LD); `pending-web-deductions` exposes zero customer PII; media matches against both `source_sha256` and `stored_sha256`.
+   - Prune old logs/movements and expired idempotency keys with `docker compose exec app php artisan pos-sync:prune --days=90`.
 
 ---
 

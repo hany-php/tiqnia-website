@@ -73,8 +73,8 @@ Because `spatie/laravel-translatable` (`6.15.2`), `spatie/laravel-sitemap` (`8.2
 | `tailwindcss` | `4.3.5` | Utility CSS framework with CSS-first `@theme` tokens | Logical properties (`ms-`, `me-`, `ps-`, `pe-`, `text-start`) mandatory |
 | `@tailwindcss/vite` | `4.3.5` | Official Tailwind v4 Vite plugin | Matches `tailwindcss` `4.3.5` |
 | `alpinejs` | `3.17.6` | Lightweight frontend interactions (mobile menu, FAQ accordion, portfolio filter, language menu) | Zero-build-conflict lightweight JS |
-| `@fontsource/ibm-plex-sans-arabic` | `5.3.1` | Self-hosted primary Arabic + Latin font (`400`, `500`, `600`, `700`) | Variable package does not exist on npm; use standard weights `5.3.0` |
-| `@fontsource-variable/cairo` | `5.3.1` | Self-hosted alternative Arabic font selectable in admin theme settings | Variable font WOFF2 |
+| `@fontsource/ibm-plex-sans-arabic` | `6.0.0` | Self-hosted primary Arabic + Latin font (`400`, `500`, `600`, `700`) | Variable package does not exist on npm; use standard weights `5.3.0` |
+| `@fontsource-variable/cairo` | `6.0.0` | Self-hosted alternative Arabic font selectable in admin theme settings | Variable font WOFF2 |
 | `material-symbols` | `0.51.0` | Self-hosted Google Material Symbols Outlined WOFF2 + catalog of 3,945 icons | Owner-approved 26 Nov 2026; loaded in `/admin` and strictly on-demand on public store pages only when an extended symbol outside the inline SVG map is used (zero overhead on core pages); 0 npm advisories |
 | `@playwright/test` | `1.66.1` | Cross-viewport (`375px` & `1440px`) E2E journey tests in `ar` and `en` | Headless Chromium |
 | `@axe-core/playwright` | `4.14.1` | Automated WCAG 2.1 AA accessibility checks inside Playwright | Runs on every public route |
